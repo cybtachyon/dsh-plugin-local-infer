@@ -40,6 +40,9 @@ export const NINFER_WINDOWS = {
         SYSTEM_DEPS.hfCli,
         SYSTEM_DEPS.git,
     ],
+    // The Windows container route exists on its own profile object: the same
+    // docker, GPU toolkit, and hf CLI list as the Linux profile.
+    dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit, SYSTEM_DEPS.hfCli],
 };
 /**
  * ninferWindowsBinary returns the NInfer launch binary on Windows: the path

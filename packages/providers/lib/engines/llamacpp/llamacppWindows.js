@@ -14,6 +14,9 @@ export const LLAMACPP_WINDOWS = {
     // reads the shared Linux cmake steps; the local build deps are the same thin
     // cmake-plus-hf list.
     deps: [SYSTEM_DEPS.cmake, SYSTEM_DEPS.hfCli],
+    // The Windows container route needs the same container-runtime-plus-hf CLI
+    // list as the Linux profile.
+    dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.hfCli],
 };
 /**
  * llamacppWindowsBinary returns the llama.cpp engine binary name on Windows:

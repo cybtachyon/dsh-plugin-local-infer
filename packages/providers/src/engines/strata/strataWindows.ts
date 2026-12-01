@@ -26,6 +26,11 @@ export const STRATA_WINDOWS: EngineOsProfile = {
   // The Windows source route is the engine's own START-HERE.bat wrapper; the
   // host deps are the same git-plus-curl list as the Linux route.
   deps: [SYSTEM_DEPS.git, SYSTEM_DEPS.curl],
+  // The docker deploy mode needs the container runtime plus the GPU toolkit
+  // (the model downloads inside the container, so no hf CLI).
+  dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit],
+  // The binary install is the one-line curl script.
+  binaryDeps: [SYSTEM_DEPS.curl],
 }
 
 /**

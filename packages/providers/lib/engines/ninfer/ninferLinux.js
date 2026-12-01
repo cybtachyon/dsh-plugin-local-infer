@@ -25,6 +25,9 @@ export const NINFER_LINUX = {
         SYSTEM_DEPS.cudaToolkit,
         SYSTEM_DEPS.hfCli,
     ],
+    // The docker deploy mode needs the container runtime plus the GPU toolkit
+    // plus the hf CLI to download the model. macOS inherits through the alias.
+    dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit, SYSTEM_DEPS.hfCli],
 };
 /**
  * ninferLinuxBinary returns the NInfer engine binary name on Linux: the plain

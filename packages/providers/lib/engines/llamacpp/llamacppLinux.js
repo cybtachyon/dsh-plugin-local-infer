@@ -16,6 +16,9 @@ export const LLAMACPP_LINUX = {
     // The llama.cpp local build is a thin cmake route: the compiler and the hf
     // CLI to download the model.
     deps: [SYSTEM_DEPS.cmake, SYSTEM_DEPS.hfCli],
+    // The docker deploy mode needs the container runtime plus the hf CLI to
+    // download the model. macOS inherits through the alias.
+    dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.hfCli],
 };
 /**
  * llamacppLinuxBinary returns the llama.cpp engine binary name on Linux: the

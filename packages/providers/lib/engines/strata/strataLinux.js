@@ -18,6 +18,12 @@ export const STRATA_LINUX = {
     // downloads what it needs; the only host deps are git (the clone) and curl
     // (the model download).
     deps: [SYSTEM_DEPS.git, SYSTEM_DEPS.curl],
+    // The docker deploy mode needs the container runtime plus the GPU toolkit
+    // (the model downloads inside the container, so no hf CLI). macOS inherits
+    // through the alias.
+    dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit],
+    // The binary install is the one-line curl script.
+    binaryDeps: [SYSTEM_DEPS.curl],
 };
 /**
  * strataLinuxSourceLaunch renders the source-build launch argv for the Linux
