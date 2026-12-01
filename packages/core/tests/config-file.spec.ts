@@ -114,7 +114,9 @@ const ACQUIRE: EngineAcquirer = async () => {
  * name, so the base renders no file for it.
  */
 class PlainAdapter extends EngineAdapter {
-  readonly id = 'plain'
+  // Widened to string: the id-overriding subclasses below each name
+  // themselves, and a literal-typed member would bar the override.
+  readonly id: string = 'plain'
   readonly supports = { docker: false, local: true }
   protected readonly defaultPort = 8080
 
@@ -141,7 +143,7 @@ class PlainAdapter extends EngineAdapter {
 
 /** JsonAdapter is the opted-in fixture: it declares its config file name. */
 class JsonAdapter extends PlainAdapter {
-  override readonly id = 'cfg'
+  override readonly id: string = 'cfg'
 
   protected override configFileName(): string {
     return 'cfg.json'

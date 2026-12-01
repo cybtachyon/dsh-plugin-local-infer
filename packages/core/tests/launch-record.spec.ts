@@ -127,7 +127,9 @@ describe('reLinkRecord', () => {
   })
 
   it('reads a record with no parent pid as foreign (a non-DSH host never claims it)', () => {
-    const r = record({ parentPid: undefined, previousPids: [] })
+    // The parentPid key is destructured off: no key, the shape of "none"
+    // under exactOptionalPropertyTypes.
+    const { parentPid: _parentPid, ...r } = record({ previousPids: [] })
     expect(
       reLinkRecord({
         record: r,
@@ -142,8 +144,9 @@ describe('reLinkRecord', () => {
     // A compose launch started no tracked process, so the record carries
     // compose arguments instead of a pid: there is nothing to adopt and
     // nothing to clear, and the probes must not run (a 'dead' answer would
-    // clear the record and lose the arguments the stop step needs).
-    const r = record({ pid: undefined, composeArgs: '--profile batch' })
+    // clear the record and lose the arguments the stop step needs). The pid
+    // key is destructured off, the same shape launchRecordFromPlan persists.
+    const { pid: _pid, ...r } = record({ composeArgs: '--profile batch' })
     let probeCalls = 0
     const outcome = reLinkRecord({
       record: r,
@@ -164,7 +167,7 @@ describe('reLinkRecord', () => {
 
 describe('launchRecordFromPlan', () => {
   it('builds the record from the plan, the pid, and the parent pid', () => {
-    const plan = {
+    const plan: LaunchPlan = {
       engineId: 'ninfer',
       kind: 'process',
       argv: ['ninfer-serve', '/models/m.ninfer', '--port', '18020'],
@@ -184,7 +187,7 @@ describe('launchRecordFromPlan', () => {
   })
 
   it('adds no previous pid when the parent did not identify as DSH', () => {
-    const plan = {
+    const plan: LaunchPlan = {
       engineId: 'ninfer',
       kind: 'process',
       argv: ['ninfer-serve'],
@@ -197,7 +200,7 @@ describe('launchRecordFromPlan', () => {
   })
 
   it('caps the previous-pid list at the last eight entries', () => {
-    const plan = {
+    const plan: LaunchPlan = {
       engineId: 'ninfer',
       kind: 'process',
       argv: ['ninfer-serve'],

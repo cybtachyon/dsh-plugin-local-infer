@@ -161,7 +161,7 @@ describe('spec flag and env helpers', () => {
   it('skips a spec whose value and default are both undefined', () => {
     // A spec with a toArgv but no defaultValue contributes nothing when the
     // config leaves the key unset, so a bare config renders a bare plan.
-    const specs = [
+    const specs: readonly ParameterSpec[] = [
       {
         key: 'custom',
         label: 'Custom',

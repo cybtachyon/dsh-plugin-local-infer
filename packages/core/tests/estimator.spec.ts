@@ -19,9 +19,12 @@ const HW_NO_GPU: HardwareProfile = { dockerAvailable: false, wsl2: false, os: 'l
 /**
  * The 27B measured constants, the same figures the provider data carries. The
  * core suite keeps its own copy so the estimator is tested without the
- * provider package; the provider suite asserts its data matches these.
+ * provider package; the provider suite asserts its data matches these. The
+ * return type pins workspaceBytes to a constant number: the arithmetic
+ * expectations below add it directly, while VramModel also allows a
+ * context-shaped function.
  */
-function model27b(): VramModel {
+function model27b(): VramModel & { workspaceBytes: number } {
   return {
     id: 'qwen3-27b',
     source: 'measured',
@@ -236,7 +239,7 @@ describe('estimateVram largest-fitting-context', () => {
       )
       const maxCtx = estimate.breakdown.largestFittingContext
       expect(maxCtx).not.toBeNull()
-      expect(maxCtx % KV_PAGE_TOKENS).toBe(0)
+      expect(maxCtx! % KV_PAGE_TOKENS).toBe(0)
       // Reconstruct the total at the solved context the same way the
       // estimator prices it: the solved context must fit the budget.
       const atMax = estimateVram(model, { kvDtype: 'int8', maxContext: maxCtx!, reserveMiB }, HW_3090)
@@ -390,12 +393,14 @@ describe('estimateVram edge branches', () => {
   it('caps the largest-fitting context at the native limit when a token costs nothing', () => {
     // A model whose KV format prices zero bytes per token and carries no
     // per-token sequence cost has a zero per-token price, so the solver hands
-    // back the model's native ceiling instead of dividing by zero.
+    // back the model's native ceiling instead of dividing by zero. The
+    // speculation map is dropped by destructuring: no key, the shape of
+    // "none" under exactOptionalPropertyTypes.
+    const { speculation: _speculation, ...bare } = model27b()
     const model: VramModel = {
-      ...model27b(),
+      ...bare,
       kvBytesPerToken: { int8: 0 },
       seqPerToken: 0,
-      speculation: undefined,
     }
     const estimate = estimateVram(model, { kvDtype: 'int8', maxContext: 4096 }, HW_3090)
     expect(estimate.breakdown.largestFittingContext).toBe(model.nativeMaxContext)

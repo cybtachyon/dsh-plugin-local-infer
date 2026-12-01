@@ -147,10 +147,10 @@ describe('formatComposeDownCommand', () => {
     plan({ engineId: 'hyperqwen', kind: 'compose', profile: 'single', ...over })
 
   it('falls back to the plan profile when the plan carries no compose arguments', () => {
-    // An absent composeArgs (the empty card field) reads as the engine's
-    // default profile; an empty or whitespace-only field drops to nothing and
-    // takes the same fallback.
-    expect(formatComposeDownCommand(compose({ composeArgs: undefined }))).toBe(
+    // An absent composeArgs (the empty card field, so the bare compose({}))
+    // reads as the engine's default profile; an empty or whitespace-only
+    // field drops to nothing and takes the same fallback.
+    expect(formatComposeDownCommand(compose({}))).toBe(
       'docker compose -f docker-compose.yml --profile single down',
     )
     expect(formatComposeDownCommand(compose({ composeArgs: '' }))).toBe(
@@ -169,11 +169,12 @@ describe('formatComposeDownCommand', () => {
   })
 
   it('falls back to the default compose file and profile when the plan names neither', () => {
-    expect(
-      formatComposeDownCommand(
-        compose({ composeFile: undefined, profile: undefined, composeArgs: undefined }),
-      ),
-    ).toBe('docker compose -f docker-compose.yml --profile single down')
+    // Built off the plan() helper, not compose(): a compose plan with no
+    // composeFile, profile, or composeArgs key, so both ?? fallbacks price
+    // the shared engine defaults.
+    expect(formatComposeDownCommand(plan({ engineId: 'hyperqwen', kind: 'compose' }))).toBe(
+      'docker compose -f docker-compose.yml --profile single down',
+    )
   })
 
   it('reads a declared compose file and an explicit profile', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { foldHfProgressChunk, parseHfProgressLine } from '../src/index.ts'
+import type { HfProgress } from '../src/index.ts'
 
 describe('parseHfProgressLine (the file-count bar)', () => {
   it('parses the Fetching files bar into counts and the eta tail', () => {
@@ -117,7 +118,7 @@ describe('foldHfProgressChunk', () => {
   })
 
   it('returns the prior state when the chunk carries no bar update', () => {
-    const prior = {
+    const prior: HfProgress = {
       step: 'Downloading x.safetensors',
       percent: 12,
       doneBytes: 5.2e9,

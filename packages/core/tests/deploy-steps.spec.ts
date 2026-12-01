@@ -48,6 +48,11 @@ function stubHost() {
       }
       return state.runStdout === undefined ? { ok: true } : { ok: true, stdout: state.runStdout }
     },
+    spawn: () => {
+      // The steps under test run, fetch, and kill only: the spawn seam
+      // belongs to the adapter deploys this suite does not drive.
+      throw new Error('the fixture host is never spawned through')
+    },
     async fetch(url: string): Promise<FetchResult> {
       state.fetch.push(url)
       const status =

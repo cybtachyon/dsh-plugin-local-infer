@@ -40,7 +40,9 @@ const HOST: LifecycleHost = {
 class StubAdapter extends EngineAdapter {
   readonly id = 'stub'
   readonly supports = { docker: true, local: true }
-  protected readonly defaultPort = 8080
+  // The widened declarations: DeclaredAdapter below overrides the port, and
+  // a literal-typed member would bar a subclass from replacing it.
+  protected readonly defaultPort: number = 8080
 
   constructor() {
     super(HOST)
@@ -56,7 +58,13 @@ class StubAdapter extends EngineAdapter {
   }
 
   renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-    return { kind: 'process', argv: ['stub-serve'], port: 8080, healthUrl: PLAN.healthUrl }
+    return {
+      engineId: this.id,
+      kind: 'process',
+      argv: ['stub-serve'],
+      port: 8080,
+      healthUrl: PLAN.healthUrl,
+    }
   }
 
   // No healthCheck here on purpose: the contract test drives the base poll.
@@ -190,7 +198,12 @@ describe('core domain model', () => {
       }
 
       renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-        return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+        return {
+          engineId: this.id,
+          kind: 'process',
+          port: 8080,
+          healthUrl: 'http://127.0.0.1:8080/health',
+        }
       }
 
       override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -301,7 +314,12 @@ describe('core domain model', () => {
       }
 
       renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-        return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+        return {
+          engineId: this.id,
+          kind: 'process',
+          port: 8080,
+          healthUrl: 'http://127.0.0.1:8080/health',
+        }
       }
 
       override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -401,7 +419,12 @@ describe('core domain model', () => {
       }
 
       renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-        return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+        return {
+          engineId: this.id,
+          kind: 'process',
+          port: 8080,
+          healthUrl: 'http://127.0.0.1:8080/health',
+        }
       }
 
       override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -529,13 +552,19 @@ describe('core domain model', () => {
 
   it('accepts a plan with a configFile and a plan without one', () => {
     const withFile: LaunchPlan = {
+      engineId: 'stub',
       kind: 'process',
       argv: ['basalt-serve'],
       port: 8080,
       healthUrl: PLAN.healthUrl,
       configFile: { path: '/tmp/basalt_config.json', content: '{"server":{}}' },
     }
-    const without: LaunchPlan = { kind: 'process', port: 8080, healthUrl: PLAN.healthUrl }
+    const without: LaunchPlan = {
+      engineId: 'stub',
+      kind: 'process',
+      port: 8080,
+      healthUrl: PLAN.healthUrl,
+    }
     expect(withFile.configFile).toEqual({ path: '/tmp/basalt_config.json', content: '{"server":{}}' })
     expect(without.configFile).toBeUndefined()
   })

@@ -31,6 +31,10 @@ const HW: HardwareProfile = {
   packageManager: 'apt',
 }
 
+// The same profile with no package manager detected: the key is absent (the
+// exactOptionalPropertyTypes shape of "none"), for the no-manager suites.
+const { packageManager: _pm, ...HW_NO_PM } = HW
+
 /**
  * HOST is the LifecycleHost the fixture adapters bind through the base
  * constructor: the suites read only parameters and systemDeps, so no step
@@ -122,7 +126,7 @@ describe('planDeps', () => {
     }
 
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-      return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
     }
 
     override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
@@ -156,7 +160,7 @@ describe('planDeps', () => {
     }
 
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-      return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
     }
 
     override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
@@ -267,7 +271,7 @@ describe('renderInstallString', () => {
   })
 
   it('groups the blocks by manager when no package manager is detected', () => {
-    const block = renderInstallString([aptDep], { ...HW, packageManager: undefined })
+    const block = renderInstallString([aptDep], HW_NO_PM)
     expect(block).toContain('# No package manager detected; blocks are grouped by manager.')
     expect(block).toContain('# --- apt ---')
     expect(block).toContain('# --- pacman ---')
@@ -366,7 +370,7 @@ describe('runInstall', () => {
     const { runner } = recordingRunner([])
     const result = await runInstall(
       [dep({ id: 'cmake', install: { apt: { commands: ['cmd'] } } })],
-      { ...HW, packageManager: undefined },
+      HW_NO_PM,
       runner,
     )
     expect(result.results[0]).toEqual({ id: 'cmake', status: 'missing', detail: 'no package manager detected' })
