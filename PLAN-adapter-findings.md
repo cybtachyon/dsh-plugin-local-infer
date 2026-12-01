@@ -108,6 +108,11 @@ files cite these numbers.
   to join the new output directory. `pnpm clean` also cannot reach the eight
   tests projects by design, so a forced rebuild means deleting
   `.typecheck-tests/` by hand.
+- The per-code group tables in the fix tasks are indicative prose, not measured
+  counts: the TASK-009 table mis-split two groups (TS2379 and TS2345) while
+  still summing to its 28. Each fix task works from its measured total and records
+  the measured split in its commit body. TASK-009 landed at `1ed3712`, so core is
+  28 of 417 cleared.
 - A `tsconfig.tests.json` that omits `references` (extends does not carry them)
   produces phantom errors instead of real ones: six `TS2379` `EngineAdapter`
   errors in `providers/src/index.ts`, six `TS6307`/`TS6059` in
