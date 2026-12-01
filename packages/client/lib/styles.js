@@ -11,7 +11,7 @@
  * so the artifact stays free of a third platform require.
  * @module dsh-plugin-local-infer/client/styles
  */
-import { TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_FONT_MONO, TOKEN_LABEL_ERROR, TOKEN_LABEL_PRIMARY, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING, TOKEN_RADIUS_XL, TOKEN_STROKE, } from "./render/00-global/tokens.js";
+import { TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_LABEL_ERROR, TOKEN_LABEL_PRIMARY, TOKEN_LABEL_WARNING, TOKEN_RADIUS_XL, TOKEN_STROKE, } from "./render/00-global/tokens.js";
 // The card frame reads the DSH settings-card tokens the Plugins page
 // cards use (0.5px stroke, xl radius, the settings-card fill), so the
 // bundle's config card sits in the page with the inventory cards. The
@@ -65,49 +65,5 @@ export const FOOTER_STYLE = {
     justifyContent: 'flex-end',
     gap: 8,
     marginTop: 4,
-};
-// The deps panel. The install block is a copy/paste target, so it gets a
-// monospace pre with its own copy button; the dep rows read their status
-// from a state dot (the DSH StateDot, or its glyph fallback), not a word,
-// so a long list stays scannable.
-export const DEPS_ROW_STYLE = {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: 6,
-    fontSize: 12,
-    marginTop: 2,
-};
-export const INSTALL_BLOCK_STYLE = {
-    margin: '8px 0',
-    padding: 8,
-    borderRadius: 6,
-    background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
-    border: '1px solid ' + TOKEN_STROKE,
-    fontSize: 11,
-    lineHeight: 1.5,
-    whiteSpace: 'pre-wrap',
-    wordBreak: 'break-all',
-    fontFamily: TOKEN_FONT_MONO,
-};
-// The Custom Arguments table. A three-column grid (parameter, value, the
-// + / - controls) the user fills with extra launch flags. The header row
-// reads the tertiary section label; the inputs reuse the card's Input atom
-// tokens, and the + / - controls are the compact ghost buttons.
-export const CUSTOM_ARGS_GRID_STYLE = {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr auto',
-    gap: 6,
-    alignItems: 'center',
-    marginTop: 4,
-};
-export const CUSTOM_ARGS_HEADER_STYLE = {
-    fontSize: 11,
-    fontWeight: 600,
-    color: TOKEN_LABEL_TERTIARY,
-};
-export const CUSTOM_ARGS_BUTTONS_STYLE = {
-    display: 'flex',
-    gap: 4,
-    justifyContent: 'flex-end',
 };
 //# sourceMappingURL=styles.js.map

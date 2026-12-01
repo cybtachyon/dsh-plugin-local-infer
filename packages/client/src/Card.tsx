@@ -49,6 +49,9 @@ import { NumberField } from './render/01-atoms/NumberField.tsx'
 import { ProcessButton } from './render/01-atoms/ProcessButton.tsx'
 import { RangeInput } from './render/01-atoms/RangeInput.tsx'
 import { TextInput } from './render/01-atoms/TextInput.tsx'
+import { CustomArgsPanel } from './render/02-components/CustomArgsPanel.tsx'
+import { DepsPanel } from './render/02-components/DepsPanel.tsx'
+import { LogsPanel } from './render/02-components/LogsPanel.tsx'
 import { Meter } from './render/02-components/Meter.tsx'
 import { ProviderList } from './render/02-components/ProviderList.tsx'
 import {
@@ -56,9 +59,6 @@ import {
   ChatTemplateStatusRow,
   useChatTemplateAutoDownload,
 } from './render/ChatTemplateField.tsx'
-import { CustomArgsPanel } from './render/CustomArgsPanel.tsx'
-import { DepsPanel } from './render/DepsPanel.tsx'
-import { LogsPanel } from './render/LogsPanel.tsx'
 import { useCardStore } from './store/useCardStore.ts'
 import type { CardDraft } from './store/types.ts'
 import {

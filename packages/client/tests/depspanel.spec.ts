@@ -1,7 +1,7 @@
 import * as reactModule from 'react'
 import type { DepsModel } from 'dsh-plugin-local-infer/ui'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { DepsPanel } from '../src/render/DepsPanel.tsx'
+import { DepsPanel } from '../src/render/02-components/DepsPanel.tsx'
 import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import { cardReducer } from '../src/store/reducer.ts'
 import type { CardStore } from '../src/store/sync.ts'
@@ -102,7 +102,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
+describe('the System dependencies panel (render/02-components/DepsPanel.tsx)', () => {
   const t = TEXT.en
 
   it('renders nothing for a null model', () => {
@@ -258,7 +258,7 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
 // The panel's control handlers: the copy button, the allow-run checkbox, and
 // the Run and Get process buttons ride the store drivers. These tests invoke
 // the rendered handlers and read the store cells they settle.
-describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
+describe('the deps panel control handlers (render/02-components/DepsPanel.tsx)', () => {
   const t = TEXT.en
 
   // routeFetch stubs the global fetch with a per-route answer table.

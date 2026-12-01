@@ -16,21 +16,23 @@
  * clamps the height to the 96-480 px readable range. The pane's mount
  * registers the live run-log stream with the store module: mounted, the pane
  * target's stream attaches for the catch-up read; unmounted, it detaches.
- * @module dsh-plugin-local-infer/client/render/LogsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/LogsPanel
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from './00-global/tokens.ts'
-import type { TextTable } from '../text.ts'
-import { deriveDisplayedLogs, isLiveRunInFlight } from '../store/derive.ts'
-import { performGetCancel } from '../store/deps.ts'
-import { setLogsPaneMounted } from '../store/logs-stream.ts'
-import { deriveGetStepTones, type StepTone } from '../store/progress.ts'
-import type { CardStore } from '../store/sync.ts'
-import type { LogsPaneState } from '../store/types.ts'
-import { renderPill, renderTag, renderTextShimmer } from './primitives.tsx'
-import { getPrimitivesModule } from './primitives-seam.ts'
-import { react } from './react.ts'
+import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from '../00-global/tokens.ts'
+import type { TextTable } from '../../text.ts'
+import { deriveDisplayedLogs, isLiveRunInFlight } from '../../store/derive.ts'
+import { performGetCancel } from '../../store/deps.ts'
+import { setLogsPaneMounted } from '../../store/logs-stream.ts'
+import { deriveGetStepTones, type StepTone } from '../../store/progress.ts'
+import type { CardStore } from '../../store/sync.ts'
+import type { LogsPaneState } from '../../store/types.ts'
+import { renderPill } from '../01-atoms/Pill.tsx'
+import { renderTag } from '../01-atoms/Tag.tsx'
+import { renderTextShimmer } from '../01-atoms/TextShimmer.tsx'
+import { getPrimitivesModule } from '../primitives-seam.ts'
+import { react } from '../react.ts'
 
 // The in-flight chevron drag: the pointer's starting Y and the height it
 // started from, so a move computes the new height from a stable base instead
@@ -57,6 +59,52 @@ const STEP_CHIPS_ROW_STYLE: CSSProperties = {
   gap: 6,
   marginTop: 6,
   marginBottom: 2,
+}
+
+// The pane frame: the positioning parent the resize handle is pinned to.
+const LOGS_PANE_STYLE: CSSProperties = {
+  position: 'relative',
+}
+
+// The read-only log view: a monospace pane the drag handle sizes (the height
+// rides the store's ui.logs.height, applied at the call site). The hairline
+// (rgba(127,127,127,0.25)) and the bare radius are a TASK-022 fold candidate
+// near TOKEN_STROKE; the values render as they always have.
+const LOGS_TEXTAREA_STYLE: CSSProperties = {
+  width: '100%',
+  boxSizing: 'border-box',
+  resize: 'none',
+  fontFamily: 'monospace',
+  fontSize: 11,
+  padding: 6,
+  border: '1px solid rgba(127,127,127,0.25)',
+  borderRadius: 6,
+  color: 'inherit',
+  background: 'transparent',
+}
+
+// The chevron drag handle: the 16 px square pinned to the pane's bottom-right
+// corner, reading the tertiary label color for its glyph.
+const LOGS_RESIZE_HANDLE_STYLE: CSSProperties = {
+  position: 'absolute',
+  bottom: 0,
+  right: 0,
+  width: 16,
+  height: 16,
+  display: 'flex',
+  alignItems: 'flex-end',
+  justifyContent: 'flex-end',
+  cursor: 'ns-resize',
+  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  userSelect: 'none',
+  touchAction: 'none',
+}
+
+// The chevron glyph wrapper: the rotation to the bottom-right corner, applied
+// around the DSH down-chevron icon.
+const LOGS_CHEVRON_WRAPPER_STYLE: CSSProperties = {
+  display: 'inline-flex',
+  transform: 'rotate(-45deg)',
 }
 
 export interface LogsPanelProps {
@@ -187,7 +235,7 @@ export function LogsPanel(props: LogsPanelProps): ReactNode {
   const chevron = getPrimitivesModule()?.IconChevronDownOutlineRegular
   const chevronGlyph =
     typeof chevron === 'function' ? (
-      <span style={{ display: 'inline-flex', transform: 'rotate(-45deg)' }}>
+      <span style={LOGS_CHEVRON_WRAPPER_STYLE}>
         {react.createElement(chevron, { size: 12 }) as ReactNode}
       </span>
     ) : (
@@ -216,42 +264,17 @@ export function LogsPanel(props: LogsPanelProps): ReactNode {
             : null}
         </div>
       ) : null}
-      <div style={{ position: 'relative' }}>
+      <div style={LOGS_PANE_STYLE}>
         <textarea
           ref={textareaRef}
-          style={{
-            width: '100%',
-            height: logs.height,
-            boxSizing: 'border-box',
-            resize: 'none',
-            fontFamily: 'monospace',
-            fontSize: 11,
-            padding: 6,
-            border: '1px solid rgba(127,127,127,0.25)',
-            borderRadius: 6,
-            color: 'inherit',
-            background: 'transparent',
-          }}
+          style={{ ...LOGS_TEXTAREA_STYLE, height: logs.height }}
           value={displayedLogs}
           readOnly
           onScroll={onLogsScroll}
           aria-label={t.logs}
         />
         <div
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            right: 0,
-            width: 16,
-            height: 16,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'flex-end',
-            cursor: 'ns-resize',
-            color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-            userSelect: 'none',
-            touchAction: 'none',
-          }}
+          style={LOGS_RESIZE_HANDLE_STYLE}
           onPointerDown={onLogsResizeStart}
           role="button"
           aria-label={t.logs + ' ' + t.resize}

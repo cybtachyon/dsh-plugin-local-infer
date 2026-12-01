@@ -4,7 +4,7 @@ import {
   CustomArgsPanel,
   nextCustomArgs,
   normalizeCustomArgs,
-} from '../src/render/CustomArgsPanel.tsx'
+} from '../src/render/02-components/CustomArgsPanel.tsx'
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardAction, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
@@ -70,7 +70,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the custom-args row logic (render/CustomArgsPanel.tsx)', () => {
+describe('the custom-args row logic (render/02-components/CustomArgsPanel.tsx)', () => {
   it('normalizes an absent, non-array, or empty field to a single blank row', () => {
     expect(normalizeCustomArgs(undefined)).toEqual([{ key: '', value: '' }])
     expect(normalizeCustomArgs(null)).toEqual([{ key: '', value: '' }])
@@ -125,7 +125,7 @@ describe('the custom-args row logic (render/CustomArgsPanel.tsx)', () => {
   })
 })
 
-describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
+describe('the Custom Arguments panel (render/02-components/CustomArgsPanel.tsx)', () => {
   const t = TEXT.en
 
   it('renders the header row and one row per custom-args entry', () => {

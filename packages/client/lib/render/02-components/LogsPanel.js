@@ -16,16 +16,18 @@
  * clamps the height to the 96-480 px readable range. The pane's mount
  * registers the live run-log stream with the store module: mounted, the pane
  * target's stream attaches for the catch-up read; unmounted, it detaches.
- * @module dsh-plugin-local-infer/client/render/LogsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/LogsPanel
  */
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "./00-global/tokens.js";
-import { deriveDisplayedLogs, isLiveRunInFlight } from "../store/derive.js";
-import { performGetCancel } from "../store/deps.js";
-import { setLogsPaneMounted } from "../store/logs-stream.js";
-import { deriveGetStepTones } from "../store/progress.js";
-import { renderPill, renderTag, renderTextShimmer } from "./primitives.js";
-import { getPrimitivesModule } from "./primitives-seam.js";
-import { react } from "./react.js";
+import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "../00-global/tokens.js";
+import { deriveDisplayedLogs, isLiveRunInFlight } from "../../store/derive.js";
+import { performGetCancel } from "../../store/deps.js";
+import { setLogsPaneMounted } from "../../store/logs-stream.js";
+import { deriveGetStepTones } from "../../store/progress.js";
+import { renderPill } from "../01-atoms/Pill.js";
+import { renderTag } from "../01-atoms/Tag.js";
+import { renderTextShimmer } from "../01-atoms/TextShimmer.js";
+import { getPrimitivesModule } from "../primitives-seam.js";
+import { react } from "../react.js";
 // The readable height range the chevron drag clamps to, in px.
 const LOGS_MIN_HEIGHT = 96;
 const LOGS_MAX_HEIGHT = 480;
@@ -41,6 +43,48 @@ const STEP_CHIPS_ROW_STYLE = {
     gap: 6,
     marginTop: 6,
     marginBottom: 2,
+};
+// The pane frame: the positioning parent the resize handle is pinned to.
+const LOGS_PANE_STYLE = {
+    position: 'relative',
+};
+// The read-only log view: a monospace pane the drag handle sizes (the height
+// rides the store's ui.logs.height, applied at the call site). The hairline
+// (rgba(127,127,127,0.25)) and the bare radius are a TASK-022 fold candidate
+// near TOKEN_STROKE; the values render as they always have.
+const LOGS_TEXTAREA_STYLE = {
+    width: '100%',
+    boxSizing: 'border-box',
+    resize: 'none',
+    fontFamily: 'monospace',
+    fontSize: 11,
+    padding: 6,
+    border: '1px solid rgba(127,127,127,0.25)',
+    borderRadius: 6,
+    color: 'inherit',
+    background: 'transparent',
+};
+// The chevron drag handle: the 16 px square pinned to the pane's bottom-right
+// corner, reading the tertiary label color for its glyph.
+const LOGS_RESIZE_HANDLE_STYLE = {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 16,
+    height: 16,
+    display: 'flex',
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+    cursor: 'ns-resize',
+    color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+    userSelect: 'none',
+    touchAction: 'none',
+};
+// The chevron glyph wrapper: the rotation to the bottom-right corner, applied
+// around the DSH down-chevron icon.
+const LOGS_CHEVRON_WRAPPER_STYLE = {
+    display: 'inline-flex',
+    transform: 'rotate(-45deg)',
 };
 /**
  * LogsPanel renders the Logs section from the store: the read-only textarea
@@ -156,7 +200,7 @@ export function LogsPanel(props) {
     // degrees points into the bottom-right corner and reads as a resize handle.
     // A host without the seed keeps the native corner glyph.
     const chevron = getPrimitivesModule()?.IconChevronDownOutlineRegular;
-    const chevronGlyph = typeof chevron === 'function' ? (react.createElement("span", { style: { display: 'inline-flex', transform: 'rotate(-45deg)' } }, react.createElement(chevron, { size: 12 }))) : ('\u231F');
+    const chevronGlyph = typeof chevron === 'function' ? (react.createElement("span", { style: LOGS_CHEVRON_WRAPPER_STYLE }, react.createElement(chevron, { size: 12 }))) : ('\u231F');
     return (react.createElement("div", { style: { marginTop: 8 } },
         react.createElement("div", { style: LABEL_STYLE }, t.logs),
         stepTones !== null || liveRunActive ? (react.createElement("div", { style: STEP_CHIPS_ROW_STYLE },
@@ -168,34 +212,9 @@ export function LogsPanel(props) {
             liveRunActive
                 ? renderPill(t.cancel, { onClick: () => performGetCancel(store) })
                 : null)) : null,
-        react.createElement("div", { style: { position: 'relative' } },
-            react.createElement("textarea", { ref: textareaRef, style: {
-                    width: '100%',
-                    height: logs.height,
-                    boxSizing: 'border-box',
-                    resize: 'none',
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    padding: 6,
-                    border: '1px solid rgba(127,127,127,0.25)',
-                    borderRadius: 6,
-                    color: 'inherit',
-                    background: 'transparent',
-                }, value: displayedLogs, readOnly: true, onScroll: onLogsScroll, "aria-label": t.logs }),
-            react.createElement("div", { style: {
-                    position: 'absolute',
-                    bottom: 0,
-                    right: 0,
-                    width: 16,
-                    height: 16,
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    justifyContent: 'flex-end',
-                    cursor: 'ns-resize',
-                    color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-                    userSelect: 'none',
-                    touchAction: 'none',
-                }, onPointerDown: onLogsResizeStart, role: "button", "aria-label": t.logs + ' ' + t.resize }, chevronGlyph)),
+        react.createElement("div", { style: LOGS_PANE_STYLE },
+            react.createElement("textarea", { ref: textareaRef, style: { ...LOGS_TEXTAREA_STYLE, height: logs.height }, value: displayedLogs, readOnly: true, onScroll: onLogsScroll, "aria-label": t.logs }),
+            react.createElement("div", { style: LOGS_RESIZE_HANDLE_STYLE, onPointerDown: onLogsResizeStart, role: "button", "aria-label": t.logs + ' ' + t.resize }, chevronGlyph)),
         react.createElement("div", { style: ROW_STYLE },
             react.createElement("label", { style: LABEL_STYLE }, t.logLocation),
             react.createElement("input", { style: INPUT_STYLE, value: state.ui.logPath, onChange: (event) => {

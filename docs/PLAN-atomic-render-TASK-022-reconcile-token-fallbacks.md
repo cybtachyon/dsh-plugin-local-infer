@@ -53,5 +53,7 @@ form; the atoms' numeric dim constant is now `DISABLED_OPACITY`.
 **Added by the TASK-010 move:** both Logs buttons (the title-bar control and the provider entry row)
 spread `GHOST_BUTTON` after their `color`, so `color: 'inherit'` wins and the error paint never
 renders. Fixing it is a visible change, so settle it here and say which host token the control reads.
-Also decide the `'1px solid rgba(127,127,127,0.25)'` hairline read by `02-components/ProviderList.tsx`
-and `render/LogsPanel.tsx`, a near-miss for `TOKEN_STROKE`'s `rgba(128,128,128,0.24)`.
+Also decide the `'1px solid rgba(127,127,127,0.25)'` hairline read by
+`02-components/ProviderList.tsx` `ENTRY_ROW_STYLE` and `02-components/LogsPanel.tsx`
+`LOGS_TEXTAREA_STYLE` (hoisted into the named constant in TASK-011, where the site carries a
+comment), a near-miss for `TOKEN_STROKE`'s `rgba(128,128,128,0.24)`.

@@ -138,42 +138,6 @@ var FOOTER_STYLE = {
   gap: 8,
   marginTop: 4
 };
-var DEPS_ROW_STYLE = {
-  display: "flex",
-  alignItems: "baseline",
-  gap: 6,
-  fontSize: 12,
-  marginTop: 2
-};
-var INSTALL_BLOCK_STYLE = {
-  margin: "8px 0",
-  padding: 8,
-  borderRadius: 6,
-  background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))",
-  border: "1px solid " + TOKEN_STROKE,
-  fontSize: 11,
-  lineHeight: 1.5,
-  whiteSpace: "pre-wrap",
-  wordBreak: "break-all",
-  fontFamily: TOKEN_FONT_MONO
-};
-var CUSTOM_ARGS_GRID_STYLE = {
-  display: "grid",
-  gridTemplateColumns: "1fr 1fr auto",
-  gap: 6,
-  alignItems: "center",
-  marginTop: 4
-};
-var CUSTOM_ARGS_HEADER_STYLE = {
-  fontSize: 11,
-  fontWeight: 600,
-  color: TOKEN_LABEL_TERTIARY
-};
-var CUSTOM_ARGS_BUTTONS_STYLE = {
-  display: "flex",
-  gap: 4,
-  justifyContent: "flex-end"
-};
 
 // packages/client/src/machine/launch.ts
 var LAUNCH_PHASE_STATES = ["prereqs", "download", "build", "launch"];
@@ -1459,288 +1423,125 @@ function TextInput(props) {
   );
 }
 
-// packages/client/src/render/02-components/Meter.tsx
-var SEGMENT_COLORS = {
-  weights: "#4f8ff7",
-  kv: "#34c38f",
-  // Teal, not the orange it used to be: the orange read as a warning next
-  // to the workspace purple and the free gray, so the sequence-state
-  // segment now sits in the cool end of the palette.
-  overhead: "#14b8a6",
-  workspace: "#b07ff7",
-  free: "#d9d9d9",
-  reserve: "#1c1c1c"
-};
-var UNPRICED_SEGMENT_COLOR = "#ccc";
-var METER_BAR_STYLE = {
-  display: "flex",
-  height: 14,
-  borderRadius: 6,
-  overflow: "hidden",
-  border: "1px solid " + TOKEN_STROKE
-};
-var RESERVE_HATCH = "repeating-linear-gradient(45deg, " + SEGMENT_COLORS.reserve + ", " + SEGMENT_COLORS.reserve + " 4px, #4d4d4d 4px, #4d4d4d 8px)";
-function segmentStyle(segment) {
-  return {
-    width: segment.percent + "%",
-    background: segment.key === "reserve" ? RESERVE_HATCH : SEGMENT_COLORS[segment.key] || UNPRICED_SEGMENT_COLOR
-  };
-}
-var LEGEND_STYLE = {
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "4px 12px",
-  marginTop: 8,
-  fontSize: 11
-};
-var LEGEND_ITEM_STYLE = {
-  display: "inline-flex",
+// packages/client/src/render/02-components/CustomArgsPanel.tsx
+var CUSTOM_ARGS_GRID_STYLE = {
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr auto",
+  gap: 6,
   alignItems: "center",
-  gap: 4
+  marginTop: 4
 };
-var LEGEND_SWATCH_STYLE = {
-  width: 8,
-  height: 8,
-  borderRadius: 2,
-  display: "inline-block"
+var CUSTOM_ARGS_HEADER_STYLE = {
+  fontSize: 11,
+  fontWeight: 600,
+  color: TOKEN_LABEL_TERTIARY
 };
-var READOUT_STYLE = {
-  marginTop: 8,
-  fontSize: 12,
-  color: TOKEN_LABEL_SECONDARY
+var CUSTOM_ARGS_BUTTONS_STYLE = {
+  display: "flex",
+  gap: 4,
+  justifyContent: "flex-end"
 };
-var UNKNOWN_ENGINES_STYLE = {
-  marginTop: 8,
-  padding: "6px 8px",
-  borderRadius: 6,
-  fontSize: 12,
-  background: "var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))",
-  border: "1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))",
-  color: "var(--dsw-alias-label-warning, #b45309)"
-};
-function Meter(props) {
-  const { meter, t } = props;
-  if (meter === null) {
-    return null;
+function normalizeCustomArgs(raw) {
+  if (!Array.isArray(raw)) {
+    return [{ key: "", value: "" }];
   }
-  const bar = /* @__PURE__ */ react.createElement("div", { style: METER_BAR_STYLE }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      key: segment.key,
-      title: segment.label + ": " + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB",
-      style: segmentStyle(segment)
-    }
-  )));
-  const legend = /* @__PURE__ */ react.createElement("div", { style: LEGEND_STYLE }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement("span", { key: segment.key, style: LEGEND_ITEM_STYLE }, /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        ...LEGEND_SWATCH_STYLE,
-        background: SEGMENT_COLORS[segment.key] || UNPRICED_SEGMENT_COLOR
+  const rows = raw.map((entry) => {
+    const fields = entry !== null && typeof entry === "object" ? entry : {};
+    return {
+      key: typeof fields.key === "string" ? fields.key : "",
+      value: typeof fields.value === "string" ? fields.value : ""
+    };
+  });
+  return rows.length > 0 ? rows : [{ key: "", value: "" }];
+}
+function nextCustomArgs(raw, action, index, value = "") {
+  let args = normalizeCustomArgs(raw);
+  switch (action) {
+    case "key":
+      args = args.map((entry, i) => i === index ? { ...entry, key: value } : entry);
+      break;
+    case "value":
+      args = args.map((entry, i) => i === index ? { ...entry, value } : entry);
+      break;
+    case "add":
+      args = [...args, { key: "", value: "" }];
+      break;
+    case "clear":
+      args = [{ key: "", value: "" }, ...args.slice(1)];
+      break;
+    case "remove":
+      args = args.filter((_entry, i) => i !== index);
+      if (args.length === 0) {
+        args = [{ key: "", value: "" }];
       }
+      break;
+  }
+  return args;
+}
+function CustomArgsPanel(props) {
+  const { store, t } = props;
+  const state = store.getSnapshot();
+  const draft = state.draft;
+  const rows = normalizeCustomArgs(draft !== null ? draft.config.customArgs : void 0);
+  const edit = (action, index, value = "") => {
+    const current = store.getSnapshot().draft;
+    if (current === null) {
+      return;
     }
-  ), segment.label)));
-  const sourceLabel = meter.source === "measured" ? t.meterSourceMeasured : meter.source === "estimated" ? t.meterSourceEstimated : t.meterSourceNotMeasured;
-  const reserveSegment = meter.segments.find((segment) => segment.key === "reserve") ?? null;
-  const reserveSourceLabel = meter.reserveSource === "foreign-process" ? t.reserveForeign : meter.reserveSource === "gpu-usage" ? t.reserveGpuBusy : meter.reserveSource === "explicit" ? t.reserveExplicit : t.reserveDefault;
-  const readout = /* @__PURE__ */ react.createElement("div", { style: READOUT_STYLE }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : "0.00") + " GiB " + reserveSourceLabel)));
-  const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement("div", { style: UNKNOWN_ENGINES_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle), /* @__PURE__ */ react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB " + t.unknownEnginesBody)) : null;
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
-}
-
-// packages/client/src/store/abort.ts
-var activeGets = /* @__PURE__ */ new Set();
-var activeLaunches = /* @__PURE__ */ new Map();
-function trackGetAbort(controller) {
-  activeGets.add(controller);
-}
-function forgetGetAbort(controller) {
-  activeGets.delete(controller);
-}
-function hasInFlightGet() {
-  return activeGets.size > 0;
-}
-function trackLaunchAbort(providerId, controller) {
-  activeLaunches.set(providerId, controller);
-}
-function forgetLaunchAbort(providerId) {
-  activeLaunches.delete(providerId);
-}
-function cancelInFlightRuns(providerId) {
-  let aborted = false;
-  for (const controller of activeGets) {
-    controller.abort();
-    aborted = true;
-  }
-  activeGets.clear();
-  if (providerId !== void 0) {
-    const controller = activeLaunches.get(providerId);
-    if (controller !== void 0) {
-      controller.abort();
-      activeLaunches.delete(providerId);
-      aborted = true;
-    }
-    return aborted;
-  }
-  for (const controller of activeLaunches.values()) {
-    controller.abort();
-    aborted = true;
-  }
-  activeLaunches.clear();
-  return aborted;
-}
-
-// packages/client/src/store/derive.ts
-function editingProvider(state) {
-  if (state.ui.editingProviderId === null) {
-    return void 0;
-  }
-  const providers = state.summary?.providers ?? [];
-  return providers.find((provider) => provider.id === state.ui.editingProviderId);
-}
-function phaseLabelFor(status, t) {
-  if (status === void 0) {
-    return void 0;
-  }
-  const key = launchDisplayKeyFor(status);
-  return key === void 0 ? void 0 : t[key];
-}
-function deriveLaunchDisabled(state) {
-  return isGettingInFlight(state) || state.deps !== null && state.deps.allSatisfied !== true;
-}
-function isGettingInFlight(state) {
-  return state.actions.get.status === "pending" || hasInFlightGet();
-}
-function isLiveRunInFlight(state) {
-  return isGettingInFlight(state) || isLiveRunAttached();
-}
-function toGb(bytes) {
-  return (bytes / 1e9).toFixed(1);
-}
-var SECONDS_PER_MINUTE = 60;
-function formatEtaClock(seconds) {
-  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
-  const secs = seconds % SECONDS_PER_MINUTE;
-  return minutes + ":" + String(secs).padStart(2, "0");
-}
-function sizeSegment(state, t) {
-  if (state.unit === "files") {
-    return state.doneBytes + "/" + state.totalBytes + " " + t.gettingFiles;
-  }
-  return toGb(state.doneBytes) + "/" + toGb(state.totalBytes) + " GB";
-}
-var PROGRESS_READOUT_SEPARATOR = " \xB7 ";
-function formatProgressReadout(state, t) {
-  const parts = [
-    t.gettingVerb + " " + state.percent + "%",
-    sizeSegment(state, t)
-  ];
-  if (state.etaSeconds > 0) {
-    parts.push(t.gettingEta + " " + formatEtaClock(state.etaSeconds));
-  }
-  return parts.join(PROGRESS_READOUT_SEPARATOR);
-}
-function deriveGettingControl(state, t, isFresh) {
-  const progress = state.ui.getProgress;
-  const busyLabel = progress !== null ? formatProgressReadout(progress, t) : t.gettingReadout;
-  return {
-    kind: "getting",
-    label: busyLabel,
-    variant: "ghost",
-    busy: true,
-    busyLabel,
-    disabled: false,
-    target: isFresh ? "draft" : "entry",
-    action: "none",
-    progress
+    const config = {
+      ...current.config,
+      customArgs: nextCustomArgs(current.config.customArgs, action, index, value)
+    };
+    store.dispatch({
+      type: "draft/edit",
+      draft: {
+        engine: current.engine,
+        config,
+        ...current.platform !== void 0 ? { platform: current.platform } : {}
+      }
+    });
   };
-}
-function deriveLifecycleControl(state, t) {
-  const provider = editingProvider(state);
-  const status = provider !== void 0 ? state.launch[provider.id]?.status : void 0;
-  const phaseLabel = phaseLabelFor(status, t);
-  if (phaseLabel !== void 0) {
-    return {
-      kind: "phase",
-      label: phaseLabel,
-      variant: "ghost",
-      busy: true,
-      busyLabel: phaseLabel,
-      disabled: false,
-      target: "entry",
-      action: "none",
-      ...status === "sudo" ? { warn: true } : {}
-    };
-  }
-  if (status === void 0 && state.ui.sudoPending) {
-    const sudoLabel = t[LAUNCH_STATE_DISPLAY.sudo];
-    return {
-      kind: "phase",
-      label: sudoLabel,
-      variant: "ghost",
-      busy: true,
-      busyLabel: sudoLabel,
-      disabled: false,
-      target: "draft",
-      action: "none",
-      warn: true
-    };
-  }
-  if (status === "running") {
-    return {
-      kind: "stop",
-      label: t.stop,
-      variant: "ghost",
-      busy: false,
-      busyLabel: "",
-      disabled: false,
-      target: "entry",
-      action: "stop"
-    };
-  }
-  if (status === "failed") {
-    return {
-      kind: "logs",
-      label: t.entryLogs,
-      variant: "ghost",
-      busy: false,
-      busyLabel: "",
-      disabled: false,
-      target: "entry",
-      action: "logs"
-    };
-  }
-  const isFresh = provider === void 0;
-  const launchPending = state.actions.launch.status === "pending";
-  const stopPending = state.actions.stop.status === "pending";
-  const draftRunning = state.actions.launch.status === "ok" && state.actions.stop.status !== "ok";
-  const running = isFresh ? draftRunning : provider?.status === "running";
-  if (!running && isGettingInFlight(state)) {
-    return deriveGettingControl(state, t, isFresh);
-  }
-  return {
-    kind: "launchStop",
-    label: running ? t.stop : t.launch,
-    variant: running ? "ghost" : "primary",
-    busy: isFresh && (launchPending || stopPending),
-    busyLabel: isFresh && (launchPending || stopPending) ? launchPending ? t.launching : t.stopping : "",
-    disabled: !running && deriveLaunchDisabled(state),
-    target: isFresh ? "draft" : "entry",
-    action: running ? "stop" : "launch"
-  };
-}
-function deriveDisplayedLogs(state) {
-  if (state.ui.logs.liveLogs !== null) {
-    return state.ui.logs.liveLogs;
-  }
-  const lastLogs = state.summary?.lastLogs;
-  return lastLogs !== void 0 && lastLogs !== "" ? lastLogs : "";
-}
-function deriveProviderFormMode(state) {
-  if (state.summary !== null && state.summary.providers.length === 0) {
-    return "new";
-  }
-  return state.ui.providerFormMode;
+  const body = rows.map((arg, index) => {
+    const isFirst = index === 0;
+    return /* @__PURE__ */ react.createElement("div", { key: "arg-row-" + index, style: { display: "contents" } }, /* @__PURE__ */ react.createElement(
+      "input",
+      {
+        type: "text",
+        style: INPUT_STYLE,
+        value: arg.key,
+        placeholder: t.customArgKeyPlaceholder,
+        "aria-label": t.customArgKeyHeader,
+        onChange: (event) => edit("key", index, event.target.value)
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "input",
+      {
+        type: "text",
+        style: INPUT_STYLE,
+        value: arg.value,
+        placeholder: t.customArgValuePlaceholder,
+        "aria-label": t.customArgValueHeader,
+        onChange: (event) => edit("value", index, event.target.value)
+      }
+    ), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_BUTTONS_STYLE }, renderButton(
+      "ghost",
+      {
+        type: "button",
+        onClick: () => edit("add", index),
+        "aria-label": t.customArgAdd
+      },
+      "+"
+    ), renderButton(
+      "ghost",
+      {
+        type: "button",
+        onClick: () => edit(isFirst ? "clear" : "remove", index),
+        "aria-label": isFirst ? t.customArgClear : t.customArgRemove
+      },
+      "-"
+    )));
+  });
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.customArgHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: "auto" } }, /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader), /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_HEADER_STYLE, textAlign: "right" } }, t.customArgAddRemoveHeader), body));
 }
 
 // packages/client/src/api/routes.ts
@@ -1915,6 +1716,48 @@ function fetchOrchestrator() {
 }
 function postOrchestratorSave(request) {
   return postJson("/local-infer/orchestrator/save", request);
+}
+
+// packages/client/src/store/abort.ts
+var activeGets = /* @__PURE__ */ new Set();
+var activeLaunches = /* @__PURE__ */ new Map();
+function trackGetAbort(controller) {
+  activeGets.add(controller);
+}
+function forgetGetAbort(controller) {
+  activeGets.delete(controller);
+}
+function hasInFlightGet() {
+  return activeGets.size > 0;
+}
+function trackLaunchAbort(providerId, controller) {
+  activeLaunches.set(providerId, controller);
+}
+function forgetLaunchAbort(providerId) {
+  activeLaunches.delete(providerId);
+}
+function cancelInFlightRuns(providerId) {
+  let aborted = false;
+  for (const controller of activeGets) {
+    controller.abort();
+    aborted = true;
+  }
+  activeGets.clear();
+  if (providerId !== void 0) {
+    const controller = activeLaunches.get(providerId);
+    if (controller !== void 0) {
+      controller.abort();
+      activeLaunches.delete(providerId);
+      aborted = true;
+    }
+    return aborted;
+  }
+  for (const controller of activeLaunches.values()) {
+    controller.abort();
+    aborted = true;
+  }
+  activeLaunches.clear();
+  return aborted;
 }
 
 // packages/client/src/store/logs.ts
@@ -2463,6 +2306,543 @@ function performGetCancel(store) {
     appendCanceledLog(store);
   }
   store.dispatch({ type: "ui/patch", patch: { getProgress: null } });
+}
+
+// packages/client/src/store/derive.ts
+function editingProvider(state) {
+  if (state.ui.editingProviderId === null) {
+    return void 0;
+  }
+  const providers = state.summary?.providers ?? [];
+  return providers.find((provider) => provider.id === state.ui.editingProviderId);
+}
+function phaseLabelFor(status, t) {
+  if (status === void 0) {
+    return void 0;
+  }
+  const key = launchDisplayKeyFor(status);
+  return key === void 0 ? void 0 : t[key];
+}
+function deriveLaunchDisabled(state) {
+  return isGettingInFlight(state) || state.deps !== null && state.deps.allSatisfied !== true;
+}
+function isGettingInFlight(state) {
+  return state.actions.get.status === "pending" || hasInFlightGet();
+}
+function isLiveRunInFlight(state) {
+  return isGettingInFlight(state) || isLiveRunAttached();
+}
+function toGb(bytes) {
+  return (bytes / 1e9).toFixed(1);
+}
+var SECONDS_PER_MINUTE = 60;
+function formatEtaClock(seconds) {
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
+  const secs = seconds % SECONDS_PER_MINUTE;
+  return minutes + ":" + String(secs).padStart(2, "0");
+}
+function sizeSegment(state, t) {
+  if (state.unit === "files") {
+    return state.doneBytes + "/" + state.totalBytes + " " + t.gettingFiles;
+  }
+  return toGb(state.doneBytes) + "/" + toGb(state.totalBytes) + " GB";
+}
+var PROGRESS_READOUT_SEPARATOR = " \xB7 ";
+function formatProgressReadout(state, t) {
+  const parts = [
+    t.gettingVerb + " " + state.percent + "%",
+    sizeSegment(state, t)
+  ];
+  if (state.etaSeconds > 0) {
+    parts.push(t.gettingEta + " " + formatEtaClock(state.etaSeconds));
+  }
+  return parts.join(PROGRESS_READOUT_SEPARATOR);
+}
+function deriveGettingControl(state, t, isFresh) {
+  const progress = state.ui.getProgress;
+  const busyLabel = progress !== null ? formatProgressReadout(progress, t) : t.gettingReadout;
+  return {
+    kind: "getting",
+    label: busyLabel,
+    variant: "ghost",
+    busy: true,
+    busyLabel,
+    disabled: false,
+    target: isFresh ? "draft" : "entry",
+    action: "none",
+    progress
+  };
+}
+function deriveLifecycleControl(state, t) {
+  const provider = editingProvider(state);
+  const status = provider !== void 0 ? state.launch[provider.id]?.status : void 0;
+  const phaseLabel = phaseLabelFor(status, t);
+  if (phaseLabel !== void 0) {
+    return {
+      kind: "phase",
+      label: phaseLabel,
+      variant: "ghost",
+      busy: true,
+      busyLabel: phaseLabel,
+      disabled: false,
+      target: "entry",
+      action: "none",
+      ...status === "sudo" ? { warn: true } : {}
+    };
+  }
+  if (status === void 0 && state.ui.sudoPending) {
+    const sudoLabel = t[LAUNCH_STATE_DISPLAY.sudo];
+    return {
+      kind: "phase",
+      label: sudoLabel,
+      variant: "ghost",
+      busy: true,
+      busyLabel: sudoLabel,
+      disabled: false,
+      target: "draft",
+      action: "none",
+      warn: true
+    };
+  }
+  if (status === "running") {
+    return {
+      kind: "stop",
+      label: t.stop,
+      variant: "ghost",
+      busy: false,
+      busyLabel: "",
+      disabled: false,
+      target: "entry",
+      action: "stop"
+    };
+  }
+  if (status === "failed") {
+    return {
+      kind: "logs",
+      label: t.entryLogs,
+      variant: "ghost",
+      busy: false,
+      busyLabel: "",
+      disabled: false,
+      target: "entry",
+      action: "logs"
+    };
+  }
+  const isFresh = provider === void 0;
+  const launchPending = state.actions.launch.status === "pending";
+  const stopPending = state.actions.stop.status === "pending";
+  const draftRunning = state.actions.launch.status === "ok" && state.actions.stop.status !== "ok";
+  const running = isFresh ? draftRunning : provider?.status === "running";
+  if (!running && isGettingInFlight(state)) {
+    return deriveGettingControl(state, t, isFresh);
+  }
+  return {
+    kind: "launchStop",
+    label: running ? t.stop : t.launch,
+    variant: running ? "ghost" : "primary",
+    busy: isFresh && (launchPending || stopPending),
+    busyLabel: isFresh && (launchPending || stopPending) ? launchPending ? t.launching : t.stopping : "",
+    disabled: !running && deriveLaunchDisabled(state),
+    target: isFresh ? "draft" : "entry",
+    action: running ? "stop" : "launch"
+  };
+}
+function deriveDisplayedLogs(state) {
+  if (state.ui.logs.liveLogs !== null) {
+    return state.ui.logs.liveLogs;
+  }
+  const lastLogs = state.summary?.lastLogs;
+  return lastLogs !== void 0 && lastLogs !== "" ? lastLogs : "";
+}
+function deriveProviderFormMode(state) {
+  if (state.summary !== null && state.summary.providers.length === 0) {
+    return "new";
+  }
+  return state.ui.providerFormMode;
+}
+
+// packages/client/src/render/02-components/DepsPanel.tsx
+var DEPS_ROW_STYLE = {
+  display: "flex",
+  alignItems: "baseline",
+  gap: 6,
+  fontSize: 12,
+  marginTop: 2
+};
+var INSTALL_BLOCK_STYLE = {
+  margin: "8px 0",
+  padding: 8,
+  borderRadius: 6,
+  background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))",
+  border: "1px solid " + TOKEN_STROKE,
+  fontSize: 11,
+  lineHeight: 1.5,
+  whiteSpace: "pre-wrap",
+  wordBreak: "break-all",
+  fontFamily: TOKEN_FONT_MONO
+};
+var STATE_FOR_STATUS = {
+  satisfied: "done",
+  missing: "warning",
+  failed: "error",
+  installing: "ongoing"
+};
+function DepsPanel(props) {
+  const { store, t } = props;
+  const state = store.getSnapshot();
+  const deps = state.deps;
+  if (deps === null) {
+    return null;
+  }
+  const installCell = state.actions.install;
+  const getCell = state.actions.get;
+  const note = installCell.status === "error" ? installCell.detail : state.notes.deps;
+  const rows = deps.deps.map((dep) => /* @__PURE__ */ react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE }, renderStateDot(STATE_FOR_STATUS[dep.status] ?? "idle"), /* @__PURE__ */ react.createElement("span", { style: { fontWeight: 600 } }, dep.id), /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+      }
+    },
+    "// The sudo hint is a Linux/macOS concept; a winget (Windows) host // installs without elevation, so the hint is suppressed there.",
+    dep.purpose + (dep.requiresSudo && deps.packageManager !== "winget" ? " (sudo)" : "")
+  )));
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.depsTitle), deps.packageManager === null ? /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        fontSize: 11,
+        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+      }
+    },
+    t.pmUnknown
+  ) : null), deps.deps.length > 0 ? /* @__PURE__ */ react.createElement("div", null, rows) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone), deps.installString !== "" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString), renderButton(
+    "ghost",
+    {
+      onClick: () => copyInstallString(store, t)
+    },
+    state.notes.copy !== "" ? state.notes.copy : t.copy
+  )) : null, deps.chatTemplate !== void 0 ? /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        fontSize: 12,
+        fontWeight: 600,
+        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+      }
+    },
+    t.templateAbsent
+  ), /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions), /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand)) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderCheckbox({
+    checked: deps.runAllowed === true,
+    onChange: (checked) => {
+      void performAllowRun(store, checked);
+    },
+    label: t.allowRun
+  }), deps.runAllowed && !deps.allSatisfied ? /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: installCell.status === "pending",
+      label: "\u25B6 " + t.run,
+      busyLabel: t.installing,
+      variant: "ghost",
+      onClick: () => {
+        void performInstall(store, t);
+      }
+    }
+  ) : null, /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: getCell.status === "pending",
+      label: t.get,
+      busyLabel: t.getting,
+      variant: "primary",
+      onClick: () => {
+        void performGet(store, t);
+      },
+      disabled: !deps.allSatisfied
+    }
+  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        fontSize: 12,
+        marginTop: 4,
+        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+      }
+    },
+    note
+  ) : null);
+}
+
+// packages/client/src/store/progress.ts
+var GET_STEP_ORDER = ["deps", "clone", "build", "model", "template"];
+var STEP_RUNNING_INDEX = {
+  deps: 0,
+  clone: 1,
+  build: 2,
+  model: 3,
+  template: 4,
+  done: 5
+};
+function deriveGetStep(log) {
+  let current = null;
+  for (const line of log.split("\n")) {
+    const step = stepForLine(line);
+    if (step !== null) current = step;
+  }
+  return current;
+}
+function deriveGetStepTones(log, failed) {
+  const current = deriveGetStep(log);
+  const runningIndex = current === null ? 0 : STEP_RUNNING_INDEX[current];
+  return GET_STEP_ORDER.map((_step, index) => {
+    if (index < runningIndex) return "success";
+    if (index === runningIndex) return failed ? "danger" : "info";
+    return "quiet";
+  });
+}
+function stepForLine(line) {
+  if (line.startsWith("system dependencies")) return "deps";
+  if (line.startsWith("engine clone:")) return "clone";
+  if (line.startsWith("engine build:")) return "build";
+  if (line.startsWith("model download:")) return "model";
+  if (line.startsWith("chat template:")) return "template";
+  if (line.trim() === "get complete") return "done";
+  return null;
+}
+
+// packages/client/src/render/02-components/LogsPanel.tsx
+var LOGS_MIN_HEIGHT = 96;
+var LOGS_MAX_HEIGHT = 480;
+var LOGS_BOTTOM_TOLERANCE = 4;
+var STEP_CHIPS_ROW_STYLE = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: 6,
+  marginTop: 6,
+  marginBottom: 2
+};
+var LOGS_PANE_STYLE = {
+  position: "relative"
+};
+var LOGS_TEXTAREA_STYLE = {
+  width: "100%",
+  boxSizing: "border-box",
+  resize: "none",
+  fontFamily: "monospace",
+  fontSize: 11,
+  padding: 6,
+  border: "1px solid rgba(127,127,127,0.25)",
+  borderRadius: 6,
+  color: "inherit",
+  background: "transparent"
+};
+var LOGS_RESIZE_HANDLE_STYLE = {
+  position: "absolute",
+  bottom: 0,
+  right: 0,
+  width: 16,
+  height: 16,
+  display: "flex",
+  alignItems: "flex-end",
+  justifyContent: "flex-end",
+  cursor: "ns-resize",
+  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
+  userSelect: "none",
+  touchAction: "none"
+};
+var LOGS_CHEVRON_WRAPPER_STYLE = {
+  display: "inline-flex",
+  transform: "rotate(-45deg)"
+};
+function LogsPanel(props) {
+  const { store, t } = props;
+  const state = store.getSnapshot();
+  const logs = state.ui.logs;
+  const displayedLogs = deriveDisplayedLogs(state);
+  const textareaRef = react.useRef(null);
+  const dragRef = react.useRef(null);
+  react.useEffect(() => {
+    setLogsPaneMounted(store, true);
+    return () => {
+      setLogsPaneMounted(store, false);
+    };
+  }, [store]);
+  const getFailed = state.actions.get.status === "error";
+  const liveRunActive = isLiveRunInFlight(state);
+  const chipsVisible = state.ui.logs.liveLogs !== null && (liveRunActive || getFailed);
+  const stepTones = chipsVisible ? deriveGetStepTones(displayedLogs, getFailed) : null;
+  const stepLabels = [t.stepDeps, t.stepClone, t.stepBuild, t.stepModel, t.stepTemplate];
+  const patchLogs = (patch) => {
+    const current = store.getSnapshot().ui.logs;
+    store.dispatch({ type: "ui/patch", patch: { logs: { ...current, ...patch } } });
+  };
+  react.useEffect(() => {
+    const el = textareaRef.current;
+    if (el === null) {
+      return;
+    }
+    const mode = store.getSnapshot().ui.logs.scrollMode;
+    if (mode === "fresh" || mode === "scrolling") {
+      el.scrollTop = el.scrollHeight;
+      if (mode === "fresh") {
+        patchLogs({ scrollMode: "scrolling" });
+      }
+    }
+  }, [displayedLogs, logs.scrollMode]);
+  const onLogsScroll = () => {
+    const el = textareaRef.current;
+    if (el === null) {
+      return;
+    }
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - LOGS_BOTTOM_TOLERANCE;
+    patchLogs({ scrollMode: atBottom ? "scrolling" : "manual" });
+  };
+  const onLogsResizeStart = (event) => {
+    event.preventDefault();
+    dragRef.current = { startClientY: event.clientY, startHeight: logs.height };
+    const onMove = (moveEvent) => {
+      const drag = dragRef.current;
+      if (drag === null) {
+        return;
+      }
+      moveEvent.preventDefault();
+      const delta = moveEvent.clientY - drag.startClientY;
+      patchLogs({
+        height: Math.max(LOGS_MIN_HEIGHT, Math.min(LOGS_MAX_HEIGHT, drag.startHeight + delta))
+      });
+    };
+    const onUp = () => {
+      dragRef.current = null;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+  const chevron = getPrimitivesModule()?.IconChevronDownOutlineRegular;
+  const chevronGlyph = typeof chevron === "function" ? /* @__PURE__ */ react.createElement("span", { style: LOGS_CHEVRON_WRAPPER_STYLE }, react.createElement(chevron, { size: 12 })) : "\u231F";
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: LABEL_STYLE }, t.logs), stepTones !== null || liveRunActive ? /* @__PURE__ */ react.createElement("div", { style: STEP_CHIPS_ROW_STYLE }, stepTones !== null ? stepTones.map((tone, index) => /* @__PURE__ */ react.createElement("span", { key: index }, renderTag(
+    tone,
+    tone === "info" ? renderTextShimmer(stepLabels[index]) : stepLabels[index]
+  ))) : null, liveRunActive ? renderPill(t.cancel, { onClick: () => performGetCancel(store) }) : null) : null, /* @__PURE__ */ react.createElement("div", { style: LOGS_PANE_STYLE }, /* @__PURE__ */ react.createElement(
+    "textarea",
+    {
+      ref: textareaRef,
+      style: { ...LOGS_TEXTAREA_STYLE, height: logs.height },
+      value: displayedLogs,
+      readOnly: true,
+      onScroll: onLogsScroll,
+      "aria-label": t.logs
+    }
+  ), /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: LOGS_RESIZE_HANDLE_STYLE,
+      onPointerDown: onLogsResizeStart,
+      role: "button",
+      "aria-label": t.logs + " " + t.resize
+    },
+    chevronGlyph
+  )), /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.logLocation), /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      style: INPUT_STYLE,
+      value: state.ui.logPath,
+      onChange: (event) => {
+        store.dispatch({ type: "ui/patch", patch: { logPath: event.target.value } });
+      }
+    }
+  )));
+}
+
+// packages/client/src/render/02-components/Meter.tsx
+var SEGMENT_COLORS = {
+  weights: "#4f8ff7",
+  kv: "#34c38f",
+  // Teal, not the orange it used to be: the orange read as a warning next
+  // to the workspace purple and the free gray, so the sequence-state
+  // segment now sits in the cool end of the palette.
+  overhead: "#14b8a6",
+  workspace: "#b07ff7",
+  free: "#d9d9d9",
+  reserve: "#1c1c1c"
+};
+var UNPRICED_SEGMENT_COLOR = "#ccc";
+var METER_BAR_STYLE = {
+  display: "flex",
+  height: 14,
+  borderRadius: 6,
+  overflow: "hidden",
+  border: "1px solid " + TOKEN_STROKE
+};
+var RESERVE_HATCH = "repeating-linear-gradient(45deg, " + SEGMENT_COLORS.reserve + ", " + SEGMENT_COLORS.reserve + " 4px, #4d4d4d 4px, #4d4d4d 8px)";
+function segmentStyle(segment) {
+  return {
+    width: segment.percent + "%",
+    background: segment.key === "reserve" ? RESERVE_HATCH : SEGMENT_COLORS[segment.key] || UNPRICED_SEGMENT_COLOR
+  };
+}
+var LEGEND_STYLE = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "4px 12px",
+  marginTop: 8,
+  fontSize: 11
+};
+var LEGEND_ITEM_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4
+};
+var LEGEND_SWATCH_STYLE = {
+  width: 8,
+  height: 8,
+  borderRadius: 2,
+  display: "inline-block"
+};
+var READOUT_STYLE = {
+  marginTop: 8,
+  fontSize: 12,
+  color: TOKEN_LABEL_SECONDARY
+};
+var UNKNOWN_ENGINES_STYLE = {
+  marginTop: 8,
+  padding: "6px 8px",
+  borderRadius: 6,
+  fontSize: 12,
+  background: "var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))",
+  border: "1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))",
+  color: "var(--dsw-alias-label-warning, #b45309)"
+};
+function Meter(props) {
+  const { meter, t } = props;
+  if (meter === null) {
+    return null;
+  }
+  const bar = /* @__PURE__ */ react.createElement("div", { style: METER_BAR_STYLE }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      key: segment.key,
+      title: segment.label + ": " + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB",
+      style: segmentStyle(segment)
+    }
+  )));
+  const legend = /* @__PURE__ */ react.createElement("div", { style: LEGEND_STYLE }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement("span", { key: segment.key, style: LEGEND_ITEM_STYLE }, /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        ...LEGEND_SWATCH_STYLE,
+        background: SEGMENT_COLORS[segment.key] || UNPRICED_SEGMENT_COLOR
+      }
+    }
+  ), segment.label)));
+  const sourceLabel = meter.source === "measured" ? t.meterSourceMeasured : meter.source === "estimated" ? t.meterSourceEstimated : t.meterSourceNotMeasured;
+  const reserveSegment = meter.segments.find((segment) => segment.key === "reserve") ?? null;
+  const reserveSourceLabel = meter.reserveSource === "foreign-process" ? t.reserveForeign : meter.reserveSource === "gpu-usage" ? t.reserveGpuBusy : meter.reserveSource === "explicit" ? t.reserveExplicit : t.reserveDefault;
+  const readout = /* @__PURE__ */ react.createElement("div", { style: READOUT_STYLE }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : "0.00") + " GiB " + reserveSourceLabel)));
+  const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement("div", { style: UNKNOWN_ENGINES_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle), /* @__PURE__ */ react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB " + t.unknownEnginesBody)) : null;
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
 }
 
 // packages/client/src/store/providers.ts
@@ -3153,378 +3533,6 @@ function useChatTemplateAutoDownload(store) {
     }
     void downloadTemplate(store, status.repo);
   }, [repo]);
-}
-
-// packages/client/src/render/CustomArgsPanel.tsx
-function normalizeCustomArgs(raw) {
-  if (!Array.isArray(raw)) {
-    return [{ key: "", value: "" }];
-  }
-  const rows = raw.map((entry) => {
-    const fields = entry !== null && typeof entry === "object" ? entry : {};
-    return {
-      key: typeof fields.key === "string" ? fields.key : "",
-      value: typeof fields.value === "string" ? fields.value : ""
-    };
-  });
-  return rows.length > 0 ? rows : [{ key: "", value: "" }];
-}
-function nextCustomArgs(raw, action, index, value = "") {
-  let args = normalizeCustomArgs(raw);
-  switch (action) {
-    case "key":
-      args = args.map((entry, i) => i === index ? { ...entry, key: value } : entry);
-      break;
-    case "value":
-      args = args.map((entry, i) => i === index ? { ...entry, value } : entry);
-      break;
-    case "add":
-      args = [...args, { key: "", value: "" }];
-      break;
-    case "clear":
-      args = [{ key: "", value: "" }, ...args.slice(1)];
-      break;
-    case "remove":
-      args = args.filter((_entry, i) => i !== index);
-      if (args.length === 0) {
-        args = [{ key: "", value: "" }];
-      }
-      break;
-  }
-  return args;
-}
-function CustomArgsPanel(props) {
-  const { store, t } = props;
-  const state = store.getSnapshot();
-  const draft = state.draft;
-  const rows = normalizeCustomArgs(draft !== null ? draft.config.customArgs : void 0);
-  const edit = (action, index, value = "") => {
-    const current = store.getSnapshot().draft;
-    if (current === null) {
-      return;
-    }
-    const config = {
-      ...current.config,
-      customArgs: nextCustomArgs(current.config.customArgs, action, index, value)
-    };
-    store.dispatch({
-      type: "draft/edit",
-      draft: {
-        engine: current.engine,
-        config,
-        ...current.platform !== void 0 ? { platform: current.platform } : {}
-      }
-    });
-  };
-  const body = rows.map((arg, index) => {
-    const isFirst = index === 0;
-    return /* @__PURE__ */ react.createElement("div", { key: "arg-row-" + index, style: { display: "contents" } }, /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "text",
-        style: INPUT_STYLE,
-        value: arg.key,
-        placeholder: t.customArgKeyPlaceholder,
-        "aria-label": t.customArgKeyHeader,
-        onChange: (event) => edit("key", index, event.target.value)
-      }
-    ), /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "text",
-        style: INPUT_STYLE,
-        value: arg.value,
-        placeholder: t.customArgValuePlaceholder,
-        "aria-label": t.customArgValueHeader,
-        onChange: (event) => edit("value", index, event.target.value)
-      }
-    ), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_BUTTONS_STYLE }, renderButton(
-      "ghost",
-      {
-        type: "button",
-        onClick: () => edit("add", index),
-        "aria-label": t.customArgAdd
-      },
-      "+"
-    ), renderButton(
-      "ghost",
-      {
-        type: "button",
-        onClick: () => edit(isFirst ? "clear" : "remove", index),
-        "aria-label": isFirst ? t.customArgClear : t.customArgRemove
-      },
-      "-"
-    )));
-  });
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.customArgHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: "auto" } }, /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader), /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_HEADER_STYLE, textAlign: "right" } }, t.customArgAddRemoveHeader), body));
-}
-
-// packages/client/src/render/DepsPanel.tsx
-var STATE_FOR_STATUS = {
-  satisfied: "done",
-  missing: "warning",
-  failed: "error",
-  installing: "ongoing"
-};
-function DepsPanel(props) {
-  const { store, t } = props;
-  const state = store.getSnapshot();
-  const deps = state.deps;
-  if (deps === null) {
-    return null;
-  }
-  const installCell = state.actions.install;
-  const getCell = state.actions.get;
-  const note = installCell.status === "error" ? installCell.detail : state.notes.deps;
-  const rows = deps.deps.map((dep) => /* @__PURE__ */ react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE }, renderStateDot(STATE_FOR_STATUS[dep.status] ?? "idle"), /* @__PURE__ */ react.createElement("span", { style: { fontWeight: 600 } }, dep.id), /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    "// The sudo hint is a Linux/macOS concept; a winget (Windows) host // installs without elevation, so the hint is suppressed there.",
-    dep.purpose + (dep.requiresSudo && deps.packageManager !== "winget" ? " (sudo)" : "")
-  )));
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.depsTitle), deps.packageManager === null ? /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        fontSize: 11,
-        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
-      }
-    },
-    t.pmUnknown
-  ) : null), deps.deps.length > 0 ? /* @__PURE__ */ react.createElement("div", null, rows) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone), deps.installString !== "" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString), renderButton(
-    "ghost",
-    {
-      onClick: () => copyInstallString(store, t)
-    },
-    state.notes.copy !== "" ? state.notes.copy : t.copy
-  )) : null, deps.chatTemplate !== void 0 ? /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    t.templateAbsent
-  ), /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions), /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand)) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderCheckbox({
-    checked: deps.runAllowed === true,
-    onChange: (checked) => {
-      void performAllowRun(store, checked);
-    },
-    label: t.allowRun
-  }), deps.runAllowed && !deps.allSatisfied ? /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy: installCell.status === "pending",
-      label: "\u25B6 " + t.run,
-      busyLabel: t.installing,
-      variant: "ghost",
-      onClick: () => {
-        void performInstall(store, t);
-      }
-    }
-  ) : null, /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy: getCell.status === "pending",
-      label: t.get,
-      busyLabel: t.getting,
-      variant: "primary",
-      onClick: () => {
-        void performGet(store, t);
-      },
-      disabled: !deps.allSatisfied
-    }
-  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        fontSize: 12,
-        marginTop: 4,
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    note
-  ) : null);
-}
-
-// packages/client/src/store/progress.ts
-var GET_STEP_ORDER = ["deps", "clone", "build", "model", "template"];
-var STEP_RUNNING_INDEX = {
-  deps: 0,
-  clone: 1,
-  build: 2,
-  model: 3,
-  template: 4,
-  done: 5
-};
-function deriveGetStep(log) {
-  let current = null;
-  for (const line of log.split("\n")) {
-    const step = stepForLine(line);
-    if (step !== null) current = step;
-  }
-  return current;
-}
-function deriveGetStepTones(log, failed) {
-  const current = deriveGetStep(log);
-  const runningIndex = current === null ? 0 : STEP_RUNNING_INDEX[current];
-  return GET_STEP_ORDER.map((_step, index) => {
-    if (index < runningIndex) return "success";
-    if (index === runningIndex) return failed ? "danger" : "info";
-    return "quiet";
-  });
-}
-function stepForLine(line) {
-  if (line.startsWith("system dependencies")) return "deps";
-  if (line.startsWith("engine clone:")) return "clone";
-  if (line.startsWith("engine build:")) return "build";
-  if (line.startsWith("model download:")) return "model";
-  if (line.startsWith("chat template:")) return "template";
-  if (line.trim() === "get complete") return "done";
-  return null;
-}
-
-// packages/client/src/render/LogsPanel.tsx
-var LOGS_MIN_HEIGHT = 96;
-var LOGS_MAX_HEIGHT = 480;
-var LOGS_BOTTOM_TOLERANCE = 4;
-var STEP_CHIPS_ROW_STYLE = {
-  display: "flex",
-  flexWrap: "wrap",
-  gap: 6,
-  marginTop: 6,
-  marginBottom: 2
-};
-function LogsPanel(props) {
-  const { store, t } = props;
-  const state = store.getSnapshot();
-  const logs = state.ui.logs;
-  const displayedLogs = deriveDisplayedLogs(state);
-  const textareaRef = react.useRef(null);
-  const dragRef = react.useRef(null);
-  react.useEffect(() => {
-    setLogsPaneMounted(store, true);
-    return () => {
-      setLogsPaneMounted(store, false);
-    };
-  }, [store]);
-  const getFailed = state.actions.get.status === "error";
-  const liveRunActive = isLiveRunInFlight(state);
-  const chipsVisible = state.ui.logs.liveLogs !== null && (liveRunActive || getFailed);
-  const stepTones = chipsVisible ? deriveGetStepTones(displayedLogs, getFailed) : null;
-  const stepLabels = [t.stepDeps, t.stepClone, t.stepBuild, t.stepModel, t.stepTemplate];
-  const patchLogs = (patch) => {
-    const current = store.getSnapshot().ui.logs;
-    store.dispatch({ type: "ui/patch", patch: { logs: { ...current, ...patch } } });
-  };
-  react.useEffect(() => {
-    const el = textareaRef.current;
-    if (el === null) {
-      return;
-    }
-    const mode = store.getSnapshot().ui.logs.scrollMode;
-    if (mode === "fresh" || mode === "scrolling") {
-      el.scrollTop = el.scrollHeight;
-      if (mode === "fresh") {
-        patchLogs({ scrollMode: "scrolling" });
-      }
-    }
-  }, [displayedLogs, logs.scrollMode]);
-  const onLogsScroll = () => {
-    const el = textareaRef.current;
-    if (el === null) {
-      return;
-    }
-    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - LOGS_BOTTOM_TOLERANCE;
-    patchLogs({ scrollMode: atBottom ? "scrolling" : "manual" });
-  };
-  const onLogsResizeStart = (event) => {
-    event.preventDefault();
-    dragRef.current = { startClientY: event.clientY, startHeight: logs.height };
-    const onMove = (moveEvent) => {
-      const drag = dragRef.current;
-      if (drag === null) {
-        return;
-      }
-      moveEvent.preventDefault();
-      const delta = moveEvent.clientY - drag.startClientY;
-      patchLogs({
-        height: Math.max(LOGS_MIN_HEIGHT, Math.min(LOGS_MAX_HEIGHT, drag.startHeight + delta))
-      });
-    };
-    const onUp = () => {
-      dragRef.current = null;
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-  };
-  const chevron = getPrimitivesModule()?.IconChevronDownOutlineRegular;
-  const chevronGlyph = typeof chevron === "function" ? /* @__PURE__ */ react.createElement("span", { style: { display: "inline-flex", transform: "rotate(-45deg)" } }, react.createElement(chevron, { size: 12 })) : "\u231F";
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: LABEL_STYLE }, t.logs), stepTones !== null || liveRunActive ? /* @__PURE__ */ react.createElement("div", { style: STEP_CHIPS_ROW_STYLE }, stepTones !== null ? stepTones.map((tone, index) => /* @__PURE__ */ react.createElement("span", { key: index }, renderTag(
-    tone,
-    tone === "info" ? renderTextShimmer(stepLabels[index]) : stepLabels[index]
-  ))) : null, liveRunActive ? renderPill(t.cancel, { onClick: () => performGetCancel(store) }) : null) : null, /* @__PURE__ */ react.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ react.createElement(
-    "textarea",
-    {
-      ref: textareaRef,
-      style: {
-        width: "100%",
-        height: logs.height,
-        boxSizing: "border-box",
-        resize: "none",
-        fontFamily: "monospace",
-        fontSize: 11,
-        padding: 6,
-        border: "1px solid rgba(127,127,127,0.25)",
-        borderRadius: 6,
-        color: "inherit",
-        background: "transparent"
-      },
-      value: displayedLogs,
-      readOnly: true,
-      onScroll: onLogsScroll,
-      "aria-label": t.logs
-    }
-  ), /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        position: "absolute",
-        bottom: 0,
-        right: 0,
-        width: 16,
-        height: 16,
-        display: "flex",
-        alignItems: "flex-end",
-        justifyContent: "flex-end",
-        cursor: "ns-resize",
-        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
-        userSelect: "none",
-        touchAction: "none"
-      },
-      onPointerDown: onLogsResizeStart,
-      role: "button",
-      "aria-label": t.logs + " " + t.resize
-    },
-    chevronGlyph
-  )), /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.logLocation), /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      style: INPUT_STYLE,
-      value: state.ui.logPath,
-      onChange: (event) => {
-        store.dispatch({ type: "ui/patch", patch: { logPath: event.target.value } });
-      }
-    }
-  )));
 }
 
 // packages/client/src/store/actions.ts

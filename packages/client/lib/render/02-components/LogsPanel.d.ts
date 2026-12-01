@@ -16,11 +16,11 @@
  * clamps the height to the 96-480 px readable range. The pane's mount
  * registers the live run-log stream with the store module: mounted, the pane
  * target's stream attaches for the catch-up read; unmounted, it detaches.
- * @module dsh-plugin-local-infer/client/render/LogsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/LogsPanel
  */
 import type { ReactNode } from 'react';
-import type { TextTable } from '../text.ts';
-import type { CardStore } from '../store/sync.ts';
+import type { TextTable } from '../../text.ts';
+import type { CardStore } from '../../store/sync.ts';
 export interface LogsPanelProps {
     store: CardStore;
     t: TextTable;

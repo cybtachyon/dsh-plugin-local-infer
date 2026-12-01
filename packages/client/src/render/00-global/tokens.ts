@@ -62,7 +62,8 @@ export const TOKEN_STROKE_L4 = 'var(--dsw-alias-border-l4, ' + TOKEN_STROKE + ')
 
 /** The field fill: the layer-1 surface the inputs and tracks read. */
 // The nested 0.12 fallback diverges from the 0.08 of the direct
-// --dsw-alias-background-tertiary reads (styles.ts INSTALL_BLOCK_STYLE,
+// --dsw-alias-background-tertiary reads
+// (02-components/DepsPanel.tsx INSTALL_BLOCK_STYLE, formerly styles.ts,
 // 01-atoms/Tag.tsx TAG_TONE_STYLES.quiet). TASK-022 owns that
 // reconciliation; this spelling stays declared here until then.
 export const TOKEN_FILL_LAYER_1 =

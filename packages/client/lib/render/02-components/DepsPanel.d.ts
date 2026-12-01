@@ -7,11 +7,11 @@
  * (the /local-infer/deps route's answer); the copy, allow-run, install, and
  * Get actions ride the store's deps + notes cells through the store/deps.ts
  * drivers, so the panel keeps no state of its own.
- * @module dsh-plugin-local-infer/client/render/DepsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/DepsPanel
  */
 import type { ReactNode } from 'react';
-import type { TextTable } from '../text.ts';
-import type { CardStore } from '../store/sync.ts';
+import type { TextTable } from '../../text.ts';
+import type { CardStore } from '../../store/sync.ts';
 export interface DepsPanelProps {
     store: CardStore;
     t: TextTable;

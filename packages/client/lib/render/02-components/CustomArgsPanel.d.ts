@@ -9,12 +9,12 @@
  * The first row is the permanent row: its "-" clears the key and value (it
  * never disappears, so the table always has at least one row). A lower row's
  * "-" removes that row entirely. Every row's "+" appends a fresh row.
- * @module dsh-plugin-local-infer/client/render/CustomArgsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/CustomArgsPanel
  */
 import type { ReactNode } from 'react';
 import type { CustomArg } from 'dsh-plugin-local-infer/ui';
-import type { TextTable } from '../text.ts';
-import type { CardStore } from '../store/sync.ts';
+import type { TextTable } from '../../text.ts';
+import type { CardStore } from '../../store/sync.ts';
 /**
  * CustomArgAction names one row edit the Custom Arguments table runs:
  * 'key'/'value' edit a row, 'add' appends a row, 'clear' blanks the first

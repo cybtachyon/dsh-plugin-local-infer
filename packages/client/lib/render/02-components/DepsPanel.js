@@ -7,15 +7,38 @@
  * (the /local-infer/deps route's answer); the copy, allow-run, install, and
  * Get actions ride the store's deps + notes cells through the store/deps.ts
  * drivers, so the panel keeps no state of its own.
- * @module dsh-plugin-local-infer/client/render/DepsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/DepsPanel
  */
-import { DEPS_ROW_STYLE, INSTALL_BLOCK_STYLE } from "../styles.js";
-import { SECTION_STYLE } from "./00-global/tokens.js";
-import { copyInstallString, performAllowRun, performGet, performGetCancel, performInstall, } from "../store/deps.js";
-import { isGettingInFlight } from "../store/derive.js";
-import { renderButton, renderCheckbox, renderStateDot, } from "./primitives.js";
-import { ProcessButton } from "./01-atoms/ProcessButton.js";
-import { react } from "./react.js";
+import { SECTION_STYLE, TOKEN_FONT_MONO, TOKEN_STROKE } from "../00-global/tokens.js";
+import { copyInstallString, performAllowRun, performGet, performGetCancel, performInstall, } from "../../store/deps.js";
+import { isGettingInFlight } from "../../store/derive.js";
+import { renderButton } from "../01-atoms/Button.js";
+import { renderCheckbox } from "../01-atoms/Checkbox.js";
+import { renderStateDot } from "../01-atoms/StateDot.js";
+import { ProcessButton } from "../01-atoms/ProcessButton.js";
+import { react } from "../react.js";
+// One dep row: its state dot, id, and purpose at the baseline.
+const DEPS_ROW_STYLE = {
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: 6,
+    fontSize: 12,
+    marginTop: 2,
+};
+// The install block is a copy/paste target, so it gets a monospace pre with
+// its own copy button.
+const INSTALL_BLOCK_STYLE = {
+    margin: '8px 0',
+    padding: 8,
+    borderRadius: 6,
+    background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
+    border: '1px solid ' + TOKEN_STROKE,
+    fontSize: 11,
+    lineHeight: 1.5,
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-all',
+    fontFamily: TOKEN_FONT_MONO,
+};
 // stateForStatus maps a dep's status onto the DSH state-dot semantics the
 // inventory cards use: a satisfied dep is done, a missing one asks
 // attention, a failed one is an error, and an install in flight is the

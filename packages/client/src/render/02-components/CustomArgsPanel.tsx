@@ -9,22 +9,45 @@
  * The first row is the permanent row: its "-" clears the key and value (it
  * never disappears, so the table always has at least one row). A lower row's
  * "-" removes that row entirely. Every row's "+" appends a fresh row.
- * @module dsh-plugin-local-infer/client/render/CustomArgsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/CustomArgsPanel
  */
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { CustomArg } from 'dsh-plugin-local-infer/ui'
 import {
-  CUSTOM_ARGS_BUTTONS_STYLE,
-  CUSTOM_ARGS_GRID_STYLE,
-  CUSTOM_ARGS_HEADER_STYLE,
-} from '../styles.ts'
-import { INPUT_STYLE, SECTION_STYLE } from './00-global/tokens.ts'
-import type { TextTable } from '../text.ts'
-import { react } from './react.ts'
-import { renderButton } from './primitives.tsx'
-import { HelpRow } from './01-atoms/HelpRow.tsx'
-import type { CardStore } from '../store/sync.ts'
+  INPUT_STYLE,
+  SECTION_STYLE,
+  TOKEN_LABEL_TERTIARY,
+} from '../00-global/tokens.ts'
+import type { TextTable } from '../../text.ts'
+import { react } from '../react.ts'
+import { renderButton } from '../01-atoms/Button.tsx'
+import { HelpRow } from '../01-atoms/HelpRow.tsx'
+import type { CardStore } from '../../store/sync.ts'
+
+// A three-column grid (parameter, value, the + / - controls) the user fills
+// with extra launch flags. The header row reads the tertiary section label;
+// the inputs reuse the card's Input atom tokens, and the + / - controls are
+// the compact ghost buttons.
+const CUSTOM_ARGS_GRID_STYLE: CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: '1fr 1fr auto',
+  gap: 6,
+  alignItems: 'center',
+  marginTop: 4,
+}
+
+const CUSTOM_ARGS_HEADER_STYLE: CSSProperties = {
+  fontSize: 11,
+  fontWeight: 600,
+  color: TOKEN_LABEL_TERTIARY,
+}
+
+const CUSTOM_ARGS_BUTTONS_STYLE: CSSProperties = {
+  display: 'flex',
+  gap: 4,
+  justifyContent: 'flex-end',
+}
 
 /**
  * CustomArgAction names one row edit the Custom Arguments table runs:

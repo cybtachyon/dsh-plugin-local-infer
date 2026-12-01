@@ -1,7 +1,7 @@
 import * as reactModule from 'react'
 import type { LocalInferSummary } from 'dsh-plugin-local-infer/ui'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { LogsPanel } from '../src/render/LogsPanel.tsx'
+import { LogsPanel } from '../src/render/02-components/LogsPanel.tsx'
 import { setPrimitivesModule } from '../src/render/primitives-seam.ts'
 import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import { cardReducer } from '../src/store/reducer.ts'
@@ -216,7 +216,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the Logs section (render/LogsPanel.tsx)', () => {
+describe('the Logs section (render/02-components/LogsPanel.tsx)', () => {
   const t = TEXT.en
 
   it('renders the label, the textarea, the chevron fallback, and the log-location input', () => {

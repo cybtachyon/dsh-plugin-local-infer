@@ -9,13 +9,33 @@
  * The first row is the permanent row: its "-" clears the key and value (it
  * never disappears, so the table always has at least one row). A lower row's
  * "-" removes that row entirely. Every row's "+" appends a fresh row.
- * @module dsh-plugin-local-infer/client/render/CustomArgsPanel
+ * @module dsh-plugin-local-infer/client/render/02-components/CustomArgsPanel
  */
-import { CUSTOM_ARGS_BUTTONS_STYLE, CUSTOM_ARGS_GRID_STYLE, CUSTOM_ARGS_HEADER_STYLE, } from "../styles.js";
-import { INPUT_STYLE, SECTION_STYLE } from "./00-global/tokens.js";
-import { react } from "./react.js";
-import { renderButton } from "./primitives.js";
-import { HelpRow } from "./01-atoms/HelpRow.js";
+import { INPUT_STYLE, SECTION_STYLE, TOKEN_LABEL_TERTIARY, } from "../00-global/tokens.js";
+import { react } from "../react.js";
+import { renderButton } from "../01-atoms/Button.js";
+import { HelpRow } from "../01-atoms/HelpRow.js";
+// A three-column grid (parameter, value, the + / - controls) the user fills
+// with extra launch flags. The header row reads the tertiary section label;
+// the inputs reuse the card's Input atom tokens, and the + / - controls are
+// the compact ghost buttons.
+const CUSTOM_ARGS_GRID_STYLE = {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr auto',
+    gap: 6,
+    alignItems: 'center',
+    marginTop: 4,
+};
+const CUSTOM_ARGS_HEADER_STYLE = {
+    fontSize: 11,
+    fontWeight: 600,
+    color: TOKEN_LABEL_TERTIARY,
+};
+const CUSTOM_ARGS_BUTTONS_STYLE = {
+    display: 'flex',
+    gap: 4,
+    justifyContent: 'flex-end',
+};
 /**
  * normalizeCustomArgs reads the draft config's customArgs field (unknown,
  * because Config is a plain record) and returns the normalized rows: string
