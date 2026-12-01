@@ -26,7 +26,21 @@ then implement every "subsume":
    bodies: subsume into the base (it must stay equal to what `stop` signals).
 5. **`launchSignature` extras** (`portInArgv`, `envKeys`) versus the base
    derivation from TASK-016: keep or fold.
-6. Any remaining pair you find while grepping (for example the repeated
+6. **Render-side model path plus the local-file key rule** (drift row 16,
+   reassigned from TASK-014 by TASK-018): the `hubCacheSnapshotFilePath(
+   hfHubCacheDirectory(), repo, file) ?? file` triple and the "a model key
+   ending in the engine's file extension is a local artifact name" rule appear
+   in `ninfer:184,237-240`, `llamacpp:135,182-185`, `infernix:127-130,137-140`,
+   and `basalt:153-157`. TASK-014 unified the deploy-side download; this item
+   unifies the `renderLaunch`-side read that decides which path a flag names.
+   `modelArtifactFilePath` from TASK-014 is the starting point; a render-side
+   helper needs the engine's cache directory rather than a plan's.
+7. **NInfer's unconditional `download` beat before the chat-template rewrite**
+   (TASK-014 finding 1): `packages/providers/src/engines/ninfer/ninferAdapter.ts`
+   announces `download` even when the template is a local path or absent, which
+   is the beat placement TASK-014 rejected for model artifacts. Gate it on the
+   actual template download, or record the reason to keep it.
+8. Any remaining pair you find while grepping (for example the repeated
    `healthUrl: \`http://127.0.0.1:${port}/health\`` and
    `env: {}` plan stamping): subsume into a base `planBase(config, hw)` helper
    if it removes a rule engines must remember.

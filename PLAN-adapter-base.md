@@ -397,12 +397,30 @@ mapping binds those tasks.
     `platform`. Accepted as load-bearing: removing it needs `composeArgs`
     carried on the stored launch record, a ui-and-service change outside this
     plan's adapter scope. No engine copies involved.
+30. (TASK-014) Basalt is the one engine whose download repo comes from
+    `basaltDownloadEntry` reading the default model list rather than a keyed
+    `modelArtifacts()` map, and it drives the three core download steps directly
+    instead of calling `ensureModelDownloads`, because it needs the resolved
+    artifact path back to stamp its config. Accepted: the rule is shared, only
+    the artifact source differs, and a keyed map would duplicate what the
+    default model list already declares.
+31. (TASK-014) NInfer still fires the `download` phase unconditionally ahead of
+    its chat-template rewrite, so a launch with a local or absent template
+    announces a download that never runs. Owner: TASK-018 item 7.
+32. (TASK-014) `packages/core/src/models.ts` lines 273 and 395 are uncovered
+    (pre-existing, surfaced by the TASK-014 coverage run). Owner: TASK-019,
+    alongside the `spec-render.ts` lines finding 14 already lists.
 
-Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
-snapshot triple with the local-file model-key rule go to TASK-012 and
-TASK-014; the health-URL spelling and the docker argv plus
-`${engineId}-${port}` container-name rule go to TASK-018 items 3, 4, and 6;
-the artifact fallback-for-unknown-key copies go to TASK-018 item 2.
+Drift rows 14-18 map as follows: the `withLogs` closure goes to TASK-012; the
+health-URL spelling and the docker argv plus `${engineId}-${port}`
+container-name rule go to TASK-018 items 3, 4, and 8; the artifact
+fallback-for-unknown-key copies go to TASK-018 item 2. Row 16 splits: its
+deploy half (the presence check, the gated `hf download`, and the artifact path)
+went to TASK-012 and TASK-014, and its `renderLaunch` half (the
+`hubCacheSnapshotFilePath(...) ?? file` triple and the local-file model-key
+rule that decide which path a flag names) is reassigned to TASK-018 item 6.
+NInfer's remaining unconditional `download` beat ahead of its chat-template
+rewrite is TASK-018 item 7.
 
 ## Phase 2 refactor notes (TASK-006, 2026-11-30)
 
