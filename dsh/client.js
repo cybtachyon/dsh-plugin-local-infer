@@ -1256,111 +1256,6 @@ function HelpRow(props) {
   return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
 }
 
-// packages/client/src/render/01-atoms/InlineWarning.tsx
-function INLINE_WARNING_STYLE(tone) {
-  return {
-    fontSize: 11,
-    marginTop: 2,
-    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : TOKEN_LABEL_TERTIARY
-  };
-}
-function InlineWarning(props) {
-  const { warning } = props;
-  return /* @__PURE__ */ react.createElement("div", { style: INLINE_WARNING_STYLE(warning.tone) }, warning.message);
-}
-
-// packages/client/src/render/01-atoms/NumberField.tsx
-function NumberField(props) {
-  const { field, control, onValue } = props;
-  const numeric = typeof field.value === "number" ? field.value : null;
-  const [text, setText] = react.useState(numeric !== null ? String(numeric) : "");
-  const lastNumeric = react.useRef(numeric);
-  if (numeric !== lastNumeric.current) {
-    lastNumeric.current = numeric;
-    setText(numeric !== null ? String(numeric) : "");
-  }
-  const snap = (value) => {
-    if (!control.step || control.step <= 0) {
-      return value;
-    }
-    const base = control.min !== void 0 ? control.min : 0;
-    const steps = Math.round((value - base) / control.step);
-    return Math.round((base + steps * control.step) * 1e6) / 1e6;
-  };
-  const commit = () => {
-    if (text === "") {
-      return;
-    }
-    const parsed = Number(text);
-    if (Number.isNaN(parsed)) {
-      setText(numeric !== null ? String(numeric) : "");
-      return;
-    }
-    let clamped = parsed;
-    if (control.min !== void 0 && clamped < control.min) {
-      clamped = control.min;
-    }
-    if (control.max !== void 0 && clamped > control.max) {
-      clamped = control.max;
-    }
-    clamped = snap(clamped);
-    setText(String(clamped));
-    if (clamped !== numeric) {
-      onValue(field.key, clamped);
-    }
-  };
-  return /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      type: "number",
-      min: control.min,
-      max: control.max,
-      step: control.step,
-      value: text,
-      disabled: field.disabled,
-      ...props.id !== void 0 ? { id: props.id } : {},
-      style: {
-        // The field-token composite is INPUT_STYLE, read from 00-global.
-        // Two deliberate differences sit on top: the fixed 88px none-flex
-        // box that pairs with the slider replaces the stretching fill
-        // (INPUT_STYLE's minWidth is inert against it), and the disabled
-        // opacity carries the card's dirty gate.
-        ...INPUT_STYLE,
-        width: 88,
-        flex: "none",
-        opacity: field.disabled ? DISABLED_OPACITY : 1
-      },
-      onChange: (event) => {
-        const raw = event.target.value;
-        setText(raw);
-        if (raw === "") {
-          onValue(field.key, void 0);
-          return;
-        }
-        const parsed = Number(raw);
-        if (Number.isNaN(parsed)) {
-          return;
-        }
-        if (control.min !== void 0 && parsed < control.min) {
-          return;
-        }
-        if (control.max !== void 0 && parsed > control.max) {
-          return;
-        }
-        const snapped = snap(parsed);
-        setText(String(snapped));
-        onValue(field.key, snapped);
-      },
-      onBlur: commit,
-      onKeyDown: (event) => {
-        if (event.key === "Enter") {
-          commit();
-        }
-      }
-    }
-  );
-}
-
 // packages/client/src/render/01-atoms/ProcessButton.tsx
 function ProcessButton(props) {
   if (props.busy === true) {
@@ -1381,109 +1276,6 @@ function ProcessButton(props) {
     { onClick: props.onClick, disabled: props.disabled === true },
     props.label
   );
-}
-
-// packages/client/src/render/01-atoms/RangeInput.tsx
-var RANGE_INPUT_STYLE = {
-  flex: 1,
-  accentColor: TOKEN_ACCENT,
-  colorScheme: "light dark"
-};
-function RangeInput(props) {
-  const { value, min, max, step, disabled, onChange } = props;
-  const floor = min ?? 0;
-  return /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      type: "range",
-      style: RANGE_INPUT_STYLE,
-      disabled,
-      min: floor,
-      max,
-      step: step ?? 1,
-      value: value ?? floor,
-      onChange: (event) => onChange(Number(event.target.value))
-    }
-  );
-}
-
-// packages/client/src/render/01-atoms/TextInput.tsx
-function TextInput(props) {
-  const { value, placeholder, disabled, onChange } = props;
-  return /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      type: "text",
-      style: { ...INPUT_STYLE, ...disabled ? { opacity: DISABLED_OPACITY } : {} },
-      disabled,
-      value,
-      placeholder: placeholder ?? "",
-      onChange: (event) => onChange(event.target.value)
-    }
-  );
-}
-
-// packages/client/src/render/02-components/ChatTemplateField.tsx
-var FIELD_COLUMN_STYLE = {
-  display: "flex",
-  flexDirection: "column",
-  gap: 6,
-  flex: 1,
-  minWidth: 0
-};
-function ChatTemplateField(props) {
-  const { field, control, onValue, t } = props;
-  const value = field.value;
-  const options = control.options ?? [];
-  const isPreset = options.some((option) => String(option.value) === String(value));
-  const valueIsEmpty = value === void 0 || value === null || value === "";
-  const [customMode, setCustomMode] = react.useState(!valueIsEmpty && !isPreset);
-  const presetItems = [
-    { id: "", label: t.modelAuto },
-    ...options.map((option) => ({
-      id: String(option.value),
-      label: option.note ? option.label + " \xB7 " + option.note : option.label
-    })),
-    { id: "custom", label: t.custom }
-  ];
-  const presetValue = isPreset && !valueIsEmpty ? String(value) : customMode ? "custom" : "";
-  const presetLabel = presetItems.find((item) => item.id === presetValue)?.label ?? t.modelAuto;
-  const customValue = valueIsEmpty ? "" : String(value);
-  const selectId = "dsh-li-" + field.key;
-  const customId = "dsh-li-" + field.key + "-custom";
-  const presetSelect = renderSelect({
-    value: presetValue,
-    label: presetLabel,
-    items: presetItems,
-    id: selectId,
-    onSelect: (id) => {
-      if (id === "custom") {
-        setCustomMode(true);
-        if (valueIsEmpty || isPreset) {
-          onValue(field.key, "");
-        }
-      } else if (id === "") {
-        setCustomMode(false);
-        onValue(field.key, void 0);
-      } else {
-        setCustomMode(false);
-        onValue(field.key, id);
-      }
-    },
-    ...field.disabled ? { disabled: true } : {}
-  });
-  return /* @__PURE__ */ react.createElement("div", { style: FIELD_COLUMN_STYLE }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: DISABLED_OPACITY } : {} },
-      id: customId,
-      type: "text",
-      value: customValue,
-      placeholder: "local path or HF repo reference",
-      disabled: field.disabled,
-      onChange: (event) => onValue(field.key, event.target.value)
-    }
-  )) : null);
 }
 
 // packages/client/src/render/02-components/ChatTemplateStatusRow.tsx
@@ -2671,6 +2463,393 @@ function DepsPanel(props) {
   ) : null);
 }
 
+// packages/client/src/render/01-atoms/TextInput.tsx
+function TextInput(props) {
+  const { value, placeholder, disabled, onChange } = props;
+  return /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      type: "text",
+      style: { ...INPUT_STYLE, ...disabled ? { opacity: DISABLED_OPACITY } : {} },
+      disabled,
+      value,
+      placeholder: placeholder ?? "",
+      onChange: (event) => onChange(event.target.value)
+    }
+  );
+}
+
+// packages/client/src/render/02-components/EnginePlatformSection.tsx
+function EnginePlatformSection(props) {
+  const { enginePlatform, engineEntry, buildMode, onPlatform, help, t } = props;
+  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.enginePlatform), /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engineDirectory), /* @__PURE__ */ react.createElement(
+    TextInput,
+    {
+      value: typeof enginePlatform.engineDirectory === "string" ? enginePlatform.engineDirectory : "",
+      placeholder: engineEntry?.defaultEngineDirectory !== void 0 ? engineEntry.defaultEngineDirectory : t.dirPlaceholder,
+      onChange: (value) => onPlatform("engineDirectory", value === "" ? void 0 : value)
+    }
+  )), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineDirHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engineFork), /* @__PURE__ */ react.createElement(
+    TextInput,
+    {
+      value: typeof enginePlatform.engineFork === "string" ? enginePlatform.engineFork : "",
+      placeholder: t.forkPlaceholder,
+      onChange: (value) => onPlatform("engineFork", value === "" ? void 0 : value)
+    }
+  )), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineForkHelp }) : null, buildMode === "local" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.buildCommands), /* @__PURE__ */ react.createElement(
+    TextInput,
+    {
+      value: typeof enginePlatform.buildCommands === "string" ? enginePlatform.buildCommands : "",
+      placeholder: engineEntry?.defaultBuildCommand !== void 0 ? engineEntry.defaultBuildCommand : "",
+      onChange: (value) => onPlatform("buildCommands", value === "" ? void 0 : value)
+    }
+  )), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.buildCommandsHelp }) : null) : null, buildMode === "docker" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.dockerTag), /* @__PURE__ */ react.createElement(
+    TextInput,
+    {
+      value: typeof enginePlatform.dockerTag === "string" ? enginePlatform.dockerTag : "",
+      placeholder: engineEntry?.defaultDockerTag !== void 0 ? engineEntry.defaultDockerTag : "",
+      onChange: (value) => onPlatform("dockerTag", value === "" ? void 0 : value)
+    }
+  )), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.dockerTagHelp }) : null) : null);
+}
+
+// packages/client/src/render/01-atoms/InlineWarning.tsx
+function INLINE_WARNING_STYLE(tone) {
+  return {
+    fontSize: 11,
+    marginTop: 2,
+    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : TOKEN_LABEL_TERTIARY
+  };
+}
+function InlineWarning(props) {
+  const { warning } = props;
+  return /* @__PURE__ */ react.createElement("div", { style: INLINE_WARNING_STYLE(warning.tone) }, warning.message);
+}
+
+// packages/client/src/render/01-atoms/NumberField.tsx
+function NumberField(props) {
+  const { field, control, onValue } = props;
+  const numeric = typeof field.value === "number" ? field.value : null;
+  const [text, setText] = react.useState(numeric !== null ? String(numeric) : "");
+  const lastNumeric = react.useRef(numeric);
+  if (numeric !== lastNumeric.current) {
+    lastNumeric.current = numeric;
+    setText(numeric !== null ? String(numeric) : "");
+  }
+  const snap = (value) => {
+    if (!control.step || control.step <= 0) {
+      return value;
+    }
+    const base = control.min !== void 0 ? control.min : 0;
+    const steps = Math.round((value - base) / control.step);
+    return Math.round((base + steps * control.step) * 1e6) / 1e6;
+  };
+  const commit = () => {
+    if (text === "") {
+      return;
+    }
+    const parsed = Number(text);
+    if (Number.isNaN(parsed)) {
+      setText(numeric !== null ? String(numeric) : "");
+      return;
+    }
+    let clamped = parsed;
+    if (control.min !== void 0 && clamped < control.min) {
+      clamped = control.min;
+    }
+    if (control.max !== void 0 && clamped > control.max) {
+      clamped = control.max;
+    }
+    clamped = snap(clamped);
+    setText(String(clamped));
+    if (clamped !== numeric) {
+      onValue(field.key, clamped);
+    }
+  };
+  return /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      type: "number",
+      min: control.min,
+      max: control.max,
+      step: control.step,
+      value: text,
+      disabled: field.disabled,
+      ...props.id !== void 0 ? { id: props.id } : {},
+      style: {
+        // The field-token composite is INPUT_STYLE, read from 00-global.
+        // Two deliberate differences sit on top: the fixed 88px none-flex
+        // box that pairs with the slider replaces the stretching fill
+        // (INPUT_STYLE's minWidth is inert against it), and the disabled
+        // opacity carries the card's dirty gate.
+        ...INPUT_STYLE,
+        width: 88,
+        flex: "none",
+        opacity: field.disabled ? DISABLED_OPACITY : 1
+      },
+      onChange: (event) => {
+        const raw = event.target.value;
+        setText(raw);
+        if (raw === "") {
+          onValue(field.key, void 0);
+          return;
+        }
+        const parsed = Number(raw);
+        if (Number.isNaN(parsed)) {
+          return;
+        }
+        if (control.min !== void 0 && parsed < control.min) {
+          return;
+        }
+        if (control.max !== void 0 && parsed > control.max) {
+          return;
+        }
+        const snapped = snap(parsed);
+        setText(String(snapped));
+        onValue(field.key, snapped);
+      },
+      onBlur: commit,
+      onKeyDown: (event) => {
+        if (event.key === "Enter") {
+          commit();
+        }
+      }
+    }
+  );
+}
+
+// packages/client/src/render/01-atoms/RangeInput.tsx
+var RANGE_INPUT_STYLE = {
+  flex: 1,
+  accentColor: TOKEN_ACCENT,
+  colorScheme: "light dark"
+};
+function RangeInput(props) {
+  const { value, min, max, step, disabled, onChange } = props;
+  const floor = min ?? 0;
+  return /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      type: "range",
+      style: RANGE_INPUT_STYLE,
+      disabled,
+      min: floor,
+      max,
+      step: step ?? 1,
+      value: value ?? floor,
+      onChange: (event) => onChange(Number(event.target.value))
+    }
+  );
+}
+
+// packages/client/src/render/02-components/ChatTemplateField.tsx
+var FIELD_COLUMN_STYLE = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 6,
+  flex: 1,
+  minWidth: 0
+};
+function ChatTemplateField(props) {
+  const { field, control, onValue, t } = props;
+  const value = field.value;
+  const options = control.options ?? [];
+  const isPreset = options.some((option) => String(option.value) === String(value));
+  const valueIsEmpty = value === void 0 || value === null || value === "";
+  const [customMode, setCustomMode] = react.useState(!valueIsEmpty && !isPreset);
+  const presetItems = [
+    { id: "", label: t.modelAuto },
+    ...options.map((option) => ({
+      id: String(option.value),
+      label: option.note ? option.label + " \xB7 " + option.note : option.label
+    })),
+    { id: "custom", label: t.custom }
+  ];
+  const presetValue = isPreset && !valueIsEmpty ? String(value) : customMode ? "custom" : "";
+  const presetLabel = presetItems.find((item) => item.id === presetValue)?.label ?? t.modelAuto;
+  const customValue = valueIsEmpty ? "" : String(value);
+  const selectId = "dsh-li-" + field.key;
+  const customId = "dsh-li-" + field.key + "-custom";
+  const presetSelect = renderSelect({
+    value: presetValue,
+    label: presetLabel,
+    items: presetItems,
+    id: selectId,
+    onSelect: (id) => {
+      if (id === "custom") {
+        setCustomMode(true);
+        if (valueIsEmpty || isPreset) {
+          onValue(field.key, "");
+        }
+      } else if (id === "") {
+        setCustomMode(false);
+        onValue(field.key, void 0);
+      } else {
+        setCustomMode(false);
+        onValue(field.key, id);
+      }
+    },
+    ...field.disabled ? { disabled: true } : {}
+  });
+  return /* @__PURE__ */ react.createElement("div", { style: FIELD_COLUMN_STYLE }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: DISABLED_OPACITY } : {} },
+      id: customId,
+      type: "text",
+      value: customValue,
+      placeholder: "local path or HF repo reference",
+      disabled: field.disabled,
+      onChange: (event) => onValue(field.key, event.target.value)
+    }
+  )) : null);
+}
+
+// packages/client/src/render/02-components/Field.tsx
+var DISABLED_REASON_STYLE = {
+  fontSize: 11,
+  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+};
+var UNIT_LABEL_STYLE = {
+  width: 48,
+  flex: "none",
+  fontSize: 11,
+  color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+};
+var SLIDER_ROW_STYLE = { display: "flex", alignItems: "center", gap: 8, flex: 1 };
+function Field(props) {
+  const { field, onValue, inlineWarnings, help, t } = props;
+  const value = field.value;
+  const control = field.control;
+  let input;
+  let comboField = false;
+  if (control.kind === "checkbox") {
+    input = renderCheckbox({
+      checked: value === true,
+      disabled: field.disabled,
+      onChange: (checked) => onValue(field.key, checked)
+    });
+  } else if (control.kind === "dropdown") {
+    const dropdownItems = [
+      { id: "", label: "\u2014" },
+      ...control.options.map((option) => ({
+        id: String(option.value),
+        label: option.note !== void 0 ? option.label + " \xB7 " + option.note : option.label
+      }))
+    ];
+    const dropdownValue = value === void 0 || value === null ? "" : String(value);
+    const dropdownLabel = dropdownItems.find((item) => item.id === dropdownValue)?.label ?? "\u2014";
+    input = renderSelect({
+      value: dropdownValue,
+      label: dropdownLabel,
+      items: dropdownItems,
+      onSelect: (id) => onValue(field.key, id === "" ? void 0 : id),
+      disabled: field.disabled
+    });
+  } else if (control.kind === "slider") {
+    const numeric = typeof value === "number" ? value : void 0;
+    const sliderCap = control.sliderMax !== void 0 ? control.sliderMax : control.max !== void 0 ? control.max : 100;
+    const unitLabel = control.unit ? /* @__PURE__ */ react.createElement("span", { style: UNIT_LABEL_STYLE }, control.unit) : null;
+    const numberControl = {};
+    if (control.min !== void 0) {
+      numberControl.min = control.min;
+    }
+    if (control.max !== void 0) {
+      numberControl.max = control.max;
+    }
+    if (control.step !== void 0) {
+      numberControl.step = control.step;
+    }
+    const numberEntry = /* @__PURE__ */ react.createElement(
+      NumberField,
+      {
+        field: { key: field.key, value: numeric, disabled: field.disabled },
+        control: numberControl,
+        onValue
+      }
+    );
+    if (control.slider === false) {
+      input = /* @__PURE__ */ react.createElement("span", { style: SLIDER_ROW_STYLE }, numberEntry, unitLabel);
+    } else {
+      input = /* @__PURE__ */ react.createElement("span", { style: SLIDER_ROW_STYLE }, /* @__PURE__ */ react.createElement(
+        RangeInput,
+        {
+          min: control.min,
+          max: sliderCap,
+          step: control.step,
+          value: numeric,
+          disabled: field.disabled,
+          onChange: (next) => onValue(field.key, next)
+        }
+      ), numberEntry, unitLabel);
+    }
+  } else if (control.kind === "combo") {
+    comboField = true;
+    input = /* @__PURE__ */ react.createElement(
+      ChatTemplateField,
+      {
+        field: {
+          key: field.key,
+          value: value === void 0 || value === null ? "" : String(value),
+          disabled: field.disabled
+        },
+        control: {
+          options: control.options.map((option) => ({
+            value: String(option.value),
+            label: option.label,
+            ...option.note !== void 0 ? { note: option.note } : {}
+          }))
+        },
+        onValue,
+        t
+      }
+    );
+  } else {
+    const placeholder = control.kind === "text" ? control.placeholder : void 0;
+    input = /* @__PURE__ */ react.createElement(
+      TextInput,
+      {
+        value: value === void 0 || value === null ? "" : String(value),
+        placeholder,
+        disabled: field.disabled,
+        onChange: (next) => onValue(field.key, next)
+      }
+    );
+  }
+  const body = comboField ? input : /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, field.label), input, field.disabled && field.disabledReason ? /* @__PURE__ */ react.createElement("span", { style: DISABLED_REASON_STYLE }, field.disabledReason) : null);
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 6 } }, body, help ? /* @__PURE__ */ react.createElement(HelpRow, { text: field.description }) : null, inlineWarnings.map((warning) => /* @__PURE__ */ react.createElement(InlineWarning, { key: warning.id, warning })));
+}
+
+// packages/client/src/render/02-components/FormSections.tsx
+var NO_PARAMETERS_STYLE = { fontSize: 12, opacity: 0.7 };
+function FormSections(props) {
+  const { formModel, currentDraft, onValue, inlineWarnings, help, t } = props;
+  const hasFields = formModel.sections.some((section) => section.fields.length > 0);
+  if (!hasFields) {
+    return /* @__PURE__ */ react.createElement("div", { style: NO_PARAMETERS_STYLE }, t.noParameters);
+  }
+  return /* @__PURE__ */ react.createElement(react.Fragment, null, formModel.sections.map((section) => /* @__PURE__ */ react.createElement("div", { key: section.group }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, section.group), section.fields.map((field) => {
+    const draftValue = currentDraft.config[field.key];
+    const effectiveField = draftValue !== void 0 ? { ...field, value: draftValue } : field;
+    return /* @__PURE__ */ react.createElement("div", { key: field.key }, /* @__PURE__ */ react.createElement(
+      Field,
+      {
+        field: effectiveField,
+        onValue,
+        inlineWarnings: inlineWarnings[field.key] ?? [],
+        help,
+        t
+      }
+    ));
+  }))));
+}
+
+// packages/client/src/render/02-components/LabeledSelect.tsx
+function LabeledSelect(props) {
+  const { label, selectedLabel, items, value, onSelect, help, helpText } = props;
+  return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, label), renderSelect({ value, label: selectedLabel, items, onSelect })), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: helpText }) : null);
+}
+
 // packages/client/src/store/progress.ts
 var GET_STEP_ORDER = ["deps", "clone", "build", "model", "template"];
 var STEP_RUNNING_INDEX = {
@@ -2853,6 +3032,19 @@ function LogsPanel(props) {
   )));
 }
 
+// packages/client/src/render/02-components/MeasureHint.tsx
+var HINT_STYLE = {
+  fontSize: 12,
+  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+};
+function MeasureHint(props) {
+  const { source, hasModels, hasModel, t } = props;
+  if (source !== "not-measured" || !hasModels || hasModel) {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: HINT_STYLE }, t.measureHint);
+}
+
 // packages/client/src/render/02-components/Meter.tsx
 var SEGMENT_COLORS = {
   weights: "#4f8ff7",
@@ -2940,6 +3132,55 @@ function Meter(props) {
   const readout = /* @__PURE__ */ react.createElement("div", { style: READOUT_STYLE }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : "0.00") + " GiB " + reserveSourceLabel)));
   const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement("div", { style: UNKNOWN_ENGINES_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle), /* @__PURE__ */ react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB " + t.unknownEnginesBody)) : null;
   return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
+}
+
+// packages/client/src/render/02-components/ModelDirectoryRow.tsx
+function ModelDirectoryRow(props) {
+  const { value, modelDirectory, onDirectory, help, t } = props;
+  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.modelDirectory), /* @__PURE__ */ react.createElement(
+    TextInput,
+    {
+      value,
+      placeholder: typeof modelDirectory === "string" && modelDirectory !== "" ? modelDirectory : t.dirPlaceholder,
+      onChange: onDirectory
+    }
+  )), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.modelDirHelp }) : null);
+}
+
+// packages/client/src/render/02-components/ModelStatusRow.tsx
+var STATUS_ROW_STYLE2 = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  marginTop: 4
+};
+var COMMAND_TEXT_STYLE2 = {
+  flex: 1,
+  minWidth: 0,
+  fontSize: 12,
+  wordBreak: "break-all",
+  fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
+};
+var NOTE_LINE_STYLE = { fontSize: 12, marginTop: 4 };
+var LINK_STYLE = { color: "var(--dsw-alias-accent, #0a84ff)" };
+function ModelStatusRow(props) {
+  const { status, cell, onDownload, t } = props;
+  if (status === null || status === void 0 || status.present) {
+    return null;
+  }
+  if (status.hfCli) {
+    return /* @__PURE__ */ react.createElement("div", { style: STATUS_ROW_STYLE2 }, /* @__PURE__ */ react.createElement("span", { style: COMMAND_TEXT_STYLE2 }, t.hfCliDetected + " " + status.downloadCommand), /* @__PURE__ */ react.createElement(
+      ProcessButton,
+      {
+        busy: cell.status === "pending",
+        label: t.download,
+        busyLabel: t.downloading,
+        variant: "ghost",
+        onClick: onDownload
+      }
+    ));
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE }, t.noHfCli + " ", /* @__PURE__ */ react.createElement("a", { href: status.url, target: "_blank", rel: "noreferrer", style: LINK_STYLE }, status.url));
 }
 
 // packages/client/src/store/providers.ts
@@ -3501,6 +3742,12 @@ function EntryLaunchButton(props) {
   );
 }
 
+// packages/client/src/render/02-components/StatusNote.tsx
+var NOTE_LINE_STYLE2 = { fontSize: 12 };
+function StatusNote(props) {
+  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE2 }, props.text);
+}
+
 // packages/client/src/store/template.ts
 function downloadTemplate(store, repo) {
   const state = store.getSnapshot();
@@ -3665,128 +3912,6 @@ function performDownload(store, t) {
 }
 
 // packages/client/src/Card.tsx
-function renderField(props) {
-  const { field, onValue, inlineWarnings, help, t } = props;
-  const value = field.value;
-  const control = field.control;
-  let input;
-  let comboField = false;
-  if (control.kind === "checkbox") {
-    input = renderCheckbox({
-      checked: value === true,
-      disabled: field.disabled,
-      onChange: (checked) => onValue(field.key, checked)
-    });
-  } else if (control.kind === "dropdown") {
-    const dropdownItems = [
-      { id: "", label: "\u2014" },
-      ...control.options.map((option) => ({
-        id: String(option.value),
-        label: option.note !== void 0 ? option.label + " \xB7 " + option.note : option.label
-      }))
-    ];
-    const dropdownValue = value === void 0 || value === null ? "" : String(value);
-    const dropdownLabel = dropdownItems.find((item) => item.id === dropdownValue)?.label ?? "\u2014";
-    input = renderSelect({
-      value: dropdownValue,
-      label: dropdownLabel,
-      items: dropdownItems,
-      onSelect: (id) => onValue(field.key, id === "" ? void 0 : id),
-      disabled: field.disabled
-    });
-  } else if (control.kind === "slider") {
-    const numeric = typeof value === "number" ? value : void 0;
-    const sliderCap = control.sliderMax !== void 0 ? control.sliderMax : control.max !== void 0 ? control.max : 100;
-    const unitLabel = control.unit ? /* @__PURE__ */ react.createElement(
-      "span",
-      {
-        style: {
-          width: 48,
-          flex: "none",
-          fontSize: 11,
-          color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-        }
-      },
-      control.unit
-    ) : null;
-    const numberControl = {};
-    if (control.min !== void 0) {
-      numberControl.min = control.min;
-    }
-    if (control.max !== void 0) {
-      numberControl.max = control.max;
-    }
-    if (control.step !== void 0) {
-      numberControl.step = control.step;
-    }
-    const numberEntry = /* @__PURE__ */ react.createElement(
-      NumberField,
-      {
-        field: { key: field.key, value: numeric, disabled: field.disabled },
-        control: numberControl,
-        onValue
-      }
-    );
-    if (control.slider === false) {
-      input = /* @__PURE__ */ react.createElement("span", { style: { display: "flex", alignItems: "center", gap: 8, flex: 1 } }, numberEntry, unitLabel);
-    } else {
-      input = /* @__PURE__ */ react.createElement("span", { style: { display: "flex", alignItems: "center", gap: 8, flex: 1 } }, /* @__PURE__ */ react.createElement(
-        RangeInput,
-        {
-          min: control.min,
-          max: sliderCap,
-          step: control.step,
-          value: numeric,
-          disabled: field.disabled,
-          onChange: (next) => onValue(field.key, next)
-        }
-      ), numberEntry, unitLabel);
-    }
-  } else if (control.kind === "combo") {
-    comboField = true;
-    input = /* @__PURE__ */ react.createElement(
-      ChatTemplateField,
-      {
-        field: {
-          key: field.key,
-          value: value === void 0 || value === null ? "" : String(value),
-          disabled: field.disabled
-        },
-        control: {
-          options: control.options.map((option) => ({
-            value: String(option.value),
-            label: option.label,
-            ...option.note !== void 0 ? { note: option.note } : {}
-          }))
-        },
-        onValue,
-        t
-      }
-    );
-  } else {
-    const placeholder = control.kind === "text" ? control.placeholder : void 0;
-    input = /* @__PURE__ */ react.createElement(
-      TextInput,
-      {
-        value: value === void 0 || value === null ? "" : String(value),
-        placeholder,
-        disabled: field.disabled,
-        onChange: (next) => onValue(field.key, next)
-      }
-    );
-  }
-  const body = comboField ? input : /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, field.label), input, field.disabled && field.disabledReason ? /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        fontSize: 11,
-        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
-      }
-    },
-    field.disabledReason
-  ) : null);
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 6 } }, body, help ? /* @__PURE__ */ react.createElement(HelpRow, { text: field.description }) : null, inlineWarnings.map((warning) => /* @__PURE__ */ react.createElement(InlineWarning, { key: warning.id, warning })));
-}
 function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
   if (control.kind === "phase") {
     const throbber = /* @__PURE__ */ react.createElement(
@@ -3980,7 +4105,6 @@ function card(_react, localeRef, _primitives) {
       return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement("div", null, state.summaryNote !== "" ? state.summaryNote + " " + t.retry : t.loading));
     }
     const formModel = summary.formModel;
-    const hasFields = formModel.sections.some((section) => section.fields.length > 0);
     const inlineWarnings = summary.warningsModel?.inline ?? {};
     const banner = summary.warningsModel?.banner;
     const providerFormMode = deriveProviderFormMode(state);
@@ -4083,76 +4207,70 @@ function card(_react, localeRef, _primitives) {
         },
         "?"
       ))
-    ), /* @__PURE__ */ react.createElement(ProviderList, { store, t }), providerFormMode !== "collapsed" ? /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexDirection: "column" } }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engine), renderSelect({
-      value: currentDraft.engine,
-      label: (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ?? currentDraft.engine,
-      items: (summary.engines ?? []).map((engine) => ({
-        id: engine.id,
-        label: engine.label
-      })),
-      onSelect: (id) => onEngine(id)
-    })), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineHelp }) : null, (summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.model), renderSelect({
-      value: modelValue,
-      label: modelItems.find((item) => item.id === modelValue)?.label ?? t.modelAuto,
-      items: modelItems,
-      onSelect: (id) => onValue("model", id === "" ? void 0 : id)
-    })), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.modelHelp }) : null) : null, buildModes.length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.build), renderSelect({
-      value: buildMode,
-      label: buildModes.find((mode) => mode === buildMode) === "local" ? t.buildLocal : t.buildDocker,
-      items: buildModes.map((mode) => ({
-        id: mode,
-        label: mode === "local" ? t.buildLocal : t.buildDocker
-      })),
-      onSelect: (id) => onValue("buildMode", id)
-    })), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.buildHelp }) : null) : null, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.modelDirectory), /* @__PURE__ */ react.createElement(
-      "input",
+    ), /* @__PURE__ */ react.createElement(ProviderList, { store, t }), providerFormMode !== "collapsed" ? /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexDirection: "column" } }, /* @__PURE__ */ react.createElement(
+      LabeledSelect,
       {
-        style: INPUT_STYLE,
-        type: "text",
-        value: typeof currentDraft.config.modelDirectory === "string" ? currentDraft.config.modelDirectory : "",
-        placeholder: typeof summary.modelDirectory === "string" && summary.modelDirectory !== "" ? summary.modelDirectory : t.dirPlaceholder,
-        onChange: (event) => onModelDirectory(event.target.value)
+        label: t.engine,
+        value: currentDraft.engine,
+        selectedLabel: (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ?? currentDraft.engine,
+        items: (summary.engines ?? []).map((engine) => ({
+          id: engine.id,
+          label: engine.label
+        })),
+        onSelect: (id) => onEngine(id),
+        help: state.ui.help,
+        helpText: t.engineHelp
       }
-    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.modelDirHelp }) : null), summary.modelStatus !== null && summary.modelStatus !== void 0 && !summary.modelStatus.present ? summary.modelStatus.hfCli ? /* @__PURE__ */ react.createElement(
-      "div",
+    ), (summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement(
+      LabeledSelect,
       {
-        style: { display: "flex", alignItems: "center", gap: 8, marginTop: 4 }
-      },
-      /* @__PURE__ */ react.createElement(
-        "span",
-        {
-          style: {
-            flex: 1,
-            minWidth: 0,
-            fontSize: 12,
-            wordBreak: "break-all",
-            fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
-          }
+        label: t.model,
+        value: modelValue,
+        selectedLabel: modelItems.find((item) => item.id === modelValue)?.label ?? t.modelAuto,
+        items: modelItems,
+        onSelect: (id) => onValue("model", id === "" ? void 0 : id),
+        help: state.ui.help,
+        helpText: t.modelHelp
+      }
+    )) : null, buildModes.length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement(
+      LabeledSelect,
+      {
+        label: t.build,
+        value: buildMode,
+        selectedLabel: buildModes.find((mode) => mode === buildMode) === "local" ? t.buildLocal : t.buildDocker,
+        items: buildModes.map((mode) => ({
+          id: mode,
+          label: mode === "local" ? t.buildLocal : t.buildDocker
+        })),
+        onSelect: (id) => onValue("buildMode", id),
+        help: state.ui.help,
+        helpText: t.buildHelp
+      }
+    )) : null, /* @__PURE__ */ react.createElement(
+      ModelDirectoryRow,
+      {
+        value: typeof currentDraft.config.modelDirectory === "string" ? currentDraft.config.modelDirectory : "",
+        modelDirectory: summary.modelDirectory,
+        onDirectory: onModelDirectory,
+        help: state.ui.help,
+        t
+      }
+    ), /* @__PURE__ */ react.createElement(
+      ModelStatusRow,
+      {
+        status: summary.modelStatus,
+        cell: downloadCell,
+        onDownload: () => {
+          void performDownload(store, t);
         },
-        t.hfCliDetected + " " + summary.modelStatus.downloadCommand
-      ),
-      /* @__PURE__ */ react.createElement(
-        ProcessButton,
-        {
-          busy: downloadCell.status === "pending",
-          label: t.download,
-          busyLabel: t.downloading,
-          variant: "ghost",
-          onClick: () => {
-            void performDownload(store, t);
-          }
-        }
-      )
-    ) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.noHfCli + " ", /* @__PURE__ */ react.createElement(
-      "a",
+        t
+      }
+    ), downloadCell.status !== "idle" && downloadCell.detail !== "" ? /* @__PURE__ */ react.createElement(
+      StatusNote,
       {
-        href: summary.modelStatus.url,
-        target: "_blank",
-        rel: "noreferrer",
-        style: { color: "var(--dsw-alias-accent, #0a84ff)" }
-      },
-      summary.modelStatus.url
-    )) : null, downloadCell.status !== "idle" && downloadCell.detail !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, downloadCell.status === "ok" ? t.downloaded : t.downloadFailed, downloadCell.detail !== t.downloaded && downloadCell.detail !== "" ? ": " + downloadCell.detail : "") : null, summary.chatTemplateStatus !== null && summary.chatTemplateStatus !== void 0 && !summary.chatTemplateStatus.present ? /* @__PURE__ */ react.createElement(
+        text: (downloadCell.status === "ok" ? t.downloaded : t.downloadFailed) + (downloadCell.detail !== t.downloaded && downloadCell.detail !== "" ? ": " + downloadCell.detail : "")
+      }
+    ) : null, summary.chatTemplateStatus !== null && summary.chatTemplateStatus !== void 0 && !summary.chatTemplateStatus.present ? /* @__PURE__ */ react.createElement(
       ChatTemplateStatusRow,
       {
         status: summary.chatTemplateStatus,
@@ -4165,65 +4283,27 @@ function card(_react, localeRef, _primitives) {
         },
         t
       }
-    ) : null, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.enginePlatform), /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engineDirectory), /* @__PURE__ */ react.createElement(
-      "input",
+    ) : null, /* @__PURE__ */ react.createElement(
+      EnginePlatformSection,
       {
-        style: INPUT_STYLE,
-        type: "text",
-        value: typeof enginePlatform.engineDirectory === "string" ? enginePlatform.engineDirectory : "",
-        placeholder: engineEntry?.defaultEngineDirectory !== void 0 ? engineEntry.defaultEngineDirectory : t.dirPlaceholder,
-        onChange: (event) => onPlatform(
-          "engineDirectory",
-          event.target.value === "" ? void 0 : event.target.value
-        )
-      }
-    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineDirHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engineFork), /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        style: INPUT_STYLE,
-        type: "text",
-        value: typeof enginePlatform.engineFork === "string" ? enginePlatform.engineFork : "",
-        placeholder: t.forkPlaceholder,
-        onChange: (event) => onPlatform(
-          "engineFork",
-          event.target.value === "" ? void 0 : event.target.value
-        )
-      }
-    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineForkHelp }) : null, buildMode === "local" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.buildCommands), /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        style: INPUT_STYLE,
-        type: "text",
-        value: typeof enginePlatform.buildCommands === "string" ? enginePlatform.buildCommands : "",
-        placeholder: engineEntry?.defaultBuildCommand !== void 0 ? engineEntry.defaultBuildCommand : "",
-        onChange: (event) => onPlatform(
-          "buildCommands",
-          event.target.value === "" ? void 0 : event.target.value
-        )
-      }
-    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.buildCommandsHelp }) : null) : null, buildMode === "docker" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.dockerTag), /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        style: INPUT_STYLE,
-        type: "text",
-        value: typeof enginePlatform.dockerTag === "string" ? enginePlatform.dockerTag : "",
-        placeholder: engineEntry?.defaultDockerTag !== void 0 ? engineEntry.defaultDockerTag : "",
-        onChange: (event) => onPlatform(
-          "dockerTag",
-          event.target.value === "" ? void 0 : event.target.value
-        )
-      }
-    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.dockerTagHelp }) : null) : null), hasFields ? formModel.sections.map((section) => /* @__PURE__ */ react.createElement("div", { key: section.group }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, section.group), section.fields.map((field) => {
-      const draftValue = currentDraft.config[field.key];
-      const effectiveField = draftValue !== void 0 ? { ...field, value: draftValue } : field;
-      return /* @__PURE__ */ react.createElement("div", { key: field.key }, renderField({
-        field: effectiveField,
-        onValue,
-        inlineWarnings: inlineWarnings[field.key] ?? [],
+        enginePlatform,
+        engineEntry,
+        buildMode,
+        onPlatform,
         help: state.ui.help,
         t
-      }));
-    }))) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7 } }, t.noParameters), banner?.visible ? /* @__PURE__ */ react.createElement(
+      }
+    ), /* @__PURE__ */ react.createElement(
+      FormSections,
+      {
+        formModel,
+        currentDraft,
+        onValue,
+        inlineWarnings,
+        help: state.ui.help,
+        t
+      }
+    ), banner?.visible ? /* @__PURE__ */ react.createElement(
       "div",
       {
         style: WARNING_BANNER_STYLE(
@@ -4232,16 +4312,15 @@ function card(_react, localeRef, _primitives) {
       },
       /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 4 } }, banner.count + " " + (banner.count === 1 ? t.guidelineOne : t.guidelineMany) + " " + t.fired),
       banner.warnings.map((warning) => /* @__PURE__ */ react.createElement("div", { key: warning.id }, warning.message))
-    ) : null, /* @__PURE__ */ react.createElement(Meter, { meter: summary.meterModel, t }), summary.meterModel.source === "not-measured" && (summary.models ?? []).length > 0 && !currentDraft.config.model ? /* @__PURE__ */ react.createElement(
-      "div",
+    ) : null, /* @__PURE__ */ react.createElement(Meter, { meter: summary.meterModel, t }), /* @__PURE__ */ react.createElement(
+      MeasureHint,
       {
-        style: {
-          fontSize: 12,
-          color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
-        }
-      },
-      t.measureHint
-    ) : null, summary.verdict && (summary.verdict.status === "over" || summary.verdict.status === "tight") ? /* @__PURE__ */ react.createElement("div", { style: BANNER_STYLE(summary.verdict.status) }, (summary.verdict.status === "over" ? t.over : t.tight) + ": " + summary.verdict.detail) : null, /* @__PURE__ */ react.createElement(CustomArgsPanel, { store, t }), /* @__PURE__ */ react.createElement(DepsPanel, { store, t }), /* @__PURE__ */ react.createElement(LogsPanel, { store, t }), /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderTitleBarControl(
+        source: summary.meterModel.source,
+        hasModels: (summary.models ?? []).length > 0,
+        hasModel: Boolean(currentDraft.config.model),
+        t
+      }
+    ), summary.verdict && (summary.verdict.status === "over" || summary.verdict.status === "tight") ? /* @__PURE__ */ react.createElement("div", { style: BANNER_STYLE(summary.verdict.status) }, (summary.verdict.status === "over" ? t.over : t.tight) + ": " + summary.verdict.detail) : null, /* @__PURE__ */ react.createElement(CustomArgsPanel, { store, t }), /* @__PURE__ */ react.createElement(DepsPanel, { store, t }), /* @__PURE__ */ react.createElement(LogsPanel, { store, t }), /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderTitleBarControl(
       control,
       onControlClick,
       () => performGetCancel(store),
@@ -4255,7 +4334,12 @@ function card(_react, localeRef, _primitives) {
         });
       },
       label: t.autoRebuild
-    })), launchCell.status === "error" && launchCell.detail !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, launchCell.detail === "timeout" ? t.launchFailed : launchCell.detail) : null, stopCell.status === "error" && stopCell.detail !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, stopCell.detail === "timeout" ? t.stopFailed : stopCell.detail) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderButton(
+    })), launchCell.status === "error" && launchCell.detail !== "" ? /* @__PURE__ */ react.createElement(
+      StatusNote,
+      {
+        text: launchCell.detail === "timeout" ? t.launchFailed : launchCell.detail
+      }
+    ) : null, stopCell.status === "error" && stopCell.detail !== "" ? /* @__PURE__ */ react.createElement(StatusNote, { text: stopCell.detail === "timeout" ? t.stopFailed : stopCell.detail }) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderButton(
       "ghost",
       {
         onClick: () => {
@@ -4279,7 +4363,12 @@ function card(_react, localeRef, _primitives) {
         disabled: unregisterCell.status === "pending"
       },
       t.unregister
-    ) : null), state.dirty && state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")) : null) : null, /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
+    ) : null), state.dirty && state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement(
+      StatusNote,
+      {
+        text: registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")
+      }
+    ) : null) : null, /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
       "ghost",
       {
         onClick: () => {

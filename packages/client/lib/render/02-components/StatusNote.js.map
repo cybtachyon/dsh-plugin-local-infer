@@ -1,0 +1,1 @@
+{"version":3,"file":"StatusNote.js","sourceRoot":"","sources":["../../../src/render/02-components/StatusNote.tsx"],"names":[],"mappings":"AAAA;;;;;;;GAOG;AAGH,OAAO,EAAE,KAAK,EAAE,MAAM,aAAa,CAAA;AAEnC,uCAAuC;AACvC,MAAM,eAAe,GAAkB,EAAE,QAAQ,EAAE,EAAE,EAAE,CAAA;AAOvD,sDAAsD;AACtD,MAAM,UAAU,UAAU,CAAC,KAAsB;IAC/C,OAAO,6BAAK,KAAK,EAAE,eAAe,IAAG,KAAK,CAAC,IAAI,CAAO,CAAA;AACxD,CAAC"}

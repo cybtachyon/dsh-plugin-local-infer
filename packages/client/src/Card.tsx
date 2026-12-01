@@ -8,12 +8,15 @@
  *
  * The card is a thin composer: the panels (the provider list, the deps panel,
  * the logs pane, the meter, the custom-args table, the chat-template field)
- * are their own components that take the store as a prop, and the form fields
- * (the renderField renderer) are drawn inline. Every panel and field renders
- * as a JSX element, never as a function call: a call would run the component's
- * hooks in the card's own hook context, and the card's hook count would vary
- * with the form model (a re-price that changes the field list then throws the
- * hook-order invariants 308/310). The card owns the store
+ * are their own components that take the store as a prop, and the form
+ * building blocks (the field renderer Field, its section wrapper
+ * FormSections, the selector row LabeledSelect, the free-text rows, the
+ * status lines) are components that take values and callbacks, never the
+ * store. Every panel and field renders as a JSX element, never as a function
+ * call: a call would run the component's hooks in the card's own hook
+ * context, and the card's hook count would vary with the form model (a
+ * re-price that changes the field list then throws the hook-order invariants
+ * 308/310). The card owns the store
  * binding, the field-edit callbacks (the draft edits and the debounced
  * re-price), and the action wiring (the save, discard, register, unregister,
  * launch, stop, download, and chat-template drivers).
@@ -21,41 +24,31 @@
  */
 
 import type { ReactNode } from 'react'
-import type { FormFieldModel, WarningModel } from 'dsh-plugin-local-infer/ui'
 import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, WARNING_BANNER_STYLE } from './styles.ts'
-import {
-  GHOST_BUTTON,
-  INPUT_STYLE,
-  LABEL_STYLE,
-  ROW_STYLE,
-  SECTION_STYLE,
-  SUDO_STATE_LABEL_COLOR,
-} from './render/00-global/tokens.ts'
+import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from './render/00-global/tokens.ts'
 import { Keyframes } from './render/00-global/keyframes.ts'
-import { labels, type TextTable } from './text.ts'
-import {
-  renderButton,
-  renderCheckbox,
-  renderProgressStrip,
-  renderSelect,
-} from './render/primitives.tsx'
+import { labels } from './text.ts'
+import { renderButton, renderCheckbox, renderProgressStrip } from './render/primitives.tsx'
 import { type PrimitivesModule } from './render/primitives-seam.ts'
 import { localeStores, type LocaleRef } from './render/locale.ts'
 import { react } from './render/react.ts'
 import { CircleButton } from './render/01-atoms/CircleButton.tsx'
 import { HelpRow } from './render/01-atoms/HelpRow.tsx'
-import { InlineWarning } from './render/01-atoms/InlineWarning.tsx'
-import { NumberField } from './render/01-atoms/NumberField.tsx'
 import { ProcessButton } from './render/01-atoms/ProcessButton.tsx'
-import { RangeInput } from './render/01-atoms/RangeInput.tsx'
-import { TextInput } from './render/01-atoms/TextInput.tsx'
-import { ChatTemplateField } from './render/02-components/ChatTemplateField.tsx'
 import { ChatTemplateStatusRow } from './render/02-components/ChatTemplateStatusRow.tsx'
 import { CustomArgsPanel } from './render/02-components/CustomArgsPanel.tsx'
 import { DepsPanel } from './render/02-components/DepsPanel.tsx'
+import { EnginePlatformSection } from './render/02-components/EnginePlatformSection.tsx'
+import type { OnValue } from './render/02-components/Field.tsx'
+import { FormSections } from './render/02-components/FormSections.tsx'
+import { LabeledSelect } from './render/02-components/LabeledSelect.tsx'
 import { LogsPanel } from './render/02-components/LogsPanel.tsx'
+import { MeasureHint } from './render/02-components/MeasureHint.tsx'
 import { Meter } from './render/02-components/Meter.tsx'
+import { ModelDirectoryRow } from './render/02-components/ModelDirectoryRow.tsx'
+import { ModelStatusRow } from './render/02-components/ModelStatusRow.tsx'
 import { ProviderList } from './render/02-components/ProviderList.tsx'
+import { StatusNote } from './render/02-components/StatusNote.tsx'
 import { useChatTemplateAutoDownload } from './render/02-components/useChatTemplateAutoDownload.ts'
 import { useCardStore } from './store/useCardStore.ts'
 import type { CardDraft } from './store/types.ts'
@@ -82,197 +75,6 @@ import {
 } from './store/actions.ts'
 import { performGetCancel } from './store/deps.ts'
 import { downloadTemplate } from './store/template.ts'
-
-/** The field-edit callback the form fields run: one config key to a value. */
-type OnValue = (key: string, value: unknown) => void
-
-interface FieldProps {
-  field: FormFieldModel
-  onValue: OnValue
-  inlineWarnings: WarningModel[]
-  help: boolean
-  t: TextTable
-}
-
-// renderField draws one form-model field: the control the field's control
-// kind names (checkbox, dropdown, slider plus number, the chat-template combo,
-// or a free-text input), the field label, the disabled reason, the help row,
-// and the inline warnings anchored to the field. The combo field (the chat
-// template) renders its own labeled rows, so it skips the outer label.
-function renderField(props: FieldProps): ReactNode {
-  const { field, onValue, inlineWarnings, help, t } = props
-  const value = field.value
-  const control = field.control
-  let input: ReactNode
-  let comboField = false
-  if (control.kind === 'checkbox') {
-    // The field checkbox is the Checkbox atom's unlabelled path: the bare
-    // native control keeps the browser's box size (the 32px input style
-    // would stretch it), and the row's label element already names it (the
-    // atom's doc comment records the difference from the labelled boxes).
-    input = renderCheckbox({
-      checked: value === true,
-      disabled: field.disabled,
-      onChange: (checked: boolean) => onValue(field.key, checked),
-    })
-  } else if (control.kind === 'dropdown') {
-    // The enum options plus the '' row the native select cleared with: the
-    // pill's first menu row, the one an empty value selects.
-    const dropdownItems = [
-      { id: '', label: '—' },
-      ...control.options.map((option) => ({
-        id: String(option.value),
-        label: option.note !== undefined ? option.label + ' · ' + option.note : option.label,
-      })),
-    ]
-    const dropdownValue = value === undefined || value === null ? '' : String(value)
-    const dropdownLabel =
-      dropdownItems.find((item) => item.id === dropdownValue)?.label ?? '—'
-    input = renderSelect({
-      value: dropdownValue,
-      label: dropdownLabel,
-      items: dropdownItems,
-      onSelect: (id) => onValue(field.key, id === '' ? undefined : id),
-      disabled: field.disabled,
-    })
-  } else if (control.kind === 'slider') {
-    // The readout is a number input, not a label: type a value or use the
-    // spin buttons, and the slider and the estimate follow. The unit moves to
-    // a small label beside the input, because a native number input cannot
-    // carry suffix text. The range strip's cap is the hardware-priced
-    // sliderMax when the form declares one, else the static max, else 100.
-    const numeric = typeof value === 'number' ? value : undefined
-    const sliderCap =
-      control.sliderMax !== undefined
-        ? control.sliderMax
-        : control.max !== undefined
-          ? control.max
-          : 100
-    const unitLabel = control.unit ? (
-      <span
-        style={{
-          width: 48,
-          flex: 'none',
-          fontSize: 11,
-          color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-        }}
-      >
-        {control.unit}
-      </span>
-    ) : null
-    const numberControl: { min?: number; max?: number; step?: number } = {}
-    if (control.min !== undefined) {
-      numberControl.min = control.min
-    }
-    if (control.max !== undefined) {
-      numberControl.max = control.max
-    }
-    if (control.step !== undefined) {
-      numberControl.step = control.step
-    }
-    // A JSX element, not a function call: a call would run NumberField's
-    // hooks in the card's own hook context, and the card's hook count would
-    // vary with the field list (a re-price that changes the form model then
-    // throws the hook-order invariants 308/310).
-    const numberEntry: ReactNode = (
-      <NumberField
-        field={{ key: field.key, value: numeric, disabled: field.disabled }}
-        control={numberControl}
-        onValue={onValue}
-      />
-    )
-    if (control.slider === false) {
-      // A plain number entry: no range strip (the port field's case).
-      input = (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-          {numberEntry}
-          {unitLabel}
-        </span>
-      )
-    } else {
-      input = (
-        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-          <RangeInput
-            min={control.min}
-            max={sliderCap}
-            step={control.step}
-            value={numeric}
-            disabled={field.disabled}
-            onChange={(next) => onValue(field.key, next)}
-          />
-          {numberEntry}
-          {unitLabel}
-        </span>
-      )
-    }
-  } else if (control.kind === 'combo') {
-    // The chat template: a preset dropdown (shipped presets plus a Custom
-    // entry) and a "Custom Chat template" text field that shows while the
-    // preset is Custom. The ChatTemplateField owns both rows and the single
-    // effective value, so the finicky free-text combo is gone.
-    comboField = true
-    input = (
-      <ChatTemplateField
-        field={{
-          key: field.key,
-          value: value === undefined || value === null ? '' : String(value),
-          disabled: field.disabled,
-        }}
-        control={{
-          options: control.options.map((option) => ({
-            value: String(option.value),
-            label: option.label,
-            ...(option.note !== undefined ? { note: option.note } : {}),
-          })),
-        }}
-        onValue={onValue}
-        t={t}
-      />
-    )
-  } else {
-    // text and picker both render the TextInput atom: the browser has no
-    // native directory picker, so the path is typed.
-    const placeholder = control.kind === 'text' ? control.placeholder : undefined
-    input = (
-      <TextInput
-        value={value === undefined || value === null ? '' : String(value)}
-        placeholder={placeholder}
-        disabled={field.disabled}
-        onChange={(next) => onValue(field.key, next)}
-      />
-    )
-  }
-  // A combo field renders its own labeled rows, so it skips the outer field
-  // label and the disabled-reason span (the text field greys itself out while
-  // disabled).
-  const body = comboField ? (
-    input
-  ) : (
-    <div style={ROW_STYLE}>
-      <label style={LABEL_STYLE}>{field.label}</label>
-      {input}
-      {field.disabled && field.disabledReason ? (
-        <span
-          style={{
-            fontSize: 11,
-            color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-          }}
-        >
-          {field.disabledReason}
-        </span>
-      ) : null}
-    </div>
-  )
-  return (
-    <div style={{ marginTop: 6 }}>
-      {body}
-      {help ? <HelpRow text={field.description} /> : null}
-      {inlineWarnings.map((warning) => (
-        <InlineWarning key={warning.id} warning={warning} />
-      ))}
-    </div>
-  )
-}
 
 // renderTitleBarControl draws the title-bar Launch/Stop control from the
 // lifecycle spec: the phase throbber (no click), the ghost Stop, the red
@@ -562,7 +364,6 @@ export function card(
     }
 
     const formModel = summary.formModel
-    const hasFields = formModel.sections.some((section) => section.fields.length > 0)
     const inlineWarnings = summary.warningsModel?.inline ?? {}
     const banner = summary.warningsModel?.banner
     const providerFormMode = deriveProviderFormMode(state)
@@ -678,131 +479,84 @@ export function card(
         <ProviderList store={store} t={t} />
         {providerFormMode !== 'collapsed' ? (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={ROW_STYLE}>
-              <label style={LABEL_STYLE}>{t.engine}</label>
-              {renderSelect({
-                value: currentDraft.engine,
-                label:
-                  (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)
-                    ?.label ?? currentDraft.engine,
-                items: (summary.engines ?? []).map((engine) => ({
-                  id: engine.id,
-                  label: engine.label,
-                })),
-                onSelect: (id) => onEngine(id),
-              })}
-            </div>
-            {state.ui.help ? <HelpRow text={t.engineHelp} /> : null}
+            <LabeledSelect
+              label={t.engine}
+              value={currentDraft.engine}
+              selectedLabel={
+                (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ??
+                currentDraft.engine
+              }
+              items={(summary.engines ?? []).map((engine) => ({
+                id: engine.id,
+                label: engine.label,
+              }))}
+              onSelect={(id) => onEngine(id)}
+              help={state.ui.help}
+              helpText={t.engineHelp}
+            />
             {(summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? (
               <div>
-                <div style={ROW_STYLE}>
-                  <label style={LABEL_STYLE}>{t.model}</label>
-                  {renderSelect({
-                    value: modelValue,
-                    label:
-                      modelItems.find((item) => item.id === modelValue)?.label ?? t.modelAuto,
-                    items: modelItems,
-                    onSelect: (id) => onValue('model', id === '' ? undefined : id),
-                  })}
-                </div>
-                {state.ui.help ? <HelpRow text={t.modelHelp} /> : null}
+                <LabeledSelect
+                  label={t.model}
+                  value={modelValue}
+                  selectedLabel={
+                    modelItems.find((item) => item.id === modelValue)?.label ?? t.modelAuto
+                  }
+                  items={modelItems}
+                  onSelect={(id) => onValue('model', id === '' ? undefined : id)}
+                  help={state.ui.help}
+                  helpText={t.modelHelp}
+                />
               </div>
             ) : null}
             {buildModes.length > 0 ? (
               <div>
-                <div style={ROW_STYLE}>
-                  <label style={LABEL_STYLE}>{t.build}</label>
-                  {renderSelect({
-                    value: buildMode,
-                    label:
-                      buildModes.find((mode) => mode === buildMode) === 'local'
-                        ? t.buildLocal
-                        : t.buildDocker,
-                    items: buildModes.map((mode) => ({
-                      id: mode,
-                      label: mode === 'local' ? t.buildLocal : t.buildDocker,
-                    })),
-                    onSelect: (id) => onValue('buildMode', id),
-                  })}
-                </div>
-                {state.ui.help ? <HelpRow text={t.buildHelp} /> : null}
-              </div>
-            ) : null}
-            <div>
-              <div style={ROW_STYLE}>
-                <label style={LABEL_STYLE}>{t.modelDirectory}</label>
-                <input
-                  style={INPUT_STYLE}
-                  type="text"
-                  value={
-                    typeof currentDraft.config.modelDirectory === 'string'
-                      ? currentDraft.config.modelDirectory
-                      : ''
+                <LabeledSelect
+                  label={t.build}
+                  value={buildMode}
+                  selectedLabel={
+                    buildModes.find((mode) => mode === buildMode) === 'local'
+                      ? t.buildLocal
+                      : t.buildDocker
                   }
-                  // An empty field means the derived default: the placeholder
-                  // shows the resolved directory (the override, the hf
-                  // download snapshot, or the hub cache root) the summary
-                  // derives per read, so the effective path stays visible
-                  // without being stored as an override.
-                  placeholder={
-                    typeof summary.modelDirectory === 'string' && summary.modelDirectory !== ''
-                      ? summary.modelDirectory
-                      : t.dirPlaceholder
-                  }
-                  onChange={(event: { target: { value: string } }) =>
-                    onModelDirectory(event.target.value)
-                  }
+                  items={buildModes.map((mode) => ({
+                    id: mode,
+                    label: mode === 'local' ? t.buildLocal : t.buildDocker,
+                  }))}
+                  onSelect={(id) => onValue('buildMode', id)}
+                  help={state.ui.help}
+                  helpText={t.buildHelp}
                 />
               </div>
-              {state.ui.help ? <HelpRow text={t.modelDirHelp} /> : null}
-            </div>
-            {summary.modelStatus !== null && summary.modelStatus !== undefined && !summary.modelStatus.present
-              ? summary.modelStatus.hfCli ? (
-                <div
-                  style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}
-                >
-                  <span
-                    style={{
-                      flex: 1,
-                      minWidth: 0,
-                      fontSize: 12,
-                      wordBreak: 'break-all',
-                      fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
-                    }}
-                  >
-                    {t.hfCliDetected + ' ' + summary.modelStatus.downloadCommand}
-                  </span>
-                  <ProcessButton
-                    busy={downloadCell.status === 'pending'}
-                    label={t.download}
-                    busyLabel={t.downloading}
-                    variant="ghost"
-                    onClick={() => {
-                      void performDownload(store, t)
-                    }}
-                  />
-                </div>
-              ) : (
-                <div style={{ fontSize: 12, marginTop: 4 }}>
-                  {t.noHfCli + ' '}
-                  <a
-                    href={summary.modelStatus.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ color: 'var(--dsw-alias-accent, #0a84ff)' }}
-                  >
-                    {summary.modelStatus.url}
-                  </a>
-                </div>
-              )
-              : null}
+            ) : null}
+            <ModelDirectoryRow
+              value={
+                typeof currentDraft.config.modelDirectory === 'string'
+                  ? currentDraft.config.modelDirectory
+                  : ''
+              }
+              modelDirectory={summary.modelDirectory}
+              onDirectory={onModelDirectory}
+              help={state.ui.help}
+              t={t}
+            />
+            <ModelStatusRow
+              status={summary.modelStatus}
+              cell={downloadCell}
+              onDownload={() => {
+                void performDownload(store, t)
+              }}
+              t={t}
+            />
             {downloadCell.status !== 'idle' && downloadCell.detail !== '' ? (
-              <div style={{ fontSize: 12 }}>
-                {downloadCell.status === 'ok' ? t.downloaded : t.downloadFailed}
-                {downloadCell.detail !== t.downloaded && downloadCell.detail !== ''
-                  ? ': ' + downloadCell.detail
-                  : ''}
-              </div>
+              <StatusNote
+                text={
+                  (downloadCell.status === 'ok' ? t.downloaded : t.downloadFailed) +
+                  (downloadCell.detail !== t.downloaded && downloadCell.detail !== ''
+                    ? ': ' + downloadCell.detail
+                    : '')
+                }
+              />
             ) : null}
             {summary.chatTemplateStatus !== null &&
             summary.chatTemplateStatus !== undefined &&
@@ -821,146 +575,22 @@ export function card(
                 />
               )
               : null}
-            <div>
-              <div style={SECTION_STYLE}>{t.enginePlatform}</div>
-              <div style={ROW_STYLE}>
-                <label style={LABEL_STYLE}>{t.engineDirectory}</label>
-                <input
-                  style={INPUT_STYLE}
-                  type="text"
-                  value={
-                    typeof enginePlatform.engineDirectory === 'string'
-                      ? enginePlatform.engineDirectory
-                      : ''
-                  }
-                  // An empty field means the plugin's default checkout home
-                  // (~/.cache/dsh/infer/<engine>): the placeholder names the
-                  // real path so the effective location shows without being
-                  // stored into the platform config.
-                  placeholder={
-                    engineEntry?.defaultEngineDirectory !== undefined
-                      ? engineEntry.defaultEngineDirectory
-                      : t.dirPlaceholder
-                  }
-                  onChange={(event: { target: { value: string } }) =>
-                    onPlatform(
-                      'engineDirectory',
-                      event.target.value === '' ? undefined : event.target.value,
-                    )
-                  }
-                />
-              </div>
-              {state.ui.help ? <HelpRow text={t.engineDirHelp} /> : null}
-              <div style={ROW_STYLE}>
-                <label style={LABEL_STYLE}>{t.engineFork}</label>
-                <input
-                  style={INPUT_STYLE}
-                  type="text"
-                  value={
-                    typeof enginePlatform.engineFork === 'string'
-                      ? enginePlatform.engineFork
-                      : ''
-                  }
-                  placeholder={t.forkPlaceholder}
-                  onChange={(event: { target: { value: string } }) =>
-                    onPlatform(
-                      'engineFork',
-                      event.target.value === '' ? undefined : event.target.value,
-                    )
-                  }
-                />
-              </div>
-              {state.ui.help ? <HelpRow text={t.engineForkHelp} /> : null}
-              {buildMode === 'local' ? (
-                <div>
-                  <div style={ROW_STYLE}>
-                    <label style={LABEL_STYLE}>{t.buildCommands}</label>
-                    <input
-                      style={INPUT_STYLE}
-                      type="text"
-                      value={
-                        typeof enginePlatform.buildCommands === 'string'
-                          ? enginePlatform.buildCommands
-                          : ''
-                      }
-                      placeholder={
-                        engineEntry?.defaultBuildCommand !== undefined
-                          ? engineEntry.defaultBuildCommand
-                          : ''
-                      }
-                      onChange={(event: { target: { value: string } }) =>
-                        onPlatform(
-                          'buildCommands',
-                          event.target.value === '' ? undefined : event.target.value,
-                        )
-                      }
-                    />
-                  </div>
-                  {state.ui.help ? <HelpRow text={t.buildCommandsHelp} /> : null}
-                </div>
-              ) : null}
-              {buildMode === 'docker' ? (
-                <div>
-                  <div style={ROW_STYLE}>
-                    <label style={LABEL_STYLE}>{t.dockerTag}</label>
-                    <input
-                      style={INPUT_STYLE}
-                      type="text"
-                      value={
-                        typeof enginePlatform.dockerTag === 'string'
-                          ? enginePlatform.dockerTag
-                          : ''
-                      }
-                      placeholder={
-                        engineEntry?.defaultDockerTag !== undefined
-                          ? engineEntry.defaultDockerTag
-                          : ''
-                      }
-                      onChange={(event: { target: { value: string } }) =>
-                        onPlatform(
-                          'dockerTag',
-                          event.target.value === '' ? undefined : event.target.value,
-                        )
-                      }
-                    />
-                  </div>
-                  {state.ui.help ? <HelpRow text={t.dockerTagHelp} /> : null}
-                </div>
-              ) : null}
-            </div>
-            {hasFields
-              ? formModel.sections.map((section) => (
-                  <div key={section.group}>
-                    <div style={SECTION_STYLE}>{section.group}</div>
-                    {section.fields.map((field) => {
-                      // The field value binds to the local draft, not the server
-                      // render model, so a typed keystroke shows in the input
-                      // immediately. The server model (field.value) resolves the
-                      // spec default and only surfaces after the debounced
-                      // re-price settles. A key the user has not edited is
-                      // absent from the draft, so it falls back to the model.
-                      const draftValue = currentDraft.config[field.key]
-                      const effectiveField =
-                        draftValue !== undefined
-                          ? { ...field, value: draftValue }
-                          : field
-                      return (
-                        <div key={field.key}>
-                          {renderField({
-                            field: effectiveField,
-                            onValue,
-                            inlineWarnings: inlineWarnings[field.key] ?? [],
-                            help: state.ui.help,
-                            t,
-                          })}
-                        </div>
-                      )
-                    })}
-                  </div>
-                ))
-              : (
-                <div style={{ fontSize: 12, opacity: 0.7 }}>{t.noParameters}</div>
-              )}
+            <EnginePlatformSection
+              enginePlatform={enginePlatform}
+              engineEntry={engineEntry}
+              buildMode={buildMode}
+              onPlatform={onPlatform}
+              help={state.ui.help}
+              t={t}
+            />
+            <FormSections
+              formModel={formModel}
+              currentDraft={currentDraft}
+              onValue={onValue}
+              inlineWarnings={inlineWarnings}
+              help={state.ui.help}
+              t={t}
+            />
             {banner?.visible ? (
               <div
                 style={WARNING_BANNER_STYLE(
@@ -980,18 +610,12 @@ export function card(
               </div>
             ) : null}
             <Meter meter={summary.meterModel} t={t} />
-            {summary.meterModel.source === 'not-measured' &&
-            (summary.models ?? []).length > 0 &&
-            !currentDraft.config.model ? (
-              <div
-                style={{
-                  fontSize: 12,
-                  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-                }}
-              >
-                {t.measureHint}
-              </div>
-            ) : null}
+            <MeasureHint
+              source={summary.meterModel.source}
+              hasModels={(summary.models ?? []).length > 0}
+              hasModel={Boolean(currentDraft.config.model)}
+              t={t}
+            />
             {summary.verdict && (summary.verdict.status === 'over' || summary.verdict.status === 'tight') ? (
               <div style={BANNER_STYLE(summary.verdict.status)}>
                 {(summary.verdict.status === 'over' ? t.over : t.tight) +
@@ -1023,16 +647,12 @@ export function card(
               })}
             </div>
             {launchCell.status === 'error' && launchCell.detail !== '' ? (
-              <div style={{ fontSize: 12 }}>
-                {launchCell.detail === 'timeout'
-                  ? t.launchFailed
-                  : launchCell.detail}
-              </div>
+              <StatusNote
+                text={launchCell.detail === 'timeout' ? t.launchFailed : launchCell.detail}
+              />
             ) : null}
             {stopCell.status === 'error' && stopCell.detail !== '' ? (
-              <div style={{ fontSize: 12 }}>
-                {stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail}
-              </div>
+              <StatusNote text={stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail} />
             ) : null}
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
               {renderButton(
@@ -1067,12 +687,14 @@ export function card(
             </div>
             {state.dirty && state.ui.help ? <HelpRow text={t.registerNeedsSave} /> : null}
             {registerCell.status !== 'idle' && registerCell.detail !== '' ? (
-              <div style={{ fontSize: 12 }}>
-                {registerCell.status === 'ok'
-                  ? registerCell.detail
-                  : t.registerFailed +
-                    (registerCell.detail !== 'timeout' ? ': ' + registerCell.detail : '')}
-              </div>
+              <StatusNote
+                text={
+                  registerCell.status === 'ok'
+                    ? registerCell.detail
+                    : t.registerFailed +
+                      (registerCell.detail !== 'timeout' ? ': ' + registerCell.detail : '')
+                }
+              />
             ) : null}
           </div>
         ) : null}

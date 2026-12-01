@@ -101,7 +101,7 @@ Rules this refactor adds to the AGENTS.md baseline:
 - [x] [TASK-010-provider-list-component](docs/PLAN-atomic-render-TASK-010-provider-list-component.md)
 - [x] [TASK-011-panel-components](docs/PLAN-atomic-render-TASK-011-panel-components.md)
 - [x] [TASK-012-chat-template-components](docs/PLAN-atomic-render-TASK-012-chat-template-components.md)
-- [ ] [TASK-013-field-components](docs/PLAN-atomic-render-TASK-013-field-components.md)
+- [x] [TASK-013-field-components](docs/PLAN-atomic-render-TASK-013-field-components.md)
 - [ ] [TASK-014-header-action-components](docs/PLAN-atomic-render-TASK-014-header-action-components.md)
 - [ ] [TASK-015-refactor-component-tier](docs/PLAN-atomic-render-TASK-015-refactor-component-tier.md)
 

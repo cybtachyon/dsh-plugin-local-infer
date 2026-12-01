@@ -26,4 +26,9 @@ through `LabeledSelect`; `pnpm build` output committed.
 **Follow-up (from the TASK-007 split):** five body free-text inputs (the model directory and the four
 platform rows) still draw a raw `INPUT_STYLE` input instead of the `01-atoms/TextInput.tsx` atom, and
 the model-status link hand-writes `var(--dsw-alias-accent, #0a84ff)`. The rows this task extracts
-render `TextInput`; the raw accent literal is a TASK-022 vocabulary site.
+render `TextInput`; the raw accent literal is a TASK-022 vocabulary site. Landed in TASK-013: the
+five inputs render `TextInput` from the two row components that now own their markup,
+`02-components/ModelDirectoryRow.tsx` and `02-components/EnginePlatformSection.tsx` (the follow-up
+named the five rows but no file listed them; without a home they would have stayed inline JSX the
+TASK-016 layout may not own). The accent literal stays hand-written with a TASK-022 comment at the
+site, alongside the hand-written mono and label-token spellings the moved blocks carried.
