@@ -276,12 +276,11 @@ mapping binds those tasks.
     Accepted: the repo is self-contained and no importer remains.
 17. (TASK-007, widened by TASK-009 and TASK-010) `packages/core/src/adapter.ts`
     imports `trackChild`, `auditRun`, `stopProcessPlan`, and `pollHealth` from
-    `deploy-steps.ts`
-    while `deploy-steps.ts` imports `commandLogLine` and `urlLogLine` from
-    `adapter.ts`: a value cycle that stays safe only because every use is at
-    call time, never in an initializer. Owner: TASK-017, which either breaks
-    it by moving the two log-line builders to a leaf module or records why the
-    cycle stays as the base grows more imports.
+    `deploy-steps.ts` while `deploy-steps.ts` imports `commandLogLine` and
+    `urlLogLine` from `adapter.ts`: a value cycle that stays safe only because
+    every use is at call time, never in an initializer, and it grows with each
+    base member. Owner: TASK-017, which either breaks it by moving the
+    log-line builders to a leaf module or records why the cycle stays.
 18. (TASK-007) No gate type-checks `packages/*/tests`: the tsconfig projects
     cover `src/` only and the eslint config is not type-aware, so a spec
     fixture that violates a base contract compiles nothing and still runs
