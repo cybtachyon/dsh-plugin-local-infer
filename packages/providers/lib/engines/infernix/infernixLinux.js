@@ -27,12 +27,4 @@ export const INFERNIX_LINUX = {
         SYSTEM_DEPS.git,
     ],
 };
-/**
- * infernixLinuxBinary returns the Infernix engine binary name on Linux: the
- * plain `infernix-serve` (no .exe). The name comes from the shared Linux
- * profile, so the spelling has one home.
- */
-export function infernixLinuxBinary() {
-    return INFERNIX_LINUX.binary ?? 'infernix-serve';
-}
 //# sourceMappingURL=infernixLinux.js.map

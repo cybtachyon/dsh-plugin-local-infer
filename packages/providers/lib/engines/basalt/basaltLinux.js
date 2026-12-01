@@ -39,12 +39,4 @@ export const BASALT_LINUX = {
         SYSTEM_DEPS.git,
     ],
 };
-/**
- * basaltLinuxBinary returns the Basalt engine binary name on Linux: the plain
- * `basalt` (no .exe). The name comes from the shared Linux profile, so the
- * spelling has one home.
- */
-export function basaltLinuxBinary() {
-    return BASALT_LINUX.binary ?? 'basalt';
-}
 //# sourceMappingURL=basaltLinux.js.map

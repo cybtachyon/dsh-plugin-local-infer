@@ -8,10 +8,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const NINFER_LINUX: EngineOsProfile;
-/**
- * ninferLinuxBinary returns the NInfer engine binary name on Linux: the plain
- * `ninfer-serve` (no .exe). The name comes from the shared Linux profile, so
- * the spelling has one home.
- */
-export declare function ninferLinuxBinary(): string;
 //# sourceMappingURL=ninferLinux.d.ts.map

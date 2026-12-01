@@ -66,6 +66,8 @@ export {
 export {
   COMPOSE_DEFAULT_FILE,
   COMPOSE_DEFAULT_PROFILE,
+  DOCKER_SERVE_PORT,
+  dockerRunArgv,
   formatComposeDownCommand,
   formatLaunchCommand,
 } from './launch-command.ts'
@@ -217,6 +219,7 @@ export {
 export type { SudoGuard, SudoGuardOptions, SudoTimer } from './sudo.ts'
 export {
   CHAT_TEMPLATE_FILE,
+  artifactForModelKey,
   chatTemplateArtifactPath,
   chatTemplatePresent,
   hfChatTemplateCommand,
@@ -224,6 +227,7 @@ export {
   hfDownloadFileCommand,
   hubCacheModelDirectory,
   hubCacheSnapshotFilePath,
+  isLocalArtifactName,
   isModelDirectoryOverridden,
   modelArtifactPath,
   modelArtifactPresent,
@@ -243,6 +247,7 @@ export {
   hfDatasetsCacheDirectory,
   hfHubCacheDirectory,
   modelDownloadTarget,
+  renderModelArtifactPath,
   resolveModelDirectory,
 } from './hf-cache.ts'
 export type { ModelDirectoryResolution, ModelDownloadTarget } from './hf-cache.ts'

@@ -67,4 +67,17 @@ export declare function resolveModelDirectory(modelDirectory: unknown, source?: 
  * is set, else ~/.cache/huggingface/datasets.
  */
 export declare function hfDatasetsCacheDirectory(): string;
+/**
+ * renderModelArtifactPath resolves the path a renderLaunch model flag names
+ * for one artifact: the deterministic hub-cache snapshot file when the model
+ * directory is the plugin default (falling back to the bare artifact file
+ * when no snapshot holds it, the same shape as the flat layout's
+ * missing-file case), and the flat model-directory join when the user
+ * overrode the directory. The render-side twin of modelArtifactFilePath: it
+ * resolves before the download runs (renderLaunch cannot wait for it), and
+ * an empty `modelDirectory` is the plugin default, the caller's resolved
+ * form of the raw config field. `hubCache` is the hub cache root to resolve
+ * over; the default reads the core resolution.
+ */
+export declare function renderModelArtifactPath(repo: string, file: string, modelDirectory: string, hubCache?: string): string;
 //# sourceMappingURL=hf-cache.d.ts.map

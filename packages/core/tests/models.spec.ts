@@ -4,12 +4,14 @@ import { join } from 'node:path'
 import { afterEach, afterAll, describe, expect, it } from 'vitest'
 import {
   CHAT_TEMPLATE_FILE,
+  artifactForModelKey,
   chatTemplateArtifactPath,
   chatTemplatePresent,
   hfChatTemplateCommand,
   hfDownloadCommand,
   hubCacheModelDirectory,
   hubCacheSnapshotFilePath,
+  isLocalArtifactName,
   isModelDirectoryOverridden,
   modelArtifactPath,
   modelArtifactPresent,
@@ -443,5 +445,47 @@ describe('hubCacheSnapshotFilePath', () => {
   it('returns null when no snapshot holds the file', () => {
     const hubCache = seedHubCache([COMMIT_A, COMMIT_B], [])
     expect(hubCacheSnapshotFilePath(hubCache, REPO, FILE)).toBeNull()
+  })
+})
+
+describe('artifactForModelKey', () => {
+  const ARTIFACTS = {
+    'qwen3-27b': { file: 'a.ninfer', repo: 'r/a', modelId: 'A' },
+    'qwen36-35b': { file: 'b.ninfer', repo: 'r/b', modelId: 'B' },
+  }
+
+  it('returns the entry a model key names', () => {
+    expect(artifactForModelKey(ARTIFACTS, 'qwen36-35b', 'qwen3-27b')).toBe(ARTIFACTS['qwen36-35b'])
+  })
+
+  it('falls back to the named entry when no entry names the key', () => {
+    // The shared rule behind the engines' unknown-key artifact resolution:
+    // a bare or unknown config always resolves to a deployable artifact.
+    expect(artifactForModelKey(ARTIFACTS, 'no-such-model', 'qwen3-27b')).toBe(ARTIFACTS['qwen3-27b'])
+  })
+
+  it('falls back to the named entry for an absent key', () => {
+    expect(artifactForModelKey(ARTIFACTS, undefined, 'qwen3-27b')).toBe(ARTIFACTS['qwen3-27b'])
+  })
+})
+
+describe('isLocalArtifactName', () => {
+  it('is true when the key ends with one of the engine extensions', () => {
+    expect(isLocalArtifactName('local-file.ninfer', ['.ninfer'])).toBe(true)
+  })
+
+  it('is true for any extension of a multi-extension engine', () => {
+    expect(isLocalArtifactName('local-file.infernix', ['.ninfer', '.infernix'])).toBe(true)
+    expect(isLocalArtifactName('local-file.ninfer', ['.ninfer', '.infernix'])).toBe(true)
+  })
+
+  it('is false for a registry key', () => {
+    expect(isLocalArtifactName('qwen3-27b', ['.ninfer', '.infernix'])).toBe(false)
+  })
+
+  it('is false for the empty key', () => {
+    // The empty model field never reads as a local file, so the caller
+    // resolves it through the artifact map like any registry key.
+    expect(isLocalArtifactName('', ['.basalt'])).toBe(false)
   })
 })

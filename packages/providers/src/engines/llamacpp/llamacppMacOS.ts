@@ -9,12 +9,3 @@ import type { EngineOsProfile } from '../engineOs.ts'
 import { LLAMACPP_LINUX } from './llamacppLinux.ts'
 
 export const LLAMACPP_MACOS: EngineOsProfile = LLAMACPP_LINUX
-
-/**
- * llamacppMacOSBinary returns the llama.cpp engine binary name on macOS: the
- * plain `llama-server` (no .exe on macOS). The name comes from the shared
- * Linux profile the macOS profile reuses, so the spelling has one home.
- */
-export function llamacppMacOSBinary(): string {
-  return LLAMACPP_MACOS.binary ?? 'llama-server'
-}

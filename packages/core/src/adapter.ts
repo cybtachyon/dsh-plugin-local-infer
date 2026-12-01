@@ -586,6 +586,17 @@ export abstract class EngineAdapter {
   }
 
   /**
+   * healthUrl is the URL the health poll reads for an engine bound to a
+   * port: loopback-only (`127.0.0.1`), never the wildcard interface, with
+   * the engine's `/health` endpoint. renderLaunch stamps the result on the
+   * plan, so the plan's URL and the poll's URL are one spelling (the rule
+   * ten render branches used to carry, drift row 15).
+   */
+  protected healthUrl(port: number): string {
+    return `http://127.0.0.1:${port}/health`
+  }
+
+  /**
    * buildMode is the deploy mode a plan renders for: the config's buildMode
    * when it names a mode this engine's supports allows, or this engine's
    * declared defaultBuildMode. The gate reads supports, so a two-mode
@@ -609,6 +620,17 @@ export abstract class EngineAdapter {
    */
   protected dockerImage(): string | undefined {
     return undefined
+  }
+
+  /**
+   * containerName is the docker container a plan names for a port: the
+   * `<engineId>-<port>` rule renderLaunch stamps onto the plan, and the
+   * base stop signals the plan's name, so the launched container and the
+   * container the stop step targets are one spelling (the rule three render
+   * bodies used to carry, drift row 17).
+   */
+  protected containerName(port: number): string {
+    return `${this.id}-${port}`
   }
 
   /**
@@ -721,6 +743,18 @@ export abstract class EngineAdapter {
    */
   protected modelArtifacts(): Record<string, ModelArtifactRef> | undefined {
     return undefined
+  }
+
+  /**
+   * modelRefFor renders the modelRef pair for one advertised id: the id the
+   * engine serves on its OpenAI endpoint is also the display name the
+   * registrar publishes, so id and name carry the same string (the shape the
+   * five artifact-lookup and served-name modelRef bodies spelled; an engine
+   * whose entry id differs from its display name, like Hyper-Qwen's fixed
+   * pair, composes the object itself).
+   */
+  protected modelRefFor(advertisedId: string): { id: string; name: string } {
+    return { id: advertisedId, name: advertisedId }
   }
 
   /**

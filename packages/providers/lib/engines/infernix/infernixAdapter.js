@@ -14,26 +14,16 @@
  * so the adapter supports the local build mode only.
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
-import { join } from 'node:path';
-import { EngineAdapter, customArgFlags, flagsFromSpecs, hfHubCacheDirectory, hubCacheSnapshotFilePath, } from '../../../../core/lib/index.js';
+import { EngineAdapter, customArgFlags, flagsFromSpecs, isLocalArtifactName, renderModelArtifactPath, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
-import { syncEngineForDeploy } from "../../acquire.js";
+import { engineBinary, syncEngineForDeploy } from "../../acquire.js";
 import { INFERNIX_MODEL_ARTIFACTS, INFERNIX_PARAMETERS, infernixArtifactFor, infernixDraftModelPath, infernixModelKey, } from "./infernix.js";
-import { infernixLinuxBinary } from "./infernixLinux.js";
-import { infernixMacOSBinary } from "./infernixMacOS.js";
-import { infernixWindowsBinary } from "./infernixWindows.js";
 /**
- * The Infernix engine binary is OS-specific (the .exe on Windows, where the
- * published release zip ships the server and its DLLs), so the launch binary
- * comes from the host OS's binary function. The adapter's renderLaunch reads
- * this map by the hardware profile's os, keeping the per-OS name in its own OS
- * file.
+ * The Infernix artifact extensions, the local-file marker in the model rule:
+ * a model key ending in one is a file the user owns (`.ninfer` shards or the
+ * engine's own `.infernix` multi-file form), not a registry key.
  */
-const INFERNIX_BINARY = {
-    linux: infernixLinuxBinary,
-    macos: infernixMacOSBinary,
-    windows: infernixWindowsBinary,
-};
+const INFERNIX_ARTIFACT_EXTENSIONS = ['.ninfer', '.infernix'];
 /**
  * InfernixAdapter is the local-only engine for Infernix, the C++/CUDA fork
  * of NInfer (https://github.com/wallawalla47/infernix) tuned for Qwen models
@@ -68,8 +58,7 @@ export class InfernixAdapter extends EngineAdapter {
         // registrar publishes that alias and a chat turn routes to it. A model
         // key that names a local artifact file (a directory-scanned model)
         // reuses the 27B alias, the same fallback the NInfer adapter applies.
-        const artifact = infernixArtifactFor(infernixModelKey(config));
-        return { id: artifact.modelId, name: artifact.modelId };
+        return this.modelRefFor(infernixArtifactFor(infernixModelKey(config)).modelId);
     }
     /**
      * signatureBinary: the local plan runs the infernix-serve binary (the .exe
@@ -85,22 +74,19 @@ export class InfernixAdapter extends EngineAdapter {
         // A model key that names a local artifact file (a directory-scanned
         // model, a .ninfer or .infernix name) overrides the artifact map's file,
         // so a file the user has on disk launches as-is.
-        const file = modelKey.endsWith('.ninfer') || modelKey.endsWith('.infernix')
-            ? modelKey
-            : artifact.file;
+        const file = isLocalArtifactName(modelKey, INFERNIX_ARTIFACT_EXTENSIONS) ? modelKey : artifact.file;
         const modelDirectory = typeof config.modelDirectory === 'string' ? config.modelDirectory : '';
         // The hub-cache layout (the model directory is the plugin default)
         // resolves the concrete snapshot file the engine reads; a user override
         // keeps the flat model-directory path. A not-yet-downloaded model falls
         // back to the bare file name, the same as the flat layout's missing-file
         // case.
-        const modelPath = modelDirectory === ''
-            ? (hubCacheSnapshotFilePath(hfHubCacheDirectory(), artifact.repo, file) ?? file)
-            : join(modelDirectory, file);
-        // The engine binary is the .exe on a Windows host, where the published
-        // release zip ships the server and its DLLs. The name comes from the host
-        // OS's binary function, so the .exe spelling has one home in the OS file.
-        const binary = INFERNIX_BINARY[_hw.os]();
+        const modelPath = renderModelArtifactPath(artifact.repo, file, modelDirectory);
+        // The launch binary is the host OS profile's name (engineBinary, the read
+        // the symlink step shares; the .exe on Windows, where the published
+        // release zip ships the server and its DLLs). The profile data declares
+        // the binary on every OS of this engine.
+        const binary = engineBinary(this.id, _hw.os);
         const flags = flagsFromSpecs(INFERNIX_PARAMETERS, config);
         // The dflash2 backend always loads a drafter through --draft-model, so the
         // flag is spelled here from the resolved path (the selected DFlash2 preset,
@@ -133,7 +119,7 @@ export class InfernixAdapter extends EngineAdapter {
             modelId: modelKey,
             ...(modelDirectory === '' ? {} : { modelDirectory }),
             port,
-            healthUrl: `http://127.0.0.1:${port}/health`,
+            healthUrl: this.healthUrl(port),
             os: _hw.os,
         };
     }
@@ -150,8 +136,8 @@ export class InfernixAdapter extends EngineAdapter {
      * beforeSpawn runs the base model-artifact download (the multi-file
      * Flash-Next entry pulls its whole repo, n-gram volume included, via the
      * shared entry rule); the base then resolves argv against the engine
-     * directory (a no-op today: the OS binary functions return bare names that
-     * resolve on the PATH) and spawns.
+     * directory (a no-op today: the profile binary is a bare name that
+     * resolves on the PATH) and spawns.
      */
     async beforeSpawn(plan, options) {
         return this.ensureModelDownloads(plan, options);

@@ -6,10 +6,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const LLAMACPP_WINDOWS: EngineOsProfile;
-/**
- * llamacppWindowsBinary returns the llama.cpp engine binary name on Windows:
- * the `llama-server.exe` the Windows build leaves in the build tree. The name
- * comes from the Windows profile, so the .exe spelling has one home.
- */
-export declare function llamacppWindowsBinary(): string;
 //# sourceMappingURL=llamacppWindows.d.ts.map

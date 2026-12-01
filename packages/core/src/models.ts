@@ -44,6 +44,35 @@ export interface ModelArtifactRef {
 }
 
 /**
+ * artifactForModelKey resolves the artifact a model key deploys from an
+ * engine's artifact map: the entry the key names, falling back to the entry
+ * named `fallbackKey` when the key names no entry, so a bare config always
+ * renders a plan. The maps and the fallback key are engine data the caller
+ * passes; the lookup rule (the three adapters' identical artifactFor
+ * helpers) has one home here. The fallback key must name an entry; the
+ * engines' own non-null assertion of it is the same rule.
+ */
+export function artifactForModelKey<T extends ModelArtifactRef>(
+  artifacts: Record<string, T>,
+  modelKey: string | undefined,
+  fallbackKey: string,
+): T {
+  const artifact = modelKey !== undefined ? artifacts[modelKey] : undefined
+  return artifact ?? artifacts[fallbackKey]!
+}
+
+/**
+ * isLocalArtifactName reports whether a model key names a local artifact
+ * file instead of a registry entry: the key ends with one of the engine's
+ * artifact extensions, so renderLaunch names the key itself as the artifact
+ * file (a directory-scanned model the user owns) rather than the artifact
+ * map's entry. The extensions are engine data the caller passes.
+ */
+export function isLocalArtifactName(modelKey: string, extensions: readonly string[]): boolean {
+  return extensions.some((extension) => modelKey.endsWith(extension))
+}
+
+/**
  * repoIdFromUrl turns a Hugging Face repo URL into the `owner/name` repo id
  * the hf CLI takes. A URL with no owner/name pair reads as an empty id, which
  * the command builder degrades to a repo-less download the caller rejects.

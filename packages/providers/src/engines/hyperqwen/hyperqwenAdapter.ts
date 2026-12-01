@@ -92,7 +92,7 @@ export class HyperQwenAdapter extends EngineAdapter {
       composeFile,
       profile,
       port,
-      healthUrl: `http://127.0.0.1:${port}/health`,
+      healthUrl: this.healthUrl(port),
     }
   }
 

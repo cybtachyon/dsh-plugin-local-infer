@@ -8,10 +8,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const LLAMACPP_LINUX: EngineOsProfile;
-/**
- * llamacppLinuxBinary returns the llama.cpp engine binary name on Linux: the
- * plain `llama-server` (no .exe). The name comes from the shared Linux
- * profile, so the spelling has one home.
- */
-export declare function llamacppLinuxBinary(): string;
 //# sourceMappingURL=llamacppLinux.d.ts.map

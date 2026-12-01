@@ -14,7 +14,6 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferWindows
  */
 
-import { join } from 'node:path'
 import type { EngineOsProfile } from '../engineOs.ts'
 import { SYSTEM_DEPS } from '../../systemDeps.ts'
 
@@ -46,20 +45,4 @@ export const NINFER_WINDOWS: EngineOsProfile = {
   // The Windows container route exists on its own profile object: the same
   // docker, GPU toolkit, and hf CLI list as the Linux profile.
   dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit, SYSTEM_DEPS.hfCli],
-}
-
-/**
- * ninferWindowsBinary returns the NInfer launch binary on Windows: the path
- * relative to the checkout root (the engine directory the spawn runs in) where
- * the vcpkg build-native route writes the Release binary,
- * `build-windows/apps/Release/ninfer-serve.exe`. The directory and the .exe
- * name both come from the Windows profile, so the build tree and the spelling
- * have one home. `join` keeps the result cross-platform: the host's path module
- * normalizes the separators, so the spawn resolves it on Windows, Linux, and
- * macOS alike.
- */
-export function ninferWindowsBinary(): string {
-  const binary = NINFER_WINDOWS.binary ?? 'ninfer-serve.exe'
-  const buildDir = NINFER_WINDOWS.buildDir
-  return buildDir !== undefined ? join(buildDir, binary) : binary
 }

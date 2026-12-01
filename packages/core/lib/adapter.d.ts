@@ -473,6 +473,14 @@ export declare abstract class EngineAdapter {
      */
     protected port(config: Config): number;
     /**
+     * healthUrl is the URL the health poll reads for an engine bound to a
+     * port: loopback-only (`127.0.0.1`), never the wildcard interface, with
+     * the engine's `/health` endpoint. renderLaunch stamps the result on the
+     * plan, so the plan's URL and the poll's URL are one spelling (the rule
+     * ten render branches used to carry, drift row 15).
+     */
+    protected healthUrl(port: number): string;
+    /**
      * buildMode is the deploy mode a plan renders for: the config's buildMode
      * when it names a mode this engine's supports allows, or this engine's
      * declared defaultBuildMode. The gate reads supports, so a two-mode
@@ -488,6 +496,14 @@ export declare abstract class EngineAdapter {
      * rule from deployDockerPlan.
      */
     protected dockerImage(): string | undefined;
+    /**
+     * containerName is the docker container a plan names for a port: the
+     * `<engineId>-<port>` rule renderLaunch stamps onto the plan, and the
+     * base stop signals the plan's name, so the launched container and the
+     * container the stop step targets are one spelling (the rule three render
+     * bodies used to carry, drift row 17).
+     */
+    protected containerName(port: number): string;
     /**
      * signatureBinary is the command-line marker the reserve probe matches the
      * engine's process on: the resolved buildMode's declared dockerImage (a
@@ -545,6 +561,18 @@ export declare abstract class EngineAdapter {
      * drives the shared download steps itself.
      */
     protected modelArtifacts(): Record<string, ModelArtifactRef> | undefined;
+    /**
+     * modelRefFor renders the modelRef pair for one advertised id: the id the
+     * engine serves on its OpenAI endpoint is also the display name the
+     * registrar publishes, so id and name carry the same string (the shape the
+     * five artifact-lookup and served-name modelRef bodies spelled; an engine
+     * whose entry id differs from its display name, like Hyper-Qwen's fixed
+     * pair, composes the object itself).
+     */
+    protected modelRefFor(advertisedId: string): {
+        id: string;
+        name: string;
+    };
     /**
      * ensureModelDownloads runs the shared model-artifact download rule once for
      * a process plan: it reads this engine's modelArtifacts() map at the plan's

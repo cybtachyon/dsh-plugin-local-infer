@@ -12,7 +12,7 @@ import { join } from 'node:path'
 
 import { hfDownloadResultDirectory } from './infer-cache.ts'
 import type { ModelDownloadSource } from './models.ts'
-import { isModelDirectoryOverridden, repoIdFromUrl } from './models.ts'
+import { hubCacheSnapshotFilePath, isModelDirectoryOverridden, repoIdFromUrl } from './models.ts'
 
 // The platform default HF home: ~/.cache/huggingface on Linux and macOS,
 // C:\Users\<user>\.cache\huggingface on Windows. homedir() names the right
@@ -120,4 +120,28 @@ export function hfDatasetsCacheDirectory(): string {
   if (datasets !== undefined) return datasets
   const home = envValue('HF_HOME')
   return join(home ?? defaultHfHome(), 'datasets')
+}
+
+/**
+ * renderModelArtifactPath resolves the path a renderLaunch model flag names
+ * for one artifact: the deterministic hub-cache snapshot file when the model
+ * directory is the plugin default (falling back to the bare artifact file
+ * when no snapshot holds it, the same shape as the flat layout's
+ * missing-file case), and the flat model-directory join when the user
+ * overrode the directory. The render-side twin of modelArtifactFilePath: it
+ * resolves before the download runs (renderLaunch cannot wait for it), and
+ * an empty `modelDirectory` is the plugin default, the caller's resolved
+ * form of the raw config field. `hubCache` is the hub cache root to resolve
+ * over; the default reads the core resolution.
+ */
+export function renderModelArtifactPath(
+  repo: string,
+  file: string,
+  modelDirectory: string,
+  hubCache = hfHubCacheDirectory(),
+): string {
+  if (modelDirectory === '') {
+    return hubCacheSnapshotFilePath(hubCache, repo, file) ?? file
+  }
+  return join(modelDirectory, file)
 }

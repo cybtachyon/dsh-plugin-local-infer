@@ -14,10 +14,12 @@
 import { basename, dirname, join } from 'node:path'
 import {
   EngineAdapter,
+  artifactForModelKey,
   customArgFlags,
+  dockerRunArgv,
   flagsFromSpecs,
-  hfHubCacheDirectory,
-  hubCacheSnapshotFilePath,
+  isLocalArtifactName,
+  renderModelArtifactPath,
 } from '../../../../core/lib/index.js'
 import type {
   BeforeSpawnOptions,
@@ -31,28 +33,22 @@ import type {
   ParameterSpec,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
-import { syncEngineForDeploy } from '../../acquire.ts'
+import { engineBinary, syncEngineForDeploy } from '../../acquire.ts'
 import {
   LLAMACPP_MODEL_ARTIFACTS,
   LLAMACPP_PARAMETERS,
   llamaCppModelKey,
 } from './llamacpp.ts'
 import type { LlamaCppModelArtifact } from './llamacpp.ts'
-import { llamacppLinuxBinary } from './llamacppLinux.ts'
-import { llamacppMacOSBinary } from './llamacppMacOS.ts'
-import { llamacppWindowsBinary } from './llamacppWindows.ts'
 
 /**
- * The llama.cpp engine binary is OS-specific (the .exe on Windows), so the
- * launch binary comes from the host OS's binary function. The adapter's
- * renderLaunch reads this map by the hardware profile's os, keeping the per-OS
- * name in its own OS file.
+ * The GGUF artifact extension, the local-file marker in the model rule: a
+ * model key ending in it is a file the user owns, not a registry key.
  */
-const LLAMACPP_BINARY: Record<'linux' | 'windows' | 'macos', () => string> = {
-  linux: llamacppLinuxBinary,
-  macos: llamacppMacOSBinary,
-  windows: llamacppWindowsBinary,
-}
+const GGUF_EXTENSIONS = ['.gguf']
+
+/** The artifact-map key the unknown-key fallback resolves to (the 27B entry). */
+const DEFAULT_ARTIFACT_KEY = 'qwen3-27b'
 
 /**
  * The llama.cpp docker image the adapter pulls and runs. The engineFork
@@ -62,12 +58,11 @@ const LLAMACPP_BINARY: Record<'linux' | 'windows' | 'macos', () => string> = {
 export const LLAMACPP_DOCKER_IMAGE = 'ghcr.io/ggml-org/llama.cpp'
 
 /**
- * llamaCppArtifact resolves the artifact a model key deploys. A key no entry
- * names falls back to the 27B artifact, so a bare config always renders a plan.
+ * llamaCppArtifact resolves the artifact a model key deploys through the
+ * shared artifact-lookup rule, over this engine's map and 27B fallback key.
  */
 function llamaCppArtifact(modelKey: string | undefined): LlamaCppModelArtifact {
-  const artifact = modelKey !== undefined ? LLAMACPP_MODEL_ARTIFACTS[modelKey] : undefined
-  return artifact ?? LLAMACPP_MODEL_ARTIFACTS['qwen3-27b']!
+  return artifactForModelKey(LLAMACPP_MODEL_ARTIFACTS, modelKey, DEFAULT_ARTIFACT_KEY)
 }
 
 /**
@@ -106,8 +101,7 @@ export class LlamaCppAdapter extends EngineAdapter {
   override modelRef(config: Config): { id: string; name: string } {
     // The engine serves the model under the artifact's advertised id, so the
     // registrar publishes that alias and a chat turn routes to it.
-    const artifact = llamaCppArtifact(llamaCppModelKey(config))
-    return { id: artifact.modelId, name: artifact.modelId }
+    return this.modelRefFor(llamaCppArtifact(llamaCppModelKey(config)).modelId)
   }
 
   /**
@@ -126,7 +120,7 @@ export class LlamaCppAdapter extends EngineAdapter {
     // A model key that names a local GGUF file (a directory-scanned model)
     // overrides the artifact map's file, so a file the user has on disk
     // launches as-is.
-    const file = modelId.endsWith('.gguf') ? modelId : artifact.file
+    const file = isLocalArtifactName(modelId, GGUF_EXTENSIONS) ? modelId : artifact.file
     const modelDirectory = typeof config.modelDirectory === 'string' ? config.modelDirectory : ''
     const flags = flagsFromSpecs(LLAMACPP_PARAMETERS, config)
     if (this.buildMode(config) === 'docker') {
@@ -136,35 +130,24 @@ export class LlamaCppAdapter extends EngineAdapter {
         modelDirectory === ''
           ? `${file}:${containerModelPath}`
           : `${dirname(modelPath)}:/models`
-      const containerName = `llamacpp-${port}`
+      const containerName = this.containerName(port)
       const customArgs = customArgFlags(config)
       return {
         engineId: this.id,
         kind: 'docker',
-        argv: [
-          'docker',
-          'run',
-          '--rm',
-          '--gpus',
-          'all',
-          '--name',
-          containerName,
-          '-p',
-          `127.0.0.1:${port}:8080`,
-          '-v',
-          modelMount,
-          LLAMACPP_DOCKER_IMAGE,
-          '--model',
-          containerModelPath,
-          ...flags,
-          ...customArgs,
-        ],
+        argv: dockerRunArgv({
+          image: LLAMACPP_DOCKER_IMAGE,
+          port,
+          head: ['--rm', '--gpus', 'all', '--name', containerName],
+          tail: ['-v', modelMount],
+          command: ['--model', containerModelPath, ...flags, ...customArgs],
+        }),
         env: {},
         containerName,
         modelId,
         ...(modelDirectory === '' ? {} : { modelDirectory }),
         port,
-        healthUrl: `http://127.0.0.1:${port}/health`,
+        healthUrl: this.healthUrl(port),
         os: _hw.os,
       }
     }
@@ -173,18 +156,16 @@ export class LlamaCppAdapter extends EngineAdapter {
     // keeps the flat model-directory path. A not-yet-downloaded model falls
     // back to the bare file name, the same as the flat layout's missing-file
     // case.
-    const modelPath =
-      modelDirectory === ''
-        ? (hubCacheSnapshotFilePath(hfHubCacheDirectory(), artifact.repo, file) ?? file)
-        : join(modelDirectory, file)
+    const modelPath = renderModelArtifactPath(artifact.repo, file, modelDirectory)
     const customArgs = customArgFlags(config)
     return {
       engineId: this.id,
       kind: 'process',
       argv: [
-        // The engine binary is OS-specific (the .exe on Windows), so the name
-        // comes from the host OS's binary function.
-        LLAMACPP_BINARY[_hw.os](),
+        // The launch binary is the host OS profile's name (engineBinary, the
+        // read the symlink step shares); the profile data declares the binary
+        // on every OS of this engine.
+        engineBinary(this.id, _hw.os)!,
         '--model',
         modelPath,
         '--host',
@@ -198,7 +179,7 @@ export class LlamaCppAdapter extends EngineAdapter {
       modelId,
       ...(modelDirectory === '' ? {} : { modelDirectory }),
       port,
-      healthUrl: `http://127.0.0.1:${port}/health`,
+      healthUrl: this.healthUrl(port),
       os: _hw.os,
     }
   }
@@ -214,8 +195,8 @@ export class LlamaCppAdapter extends EngineAdapter {
   /**
    * beforeSpawn runs the base model-artifact download (the download the
    * deleted deploy body ran); the base then resolves argv against the engine
-   * directory (a no-op today: the OS binary functions return bare names that
-   * resolve on the PATH) and spawns.
+   * directory (a no-op today: the profile binary is a bare name that
+   * resolves on the PATH) and spawns.
    */
   protected override async beforeSpawn(
     plan: LaunchPlan,

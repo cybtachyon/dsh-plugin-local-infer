@@ -8,10 +8,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const INFERNIX_LINUX: EngineOsProfile;
-/**
- * infernixLinuxBinary returns the Infernix engine binary name on Linux: the
- * plain `infernix-serve` (no .exe). The name comes from the shared Linux
- * profile, so the spelling has one home.
- */
-export declare function infernixLinuxBinary(): string;
 //# sourceMappingURL=infernixLinux.d.ts.map

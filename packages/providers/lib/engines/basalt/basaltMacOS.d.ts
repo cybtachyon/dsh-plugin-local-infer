@@ -8,10 +8,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const BASALT_MACOS: EngineOsProfile;
-/**
- * basaltMacOSBinary returns the Basalt engine binary name on macOS: the plain
- * `basalt` (no .exe), reusing the shared Linux route. The name comes from the
- * shared Linux profile, so the spelling has one home.
- */
-export declare function basaltMacOSBinary(): string;
 //# sourceMappingURL=basaltMacOS.d.ts.map

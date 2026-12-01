@@ -15,7 +15,7 @@ export { DEFAULT_OS_RESERVE_MIB, estimateVram, KV_PAGE_TOKENS, pageRoundUp, TIGH
 export type { EstimateContext, EstimateOptions, SpeculationTerms, VramBreakdown, VramContribution, VramEstimate, VramModel, VramVerdict, } from './estimator.ts';
 export { GPU_USAGE_BUSY_THRESHOLD, matchLaunchSignature, parseNvidiaSmiGpuUsage, resolveOsReserve, } from './reserve.ts';
 export { commandMatchesArgv, launchRecordFromPlan, reLinkRecord, } from './launch-record.ts';
-export { COMPOSE_DEFAULT_FILE, COMPOSE_DEFAULT_PROFILE, formatComposeDownCommand, formatLaunchCommand, } from './launch-command.ts';
+export { COMPOSE_DEFAULT_FILE, COMPOSE_DEFAULT_PROFILE, DOCKER_SERVE_PORT, dockerRunArgv, formatComposeDownCommand, formatLaunchCommand, } from './launch-command.ts';
 export type { ProviderLaunchRecord, ReLinkInput, ReLinkOutcome, } from './launch-record.ts';
 export type { EngineLaunchSignature, GpuUsageProbe, ProcessLine, ReserveResolution, ReserveSource, } from './reserve.ts';
 export { computeProviderStatuses, isGpuBusy, } from './status.ts';
@@ -37,9 +37,9 @@ export type { DshModelEntry, DshModelRegistrar, ModelRow, RegisterResult, Settin
 export { checkDeps, detectPackageManager, osLabel, planDeps, renderInstallString, runInstall, } from './deps.ts';
 export { guardSudoCommand, sudoFailureDetail, SUDO_CLI_NOTE, SUDO_PASSWORD_TIMEOUT_MS, SUDO_PROBE_COMMAND, } from './sudo.ts';
 export type { SudoGuard, SudoGuardOptions, SudoTimer } from './sudo.ts';
-export { CHAT_TEMPLATE_FILE, chatTemplateArtifactPath, chatTemplatePresent, hfChatTemplateCommand, hfDownloadCommand, hfDownloadFileCommand, hubCacheModelDirectory, hubCacheSnapshotFilePath, isModelDirectoryOverridden, modelArtifactPath, modelArtifactPresent, modelCacheEntriesForEngine, modelEntriesForEngine, repoIdFromUrl, repoNameFromUrl, } from './models.ts';
+export { CHAT_TEMPLATE_FILE, artifactForModelKey, chatTemplateArtifactPath, chatTemplatePresent, hfChatTemplateCommand, hfDownloadCommand, hfDownloadFileCommand, hubCacheModelDirectory, hubCacheSnapshotFilePath, isLocalArtifactName, isModelDirectoryOverridden, modelArtifactPath, modelArtifactPresent, modelCacheEntriesForEngine, modelEntriesForEngine, repoIdFromUrl, repoNameFromUrl, } from './models.ts';
 export type { DefaultModel, ModelArtifactRef, ModelCacheEntry, ModelDirectoryEntry, ModelDownloadSource, } from './models.ts';
-export { hfDatasetsCacheDirectory, hfHubCacheDirectory, modelDownloadTarget, resolveModelDirectory, } from './hf-cache.ts';
+export { hfDatasetsCacheDirectory, hfHubCacheDirectory, modelDownloadTarget, renderModelArtifactPath, resolveModelDirectory, } from './hf-cache.ts';
 export type { ModelDirectoryResolution, ModelDownloadTarget } from './hf-cache.ts';
 export { dshConfigCacheDirectory, dshEngineCacheDirectory, dshInferCacheDirectory, engineConfigFilePath, hfDownloadResultDirectory, } from './infer-cache.ts';
 export { foldHfProgressChunk, parseHfProgressLine } from './progress.ts';

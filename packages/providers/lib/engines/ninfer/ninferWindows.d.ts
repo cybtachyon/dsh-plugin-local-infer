@@ -15,15 +15,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const NINFER_WINDOWS: EngineOsProfile;
-/**
- * ninferWindowsBinary returns the NInfer launch binary on Windows: the path
- * relative to the checkout root (the engine directory the spawn runs in) where
- * the vcpkg build-native route writes the Release binary,
- * `build-windows/apps/Release/ninfer-serve.exe`. The directory and the .exe
- * name both come from the Windows profile, so the build tree and the spelling
- * have one home. `join` keeps the result cross-platform: the host's path module
- * normalizes the separators, so the spawn resolves it on Windows, Linux, and
- * macOS alike.
- */
-export declare function ninferWindowsBinary(): string;
 //# sourceMappingURL=ninferWindows.d.ts.map

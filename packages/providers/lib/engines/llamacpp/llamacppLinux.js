@@ -28,12 +28,4 @@ export const LLAMACPP_LINUX = {
     // download the model. macOS inherits through the alias.
     dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.hfCli],
 };
-/**
- * llamacppLinuxBinary returns the llama.cpp engine binary name on Linux: the
- * plain `llama-server` (no .exe). The name comes from the shared Linux
- * profile, so the spelling has one home.
- */
-export function llamacppLinuxBinary() {
-    return LLAMACPP_LINUX.binary ?? 'llama-server';
-}
 //# sourceMappingURL=llamacppLinux.js.map

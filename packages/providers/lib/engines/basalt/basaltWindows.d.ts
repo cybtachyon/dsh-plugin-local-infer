@@ -17,10 +17,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const BASALT_WINDOWS: EngineOsProfile;
-/**
- * basaltWindowsBinary returns the Basalt launch binary on Windows: the plain
- * `basalt.exe` the Windows build leaves in the `build` directory. The name
- * comes from the Windows profile, so the .exe spelling has one home.
- */
-export declare function basaltWindowsBinary(): string;
 //# sourceMappingURL=basaltWindows.d.ts.map

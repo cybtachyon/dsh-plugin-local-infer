@@ -106,7 +106,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
 
 ### Phase 4 - Generalization and verification
 
- - [ ] [TASK-018-generalize-os-binaries](docs/PLAN-adapter-base-TASK-018-generalize-os-binaries.md)
+ - [x] [TASK-018-generalize-os-binaries](docs/PLAN-adapter-base-TASK-018-generalize-os-binaries.md)
  - [ ] [TASK-019-final-verification](docs/PLAN-adapter-base-TASK-019-final-verification.md)
 
 ## Questionnaire answers (2026-11-30)
@@ -179,13 +179,13 @@ already lives in the core base; every row below is carried per adapter.
 | 9 | `stop` (docker-stop head + handle kill/delete + `stopProcessPlan` tail) | ninfer:358-372, llamacpp:284-298, strata:505-524, infernix:236-247, basalt:525-538; hyperqwen:128-143 (compose down only) | corrected: the handle kill/delete then `stopProcessPlan` tail is shared by five; the docker-stop head exists only in the three docker-capable copies (ninfer:359-361, llamacpp:285-287, strata:506-508), infernix carries none. Strata adds a `strata launch --stop` head (:511-513). Unified by TASK-009: the sequence lives once on the base (the concrete `EngineAdapter.stop`: named-container stop, `stopCommands` lines, tracked-handle kill and untrack, else `stopProcessPlan`; `stopCommands` defaults to none) and the five copies are deleted; Strata declares its extra head as a `stopCommands` override for the binary plan; Infernix and Basalt gained the docker head, and neither renders a docker plan, so their observable behavior is unchanged; Hyper-Qwen's compose half joined the base with TASK-013 (2026-11-30): the base stop runs `composeDownCommand(plan)` for a `plan.kind === 'compose'` at the head position the container stop occupies, then continues into the tracked-handle kill and the `stopProcessPlan` tail (finding 7's order), the Hyper-Qwen `stop` override is deleted, and its parity drift block un-skipped and passed unchanged (suite skips 4 to 3) |
 | 10 | model download (`DefaultModel` entry + `modelArtifactPresent` + `auditRun(hfDownloadCommand)`) | ninfer:384-409, llamacpp:310-335, infernix:255-290, basalt:394-408 + `ensureModelArtifact` :453-483 | confirmed plus nuance: infernix drops `file` from the entry for a multi-file artifact, pulling the whole repo (:268-276); basalt resolves the concrete artifact path (hub-cache snapshot) and restamps `plan.configFile` with it (:415-417) where the other three discard the path |
 | 11 | `launchSignature` (docker-capable engines branch image vs binary) | all 6: ninfer:166-175, hyperqwen:56-65, llamacpp:117-126, infernix:113-118, strata:223-232, basalt:271-279 | made precise: all six return `{ binary, port }`; ninfer, llamacpp, and strata branch on `buildMode` (image versus binary name); hyperqwen adds `envKeys` (:63-64); basalt adds `portInArgv: false` (:278). Fields defined at packages/core/src/reserve.ts:45-55 |
-| 12 | per-OS binary map (`X_BINARY` to `<engine><Os>Binary()` functions) | `NINFER_BINARY` ninfer:69-73, `LLAMACPP_BINARY` llamacpp:65-69, `INFERNIX_BINARY` infernix:70-74, `BASALT_BINARY` basalt:81-85 | confirmed plus addition: the twelve OS functions re-read the `EngineOsProfile.binary` field that `engineBinary()` (acquire.ts:176-181) reads for the symlink step, each with its own fallback literal (engines/ninfer/ninferLinux.ts:45, ninferMacOS.ts:19, ninferWindows.ts:62-64, llamacppLinux.ts:41, infernixLinux.ts:40, basaltLinux.ts:52). The buildDir prefix composes in a different place per engine: NInfer's Windows function joins it (ninferWindows.ts:64), Basalt joins it in renderLaunch through `engineBuildDir` (basalt:301-302), llama.cpp and Infernix Windows functions return a bare `.exe` name. Strata's `STRATA_SOURCE_LAUNCH` (:87-94) is a per-OS argv builder, not a binary-name map |
+| 12 | per-OS binary map (`X_BINARY` to `<engine><Os>Binary()` functions) | `NINFER_BINARY` ninfer:69-73, `LLAMACPP_BINARY` llamacpp:65-69, `INFERNIX_BINARY` infernix:70-74, `BASALT_BINARY` basalt:81-85 | confirmed plus addition: the twelve OS functions re-read the `EngineOsProfile.binary` field that `engineBinary()` (acquire.ts:176-181) reads for the symlink step, each with its own fallback literal (engines/ninfer/ninferLinux.ts:45, ninferMacOS.ts:19, ninferWindows.ts:62-64, llamacppLinux.ts:41, infernixLinux.ts:40, basaltLinux.ts:52). The buildDir prefix composes in a different place per engine: NInfer's Windows function joins it (ninferWindows.ts:64), Basalt joins it in renderLaunch through `engineBuildDir` (basalt:301-302), llama.cpp and Infernix Windows functions return a bare `.exe` name. Strata's `STRATA_SOURCE_LAUNCH` (:87-94) is a per-OS argv builder, not a binary-name map. Consolidated by TASK-018: the maps and the twelve functions are deleted, every launch binary reads `engineBinary(engineId, os)`, and the buildDir prefix composes in the adapter only where the engine needs it (NInfer Windows, Basalt every OS) |
 | 13 | config-file render + write + stamp | basalt only: `configFile` stamp renderLaunch:340-343, model-path restamp :415-417, `writeConfigFile` :493-500 | confirmed not shared |
 | 14 | `withLogs` buildLogs closure (missed row) | ninfer:300-301, llamacpp:244-245, infernix:220-221, strata:417-418, basalt:383-384 | five identical two-line closures fold the sync's captured output into every later `DeployResult`; the sync call sites are ninfer:284, llamacpp:228, infernix:204, strata:400, basalt:367. Consolidated by TASK-012: the closure is the base `deployProcessPlan`'s single `withLogs`, and the five adapter copies are deleted |
-| 15 | health-URL spelling (missed row) | every renderLaunch branch: ninfer:228,263; hyperqwen:83; llamacpp:173,207; infernix:177; strata:280,305,331; basalt:336 | ten copies of `http://127.0.0.1:<port>/health`; no helper exists |
-| 16 | hub-cache model-path resolution + local-file model-key rule (missed row) | ninfer:184,237-240; llamacpp:135,182-185; infernix:127-130,137-140; basalt:153-157 (`basaltModelFileName`) | the same `hubCacheSnapshotFilePath(hfHubCacheDirectory(), repo, file) ?? file` triple and the same "a model key ending in the engine's file extension is a local artifact name" rule |
-| 17 | docker plan argv render + container-name rule (missed row) | ninfer:194-222, llamacpp:145-167, strata:250-275 | the `${engineId}-${port}` container name (ninfer:194, llamacpp:145, strata:250) plus shared `--gpus all` and `-p 127.0.0.1:<port>:8080`; ninfer and llamacpp run `--rm`, strata runs `-d` with `-e` env flags (rendering variants on one skeleton) |
-| 18 | artifact fallback for unknown model keys (missed row) | ninfer:123-126 `artifactFor`, llamacpp:82-85 `llamaCppArtifact` | two identical copies of the fall-back-to-`qwen3-27b`-artifact rule; Infernix's twin already sits in its data module (`infernixArtifactFor`, engines/infernix/infernix.ts) |
+| 15 | health-URL spelling (missed row) | every renderLaunch branch: ninfer:228,263; hyperqwen:83; llamacpp:173,207; infernix:177; strata:280,305,331; basalt:336 | ten copies of `http://127.0.0.1:<port>/health`; no helper exists. Consolidated by TASK-018: the base `healthUrl(port)` member, all ten spellings deleted |
+| 16 | hub-cache model-path resolution + local-file model-key rule (missed row) | ninfer:184,237-240; llamacpp:135,182-185; infernix:127-130,137-140; basalt:153-157 (`basaltModelFileName`) | the same `hubCacheSnapshotFilePath(hfHubCacheDirectory(), repo, file) ?? file` triple and the same "a model key ending in the engine's file extension is a local artifact name" rule. Consolidated by TASK-018 (the render half): core `renderModelArtifactPath` (the ninfer, llamacpp, infernix triples) and core `isLocalArtifactName` with per-engine extension lists (four sites); Basalt's default-list lookup stays |
+| 17 | docker plan argv render + container-name rule (missed row) | ninfer:194-222, llamacpp:145-167, strata:250-275 | the `${engineId}-${port}` container name (ninfer:194, llamacpp:145, strata:250) plus shared `--gpus all` and `-p 127.0.0.1:<port>:8080`; ninfer and llamacpp run `--rm`, strata runs `-d` with `-e` env flags (rendering variants on one skeleton). Consolidated by TASK-018: core `dockerRunArgv` carries the skeleton (`DOCKER_SERVE_PORT` names the 8080) and the base `containerName(port)` the name; the per-engine flag lists stay data |
+| 18 | artifact fallback for unknown model keys (missed row) | ninfer:123-126 `artifactFor`, llamacpp:82-85 `llamaCppArtifact` | two identical copies of the fall-back-to-`qwen3-27b`-artifact rule; Infernix's twin already sits in its data module (`infernixArtifactFor`, engines/infernix/infernix.ts). Consolidated by TASK-018: core `artifactForModelKey` behind each engine's one-line wrapper (the fallback key stays engine data); Infernix's local-file pre-branch deleted with it |
 
 ## Pre-existing findings (TASK-001) and their owning tasks
 
@@ -422,7 +422,13 @@ mapping binds those tasks.
     default model list already declares.
 31. (TASK-014) NInfer still fires the `download` phase unconditionally ahead of
     its chat-template rewrite, so a launch with a local or absent template
-    announces a download that never runs. Owner: TASK-018 item 7.
+    announces a download that never runs. Owner: TASK-018 item 7. Reviewed by
+    TASK-018 (2026-12-01): kept, and it stays open as a behavior-change
+    candidate outside a behavior-preserving pass. Gating the beat means moving
+    the `download` announcement after the template residency decisions inside
+    `resolveChatTemplate`, which changes the progress-phase sequence the
+    launch record and the card observe. Owner: TASK-019, which records whether
+    the plan accepts the beat or schedules the behavior change.
 32. (TASK-014) `packages/core/src/models.ts` lines 273 and 395 are uncovered
     (pre-existing, surfaced by the TASK-014 coverage run). Owner: TASK-019,
     alongside the `spec-render.ts` lines finding 14 already lists.
@@ -450,7 +456,10 @@ mapping binds those tasks.
     Infernix's `beforeSpawn` doc comments still call their argv resolution a
     no-op "because the OS binary functions return bare names", which was true
     before TASK-012 generalized the rule and is a per-engine claim the base now
-    owns.
+    owns. Fixed by TASK-018 (2026-12-01): the twelve OS binary functions the
+    prose names are deleted (item 1), llama.cpp's and Infernix's `beforeSpawn`
+    docs now ground the no-op in the profile binary being a bare name the base
+    `resolveProcessArgv` rule resolves, and NInfer's doc carries no such claim.
 
 Drift rows 14-18 map as follows: the `withLogs` closure goes to TASK-012; the
 health-URL spelling and the docker argv plus `${engineId}-${port}`
@@ -1089,6 +1098,163 @@ the denominator, the partial count stayed three; `deploy-steps.ts`,
 `launch-command.ts` 87; adapters: NInfer 350, llama.cpp 226, Infernix 198,
 Strata 495, Basalt 421, Hyper-Qwen 108. Tracked `lib` emit lands with the
 `src` changes; `git status --porcelain` is empty after the final `pnpm build`.
+
+
+## Phase 3 refactor notes (TASK-018, 2026-12-01)
+
+Review scope: the eight pairs of `docs/PLAN-adapter-base-TASK-018-generalize-os-binaries.md`
+across the six `packages/providers/src/engines/*/*Adapter.ts`, the twelve
+per-OS engine profile files, `acquire.ts`, and the core modules the rules
+moved into (`adapter.ts`, `launch-command.ts`, `hf-cache.ts`, `models.ts`).
+
+### Subsumption decisions
+
+| # | Pair | Verdict | Disposition |
+| - | ---- | ------- | ----------- |
+| 1 | the four `X_BINARY` maps and twelve per-OS binary functions | subsumed | maps and functions deleted; `engineBinary(engineId, os)` is the one read |
+| 2 | five `{ id: advertisedId, name: advertisedId }` bodies and three artifact fallbacks | subsumed | base `modelRefFor(advertisedId)`; core `artifactForModelKey(artifacts, modelKey, fallbackKey)` |
+| 3 | the three docker `renderLaunch` blocks | partially subsumed | core `dockerRunArgv` carries the skeleton; each engine's flag list stays engine data |
+| 4 | three `${engineId}-${port}` container-name spellings | subsumed | base `containerName(port)`, the same rule the base `stop` signals |
+| 5 | the `launchSignature` extras (`portInArgv`, `envKeys`) | kept | per-engine data already flowing through the base `signatureExtras` seam; no copy to fold |
+| 6 | three render-side hub-cache triples and four local-file model-key rules | subsumed | core `renderModelArtifactPath(repo, file, modelDirectory)` and `isLocalArtifactName(modelKey, extensions)` |
+| 7 | NInfer's unconditional `download` beat before the chat-template rewrite | kept | gating it changes the progress-phase sequence the launch record and card see, a behavior change outside this pass (finding 31) |
+| 8 | ten health-URL spellings, `env: {}` stamping, a `planBase` helper | partially subsumed | base `healthUrl(port)` took all ten; `env: {}` stamping and `planBase` rejected, reasons below |
+
+**Item 1: the OS binary maps are gone.** All twelve pairs match the profile
+data exactly (`ninfer-serve`/`ninfer-serve.exe`, `llama-server`/`.exe`,
+`infernix-serve`/`.exe`, `basalt`/`.exe`), so the maps, the twelve functions,
+and their imports are deleted and every launch binary reads
+`engineBinary(this.id, _hw.os)`. Two composition rules stay engine-local
+because they are engine data, not a shared rule: NInfer's Windows token keeps
+the build-tree prefix (`join(engineBuildDir(this.id, 'windows'), binary)`, the
+vcpkg route leaves the binary off the PATH on that OS only) and Basalt keeps
+`join(engineBuildDir(this.id, os), binary)` on every OS (CMake leaves it in
+`bin/`). llama.cpp and Infernix launch the bare profile name, resolved on the
+PATH. `engineBinary` lives in `acquire.ts` (providers), so no new core import
+appeared and the `run-log` to `deploy-steps` to `launch-command` to `adapter`
+direction is untouched.
+
+**Item 2: the pair and the fallback each have one home.** The base gains
+protected `modelRefFor(advertisedId)`, and the NInfer, llama.cpp, Infernix,
+Basalt, and Strata model-branch bodies call it. Two pairs are kept as data,
+each id different from its name: Hyper-Qwen's `{ id: 'hyperqwen', name:
+'Hyper-Qwen' }` and Strata's no-model `{ id: 'strata', name: 'Strata' }`
+placeholders name the engine while no model is known, which a one-argument
+pair helper cannot spell and no second site repeats. The three artifact
+fallbacks (NInfer's `artifactFor`, llama.cpp's `llamaCppArtifact`, Infernix's
+`infernixArtifactFor`) delegate to core `artifactForModelKey`; each engine
+keeps a one-line wrapper because the fallback key (`'qwen3-27b'`) is engine
+data. Infernix's pre-branch on the local-file suffixes was deleted with it: a
+`.ninfer` or `.infernix` key is never a map entry, so the shared fallback
+answers it identically. Basalt's default-model-list source is finding 30's
+recorded difference, not a copy.
+
+**Item 3: the docker skeleton is shared, the flag lists are not.** Core
+`launch-command.ts` gains `DOCKER_SERVE_PORT` and `dockerRunArgv({ image,
+port, head, tail, command })`, the `docker run <head> -p
+127.0.0.1:<port>:<serve-port> <tail> <image> <command>` skeleton every render
+spelled. The task doc's sketched `mounts`/`envFlags` parameters became
+ordered `head`/`tail` token lists instead: the three engines interleave those
+flags differently (Strata runs `-d --name --gpus all` before `-p` and its
+`--ulimit/--shm-size/--stop-timeout/-v/-e` block after; NInfer and llama.cpp
+run `--rm --gpus all --name` before and their `--ulimit`/`-v` pairs after), so
+flag-kind parameters would need per-engine ordering data anyway. The recorded
+diff count behind the partial verdict: the three argvs share the six-token
+skeleton and differ in 20-plus engine tokens, so only the skeleton subsumes.
+The task doc's `containerName` parameter stayed out of the builder: the name
+is already `this.containerName(port)` in the render body and lands inside the
+`head` list.
+
+**Item 4: the container name is a base rule.** `containerName(port)` returns
+`${this.id}-${port}` and all three render bodies read it, the same value the
+base `stop` sends to `docker stop` off `plan.containerName`. The value is
+byte-identical (the base carries the engine's own `id`), so the render and the
+stop signal cannot drift apart anymore.
+
+**Item 5: kept, the extras are already subsumed by the seam.** TASK-016's
+base `launchSignature` merges `{ binary, port, ...this.signatureExtras(config) }`;
+Basalt declares `portInArgv: false` (its serve CLI binds the port from the
+config file the plan carries, not argv) and Hyper-Qwen declares `envKeys` (the
+toEnv names of its parameter surface). Both are single-engine facts already
+reduced to declarations through the base seam; folding either into the base
+derivation would make the base know one engine's port or env spelling.
+
+**Item 6: the render-side path rules moved to core.** `renderModelArtifactPath(repo,
+file, modelDirectory, hubCache = hfHubCacheDirectory())` in `hf-cache.ts`
+holds the hub-cache-or-flat triple (NInfer, llama.cpp, Infernix). Its empty
+check is `modelDirectory === ''`, deliberately the render's own test rather
+than `isModelDirectoryOverridden`'s trimmed test: the render treats an
+all-whitespace directory as a use, and the helper preserves that.
+`isLocalArtifactName(modelKey, extensions)` in `models.ts` holds the
+local-file-key rule at its four sites with the per-engine extension lists as
+data (`['.ninfer']`, `['.gguf']`, `['.ninfer', '.infernix']`, `['.basalt']`);
+Basalt's use sits inside `basaltModelFileName` and its registry lookup stays.
+Strata's render-side path (`join(config.modelDirectory, model)` else the bare
+name, no snapshot lookup) stays engine-local: the plugin never downloads a
+Strata model, so no hub-cache snapshot exists to resolve. Hyper-Qwen renders
+no model path.
+
+**Item 7: kept as recorded (finding 31).** Gating the beat on the template
+actually downloading moves the `download` phase after the model-artifact
+decisions inside `resolveChatTemplate`, changing the progress-phase sequence
+the launch record and card observe for a launch with a local or absent
+template. A behavior-preserving pass cannot take that; finding 31 records the
+gate as a behavior-change candidate.
+
+**Item 8: the health URL is a base member; the plan stamping is not a rule.**
+Base `healthUrl(port)` took all ten drift-row-15 spellings. `env: {}` stays:
+stamping the empty map is the plan shape, not a spelled rule, and every
+engine's stamp is one token. A `planBase(config, hw)` was rejected: the plan
+objects it would build differ per plan kind and engine (the conditional
+`modelDirectory` spread, the optional `modelId`, Strata's absence of it,
+Basalt's `modelFile` in place of `modelId`, Hyper-Qwen's compose fields), so a
+shared base builder would carry a condition per field and the engines would
+still spread it apart. Finding 35's stale prose is fixed: llama.cpp's and
+Infernix's `beforeSpawn` docs now ground the argv-resolution no-op in the
+profile binary being a bare name, and the OS-binary-function claims are gone
+with the functions.
+
+**Red-before-green for the new core members.** `packages/core/tests/plan-pieces.spec.ts`
+(new, a synthetic subclass reading `port`, `containerName`, `healthUrl`, and
+`modelRefFor` the way the render bodies do) plus appended blocks in
+`launch-command.spec.ts` (`dockerRunArgv`: bare skeleton, NInfer order,
+Strata order), `hf-cache.spec.ts` (`renderModelArtifactPath`: flat override,
+snapshot hit, bare-file fallback, default hub dir), and `models.spec.ts`
+(`artifactForModelKey` and `isLocalArtifactName`) ran 20 failed against the
+pre-change `src`; all green after. The `extends EngineAdapter` spec fixtures
+were swept in the same change: none declares a member colliding with the
+three new protected members, and nothing became concrete, so no `override`
+keyword is owed.
+
+**Behavior-preservation proof.** The two-build probe form again: the scenario
+script run at HEAD `9850f18` before any `src` edit, rerun byte-identical after
+the rebuild: 459 scenarios (six engines, three host OSes, per-engine config
+grids over the registry keys, unknown key, local-file suffixes, model
+directory default and override, and all build modes). Each scenario records
+the `renderLaunch` plan JSON for every plan kind, the `launchSignature`, the
+parameters surface, `modelRef`, and the recording host's `stop` call sequence
+for the bare plan and a pid-carrying plan; per engine also the full `deploy`
+lifecycle (progress phases, host calls, spawns, kills, writes, stamped plan)
+across platform presence and all build modes: 0 diffs between the two runs.
+The probe script was deleted before the commit.
+
+**Gates at TASK-018 close** (`pnpm build` exit 0, verify-emit 620 artifacts;
+`pnpm test` green: 100 files, 1,927 passed, 3 skipped (from 1,907 passed; the
++20 are the new core pins); the parity spec ran unchanged with its 3 skips;
+`pnpm lint` clean; `pnpm test:coverage` clears the `vitest.config.ts`
+thresholds, all-files rollup statements 95.91 / branches 86.89 / functions
+96.08 / lines 96.45; `packages/core/src/adapter.ts` 100/97.08/100/100: its
+three branch partials (lines shifted to 923, 962, 972) are still the
+pre-existing `deployProcessPlan` ones finding 28 owns; `launch-command.ts`
+100/100/100/100, `hf-cache.ts` 100/100/100/100, `models.ts` 98.09/96.15/100/97.87
+with the two finding-32 lines shifted to 302 and 424). Final line counts:
+`packages/core/src/adapter.ts` 1,039 (from 1,005: the three new members),
+`launch-command.ts` 126 (from 87), `hf-cache.ts` 147, `models.ts` 431;
+adapters: NInfer 332 (from 350), llama.cpp 207 (from 226), Infernix 182 (from
+198), Strata 493 (from 495), Basalt 410 (from 421), Hyper-Qwen 108 (only the
+health-URL token changed). The twelve OS profile files lost 9 lines each (the
+deleted functions). Tracked `lib` emit lands with the `src` changes;
+`git status --porcelain` is empty after the final `pnpm build`.
 
 
 ## Dependencies

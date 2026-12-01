@@ -24,7 +24,7 @@ import type {
   HardwareProfile,
   ParameterSpec,
 } from 'dsh-plugin-local-infer/core'
-import { hfDownloadFileCommand } from '../../../../core/lib/index.js'
+import { artifactForModelKey, hfDownloadFileCommand } from '../../../../core/lib/index.js'
 import { CHAT_TEMPLATE_OPTIONS, LM_HEAD_DRAFT_GATE_MESSAGE } from '../ninfer/ninfer.ts'
 
 /**
@@ -813,14 +813,10 @@ export function infernixModelKey(config: Config): string {
 
 /**
  * infernixArtifactFor resolves the artifact a model key deploys. A key that
- * names a local artifact file passes through the artifact map's 27B entry
- * for the model id, and an id no entry names falls back to the 27B entry, so
- * a bare config always renders a plan.
+ * names a local artifact file is no entry, and an id no entry names falls
+ * back to the 27B entry through the shared artifact-lookup rule, so a bare
+ * config always renders a plan.
  */
 export function infernixArtifactFor(modelKey: string): InfernixModelArtifact {
-  if (modelKey.endsWith('.ninfer') || modelKey.endsWith('.infernix')) {
-    return INFERNIX_MODEL_ARTIFACTS['qwen3-27b']!
-  }
-  const artifact = INFERNIX_MODEL_ARTIFACTS[modelKey]
-  return artifact ?? INFERNIX_MODEL_ARTIFACTS['qwen3-27b']!
+  return artifactForModelKey(INFERNIX_MODEL_ARTIFACTS, modelKey, 'qwen3-27b')
 }

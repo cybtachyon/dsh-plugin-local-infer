@@ -26,12 +26,4 @@ export const LLAMACPP_WINDOWS = {
     // list as the Linux profile.
     dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.hfCli],
 };
-/**
- * llamacppWindowsBinary returns the llama.cpp engine binary name on Windows:
- * the `llama-server.exe` the Windows build leaves in the build tree. The name
- * comes from the Windows profile, so the .exe spelling has one home.
- */
-export function llamacppWindowsBinary() {
-    return LLAMACPP_WINDOWS.binary ?? 'llama-server.exe';
-}
 //# sourceMappingURL=llamacppWindows.js.map

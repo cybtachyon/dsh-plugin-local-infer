@@ -9,6 +9,32 @@ import type { LaunchPlan } from './adapter.ts';
 export declare const COMPOSE_DEFAULT_FILE = "docker-compose.yml";
 export declare const COMPOSE_DEFAULT_PROFILE = "single";
 /**
+ * DOCKER_SERVE_PORT is the container-side port the docker plans publish onto
+ * the host: every shipped engine's image serves its OpenAI surface on 8080
+ * inside the container, and the plan's host port (with the loopback-only
+ * publish dockerRunArgv spells) is where the card reaches it.
+ */
+export declare const DOCKER_SERVE_PORT = 8080;
+/**
+ * dockerRunArgv renders the `docker run` argv skeleton the docker-capable
+ * engines' renderLaunch bodies share: the run prefix, the loopback-only port
+ * publish (`127.0.0.1:<host port>:<DOCKER_SERVE_PORT>`, never the wildcard
+ * interface), and the image in front of the serve command. Engine-specific
+ * tokens ride the ordered lists so each engine's exact flag order survives:
+ * `head` sits between the prefix and the publish (detach or `--rm`, `--gpus
+ * all`, `--name <container>`; the engines order these differently), `tail`
+ * sits between the publish and the image (ulimits, shared-memory and stop
+ * flags, `-v` mounts, `-e` env flags), and `command` follows the image. The
+ * engine spells its mount and env pairs from its own plan data.
+ */
+export declare function dockerRunArgv(options: {
+    image: string;
+    port: number;
+    head?: readonly string[];
+    tail?: readonly string[];
+    command?: readonly string[];
+}): string[];
+/**
  * formatLaunchCommand renders a launch plan as the shell command string the
  * deploy step runs to start the engine: the quoted argv joined for a process
  * or docker plan, or the `docker compose up` line for a compose plan. The

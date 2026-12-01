@@ -165,9 +165,9 @@ export declare const INFERNIX_PARAMETERS: readonly ParameterSpec[];
 export declare function infernixModelKey(config: Config): string;
 /**
  * infernixArtifactFor resolves the artifact a model key deploys. A key that
- * names a local artifact file passes through the artifact map's 27B entry
- * for the model id, and an id no entry names falls back to the 27B entry, so
- * a bare config always renders a plan.
+ * names a local artifact file is no entry, and an id no entry names falls
+ * back to the 27B entry through the shared artifact-lookup rule, so a bare
+ * config always renders a plan.
  */
 export declare function infernixArtifactFor(modelKey: string): InfernixModelArtifact;
 //# sourceMappingURL=infernix.d.ts.map

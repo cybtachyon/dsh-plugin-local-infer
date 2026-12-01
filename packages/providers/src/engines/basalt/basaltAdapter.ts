@@ -25,6 +25,7 @@ import {
   configFileFromSpecs,
   downloadModelArtifact,
   healthStateFromPoll,
+  isLocalArtifactName,
   modelArtifactFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
@@ -45,7 +46,7 @@ import type {
   ParameterSpec,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
-import { engineBuildDir, syncEngineForDeploy } from '../../acquire.ts'
+import { engineBinary, engineBuildDir, syncEngineForDeploy } from '../../acquire.ts'
 import { defaultModelFor, defaultModelsForEngine } from '../../model-defaults.ts'
 import {
   BASALT_CONFIG_VERSION,
@@ -57,22 +58,9 @@ import {
   basaltModelKey,
   basaltServedName,
 } from './basalt.ts'
-import { basaltLinuxBinary } from './basaltLinux.ts'
-import { basaltMacOSBinary } from './basaltMacOS.ts'
-import { basaltWindowsBinary } from './basaltWindows.ts'
 
-/**
- * The Basalt engine binary is OS-specific (the .exe on Windows, where the
- * Ninja/MSVC route writes the Release binary), so the launch binary comes
- * from the host OS's binary function. The adapter's renderLaunch reads this
- * map by the hardware profile's os, keeping the per-OS name in its own OS
- * file.
- */
-const BASALT_BINARY: Record<'linux' | 'windows' | 'macos', () => string> = {
-  linux: basaltLinuxBinary,
-  macos: basaltMacOSBinary,
-  windows: basaltWindowsBinary,
-}
+/** The `.basalt` artifact extension, the local-file marker in the model rule. */
+const BASALT_ARTIFACT_EXTENSIONS = ['.basalt']
 
 // The repo and file the deploy step downloads live in the leaf basalt.ts
 // module (the default model list imports them from there, so defining them
@@ -135,7 +123,7 @@ function basaltConfigContent(config: Config, modelPath: string, modelFile: strin
  * path after the model download.
  */
 function basaltModelFileName(modelValue: string): string {
-  if (modelValue !== '' && modelValue.endsWith('.basalt')) return modelValue
+  if (isLocalArtifactName(modelValue, BASALT_ARTIFACT_EXTENSIONS)) return modelValue
   const entry = modelValue === '' ? undefined : defaultModelFor('basalt', modelValue)
   return entry?.file ?? BASALT_MODEL_FILE
 }
@@ -220,7 +208,7 @@ export class BasaltAdapter extends EngineAdapter {
     // other `.basalt` pick publishes its file name, which the engine also
     // accepts. The chat turn then routes to a name the engine lists.
     const served = basaltServedName(basaltModelFileName(basaltModelKey(config)))
-    return { id: served, name: served }
+    return this.modelRefFor(served)
   }
 
   override modelInput(config: Config): string[] {
@@ -267,14 +255,15 @@ export class BasaltAdapter extends EngineAdapter {
     // config file name, so the base render always returns the pair; the cast
     // names that guarantee for the --config flag instead of re-deriving it.
     const configFile = this.renderConfigFile(config) as NonNullable<LaunchPlan['configFile']>
-    // The engine binary is OS-specific (the .exe on Windows), so the name
-    // comes from the host OS's binary function. CMake writes it into the
-    // profile's buildDir (the repo's bin/ folder), so the launch spells it as
+    // The launch binary is the host OS profile's name (engineBinary, the read
+    // the symlink step shares; the .exe on Windows, where the Ninja/MSVC
+    // route writes the Release binary). CMake writes it into the profile's
+    // buildDir (the repo's bin/ folder), so the launch spells it as
     // a build-tree relative path. The deploy step joins it against the engine
     // directory, so the spawn resolves the real binary without relying on the
     // PATH (a bare name would ENOENT when the rebuild's symlink step has not
     // put it on the path).
-    const binary = BASALT_BINARY[_hw.os]()
+    const binary = engineBinary(this.id, _hw.os)!
     const buildDir = engineBuildDir(this.id, _hw.os)
     const binaryPath = buildDir === '' ? binary : join(buildDir, binary)
     // The .basalt artifact the engine serves, resolved from config.model (a
@@ -303,7 +292,7 @@ export class BasaltAdapter extends EngineAdapter {
       modelId: modelValue !== '' ? modelValue : BASALT_DEFAULT_MODEL_ID,
       modelFile,
       port,
-      healthUrl: `http://127.0.0.1:${port}/health`,
+      healthUrl: this.healthUrl(port),
       os: _hw.os,
       // Every setting and the served model ride the v2 config file the
       // deploy step writes; --engine-bin is the only argv addition.

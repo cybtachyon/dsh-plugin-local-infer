@@ -29,6 +29,7 @@ import {
   customArgEnv,
   customArgFlags,
   delay,
+  dockerRunArgv,
   envFromSpecs,
   flagsFromSpecs,
   logHealthPoll,
@@ -225,7 +226,7 @@ export class StrataAdapter extends EngineAdapter {
     // default when none), so the registrar publishes that name and a chat turn
     // routes to it.
     const model = strataModelKey(config)
-    return model !== '' ? { id: model, name: model } : { id: 'strata', name: 'Strata' }
+    return model !== '' ? this.modelRefFor(model) : { id: 'strata', name: 'Strata' }
   }
 
   override async discoverModel(
@@ -292,37 +293,34 @@ export class StrataAdapter extends EngineAdapter {
         env.MODEL = model
       }
       const envFlags = Object.entries(env).flatMap(([key, value]) => ['-e', `${key}=${value}`])
-      const containerName = `strata-${port}`
+      const containerName = this.containerName(port)
       return {
         engineId: this.id,
         kind: 'docker',
-        argv: [
-          'docker',
-          'run',
-          '-d',
-          '--name',
-          containerName,
-          '--gpus',
-          'all',
-          '-p',
-          `127.0.0.1:${port}:8080`,
-          '--ulimit',
-          'memlock=-1:-1',
-          '--shm-size',
-          '2g',
-          '--stop-timeout',
-          '120',
-          '-v',
-          'strata-data:/data',
-          ...envFlags,
-          STRATA_DOCKER_IMAGE,
-          ...customArgs,
-        ],
+        argv: dockerRunArgv({
+          image: STRATA_DOCKER_IMAGE,
+          port,
+          // The detached Strata container names itself before the GPU flag,
+          // a token order of its own the skeleton preserves.
+          head: ['-d', '--name', containerName, '--gpus', 'all'],
+          tail: [
+            '--ulimit',
+            'memlock=-1:-1',
+            '--shm-size',
+            '2g',
+            '--stop-timeout',
+            '120',
+            '-v',
+            'strata-data:/data',
+            ...envFlags,
+          ],
+          command: customArgs,
+        }),
         env: {},
         containerName,
         ...(modelId !== undefined ? { modelId } : {}),
         port,
-        healthUrl: `http://127.0.0.1:${port}/health`,
+        healthUrl: this.healthUrl(port),
         os: _hw.os,
       }
     }
@@ -347,7 +345,7 @@ export class StrataAdapter extends EngineAdapter {
         env: {},
         ...(modelId !== undefined ? { modelId } : {}),
         port,
-        healthUrl: `http://127.0.0.1:${port}/health`,
+        healthUrl: this.healthUrl(port),
         os: _hw.os,
       }
     }
@@ -373,7 +371,7 @@ export class StrataAdapter extends EngineAdapter {
       env: {},
       ...(modelId !== undefined ? { modelId } : {}),
       port,
-      healthUrl: `http://127.0.0.1:${port}/health`,
+      healthUrl: this.healthUrl(port),
       os: _hw.os,
     }
   }

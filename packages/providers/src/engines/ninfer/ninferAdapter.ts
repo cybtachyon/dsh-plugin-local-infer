@@ -18,15 +18,18 @@ import { basename, dirname, join } from 'node:path'
 import {
   CHAT_TEMPLATE_FILE,
   EngineAdapter,
+  artifactForModelKey,
   auditRun,
   chatTemplateArtifactPath,
   chatTemplatePresent,
   customArgFlags,
+  dockerRunArgv,
   flagsFromSpecs,
   hfChatTemplateCommand,
-  hfHubCacheDirectory,
   hubCacheSnapshotFilePath,
+  isLocalArtifactName,
   modelDownloadTarget,
+  renderModelArtifactPath,
 } from '../../../../core/lib/index.js'
 import type {
   BeforeSpawnOptions,
@@ -41,24 +44,17 @@ import type {
   ParameterSpec,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
-import { syncEngineForDeploy } from '../../acquire.ts'
+import { engineBinary, engineBuildDir, syncEngineForDeploy } from '../../acquire.ts'
 import { NINFER_PARAMETERS } from './ninfer.ts'
-import { ninferLinuxBinary } from './ninferLinux.ts'
-import { ninferMacOSBinary } from './ninferMacOS.ts'
-import { ninferWindowsBinary } from './ninferWindows.ts'
 
 /**
- * The NInfer engine binary is OS-specific (the .exe on Windows, where the
- * vcpkg build-native route writes the Release binary), so the launch binary
- * comes from the host OS's binary function. The adapter's renderLaunch reads
- * this map by the hardware profile's os, keeping the per-OS name in its own OS
- * file.
+ * The `.ninfer` artifact extension, the local-file marker in the model rule:
+ * a model key ending in it is a file the user owns, not a registry key.
  */
-const NINFER_BINARY: Record<'linux' | 'windows' | 'macos', () => string> = {
-  linux: ninferLinuxBinary,
-  macos: ninferMacOSBinary,
-  windows: ninferWindowsBinary,
-}
+const NINFER_ARTIFACT_EXTENSIONS = ['.ninfer']
+
+/** The artifact-map key the unknown-key fallback resolves to (the 27B entry). */
+const DEFAULT_ARTIFACT_KEY = 'qwen3-27b'
 
 /**
  * NInferModelArtifact is the per-model deploy data: the `.ninfer` artifact
@@ -105,12 +101,11 @@ export const NINFER_MODEL_ARTIFACTS: Record<string, NInferModelArtifact> = {
 }
 
 /**
- * artifactFor resolves the artifact a model id deploys. An id no entry names
- * falls back to the 27B artifact, so a bare config always renders a plan.
+ * artifactFor resolves the artifact a model id deploys through the shared
+ * artifact-lookup rule, over this engine's map and 27B fallback key.
  */
 function artifactFor(modelId: string | undefined): NInferModelArtifact {
-  const artifact = modelId !== undefined ? NINFER_MODEL_ARTIFACTS[modelId] : undefined
-  return artifact ?? NINFER_MODEL_ARTIFACTS['qwen3-27b']!
+  return artifactForModelKey(NINFER_MODEL_ARTIFACTS, modelId, DEFAULT_ARTIFACT_KEY)
 }
 
 /**
@@ -157,8 +152,9 @@ export class NInferAdapter extends EngineAdapter {
     // The id the engine advertises on its OpenAI endpoint is the artifact's
     // --model-id alias, not the VramModel registry key the config names, so
     // the registrar publishes the alias and a chat turn routes to it.
-    const artifact = artifactFor(typeof config.model === 'string' ? config.model : 'qwen3-27b')
-    return { id: artifact.modelId, name: artifact.modelId }
+    return this.modelRefFor(
+      artifactFor(typeof config.model === 'string' ? config.model : DEFAULT_ARTIFACT_KEY).modelId,
+    )
   }
 
   /**
@@ -172,12 +168,12 @@ export class NInferAdapter extends EngineAdapter {
 
   renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan {
     const port = this.port(config)
-    const modelId = typeof config.model === 'string' ? config.model : 'qwen3-27b'
+    const modelId = typeof config.model === 'string' ? config.model : DEFAULT_ARTIFACT_KEY
     const artifact = artifactFor(modelId)
     // A model key that names a local artifact file (a directory-scanned
     // model) overrides the artifact map's file, so a file the user has on
     // disk launches as-is.
-    const file = modelId.endsWith('.ninfer') ? modelId : artifact.file
+    const file = isLocalArtifactName(modelId, NINFER_ARTIFACT_EXTENSIONS) ? modelId : artifact.file
     const modelDirectory = typeof config.modelDirectory === 'string' ? config.modelDirectory : ''
     const flags = flagsFromSpecs(NINFER_PARAMETERS, config)
     if (this.buildMode(config) === 'docker') {
@@ -187,41 +183,24 @@ export class NInferAdapter extends EngineAdapter {
         modelDirectory === ''
           ? `${file}:${containerModelPath}`
           : `${dirname(modelPath)}:/models`
-      const containerName = `ninfer-${port}`
+      const containerName = this.containerName(port)
       const customArgs = customArgFlags(config)
       return {
         engineId: this.id,
         kind: 'docker',
-        argv: [
-          'docker',
-          'run',
-          '--rm',
-          '--gpus',
-          'all',
-          '--name',
-          containerName,
-          '-p',
-          `127.0.0.1:${port}:8080`,
-          '--ulimit',
-          'memlock=-1',
-          '-v',
-          'ninfer-cache:/cache',
-          '-v',
-          modelMount,
-          NINFER_DOCKER_IMAGE,
-          'serve',
-          containerModelPath,
-          '--model-id',
-          artifact.modelId,
-          ...flags,
-          ...customArgs,
-        ],
+        argv: dockerRunArgv({
+          image: NINFER_DOCKER_IMAGE,
+          port,
+          head: ['--rm', '--gpus', 'all', '--name', containerName],
+          tail: ['--ulimit', 'memlock=-1', '-v', 'ninfer-cache:/cache', '-v', modelMount],
+          command: ['serve', containerModelPath, '--model-id', artifact.modelId, ...flags, ...customArgs],
+        }),
         env: {},
         containerName,
         modelId,
         ...(modelDirectory === '' ? {} : { modelDirectory }),
         port,
-        healthUrl: `http://127.0.0.1:${port}/health`,
+        healthUrl: this.healthUrl(port),
         os: _hw.os,
       }
     }
@@ -230,18 +209,21 @@ export class NInferAdapter extends EngineAdapter {
     // keeps the flat model-directory path. A not-yet-downloaded model falls
     // back to the bare file name, the same as the flat layout's missing-file
     // case.
-    const modelPath =
-      modelDirectory === ''
-        ? (hubCacheSnapshotFilePath(hfHubCacheDirectory(), artifact.repo, file) ?? file)
-        : join(modelDirectory, file)
+    const modelPath = renderModelArtifactPath(artifact.repo, file, modelDirectory)
+    // The launch binary is the host OS profile's name (engineBinary, the read
+    // the symlink step shares; the .exe on Windows). The Windows vcpkg route
+    // writes the Release binary into the Windows build tree rather than
+    // leaving it for the PATH, so the launch token carries the profile's
+    // buildDir prefix on that OS only.
+    const binary = engineBinary(this.id, _hw.os)!
+    const launchBinary =
+      _hw.os === 'windows' ? join(engineBuildDir(this.id, 'windows'), binary) : binary
     const customArgs = customArgFlags(config)
     return {
       engineId: this.id,
       kind: 'process',
       argv: [
-        // The engine binary is OS-specific (the .exe on Windows), so the name
-        // comes from the host OS's binary function.
-        NINFER_BINARY[_hw.os](),
+        launchBinary,
         modelPath,
         '--host',
         '127.0.0.1',
@@ -256,7 +238,7 @@ export class NInferAdapter extends EngineAdapter {
       modelId,
       ...(modelDirectory === '' ? {} : { modelDirectory }),
       port,
-      healthUrl: `http://127.0.0.1:${port}/health`,
+      healthUrl: this.healthUrl(port),
       os: _hw.os,
     }
   }

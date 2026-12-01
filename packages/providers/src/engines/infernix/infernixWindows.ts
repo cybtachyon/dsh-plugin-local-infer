@@ -26,12 +26,3 @@ export const INFERNIX_WINDOWS: EngineOsProfile = {
     SYSTEM_DEPS.git,
   ],
 }
-
-/**
- * infernixWindowsBinary returns the Infernix engine binary name on Windows:
- * the `infernix-serve.exe` the published release zip ships with its DLLs. The
- * name comes from the Windows profile, so the .exe spelling has one home.
- */
-export function infernixWindowsBinary(): string {
-  return INFERNIX_WINDOWS.binary ?? 'infernix-serve.exe'
-}

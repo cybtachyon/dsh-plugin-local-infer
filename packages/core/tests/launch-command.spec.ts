@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatComposeDownCommand, formatLaunchCommand } from '../src/index.ts'
+import {
+  DOCKER_SERVE_PORT,
+  dockerRunArgv,
+  formatComposeDownCommand,
+  formatLaunchCommand,
+} from '../src/index.ts'
 import type { LaunchPlan } from '../src/index.ts'
 
 function plan(overrides: Partial<LaunchPlan>): LaunchPlan {
@@ -186,5 +191,103 @@ describe('formatComposeDownCommand', () => {
     expect(formatLaunchCommand(named, false)).toBe(
       'docker compose -f compose.yml --profile batch up -d',
     )
+  })
+})
+
+// The docker run argv skeleton the three docker-capable engines'
+// renderLaunch bodies share (TASK-018): the run prefix, the loopback-only
+// port publish, and the image position. Engine-specific flags ride the
+// ordered head/tail/command lists, so the pins below hold the exact token
+// order of every shipped engine's variant.
+describe('dockerRunArgv', () => {
+  it('renders the bare skeleton: run prefix, loopback publish, image', () => {
+    expect(dockerRunArgv({ image: 'ghcr.io/example/x:latest', port: 8080 })).toEqual([
+      'docker',
+      'run',
+      '-p',
+      `127.0.0.1:8080:${DOCKER_SERVE_PORT}`,
+      'ghcr.io/example/x:latest',
+    ])
+  })
+
+  it('keeps the NInfer token order: rm head, ulimit and mount tail, serve command', () => {
+    expect(
+      dockerRunArgv({
+        image: 'ghcr.io/example/ninfer-all',
+        port: 18020,
+        head: ['--rm', '--gpus', 'all', '--name', 'ninfer-18020'],
+        tail: ['--ulimit', 'memlock=-1', '-v', 'ninfer-cache:/cache', '-v', 'file:/models/x.ninfer'],
+        command: ['serve', '/models/x.ninfer', '--model-id', 'Qwen3.8-27B'],
+      }),
+    ).toEqual([
+      'docker',
+      'run',
+      '--rm',
+      '--gpus',
+      'all',
+      '--name',
+      'ninfer-18020',
+      '-p',
+      `127.0.0.1:18020:${DOCKER_SERVE_PORT}`,
+      '--ulimit',
+      'memlock=-1',
+      '-v',
+      'ninfer-cache:/cache',
+      '-v',
+      'file:/models/x.ninfer',
+      'ghcr.io/example/ninfer-all',
+      'serve',
+      '/models/x.ninfer',
+      '--model-id',
+      'Qwen3.8-27B',
+    ])
+  })
+
+  it('keeps the Strata token order: detached head before gpus, env-flag tail', () => {
+    // Strata names the container before --gpus all, publishes after both, and
+    // ends its tail with -e env flags; the order is engine data, so the
+    // skeleton must not shuffle it.
+    expect(
+      dockerRunArgv({
+        image: 'ghcr.io/example/strata:latest-cuda13',
+        port: 8080,
+        head: ['-d', '--name', 'strata-8080', '--gpus', 'all'],
+        tail: [
+          '--ulimit',
+          'memlock=-1:-1',
+          '--shm-size',
+          '2g',
+          '--stop-timeout',
+          '120',
+          '-v',
+          'strata-data:/data',
+          '-e',
+          'MODEL=qwen3.8',
+        ],
+        command: ['--extra'],
+      }),
+    ).toEqual([
+      'docker',
+      'run',
+      '-d',
+      '--name',
+      'strata-8080',
+      '--gpus',
+      'all',
+      '-p',
+      `127.0.0.1:8080:${DOCKER_SERVE_PORT}`,
+      '--ulimit',
+      'memlock=-1:-1',
+      '--shm-size',
+      '2g',
+      '--stop-timeout',
+      '120',
+      '-v',
+      'strata-data:/data',
+      '-e',
+      'MODEL=qwen3.8',
+      'ghcr.io/example/strata:latest-cuda13',
+      '--extra',
+    ])
   })
 })

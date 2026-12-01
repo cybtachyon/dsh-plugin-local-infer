@@ -6,12 +6,4 @@
  */
 import { NINFER_LINUX } from "./ninferLinux.js";
 export const NINFER_MACOS = NINFER_LINUX;
-/**
- * ninferMacOSBinary returns the NInfer engine binary name on macOS: the plain
- * `ninfer-serve` (no .exe on macOS). The name comes from the shared Linux
- * profile the macOS profile reuses, so the spelling has one home.
- */
-export function ninferMacOSBinary() {
-    return NINFER_MACOS.binary ?? 'ninfer-serve';
-}
 //# sourceMappingURL=ninferMacOS.js.map

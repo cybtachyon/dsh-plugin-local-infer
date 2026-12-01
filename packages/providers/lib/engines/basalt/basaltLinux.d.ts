@@ -14,10 +14,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const BASALT_LINUX: EngineOsProfile;
-/**
- * basaltLinuxBinary returns the Basalt engine binary name on Linux: the plain
- * `basalt` (no .exe). The name comes from the shared Linux profile, so the
- * spelling has one home.
- */
-export declare function basaltLinuxBinary(): string;
 //# sourceMappingURL=basaltLinux.d.ts.map

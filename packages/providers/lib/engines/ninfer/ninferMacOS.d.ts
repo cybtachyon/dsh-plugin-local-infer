@@ -6,10 +6,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const NINFER_MACOS: EngineOsProfile;
-/**
- * ninferMacOSBinary returns the NInfer engine binary name on macOS: the plain
- * `ninfer-serve` (no .exe on macOS). The name comes from the shared Linux
- * profile the macOS profile reuses, so the spelling has one home.
- */
-export declare function ninferMacOSBinary(): string;
 //# sourceMappingURL=ninferMacOS.d.ts.map

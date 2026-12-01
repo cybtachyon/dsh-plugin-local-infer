@@ -6,6 +6,7 @@ import {
   hfDatasetsCacheDirectory,
   hfHubCacheDirectory,
   modelDownloadTarget,
+  renderModelArtifactPath,
   resolveModelDirectory,
 } from '../src/hf-cache.ts'
 import type { ModelDownloadSource } from '../src/models.ts'
@@ -168,5 +169,38 @@ describe('resolveModelDirectory', () => {
       directory: hub,
       useHubCache: true,
     })
+  })
+})
+
+describe('renderModelArtifactPath', () => {
+  const REPO = 'neroued/Qwen3.8-27B-nvfp4-NInfer'
+  const FILE = 'qwen3_8_27b_nvfp4.ninfer'
+  const MODEL_DIR = 'models--neroued--Qwen3.8-27B-nvfp4-NInfer'
+  const root = mkdtempSync(join(tmpdir(), 'hf-cache-render-'))
+  const hub = join(root, 'hub')
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  it('joins the flat model directory for an overridden directory', () => {
+    expect(renderModelArtifactPath(REPO, FILE, '/models', hub)).toBe(join('/models', FILE))
+  })
+
+  it('resolves the deterministic hub-cache snapshot for the default directory', () => {
+    const snapshot = join(hub, MODEL_DIR, 'snapshots', 'cafebabe')
+    mkdirSync(snapshot, { recursive: true })
+    writeFileSync(join(snapshot, FILE), 'cached')
+    expect(renderModelArtifactPath(REPO, FILE, '', hub)).toBe(join(snapshot, FILE))
+  })
+
+  it('falls back to the bare artifact file when no snapshot holds it', () => {
+    // The same shape as the flat layout's missing-file case: the render-side
+    // read runs before the download, so the flag names the file by name.
+    rmSync(hub, { recursive: true, force: true })
+    expect(renderModelArtifactPath(REPO, FILE, '', hub)).toBe(FILE)
+  })
+
+  it('resolves the default hub cache from the env when the caller names no root', () => {
+    expect(renderModelArtifactPath(REPO, FILE, '')).toBe(FILE)
   })
 })

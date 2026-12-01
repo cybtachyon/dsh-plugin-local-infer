@@ -65,8 +65,8 @@ export declare class InfernixAdapter extends EngineAdapter {
      * beforeSpawn runs the base model-artifact download (the multi-file
      * Flash-Next entry pulls its whole repo, n-gram volume included, via the
      * shared entry rule); the base then resolves argv against the engine
-     * directory (a no-op today: the OS binary functions return bare names that
-     * resolve on the PATH) and spawns.
+     * directory (a no-op today: the profile binary is a bare name that
+     * resolves on the PATH) and spawns.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
 }

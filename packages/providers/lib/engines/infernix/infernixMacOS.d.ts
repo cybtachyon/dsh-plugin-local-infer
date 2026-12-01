@@ -7,10 +7,4 @@
  */
 import type { EngineOsProfile } from '../engineOs.ts';
 export declare const INFERNIX_MACOS: EngineOsProfile;
-/**
- * infernixMacOSBinary returns the Infernix engine binary name on macOS: the
- * plain `infernix-serve` (no .exe on macOS). The name comes from the shared
- * Linux profile the macOS profile reuses, so the spelling has one home.
- */
-export declare function infernixMacOSBinary(): string;
 //# sourceMappingURL=infernixMacOS.d.ts.map

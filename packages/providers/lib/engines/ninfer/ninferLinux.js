@@ -32,12 +32,4 @@ export const NINFER_LINUX = {
     // plus the hf CLI to download the model. macOS inherits through the alias.
     dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit, SYSTEM_DEPS.hfCli],
 };
-/**
- * ninferLinuxBinary returns the NInfer engine binary name on Linux: the plain
- * `ninfer-serve` (no .exe). The name comes from the shared Linux profile, so
- * the spelling has one home.
- */
-export function ninferLinuxBinary() {
-    return NINFER_LINUX.binary ?? 'ninfer-serve';
-}
 //# sourceMappingURL=ninferLinux.js.map

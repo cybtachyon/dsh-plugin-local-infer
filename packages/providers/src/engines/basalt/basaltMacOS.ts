@@ -8,15 +8,6 @@
  */
 
 import type { EngineOsProfile } from '../engineOs.ts'
-import { BASALT_LINUX, basaltLinuxBinary } from './basaltLinux.ts'
+import { BASALT_LINUX } from './basaltLinux.ts'
 
 export const BASALT_MACOS: EngineOsProfile = BASALT_LINUX
-
-/**
- * basaltMacOSBinary returns the Basalt engine binary name on macOS: the plain
- * `basalt` (no .exe), reusing the shared Linux route. The name comes from the
- * shared Linux profile, so the spelling has one home.
- */
-export function basaltMacOSBinary(): string {
-  return basaltLinuxBinary()
-}
