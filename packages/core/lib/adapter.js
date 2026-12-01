@@ -1,8 +1,10 @@
 import { auditRun, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild } from "./deploy-steps.js";
 import { downloadModelArtifact, modelDownloadEntry } from "./deploy-steps.js";
 import { formatLaunchCommand } from "./launch-command.js";
+import { engineConfigFilePath } from "./infer-cache.js";
 import { modelDownloadTarget } from "./hf-cache.js";
 import { modelArtifactPresent } from "./models.js";
+import { configFileFromSpecs } from "./spec-render.js";
 /**
  * LaunchStep is the phase of a launch the card's Launch control prices: the
  * system-dependency install (prereqs), the model and git checkout download
@@ -340,6 +342,60 @@ export class EngineAdapter {
         return downloadModelArtifact(this.host, entry, baseDir, useHubCache, options?.onLog);
     }
     /**
+     * configFileName is the name of the config file this engine's deploy
+     * writes, inside the engine's config cache subdirectory: the base composes
+     * the landing path (configFilePath), renders the content from the
+     * parameter surface (configFileContent), lands it in the process deploy,
+     * and renderLaunch stamps the pair onto the plan. The default is
+     * undefined: an engine that carries every setting in argv or env declares
+     * no file, and the base renders and writes nothing.
+     */
+    configFileName() {
+        return undefined;
+    }
+    /**
+     * configFormat is the on-disk format configFileContent renders: 'json' for
+     * every shipped engine today; an engine whose config file is YAML or a
+     * flat .env document declares that format here.
+     */
+    configFormat() {
+        return 'json';
+    }
+    /**
+     * configFilePath is where this engine's config file lands: the shared
+     * engineConfigFilePath home composed with the engine id and the declared
+     * configFileName, the one home of the path rule. Undefined for an engine
+     * that declares no config file name.
+     */
+    configFilePath() {
+        const fileName = this.configFileName();
+        return fileName === undefined ? undefined : engineConfigFilePath(this.id, fileName);
+    }
+    /**
+     * configFileContent renders this engine's config-file body through the
+     * shared configFileFromSpecs renderer over its own parameter surface in
+     * the declared configFormat: the specs with a `config` deploy target are
+     * the whole render declaration. An engine whose file needs a shape the
+     * block map cannot carry (Basalt's versioned envelope) overrides this.
+     */
+    configFileContent(config) {
+        return configFileFromSpecs(this.parameters(), config, this.configFormat());
+    }
+    /**
+     * renderConfigFile composes the plan's `configFile` pair: the declared
+     * landing path and the rendered content. renderLaunch stamps the result,
+     * and the base process deploy writes it before the spawn. Undefined for
+     * an engine that declares no config file name: that declaration is how an
+     * engine opts out of config-file support.
+     */
+    renderConfigFile(config) {
+        const path = this.configFilePath();
+        if (path === undefined) {
+            return undefined;
+        }
+        return { path, content: this.configFileContent(config) };
+    }
+    /**
      * beforeSpawn runs the engine's pre-spawn steps in the shared process
      * sequence: a model download, a config artifact stamp, a chat-template
      * rewrite. The default passes; the options carry the run's log sink and
@@ -365,9 +421,9 @@ export class EngineAdapter {
      * deployProcessPlan runs the local-build sequence once for every engine:
      * the requiresEngineDirectory gate, the gated checkout acquisition (the
      * captured build logs wrap every later result through withLogs), the
-     * beforeSpawn hook, the launch argv resolution stamped onto plan.argv
-     * before the spawn (the launch record must name the argv the spawn really
-     * ran, the re-link rule), then the tracked spawn.
+     * beforeSpawn hook, the plan configFile write, the launch argv resolution
+     * stamped onto plan.argv before the spawn (the launch record must name the
+     * argv the spawn really ran, the re-link rule), then the tracked spawn.
      */
     async deployProcessPlan(plan, platform, onProgress, options) {
         const engineDir = platform?.engineDirectory;
@@ -411,6 +467,17 @@ export class EngineAdapter {
         const before = await this.beforeSpawn(plan, hookOptions);
         if (!before.ok) {
             return withLogs(before);
+        }
+        if (plan.configFile !== undefined) {
+            // The base lands the plan's config file here: after beforeSpawn, so a
+            // content stamp inside the hook (Basalt's model path) rides into the
+            // written bytes, and before the argv resolution and spawn, so the
+            // engine's config flag points at a path that exists (Questionnaire
+            // answer 3: no adapter calls the write step itself).
+            if (this.host.writeFile === undefined) {
+                return withLogs({ ok: false, detail: 'the host cannot write the config file' });
+            }
+            await this.host.writeFile(plan.configFile.path, plan.configFile.content);
         }
         const resolvedArgv = this.resolveProcessArgv(plan, engineDir);
         const originalArgv = plan.argv ?? [];

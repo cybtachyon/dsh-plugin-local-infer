@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ParameterDeploy, ParameterSpec } from '../src/index.ts'
 
 describe('ParameterSpec deploy target', () => {
-  it('accepts a config deploy target with format, block, and key', () => {
+  it('accepts a config deploy target with block and key', () => {
     const deploy: ParameterDeploy = {
       target: 'config',
-      format: 'json',
       block: 'engine',
       key: 'threads',
     }

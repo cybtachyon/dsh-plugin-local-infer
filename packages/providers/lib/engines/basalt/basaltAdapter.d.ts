@@ -9,16 +9,16 @@
  * versioned v2 envelope the 0.3.0 serve CLI accepts), and the argv carries
  * the CLI-only `--engine-bin` flag, so it stays fixed no matter how many
  * settings the form offers. The base process deploy builds the engine in the
- * checkout (the acquisition build steps) and spawns the serve command, with
- * `beforeSpawn` downloading the `.basalt` model into the model directory,
- * stamping the artifact path into the config entry, and writing the config
- * file first.
+ * checkout (the acquisition build steps), lands the config file, and spawns
+ * the serve command, with `beforeSpawn` downloading the `.basalt` model into
+ * the model directory and stamping the artifact path into the config entry
+ * before the base writes the file.
  * `healthCheck` polls the health URL and reports the start phase from the
  * tracked process output. `stop` signals the tracked process.
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, ConfigFileFormat, DeployResult, EngineAcquirer, EngineLaunchSignature, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 export { BASALT_MODEL_FILE, BASALT_MODEL_REPO } from './basalt.ts';
 /**
  * The config file name the deploy step writes. It lands in the plugin's
@@ -30,11 +30,12 @@ export declare const BASALT_CONFIG_FILE = "basalt_config.json";
 /**
  * BasaltAdapter is the Basalt engine. `renderLaunch` renders a
  * `basalt serve --config --engine-bin` process plan (the settings and the
- * served model ride the versioned config file; the argv carries the CLI-only
+ * served model ride the versioned config file the base renders from the
+ * adapter's declared config file name; the argv carries the CLI-only
  * `--engine-bin` flag); the base process deploy syncs the engine, with
- * `beforeSpawn` downloading the model, stamping the artifact path into the
- * config entry, and writing the config file; the base then resolves the
- * build-tree argv and spawns the serve command; `healthCheck` polls the
+ * `beforeSpawn` downloading the model and stamping the artifact path into
+ * the config entry, then lands the stamped config file, resolves the
+ * build-tree argv, and spawns the serve command; `healthCheck` polls the
  * health URL and reports the start phase from the tracked process output;
  * `stop` signals the tracked process.
  */
@@ -49,6 +50,14 @@ export declare class BasaltAdapter extends EngineAdapter {
      * binds by default.
      */
     protected readonly defaultPort = 8080;
+    /**
+     * configFileName names the v2 config file the serve CLI reads through
+     * --config; the base composes its landing path, renders the plan entry
+     * through the configFileContent override, and writes it before the spawn.
+     */
+    protected configFileName(): string;
+    /** configFormat: the serve CLI reads a JSON document. */
+    protected configFormat(): ConfigFileFormat;
     constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -59,25 +68,32 @@ export declare class BasaltAdapter extends EngineAdapter {
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
+     * configFileContent seals the block map the shared spec renderer produces
+     * from the Basalt surface into the v2 envelope the 0.3.0 serve CLI accepts
+     * (the version stamp plus the three blocks, in the key order upstream
+     * documents). The surface's raw `model` value is a registry key or file
+     * name, but the entry must carry an absolute artifact path, so the single
+     * models entry is restamped with the download-target placeholder before
+     * the envelope is sealed (the deploy step replaces it with the concrete
+     * artifact path after the model download). The entry also carries the
+     * deterministic API name as `alias`: without one the server reports the
+     * artifact's stored `meta.name`, which the plugin cannot know for
+     * arbitrary packs, so the entry stamps the same basaltServedName string
+     * modelRef publishes and `/v1/models` always lists what DSH routes to.
+     */
+    protected configFileContent(config: Config): string;
+    /**
      * beforeSpawn runs the pre-spawn steps in the order the deleted deploy
      * body ran them: the model-artifact download through the shared core steps
      * (the presence gate, the gated and audited hf download, and the concrete
-     * artifact path), the stamp of that path into the config entry, then the
-     * config-file write. The base acquires the checkout before this hook and
-     * resolves argv (the default rule: Basalt's argv is the build-tree path
-     * `bin/basalt`, a relative path the shared rule joins, never a bare PATH
-     * name) and spawns after it.
+     * artifact path) and the stamp of that path into the config entry. The
+     * base acquires the checkout before this hook and lands the stamped config
+     * file right after it, so the artifact path rides the written bytes; the
+     * base then resolves argv (the default rule: Basalt's argv is the
+     * build-tree path `bin/basalt`, a relative path the shared rule joins,
+     * never a bare PATH name) and spawns.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
-    /**
-     * writeConfigFile writes the config file the plan names, so the engine's
-     * --config flag points at a path that exists. renderLaunch renders the
-     * path absolute under the plugin's config cache home, and the host's
-     * writeFile mkdirs the parent before writing. Returns a failure detail (a
-     * host that cannot write files, a test stub) or null when the write
-     * succeeded or the plan names no config file.
-     */
-    private writeConfigFile;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
 }
 //# sourceMappingURL=basaltAdapter.d.ts.map

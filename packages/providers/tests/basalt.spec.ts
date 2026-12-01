@@ -74,16 +74,15 @@ describe('Basalt parameter surface', () => {
     const byKey = Object.fromEntries(BASALT_PARAMETERS.map((spec) => [spec.key, spec]))
     // The shared server options nest under `server` in basalt_config.json.
     for (const key of ['port', 'host']) {
-      expect(byKey[key]?.deploy).toEqual({ target: 'config', format: 'json', block: 'server' })
+      expect(byKey[key]?.deploy).toEqual({ target: 'config', block: 'server' })
     }
     // The per-model settings merge into the single `models` array entry; the
     // maxContext key names its dash flag spelling in `deploy.key`.
     for (const key of ['gpu', 'parallel', 'vision', 'model']) {
-      expect(byKey[key]?.deploy).toEqual({ target: 'config', format: 'json', block: 'models[]' })
+      expect(byKey[key]?.deploy).toEqual({ target: 'config', block: 'models[]' })
     }
     expect(byKey['maxContext']?.deploy).toEqual({
       target: 'config',
-      format: 'json',
       block: 'models[]',
       key: 'max-context',
     })
@@ -91,24 +90,21 @@ describe('Basalt parameter surface', () => {
     // their dash flag spelling in `deploy.key`.
     expect(byKey['vram-reserve-mib']?.deploy).toEqual({
       target: 'config',
-      format: 'json',
       block: 'engine',
     })
-    expect(byKey['kv']?.deploy).toEqual({ target: 'config', format: 'json', block: 'engine' })
+    expect(byKey['kv']?.deploy).toEqual({ target: 'config', block: 'engine' })
     expect(byKey['expertCache']?.deploy).toEqual({
       target: 'config',
-      format: 'json',
       block: 'engine',
       key: 'expert-cache',
     })
-    expect(byKey['prefill']?.deploy).toEqual({ target: 'config', format: 'json', block: 'engine' })
+    expect(byKey['prefill']?.deploy).toEqual({ target: 'config', block: 'engine' })
     expect(byKey['residentExperts']?.deploy).toEqual({
       target: 'config',
-      format: 'json',
       block: 'engine',
       key: 'resident-experts',
     })
-    expect(byKey['spec']?.deploy).toEqual({ target: 'config', format: 'json', block: 'engine' })
+    expect(byKey['spec']?.deploy).toEqual({ target: 'config', block: 'engine' })
   })
 
   it('offers the kv, vision, and expert-cache option lists', () => {

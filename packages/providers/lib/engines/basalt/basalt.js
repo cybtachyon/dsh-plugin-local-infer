@@ -151,7 +151,7 @@ export const BASALT_PARAMETERS = [
         // value the adapter's own fallback uses when a config names no port.
         defaultValue: BASALT_DEFAULT_PORT,
         group: 'Engine',
-        deploy: { target: 'config', format: 'json', block: 'server' },
+        deploy: { target: 'config', block: 'server' },
     },
     {
         key: 'host',
@@ -160,7 +160,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'text', placeholder: '127.0.0.1' },
         defaultValue: '127.0.0.1',
         group: 'Engine',
-        deploy: { target: 'config', format: 'json', block: 'server' },
+        deploy: { target: 'config', block: 'server' },
     },
     {
         key: 'gpu',
@@ -183,7 +183,7 @@ export const BASALT_PARAMETERS = [
             }
             return { ok: true };
         },
-        deploy: { target: 'config', format: 'json', block: 'models[]' },
+        deploy: { target: 'config', block: 'models[]' },
     },
     {
         key: 'vram-reserve-mib',
@@ -192,7 +192,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 256, max: 8000, step: 1, unit: 'MiB' },
         defaultValue: 700,
         group: 'Engine',
-        deploy: { target: 'config', format: 'json', block: 'engine' },
+        deploy: { target: 'config', block: 'engine' },
     },
     {
         key: 'parallel',
@@ -201,7 +201,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 1, max: 8, step: 1, unit: 'lanes' },
         defaultValue: 1,
         group: 'Concurrency',
-        deploy: { target: 'config', format: 'json', block: 'models[]' },
+        deploy: { target: 'config', block: 'models[]' },
     },
     {
         key: 'vision',
@@ -210,7 +210,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'combo', options: [...BASALT_VISION_OPTIONS] },
         defaultValue: 'off',
         group: 'Engine',
-        deploy: { target: 'config', format: 'json', block: 'models[]' },
+        deploy: { target: 'config', block: 'models[]' },
     },
     {
         key: 'model',
@@ -218,7 +218,7 @@ export const BASALT_PARAMETERS = [
         description: 'The .basalt model file: the weights, tokenizer, chat template, drafter, vision projector and default sampling all come from it.',
         form: { kind: 'path' },
         group: 'Artifacts',
-        deploy: { target: 'config', format: 'json', block: 'models[]' },
+        deploy: { target: 'config', block: 'models[]' },
     },
     {
         key: 'kv',
@@ -232,7 +232,7 @@ export const BASALT_PARAMETERS = [
         // model entry but is left out for that model in the engine block
         // (upstream docs/configuration/models.md), so one surface serves both
         // Flash-Next (takes kv) and DeepSeek-V4.1-Flash (no KV format choice).
-        deploy: { target: 'config', format: 'json', block: 'engine' },
+        deploy: { target: 'config', block: 'engine' },
     },
     {
         key: 'maxContext',
@@ -241,7 +241,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 256, max: 262144, step: 256, unit: 'tokens' },
         defaultValue: 4096,
         group: 'Memory',
-        deploy: { target: 'config', format: 'json', block: 'models[]', key: 'max-context' },
+        deploy: { target: 'config', block: 'models[]', key: 'max-context' },
     },
     {
         key: 'expertCache',
@@ -250,7 +250,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'combo', options: [...BASALT_EXPERT_CACHE_OPTIONS] },
         defaultValue: 'auto',
         group: 'Memory',
-        deploy: { target: 'config', format: 'json', block: 'engine', key: 'expert-cache' },
+        deploy: { target: 'config', block: 'engine', key: 'expert-cache' },
     },
     {
         key: 'prefill',
@@ -259,7 +259,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'text', placeholder: 'auto' },
         defaultValue: 'auto',
         group: 'Engine',
-        deploy: { target: 'config', format: 'json', block: 'engine' },
+        deploy: { target: 'config', block: 'engine' },
     },
     {
         key: 'residentExperts',
@@ -268,7 +268,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'boolean' },
         defaultValue: true,
         group: 'Memory',
-        deploy: { target: 'config', format: 'json', block: 'engine', key: 'resident-experts' },
+        deploy: { target: 'config', block: 'engine', key: 'resident-experts' },
     },
     {
         key: 'spec',
@@ -277,7 +277,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 0, max: 16, step: 1, unit: 'tokens' },
         defaultValue: 8,
         group: 'Engine',
-        deploy: { target: 'config', format: 'json', block: 'engine' },
+        deploy: { target: 'config', block: 'engine' },
     },
 ];
 /**

@@ -100,7 +100,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-012-base-deploy-process](docs/PLAN-adapter-base-TASK-012-base-deploy-process.md)
  - [x] [TASK-013-base-deploy-compose](docs/PLAN-adapter-base-TASK-013-base-deploy-compose.md)
  - [x] [TASK-014-base-model-download](docs/PLAN-adapter-base-TASK-014-base-model-download.md)
- - [ ] [TASK-015-base-config-file-support](docs/PLAN-adapter-base-TASK-015-base-config-file-support.md)
+ - [x] [TASK-015-base-config-file-support](docs/PLAN-adapter-base-TASK-015-base-config-file-support.md)
  - [ ] [TASK-016-base-launch-signature](docs/PLAN-adapter-base-TASK-016-base-launch-signature.md)
  - [ ] [TASK-017-refactor-phase3](docs/PLAN-adapter-base-TASK-017-refactor-phase3.md)
 
@@ -277,6 +277,9 @@ mapping binds those tasks.
     TASK-015, which decides whether the base config-file support reads the
     spec's declared format or the field is deleted. Record the decision; do
     not leave two format sources.
+    Closed by TASK-015 (2026-12-01): the field is deleted; the adapter's
+    `configFormat` is the format's one source, so a spec surface can never
+    disagree with the format its file renders in (the TASK-015 findings).
 14. (TASK-006) `packages/core/src/spec-render.ts` lines 202-204 and 267 and
     280 (a config spec with no block; the `renderEnv` scalar and JSON leaf
     arms) are uncovered, pre-existing and below the thresholds. Owner:
@@ -410,6 +413,12 @@ mapping binds those tasks.
 32. (TASK-014) `packages/core/src/models.ts` lines 273 and 395 are uncovered
     (pre-existing, surfaced by the TASK-014 coverage run). Owner: TASK-019,
     alongside the `spec-render.ts` lines finding 14 already lists.
+33. (TASK-015) The base config-file write is a `deployProcessPlan` step, so a
+    docker or compose plan that carried a `configFile` would never land it.
+    Unreachable today: Basalt is the only engine that renders a `configFile`
+    and it renders process plans only. Owner: TASK-017, which decides whether
+    the write belongs in a shared step every deploy branch runs or the
+    process-only placement is recorded as the contract.
 
 Drift rows 14-18 map as follows: the `withLogs` closure goes to TASK-012; the
 health-URL spelling and the docker argv plus `${engineId}-${port}`
@@ -732,6 +741,73 @@ branches; `packages/core/src/deploy-steps.ts` 100/100/100/100;
 395 pre-existing; `packages/core/src/hf-cache.ts` unchanged at 100/100/100/100).
 Tracked `lib` emit lands with the `src` changes; `git status --porcelain` is
 empty after the final `pnpm build`.
+
+## TASK-015 findings (base config-file support)
+
+**The config-file rule now lives once in core.** `EngineAdapter` gained five
+members: `configFileName()` (default `undefined`: an engine that carries every
+setting in argv or env declares no file and the base renders and writes
+nothing), `configFormat()` (default `'json'`), `configFilePath()` (the one home
+of the `engineConfigFilePath(this.id, name)` path rule),
+`configFileContent(config)` (the one home of the
+`configFileFromSpecs(this.parameters(), config, format)` spec-driven render),
+and `renderConfigFile(config)` (the `LaunchPlan['configFile']` pair,
+`undefined` without a declared name). `deployProcessPlan` lands
+`plan.configFile` after `beforeSpawn` (an engine stamp inside the hook, like
+Basalt's model path, rides into the written bytes) and before the argv
+resolution and the spawn, and a host without `writeFile` fails
+`the host cannot write the config file` through `withLogs` (Questionnaire
+answer 3: no adapter calls the write step itself). Basalt deletes its private
+`writeConfigFile`, the inline `engineConfigFilePath` composition, and the
+hand-built plan pair; it declares `configFileName`/`configFormat`, overrides
+`configFileContent` with its v2-envelope wrap of the block map, keeps the
+`configContentWithModelPath` stamp in `beforeSpawn`, and takes its plan entry
+from `renderConfigFile`. The entry's `as NonNullable<LaunchPlan['configFile']>`
+cast records that the always-declared name makes the base render total:
+narrowing the override, a guard-throw on the impossible branch, and re-deriving
+the path all either duplicate the presence fact or add a dead branch (the
+finding 24 house rule against dead fallbacks). NInfer, llama.cpp, Infernix,
+Strata, and Hyper-Qwen declare nothing, render no `configFile`, and take no
+write.
+
+**Finding 13 closed: the spec's declared format is deleted.** `ParameterDeploy`'s
+`config` arm lost its unread `format` field, and the Basalt data rows, the
+`parameter.spec.ts` and `spec-render.spec.ts` fixtures, and the `basalt.spec.ts`
+deploy pins went with it; the adapter's `configFormat` is the format's one
+source. `LifecycleHost.writeFile`'s doc comment still promised "skips the write
+without failing", false at HEAD already (Basalt failed the deploy); corrected
+with the rule's move.
+
+**Behavior-preservation proof.** The replay probe ran the HEAD compiled Basalt
+against the migrated one over the 24-scenario config matrix (default and edited
+config, hub-cache and overridden model directory, artifact present,
+absent-downloaded, and missing-after-download, host with and without
+`writeFile`), comparing the rendered `plan.configFile` bytes, the ordered host
+call sequence, the result objects, and the post-deploy plan: the two JSON
+documents diffed byte-identical, 0 diffs. Both probe files deleted before the
+commit.
+
+Test reconciliation: new core spec `packages/core/tests/config-file.spec.ts`
+(9 tests, all red before the implementation) pins the undefined render without
+a declared name, the id+name path composition, the spec-surface content
+honoring the declared json and yaml formats, the path+content pair, the write
+landing after `beforeSpawn` carrying the hook's stamped bytes and before the
+spawn, the exact host-cannot-write detail with and without build logs, and the
+no-write for a plan carrying no config file (plus the plan-driven, not
+declaration-driven, write). No spec fixture subclasses `EngineAdapter` in a way
+the new members break, so no `override` keywords were owed this task; the
+parity spec ran unchanged with its 3 skips. Suite: 98 files, 1895 passed,
+3 skipped.
+
+**Gates at TASK-015 close** (`pnpm build` exit 0, verify-emit 616 artifacts;
+`pnpm test` green; `pnpm lint` clean; `pnpm test:coverage` clears the
+`vitest.config.ts` thresholds, all-files rollup statements 95.73 / branches
+86.54 / functions 95.47 / lines 96.26; `packages/core/src/adapter.ts`
+100/97.22/100/100, its three branch partials (lines shifted to 914, 953, 963)
+still the pre-existing `deployProcessPlan` ones finding 28 owns, up from 97
+branches; `packages/core/src/spec-render.ts` and `packages/core/src/parameter.ts`
+unchanged coverage-wise). Tracked `lib` emit lands with the `src` changes;
+`git status --porcelain` is empty after the final `pnpm build`.
 
 ## Dependencies
 

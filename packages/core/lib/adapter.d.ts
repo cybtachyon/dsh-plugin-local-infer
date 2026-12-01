@@ -1,3 +1,4 @@
+import type { ConfigFileFormat } from './spec-render.ts';
 import type { ModelArtifactRef } from './models.ts';
 import type { CommandOutcome } from './deps.ts';
 import type { Config } from './config.ts';
@@ -147,10 +148,11 @@ export interface LifecycleHost {
     spawn(argv: readonly string[], env: Record<string, string>, cwd?: string): ProcessHandle;
     /**
      * Optional: write a file to the host, creating missing parent directories.
-     * The deploy step calls it to land the rendered config file the plan's
-     * `configFile` names before the spawn, so the engine's config flag points
-     * at a path that exists. A host that cannot write files (a test stub)
-     * omits it, and the deploy step skips the write without failing.
+     * The base process deploy calls it to land the rendered config file the
+     * plan's `configFile` names before the spawn, so the engine's config flag
+     * points at a path that exists. A host that cannot write files (a test
+     * stub) omits it, and a deploy whose plan carries a config file then fails
+     * with `the host cannot write the config file`.
      */
     writeFile?(path: string, content: string): Promise<void>;
     fetch(url: string): Promise<FetchResult>;
@@ -589,6 +591,45 @@ export declare abstract class EngineAdapter {
      */
     protected ensureModelDownloads(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
     /**
+     * configFileName is the name of the config file this engine's deploy
+     * writes, inside the engine's config cache subdirectory: the base composes
+     * the landing path (configFilePath), renders the content from the
+     * parameter surface (configFileContent), lands it in the process deploy,
+     * and renderLaunch stamps the pair onto the plan. The default is
+     * undefined: an engine that carries every setting in argv or env declares
+     * no file, and the base renders and writes nothing.
+     */
+    protected configFileName(): string | undefined;
+    /**
+     * configFormat is the on-disk format configFileContent renders: 'json' for
+     * every shipped engine today; an engine whose config file is YAML or a
+     * flat .env document declares that format here.
+     */
+    protected configFormat(): ConfigFileFormat;
+    /**
+     * configFilePath is where this engine's config file lands: the shared
+     * engineConfigFilePath home composed with the engine id and the declared
+     * configFileName, the one home of the path rule. Undefined for an engine
+     * that declares no config file name.
+     */
+    protected configFilePath(): string | undefined;
+    /**
+     * configFileContent renders this engine's config-file body through the
+     * shared configFileFromSpecs renderer over its own parameter surface in
+     * the declared configFormat: the specs with a `config` deploy target are
+     * the whole render declaration. An engine whose file needs a shape the
+     * block map cannot carry (Basalt's versioned envelope) overrides this.
+     */
+    protected configFileContent(config: Config): string;
+    /**
+     * renderConfigFile composes the plan's `configFile` pair: the declared
+     * landing path and the rendered content. renderLaunch stamps the result,
+     * and the base process deploy writes it before the spawn. Undefined for
+     * an engine that declares no config file name: that declaration is how an
+     * engine opts out of config-file support.
+     */
+    protected renderConfigFile(config: Config): LaunchPlan['configFile'];
+    /**
      * beforeSpawn runs the engine's pre-spawn steps in the shared process
      * sequence: a model download, a config artifact stamp, a chat-template
      * rewrite. The default passes; the options carry the run's log sink and
@@ -608,9 +649,9 @@ export declare abstract class EngineAdapter {
      * deployProcessPlan runs the local-build sequence once for every engine:
      * the requiresEngineDirectory gate, the gated checkout acquisition (the
      * captured build logs wrap every later result through withLogs), the
-     * beforeSpawn hook, the launch argv resolution stamped onto plan.argv
-     * before the spawn (the launch record must name the argv the spawn really
-     * ran, the re-link rule), then the tracked spawn.
+     * beforeSpawn hook, the plan configFile write, the launch argv resolution
+     * stamped onto plan.argv before the spawn (the launch record must name the
+     * argv the spawn really ran, the re-link rule), then the tracked spawn.
      */
     protected deployProcessPlan(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     /**

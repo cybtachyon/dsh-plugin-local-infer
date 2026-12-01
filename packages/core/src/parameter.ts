@@ -65,10 +65,12 @@ export type ParameterForm =
 /**
  * ParameterDeploy declares where a parameter's value lands at deploy time:
  * on the command line, in the process environment, or in a config file the
- * deploy step writes. A `config` target names the file format and the
- * nesting path: `block` is the top-level key, `key` the leaf. The config-file
- * renderer nests `toConfig(value)` (or the raw value) under that path. A
- * `block` ending in `[]` (e.g. `models[]`) is the array-entry convention: the
+ * deploy step writes. A `config` target names the nesting path: `block` is
+ * the top-level key, `key` the leaf. The config-file renderer nests
+ * `toConfig(value)` (or the raw value) under that path. The file's format is
+ * not declared here: the engine declares it once through its adapter's
+ * `configFormat`, so one file never carries two format sources. A `block`
+ * ending in `[]` (e.g. `models[]`) is the array-entry convention: the
  * key lands inside the single object of a one-element array named by the
  * prefix, and specs sharing that block merge into that one entry. A spec
  * declares one target, or a list of targets when the value lands in more than
@@ -80,7 +82,6 @@ export type ParameterDeploy =
   | { target: 'env' }
   | {
       target: 'config'
-      format: 'json' | 'yaml' | 'env'
       block?: string
       key?: string
     }

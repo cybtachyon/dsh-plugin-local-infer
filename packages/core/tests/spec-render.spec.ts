@@ -274,7 +274,7 @@ describe('deploy multi-target (TASK 018)', () => {
         toArgv: (value) => ['--port', String(value)],
         deploy: [
           { target: 'cli' },
-          { target: 'config', format: 'json', block: 'server', key: 'port' },
+          { target: 'config', block: 'server', key: 'port' },
         ],
       },
     ]
@@ -296,7 +296,7 @@ describe('configFileFromSpecs', () => {
       description: 'The port the server listens on.',
       form: { kind: 'number' },
       defaultValue: 8080,
-      deploy: { target: 'config', format: 'json', block: 'server', key: 'port' },
+      deploy: { target: 'config', block: 'server', key: 'port' },
     },
     {
       key: 'host',
@@ -304,7 +304,7 @@ describe('configFileFromSpecs', () => {
       description: 'The host the server binds to.',
       form: { kind: 'text' },
       defaultValue: '127.0.0.1',
-      deploy: { target: 'config', format: 'json', block: 'server', key: 'host' },
+      deploy: { target: 'config', block: 'server', key: 'host' },
     },
     {
       key: 'threads',
@@ -312,7 +312,7 @@ describe('configFileFromSpecs', () => {
       description: 'The worker thread count.',
       form: { kind: 'number' },
       defaultValue: 4,
-      deploy: { target: 'config', format: 'json', block: 'engine', key: 'threads' },
+      deploy: { target: 'config', block: 'engine', key: 'threads' },
     },
     {
       key: 'cliOnly',
@@ -342,7 +342,7 @@ describe('configFileFromSpecs', () => {
       description: 'The model artifact the entry loads.',
       form: { kind: 'text' },
       defaultValue: '/models/a.basalt',
-      deploy: { target: 'config', format: 'json', block: 'models[]', key: 'model' },
+      deploy: { target: 'config', block: 'models[]', key: 'model' },
     },
     {
       key: 'gpu',
@@ -350,7 +350,7 @@ describe('configFileFromSpecs', () => {
       description: 'Places the model entry on one GPU.',
       form: { kind: 'number' },
       defaultValue: 0,
-      deploy: { target: 'config', format: 'json', block: 'models[]' },
+      deploy: { target: 'config', block: 'models[]' },
     },
   ]
 
@@ -399,7 +399,7 @@ describe('configFileFromSpecs', () => {
       toArgv: (value) => ['--port', String(value)],
       deploy: [
         { target: 'cli' },
-        { target: 'config', format: 'json', block: 'server', key: 'port' },
+        { target: 'config', block: 'server', key: 'port' },
       ],
     }
     // The CLI arg wins: the spec spells the flag.
@@ -414,7 +414,7 @@ describe('configFileFromSpecs', () => {
       description: 'Deployed to the config file only.',
       form: { kind: 'number' },
       defaultValue: 4,
-      deploy: { target: 'config', format: 'json', block: 'engine', key: 'threads' },
+      deploy: { target: 'config', block: 'engine', key: 'threads' },
     }
     expect(JSON.parse(configFileFromSpecs([configOnly], {}, 'json'))).toEqual({
       engine: { threads: 4 },
@@ -436,7 +436,7 @@ describe('configFileFromSpecs', () => {
         description: 'The host the server binds to.',
         form: { kind: 'text' },
         defaultValue: '127.0.0.1',
-        deploy: { target: 'config', format: 'json', block: 'server', key: 'host' },
+        deploy: { target: 'config', block: 'server', key: 'host' },
       },
     ]
     // A config value overrides the entry default like it does in a plain block.
@@ -454,7 +454,7 @@ describe('configFileFromSpecs', () => {
       form: { kind: 'number' },
       defaultValue: 2,
       toConfig: (value) => `auto:${String(value)}`,
-      deploy: { target: 'config', format: 'json', block: 'models[]', key: 'parallel' },
+      deploy: { target: 'config', block: 'models[]', key: 'parallel' },
     }
     // The spec default flows through toConfig like any other value.
     expect(JSON.parse(configFileFromSpecs([parallelSpec], {}, 'json'))).toEqual({
