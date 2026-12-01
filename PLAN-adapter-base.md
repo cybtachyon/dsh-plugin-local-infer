@@ -27,9 +27,13 @@ Scope: `packages/core/src/adapter.ts`, `packages/core/src/index.ts`,
   tracked, so replay the pre-change implementation
   (`git show <commit>:packages/providers/lib/adapters.js` written beside its
   `src` sibling so its relative specifiers resolve), run the same input matrix
-  through old and new, and compare results. Delete the probe file before the
-  next `pnpm build`: `scripts/verify-emit.mjs` fails a `lib` file with no
-  `src` sibling.
+  through old and new, and compare results. Record raw elapsed milliseconds
+  rather than asserting a `setTimeout` fired at or after its delay: Node can
+  report a 5 ms timer as 4 ms elapsed. Delete the probe file before the
+  commit: `scripts/verify-emit.mjs` only fails a *missing or emptied* expected
+  artifact (TASK-004 finding), so a stray probe survives the build gate and
+  only the tracked-`lib` clean-tree rule (`git status --porcelain` empty after
+  `pnpm build`) catches it.
 - Public adapter surface stays stable: `new <Engine>Adapter(host?)`,
   `renderLaunch`, `deploy`, `healthCheck`, `stop`, `parameters`, `modelRef`,
   `launchSignature`, `supports`, `id`. `packages/providers/src/index.ts`
@@ -216,6 +220,18 @@ mapping binds those tasks.
 9. (TASK-003) Three helper-only tests that sat inside adapter describes moved
    to `spec-render.spec.ts`. Accepted: they construct no adapter, so they test
    the helper and not the engine. No action.
+10. (TASK-004) `scripts/verify-emit.mjs` fails only on a *missing or emptied*
+    expected artifact, never on a stray `lib` file without a `src` sibling, so
+    the build gate cannot catch a leftover probe. The Verification guidelines
+    now say so; the tracked-`lib` clean-tree rule is the actual guard.
+11. (TASK-004) The `## Baseline` test counts are the TASK-001 snapshot and
+    have grown with the new specs (93 files, 1808 passed, 7 skipped at
+    TASK-004). No retroactive edit; TASK-019 records the final numbers next to
+    the snapshot.
+12. (TASK-004) `pollHealth`'s `last = { status: 0, ok: false }` initializer is
+    only observable for a caller passing `maxAttempts <= 0` (it reports
+    `status: 0` and "within 0 attempts"). Owner: TASK-010. Preserve that
+    verdict, or record the change if the consolidated health step drops it.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
