@@ -49,3 +49,41 @@ test`, and `pnpm lint` green; commits include rebuilt `lib/` when `src/`
 moved.
 
 Dependencies: TASK-002..005. Blocks TASK-007.
+
+## Resolution (2026-11-30)
+
+Risks resolved, one commit each:
+
+- Multiple Sources of Truth: the
+  `Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>`
+  spelling (three core `EngineDepPlan` fields plus the providers'
+  module-local `PerOsDeps` alias) is one exported core type `PerOsDeps`
+  now, with the deliberate no-`macos`-entry convention recorded in its doc
+  (774e403).
+- Duplicate Code: `engineModeDeps` and `modeDeclared` each spelled the
+  profile lookup plus the mode-field read; `profileModeDeps` in
+  `packages/providers/src/deps.ts` owns that read now (5c352ae).
+- Overengineering: `engineLocalDeps` (a one-line delegate whose only
+  consumers were the index re-export and one test pin) is dropped; the
+  published seam is `engineModeDeps`, re-exported from the providers index
+  (d79e216).
+- Carried TASK-001 items closed: the two whole-catalog invariant loops in
+  `deps.spec.ts` iterate the deduped union of `SYSTEM_DEPS` and every dep
+  the plans ship, and the `basalt.spec.ts` comment names `BASALT_PYTHON`
+  (96379b2).
+
+Deliberate keeps:
+
+- The repeated docker/binary lists across an engine's Linux and Windows
+  profiles: per-OS, per-mode ownership on each profile object is the
+  plan's object (questionnaire answer 1); macOS inherits by object identity
+  from the shared Linux profile.
+- The `(engineId, mode, os)` trio in the deps.ts seam: the three scalars
+  are the complete address of one dep selection and never travel outside
+  `deps.ts`; a parameter object adds ceremony without a second consumer.
+- The `'linux' | 'windows' | 'macos'` union spelled in signatures across
+  core and providers: a pre-existing repo-wide spelling; naming it is a
+  cross-package edit outside this plan's touched files.
+- The one-line `engineModePlan` and `modeDeclared` helpers: they name the
+  linux-plus-windows pairing and the declaredness rule for every mode and
+  every engine, not slim indirection.
