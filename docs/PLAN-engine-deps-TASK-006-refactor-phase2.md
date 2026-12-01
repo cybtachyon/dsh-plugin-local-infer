@@ -29,6 +29,20 @@ Carried items from TASK-001 to close here:
 - `packages/providers/tests/basalt.spec.ts` line 246 comment still names the
   removed `basaltPip` catalog key; reword it to `BASALT_PYTHON`.
 
+Carried items from TASK-005 to close here:
+
+- `packages/providers/src/deps.ts`: `engineLocalDeps` is now a one-line
+  delegate to `engineModeDeps` (a possible Overengineering slim method). Its
+  only consumers are the `packages/providers/src/index.ts` re-export and a
+  `deps.spec.ts` pin. Decide either to drop it and publish `engineModeDeps` on
+  the index, or to keep it with a one-line reason naming the published seam.
+- `packages/providers/src/deps.ts`: the per-OS record spelling is written twice
+  (the module-local `PerOsDeps` alias and the three inline
+  `Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>` fields
+  of core's `EngineDepPlan`). Consider one exported core type name for it.
+  Note the deliberate part: no derivation ever writes a `macos` entry, because
+  the service's `?? linux` fallback covers macOS (questionnaire answer 1).
+
 Definition of Done: each listed risk is either resolved in a commit or
 recorded here as a deliberate keep with its reason; `pnpm build`, `pnpm
 test`, and `pnpm lint` green; commits include rebuilt `lib/` when `src/`

@@ -56,7 +56,7 @@ the mechanical derivation of `ENGINE_DEP_PLANS` from the profiles.
  - [x] [TASK-002-profile-mode-dep-fields](docs/PLAN-engine-deps-TASK-002-profile-mode-dep-fields.md)
  - [x] [TASK-003-engine-docker-binary-decls](docs/PLAN-engine-deps-TASK-003-engine-docker-binary-decls.md)
  - [x] [TASK-004-compiler-declaration-audit](docs/PLAN-engine-deps-TASK-004-compiler-declaration-audit.md)
- - [ ] [TASK-005-plan-derivation-per-os](docs/PLAN-engine-deps-TASK-005-plan-derivation-per-os.md)
+ - [x] [TASK-005-plan-derivation-per-os](docs/PLAN-engine-deps-TASK-005-plan-derivation-per-os.md)
  - [ ] [TASK-006-refactor-phase2](docs/PLAN-engine-deps-TASK-006-refactor-phase2.md)
 
 ### Phase 3: Verification
