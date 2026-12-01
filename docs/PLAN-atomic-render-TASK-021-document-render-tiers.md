@@ -15,3 +15,9 @@ matches the code:
 
 **Definition of Done:** `AGENTS.md` describes the tree that exists; `prek run --files AGENTS.md`
 green; committed.
+
+**Follow-up (from the TASK-008 review):** `tsconfig.base.json`'s `exactOptionalPropertyTypes` comment
+still says the sources "build optional fields with conditional spreads and never assign
+`key: undefined`". TASK-008 settled the atom tier on `?: T | undefined` declarations, keeping
+conditional spreads only where a spec pins attribute omission. Reword that comment to match the code
+you are documenting.
