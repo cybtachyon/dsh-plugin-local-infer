@@ -50,10 +50,12 @@ describe('dsh/client.js artifact source pins', () => {
     const source = readFileSync(fileURLToPath(clientPath), 'utf8')
     // The circular "?" button flips the ui.help state and persists the
     // preference through the save route (showHelp in the body), so the
-    // descriptions-visible default survives a reload.
+    // descriptions-visible default survives a reload. The descriptions render
+    // through the 01-atoms HelpRow atom and the toggle through the
+    // 01-atoms CircleButton atom, which owns HELP_BUTTON_STYLE.
     expect(source).toContain('showHelp')
     expect(source).toContain('state.ui.help')
-    expect(source).toContain('renderHelpRow')
+    expect(source).toContain('HelpRow')
     expect(source).toContain('HELP_BUTTON_STYLE')
   })
 
@@ -194,10 +196,10 @@ describe('dsh/client.js artifact source pins', () => {
   it('pins the reusable process button and the Logs process separator', () => {
     const source = readFileSync(fileURLToPath(clientPath), 'utf8')
     // Every stateful process control (Get, Launch, Stop, Run, Download) shares
-    // the Disable/Throbber/Reset lifecycle through renderProcessButton: a
-    // disabled control with the spinner and the in-progress label while the
-    // process is in flight, the idle action button when it settles.
-    expect(source).toContain('renderProcessButton')
+    // the Disable/Throbber/Reset lifecycle through the 01-atoms ProcessButton
+    // atom: a disabled control with the spinner and the in-progress label while
+    // the process is in flight, the idle action button when it settles.
+    expect(source).toContain('ProcessButton')
     // The provider process buttons write a "--- {{label}}" separator to the
     // Logs buffer when clicked (appendProcessLog), so a new process reads as a
     // fresh section that appends its commands and output to the buffer and the

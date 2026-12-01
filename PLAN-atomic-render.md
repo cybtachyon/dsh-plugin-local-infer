@@ -14,6 +14,11 @@ Per-task gate (run after every task, before its commit):
 - `pnpm typecheck` for any `src/` move; add `pnpm typecheck:tests` when a spec's import path moved.
 - `npx vitest run packages/client/tests/<the specs this task touched>` before the commit;
   `pnpm test` in full at the phase gates and at TASK-020.
+- `npx vitest run packages/ui/tests/client.spec.ts` in every task that rebuilds `dsh/client.js`.
+  That spec greps the shipped bundle for the identifiers the card's behavior contract names, so a
+  rename or a move that drops one goes red outside the client suite (TASK-007 landed red this way:
+  the `renderHelpRow` and `renderProcessButton` pins outlived the renderers). Sync a pin to the new
+  symbol in the commit that renames it, and keep the comment describing the behavior it guards.
 - `pnpm build` before any commit that changes `packages/client/src`: `tests/bundle.spec.ts` fails a
   commit whose `dsh/client.js` is older than its source. Commit the regenerated `dsh/client.js`
   and the `packages/client/lib/**` emit with the source change.
