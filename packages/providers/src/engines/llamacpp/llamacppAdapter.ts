@@ -24,7 +24,6 @@ import type {
   Config,
   DeployResult,
   EngineAcquirer,
-  EngineLaunchSignature,
   HardwareProfile,
   LaunchPlan,
   LifecycleHost,
@@ -111,15 +110,13 @@ export class LlamaCppAdapter extends EngineAdapter {
     return { id: artifact.modelId, name: artifact.modelId }
   }
 
-  override launchSignature(config: Config = {}): EngineLaunchSignature {
-    // The local plan runs the llama-server binary; the docker plan's host
-    // process is docker run of the ggml image, so the image name is the
-    // command-line marker the reserve probe matches on.
-    const port = this.port(config)
-    if (this.buildMode(config) === 'docker') {
-      return { binary: LLAMACPP_DOCKER_IMAGE, port }
-    }
-    return { binary: 'llama-server', port }
+  /**
+   * signatureBinary: the docker plan's host process is docker run of the ggml
+   * image (the base image arm); the local plan runs the llama-server binary,
+   * the command-line marker the reserve probe matches on.
+   */
+  protected override signatureBinary(config: Config): string {
+    return super.signatureBinary(config) ?? 'llama-server'
   }
 
   renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan {

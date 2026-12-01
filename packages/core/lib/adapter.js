@@ -103,6 +103,22 @@ export class EngineAdapter {
         }
         return this.deployProcessPlan(plan, platform, onProgress, options);
     }
+    /**
+     * launchSignature is the launch signature the engine's toArgv/toEnv produce
+     * for a config: the command marker signatureBinary names, the port it binds,
+     * and the extra fields signatureExtras adds. The service's OS-reserve probe
+     * matches running processes against these signatures to detect a foreign
+     * local inference the plugin did not launch. An engine whose process leaves
+     * no host process declares no signatureBinary marker, this returns
+     * undefined, and the reserve falls back to the GPU-usage rule.
+     */
+    launchSignature(config = {}) {
+        const binary = this.signatureBinary(config);
+        if (binary === undefined) {
+            return undefined;
+        }
+        return { binary, port: this.port(config), ...this.signatureExtras(config) };
+    }
     /** The LifecycleHost the adapter drives its run, spawn, and fetch steps through. */
     host;
     /**
@@ -210,6 +226,33 @@ export class EngineAdapter {
      */
     dockerImage() {
         return undefined;
+    }
+    /**
+     * signatureBinary is the command-line marker the reserve probe matches the
+     * engine's process on: the resolved buildMode's declared dockerImage (a
+     * docker run command line carries the image name), otherwise the engine's
+     * declared local marker (the binary name its launch argv runs). The default
+     * is undefined on both arms: an engine that declares no marker leaves no
+     * matchable host process and launchSignature reports no signature. A
+     * docker-capable engine overrides with `super.signatureBinary(config) ??
+     * '<marker>'` to inherit the image arm; a local-only or compose engine
+     * returns its marker directly.
+     */
+    signatureBinary(config) {
+        if (this.buildMode(config) === 'docker') {
+            return this.dockerImage();
+        }
+        return undefined;
+    }
+    /**
+     * signatureExtras are the engine-specific signature fields the base merge
+     * adds beside binary and port: Basalt's portInArgv false (its serve CLI
+     * binds the port from the config file, so the matcher never sees the number
+     * in the command line) and Hyper-Qwen's envKeys (the toEnv names of the
+     * .env its compose file reads). The default adds none.
+     */
+    signatureExtras(_config) {
+        return {};
     }
     /**
      * deployDockerPlan starts a docker plan through the shared pull-and-start

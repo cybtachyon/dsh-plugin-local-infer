@@ -28,7 +28,6 @@ import type {
   Config,
   DeployResult,
   EngineAcquirer,
-  EngineLaunchSignature,
   HardwareProfile,
   LaunchPlan,
   LifecycleHost,
@@ -103,11 +102,9 @@ export class InfernixAdapter extends EngineAdapter {
     return { id: artifact.modelId, name: artifact.modelId }
   }
 
-  override launchSignature(config: Config = {}): EngineLaunchSignature {
-    // The local plan runs the infernix-serve binary (the .exe on Windows),
-    // so the binary name is the command-line marker the reserve probe
-    // matches on, and the port the plan binds rides along.
-    return { binary: 'infernix-serve', port: this.port(config) }
+  /** signatureBinary: the local plan runs the infernix-serve binary (the .exe on Windows), the command-line marker the reserve probe matches on. */
+  protected override signatureBinary(): string {
+    return 'infernix-serve'
   }
 
   renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan {

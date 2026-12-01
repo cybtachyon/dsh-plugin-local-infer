@@ -39,7 +39,6 @@ import type {
   DeployOptions,
   DeployResult,
   EngineAcquirer,
-  EngineLaunchSignature,
   EngineLaunchState,
   EnginePlatformConfig,
   FetchResult,
@@ -259,15 +258,13 @@ export class StrataAdapter extends EngineAdapter {
     return config.vision === 'off' ? ['text'] : ['text', 'image']
   }
 
-  override launchSignature(config: Config = {}): EngineLaunchSignature {
-    // The docker plan's host process is docker run of the ghcr image, so the
-    // image name is the command-line marker; the binary and source-build plans
-    // run the strata command, so the binary name is the marker.
-    const port = this.port(config)
-    if (this.buildMode(config) === 'docker') {
-      return { binary: STRATA_DOCKER_IMAGE, port }
-    }
-    return { binary: 'strata', port }
+  /**
+   * signatureBinary: the docker plan's host process is docker run of the ghcr
+   * image (the base image arm); the binary and source-build plans run the
+   * strata command, the command-line marker the reserve probe matches on.
+   */
+  protected override signatureBinary(config: Config): string {
+    return super.signatureBinary(config) ?? 'strata'
   }
 
   renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan {

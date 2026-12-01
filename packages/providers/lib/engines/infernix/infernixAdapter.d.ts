@@ -15,7 +15,7 @@
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * InfernixAdapter is the local-only engine for Infernix, the C++/CUDA fork
  * of NInfer (https://github.com/wallawalla47/infernix) tuned for Qwen models
@@ -48,7 +48,8 @@ export declare class InfernixAdapter extends EngineAdapter {
         id: string;
         name: string;
     };
-    launchSignature(config?: Config): EngineLaunchSignature;
+    /** signatureBinary: the local plan runs the infernix-serve binary (the .exe on Windows), the command-line marker the reserve probe matches on. */
+    protected signatureBinary(): string;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * The Infernix model artifacts, read at the plan's model key by the base

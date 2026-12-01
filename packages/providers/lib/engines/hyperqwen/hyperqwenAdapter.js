@@ -37,15 +37,17 @@ export class HyperQwenAdapter extends EngineAdapter {
         // the stable entry the registrar publishes until that data lands.
         return { id: 'hyperqwen', name: 'Hyper-Qwen' };
     }
-    launchSignature(config = {}) {
-        // The compose host process is `docker compose ... up`, so the marker is
-        // the command, not an image. The toEnv keys (SPEC, CTX, KV, ...) name the
-        // .env the compose file reads, not the host process env, so they ride
-        // along as the env-key element the matcher checks when a process line
-        // carries env data.
-        const port = this.port(config);
-        const envKeys = Object.keys(envFromSpecs(HYPERQWEN_PARAMETERS, config));
-        return { binary: 'docker compose', port, envKeys };
+    /** signatureBinary: the compose host process is `docker compose ... up`, so the marker is the command, not an image. */
+    signatureBinary() {
+        return 'docker compose';
+    }
+    /**
+     * signatureExtras: the toEnv keys (SPEC, CTX, KV, ...) name the .env the
+     * compose file reads, not the host process env, so they ride along as the
+     * env-key element the matcher checks when a process line carries env data.
+     */
+    signatureExtras(config) {
+        return { envKeys: Object.keys(envFromSpecs(HYPERQWEN_PARAMETERS, config)) };
     }
     renderLaunch(config, _hw) {
         const port = this.port(config);

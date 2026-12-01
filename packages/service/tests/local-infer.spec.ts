@@ -1167,7 +1167,7 @@ describe('ctx.localInfer OS reserve (Phase 10)', () => {
     constructor(id: string, private readonly signature: EngineLaunchSignature) {
       super(id)
     }
-    launchSignature(): EngineLaunchSignature {
+    override launchSignature(): EngineLaunchSignature {
       return this.signature
     }
   }
@@ -1326,7 +1326,7 @@ describe('ctx.localInfer provider statuses', () => {
     constructor(id: string, private readonly signature: EngineLaunchSignature) {
       super(id)
     }
-    launchSignature(): EngineLaunchSignature {
+    override launchSignature(): EngineLaunchSignature {
       return this.signature
     }
   }
@@ -1428,7 +1428,7 @@ describe('ctx.localInfer basalt config-carried port linking', () => {
     constructor() {
       super('basalt')
     }
-    launchSignature(): EngineLaunchSignature {
+    override launchSignature(): EngineLaunchSignature {
       return BASALT_SIG
     }
   }
@@ -1484,7 +1484,7 @@ describe('ctx.localInfer unsure banner kill commands', () => {
     constructor(id: string, private readonly signature: EngineLaunchSignature) {
       super(id)
     }
-    launchSignature(): EngineLaunchSignature {
+    override launchSignature(): EngineLaunchSignature {
       return this.signature
     }
   }
@@ -1610,7 +1610,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
       return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
     }
-    launchSignature(): EngineLaunchSignature {
+    override launchSignature(): EngineLaunchSignature {
       return this.signature
     }
     override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -1741,7 +1741,7 @@ describe('ctx.localInfer launch records and restart re-link', () => {
     constructor(readonly pid: number) {
       super('ninfer')
     }
-    launchSignature(): EngineLaunchSignature {
+    override launchSignature(): EngineLaunchSignature {
       return NINFER_SIG
     }
     override async deploy(_plan: LaunchPlan): Promise<DeployResult> {

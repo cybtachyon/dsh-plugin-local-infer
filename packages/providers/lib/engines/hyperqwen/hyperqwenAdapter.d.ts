@@ -32,7 +32,14 @@ export declare class HyperQwenAdapter extends EngineAdapter {
         id: string;
         name: string;
     };
-    launchSignature(config?: Config): EngineLaunchSignature;
+    /** signatureBinary: the compose host process is `docker compose ... up`, so the marker is the command, not an image. */
+    protected signatureBinary(): string;
+    /**
+     * signatureExtras: the toEnv keys (SPEC, CTX, KV, ...) name the .env the
+     * compose file reads, not the host process env, so they ride along as the
+     * env-key element the matcher checks when a process line carries env data.
+     */
+    protected signatureExtras(config: Config): Partial<EngineLaunchSignature>;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     private profile;
 }

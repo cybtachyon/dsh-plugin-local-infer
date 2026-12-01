@@ -101,7 +101,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-013-base-deploy-compose](docs/PLAN-adapter-base-TASK-013-base-deploy-compose.md)
  - [x] [TASK-014-base-model-download](docs/PLAN-adapter-base-TASK-014-base-model-download.md)
  - [x] [TASK-015-base-config-file-support](docs/PLAN-adapter-base-TASK-015-base-config-file-support.md)
- - [ ] [TASK-016-base-launch-signature](docs/PLAN-adapter-base-TASK-016-base-launch-signature.md)
+ - [x] [TASK-016-base-launch-signature](docs/PLAN-adapter-base-TASK-016-base-launch-signature.md)
  - [ ] [TASK-017-refactor-phase3](docs/PLAN-adapter-base-TASK-017-refactor-phase3.md)
 
 ### Phase 4 - Generalization and verification
@@ -808,6 +808,68 @@ still the pre-existing `deployProcessPlan` ones finding 28 owns, up from 97
 branches; `packages/core/src/spec-render.ts` and `packages/core/src/parameter.ts`
 unchanged coverage-wise). Tracked `lib` emit lands with the `src` changes;
 `git status --porcelain` is empty after the final `pnpm build`.
+
+## TASK-016 findings (base launch-signature derivation)
+
+**The signature rule now lives once in core.** The `launchSignature` member is
+concrete on `EngineAdapter`: it reads `signatureBinary(config)`, returns
+`undefined` when the engine declares no marker (the declarative form of "this
+engine leaves no host process", so the documented optionality survives the
+concrete base), and otherwise returns
+`{ binary, port: this.port(config), ...signatureExtras(config) }`.
+`signatureBinary` (default `undefined`) implements the docker-arm rule beside
+`dockerImage`: the resolved docker build mode yields the declared image, every
+other mode yields the engine's declared marker. `signatureExtras` (default
+`{}`) merges the engine-specific fields. All six hand-written
+`launchSignature` bodies are deleted: NInfer, llama.cpp, and Strata keep the
+one-line `super.signatureBinary(config) ?? '<marker>'` (ninfer-serve,
+llama-server, strata) and inherit the image arm; Infernix
+('infernix-serve'), Basalt ('basalt'), and Hyper-Qwen ('docker compose')
+return their markers directly. Hyper-Qwen declares no `dockerImage`, so the
+base docker arm never fires for it and its literal stays correct. Basalt's
+extras are `{ portInArgv: false }` and Hyper-Qwen's are
+`{ envKeys: Object.keys(envFromSpecs(HYPERQWEN_PARAMETERS, config)) }`, each
+with its reserve-probe explanation moved onto the extras override. The public
+callable shape is unchanged: `packages/service/src/index.ts:523`, `:604`, and
+`:1726` call `adapter.launchSignature?.(...)`; with the member now a concrete
+class method the `?.` guards are redundant (not wrong), so the service is
+untouched and any engine reading of the optionality is now the
+`signatureBinary` declaration.
+
+**Behavior-preservation proof.** The replay probe ran the HEAD compiled
+adapters against the migrated ones over the 58-scenario config matrix (all six
+engines across empty config, explicit port, the docker/local/binary buildMode
+strings through each engine's own supports gate, an unsupported buildMode
+string, and mode+port combinations; Hyper-Qwen additionally with and without
+env-bearing parameter surfaces, including the conditional MAX_LEN and
+VLLM_API_KEY env keys), comparing the returned signature objects byte-for-byte
+including JSON key order: 0 diffs. Both probe files were deleted before the
+commit.
+
+Test reconciliation: new core spec `packages/core/tests/launch-signature.spec.ts`
+(9 tests, all red before the implementation with "launchSignature is not a
+function") pins the docker build mode yielding the declared image with the
+resolved port, the local build mode yielding the declared marker, a
+no-marker engine returning undefined (also for a docker config on an engine
+with no image), the image arm working for an engine that declares no local
+marker, extras merging without clobbering binary or port (with the
+`?? marker` fallback for a declared docker mode and no image), and the
+Basalt-style `portInArgv: false` and Hyper-Qwen-style `envKeys` shapes.
+Fixture sweep per the TASK-007 rule: the six `launchSignature` fixture
+overrides in `packages/service/tests/local-infer.spec.ts` gained `override`
+(the engine-death-watching one already had it); the per-engine marker pins
+(`packages/providers/tests/adapters.spec.ts`, `basalt.spec.ts`) passed
+unchanged, one spec case per engine standing. Parity skips stayed at 3.
+Suite: 99 files, 1904 passed, 3 skipped.
+
+**Gates at TASK-016 close** (`pnpm build` exit 0, verify-emit 616 artifacts;
+`pnpm test` green; `pnpm lint` clean; `pnpm test:coverage` clears the
+`vitest.config.ts` thresholds, all-files rollup statements 95.73 / branches
+86.54 / functions 95.48 / lines 96.26; `packages/core/src/adapter.ts`
+100/97.34/100/100, branches up from 97.22, its three branch partials (lines
+shifted to 950, 989, 999) still the pre-existing `deployProcessPlan` ones
+finding 28 owns). Tracked `lib` emit lands with the `src` changes; `git status
+--porcelain` is empty after the final `pnpm build`.
 
 ## Dependencies
 

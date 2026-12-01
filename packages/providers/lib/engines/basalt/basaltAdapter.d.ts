@@ -65,7 +65,15 @@ export declare class BasaltAdapter extends EngineAdapter {
         name: string;
     };
     modelInput(config: Config): string[];
-    launchSignature(config?: Config): EngineLaunchSignature;
+    /** signatureBinary: the local plan runs the basalt binary, the command-line marker the reserve probe matches on. */
+    protected signatureBinary(): string;
+    /**
+     * signatureExtras: the serve CLI binds the port from the
+     * basalt_config.json server block, so the argv never carries the number
+     * and the matcher skips the port element; the port stays the model-tie
+     * key for the launched-models map.
+     */
+    protected signatureExtras(): Partial<EngineLaunchSignature>;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * configFileContent seals the block map the shared spec renderer produces

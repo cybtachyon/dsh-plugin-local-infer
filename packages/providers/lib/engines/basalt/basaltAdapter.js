@@ -169,14 +169,18 @@ export class BasaltAdapter extends EngineAdapter {
         }
         return ['text'];
     }
-    launchSignature(config = {}) {
-        // The local plan runs the basalt binary, so the binary name is the
-        // command-line marker the reserve probe matches on. The serve CLI binds
-        // the port from the basalt_config.json server block, so the argv never
-        // carries the number; the port stays the model-tie key for the
-        // launched-models map.
-        const port = this.port(config);
-        return { binary: 'basalt', port, portInArgv: false };
+    /** signatureBinary: the local plan runs the basalt binary, the command-line marker the reserve probe matches on. */
+    signatureBinary() {
+        return 'basalt';
+    }
+    /**
+     * signatureExtras: the serve CLI binds the port from the
+     * basalt_config.json server block, so the argv never carries the number
+     * and the matcher skips the port element; the port stays the model-tie
+     * key for the launched-models map.
+     */
+    signatureExtras() {
+        return { portInArgv: false };
     }
     renderLaunch(config, _hw) {
         const port = this.port(config);

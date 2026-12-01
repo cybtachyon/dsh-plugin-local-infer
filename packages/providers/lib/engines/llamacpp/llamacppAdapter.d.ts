@@ -11,7 +11,7 @@
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * The llama.cpp docker image the adapter pulls and runs. The engineFork
  * platform config overrides the git source for a local build; the image stays
@@ -47,7 +47,12 @@ export declare class LlamaCppAdapter extends EngineAdapter {
         id: string;
         name: string;
     };
-    launchSignature(config?: Config): EngineLaunchSignature;
+    /**
+     * signatureBinary: the docker plan's host process is docker run of the ggml
+     * image (the base image arm); the local plan runs the llama-server binary,
+     * the command-line marker the reserve probe matches on.
+     */
+    protected signatureBinary(config: Config): string;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * The llama.cpp model artifacts, read at the plan's model key by the base

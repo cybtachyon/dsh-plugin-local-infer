@@ -20,7 +20,7 @@
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BuildMode, Config, DeployOptions, DeployResult, EngineAcquirer, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BuildMode, Config, DeployOptions, DeployResult, EngineAcquirer, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * The Strata docker image the adapter pulls and runs. The image is the
  * upstream GitHub Container Registry artifact for the newest release's CUDA 13
@@ -121,7 +121,12 @@ export declare class StrataAdapter extends EngineAdapter {
         name: string;
     } | undefined>;
     modelInput(config: Config): string[];
-    launchSignature(config?: Config): EngineLaunchSignature;
+    /**
+     * signatureBinary: the docker plan's host process is docker run of the ghcr
+     * image (the base image arm); the binary and source-build plans run the
+     * strata command, the command-line marker the reserve probe matches on.
+     */
+    protected signatureBinary(config: Config): string;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * deploy keeps only the build mode the shared rules cannot carry: the

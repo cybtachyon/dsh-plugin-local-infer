@@ -14,7 +14,7 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * NInferModelArtifact is the per-model deploy data: the `.ninfer` artifact
  * file, the Hugging Face repo the model download pulls it from, and the
@@ -68,7 +68,12 @@ export declare class NInferAdapter extends EngineAdapter {
         id: string;
         name: string;
     };
-    launchSignature(config?: Config): EngineLaunchSignature;
+    /**
+     * signatureBinary: the docker plan's host process is docker run of the ghcr
+     * image (the base image arm); the local plan runs the ninfer-serve binary,
+     * the command-line marker the reserve probe matches on.
+     */
+    protected signatureBinary(config: Config): string;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * The NInfer model artifacts, read at the plan's model key by the base

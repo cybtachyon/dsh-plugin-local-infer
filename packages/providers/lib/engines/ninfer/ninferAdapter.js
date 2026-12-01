@@ -113,15 +113,13 @@ export class NInferAdapter extends EngineAdapter {
         const artifact = artifactFor(typeof config.model === 'string' ? config.model : 'qwen3-27b');
         return { id: artifact.modelId, name: artifact.modelId };
     }
-    launchSignature(config = {}) {
-        // The local plan runs the ninfer-serve binary; the docker plan's host
-        // process is docker run of the ghcr image, so the image name is the
-        // command-line marker the reserve probe matches on.
-        const port = this.port(config);
-        if (this.buildMode(config) === 'docker') {
-            return { binary: NINFER_DOCKER_IMAGE, port };
-        }
-        return { binary: 'ninfer-serve', port };
+    /**
+     * signatureBinary: the docker plan's host process is docker run of the ghcr
+     * image (the base image arm); the local plan runs the ninfer-serve binary,
+     * the command-line marker the reserve probe matches on.
+     */
+    signatureBinary(config) {
+        return super.signatureBinary(config) ?? 'ninfer-serve';
     }
     renderLaunch(config, _hw) {
         const port = this.port(config);
