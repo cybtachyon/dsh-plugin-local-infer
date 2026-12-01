@@ -20,10 +20,19 @@ the call in this file.
 with a reason; `pnpm typecheck` and `npx vitest run packages/client/tests` green; build output
 committed.
 
-**Follow-up (from TASK-001 review):** `render/ProviderList.tsx:160` pairs
-`--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`, and `:343`
-hand-duplicates `var(--dsw-alias-label-error, #ff3b30)`. Both go to TASK-022; note them here so the
-reconciliation has an owner.
+**Follow-up (from TASK-001 review):** `02-components/ProviderList.tsx` `NEW_PROVIDER_LABEL_STYLE`
+(was `render/ProviderList.tsx:160`) pairs `--dsw-alias-label-secondary` with the tertiary fallback
+`rgba(127,127,127,0.8)`; it goes to TASK-022 and the site carries a comment. The hand-duplicated
+`var(--dsw-alias-label-error, #ff3b30)` (was `:343`) landed in TASK-010:
+`ENTRY_LOGS_BUTTON_STYLE` now reads `TOKEN_LABEL_ERROR`, leaving the `03-layouts/Card.tsx` twin
+(was `Card.tsx:382`) to TASK-022.
+
+**Follow-up (from the TASK-010 move):** `02-components/ProviderList.tsx` `ENTRY_ROW_STYLE`
+contributes a bare `borderRadius: 6` and the `1px solid rgba(127,127,127,0.25)` hairline (LogsPanel
+reads the same hairline) to the radius- and stroke-token decisions this tier's refactor owns. The
+`ENTRY_LOGS_BUTTON_STYLE` pair (`TOKEN_LABEL_ERROR` over the `GHOST_BUTTON` spread, spread last so
+the ghost's `color: 'inherit'` read survives) is hand-duplicated by the title-bar Logs control in
+`Card.tsx`; promote one shared danger-ghost constant once the layout tier settles.
 
 **Follow-up (from the TASK-009 move):** `02-components/Meter.tsx` divides by `1024 / 1024 / 1024` and
 calls `.toFixed(2)` at three sites (the segment tooltip, the reserve readout, the unknown-engines

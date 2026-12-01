@@ -15,7 +15,7 @@ import {
   NewProviderControl,
   ProviderList,
   ProviderRow,
-} from '../src/render/ProviderList.tsx'
+} from '../src/render/02-components/ProviderList.tsx'
 import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import {
   performEntryLaunch,
@@ -213,7 +213,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the provider list (render/ProviderList.tsx)', () => {
+describe('the provider list (render/02-components/ProviderList.tsx)', () => {
   it('renders nothing while there are no entries', () => {
     const { store } = makeStore()
     store.dispatch({ type: 'summary/ack', summary: summaryWith([]) })
@@ -238,7 +238,7 @@ describe('the provider list (render/ProviderList.tsx)', () => {
   })
 })
 
-describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
+describe('the provider row (render/02-components/ProviderList.tsx ProviderRow)', () => {
   function renderRow(store: CardStore, patch: Partial<ProviderSummaryEntry> = {}) {
     const { dispatcher } = makeDispatcher()
     const provider = providerWith(patch)
@@ -410,7 +410,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
   })
 })
 
-describe('the new-provider control (render/ProviderList.tsx NewProviderControl)', () => {
+describe('the new-provider control (render/02-components/ProviderList.tsx NewProviderControl)', () => {
   it('reads as a button while a new provider can start', () => {
     const { store } = makeStore()
     store.dispatch({ type: 'summary/ack', summary: summaryWith([providerWith()]) })
@@ -429,7 +429,7 @@ describe('the new-provider control (render/ProviderList.tsx NewProviderControl)'
   })
 })
 
-describe('the per-entry Launch control (render/ProviderList.tsx EntryLaunchButton)', () => {
+describe('the per-entry Launch control (render/02-components/ProviderList.tsx EntryLaunchButton)', () => {
   function renderEntry(store: CardStore, patch: Partial<ProviderSummaryEntry> = {}) {
     const provider = providerWith(patch)
     // resolveProcess: a phase read now returns a ProcessButton atom element
@@ -596,7 +596,7 @@ describe('the per-entry Launch control (render/ProviderList.tsx EntryLaunchButto
   }
 })
 
-describe('the provider list control handlers (render/ProviderList.tsx)', () => {
+describe('the provider list control handlers (render/02-components/ProviderList.tsx)', () => {
   function routeFetch(routes: Record<string, () => Response>) {
     const calls: Array<{ url: string; init?: RequestInit }> = []
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
@@ -869,7 +869,7 @@ describe('the provider list control handlers (render/ProviderList.tsx)', () => {
   })
 })
 
-describe('the fork title short name (render/ProviderList.tsx repoShortName)', () => {
+describe('the fork title short name (render/02-components/ProviderList.tsx repoShortName)', () => {
   function titleFor(fork: unknown): string {
     const { store } = makeStore()
     const provider = providerWith({ platform: { engineFork: fork } as never })
@@ -913,7 +913,7 @@ describe('the fork title short name (render/ProviderList.tsx repoShortName)', ()
   })
 })
 
-describe('the per-entry timer unmount cleanup (render/ProviderList.tsx ProviderRow)', () => {
+describe('the per-entry timer unmount cleanup (render/02-components/ProviderList.tsx ProviderRow)', () => {
   it('cancel on unmount clears the launch deadline, so a late tick never moves the machine', async () => {
     vi.useFakeTimers()
     try {

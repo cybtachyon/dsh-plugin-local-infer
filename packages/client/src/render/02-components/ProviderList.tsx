@@ -11,24 +11,28 @@
  * stop / Logs controls ride the store/providers.ts drivers. Each row owns its
  * entry's timer handle and cancels it on unmount, so a settled or abandoned
  * launch or stop never keeps re-fetching the summary.
- * @module dsh-plugin-local-infer/client/render/ProviderList
+ * @module dsh-plugin-local-infer/client/render/02-components/ProviderList
  */
 
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type {
   LocalInferSummary,
   ProviderSummaryEntry,
 } from 'dsh-plugin-local-infer/ui'
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from './00-global/tokens.ts'
-import type { TextTable } from '../text.ts'
-import type { GetProgressState } from '../store/progress.ts'
+import {
+  GHOST_BUTTON,
+  SUDO_STATE_LABEL_COLOR,
+  TOKEN_LABEL_ERROR,
+} from '../00-global/tokens.ts'
+import type { TextTable } from '../../text.ts'
+import type { GetProgressState } from '../../store/progress.ts'
 import {
   PROGRESS_READOUT_SEPARATOR,
   deriveProviderFormMode,
   formatProgressReadout,
   isGettingInFlight,
   phaseLabelFor,
-} from '../store/derive.ts'
+} from '../../store/derive.ts'
 import {
   cancelProvider,
   deleteProvider,
@@ -38,11 +42,12 @@ import {
   performEntryLaunch,
   performEntryStop,
   type EntryTimerHandle,
-} from '../store/providers.ts'
-import type { CardStore } from '../store/sync.ts'
-import { renderButton, renderStateDot, type StateDotState } from './primitives.tsx'
-import { ProcessButton } from './01-atoms/ProcessButton.tsx'
-import { react } from './react.ts'
+} from '../../store/providers.ts'
+import type { CardStore } from '../../store/sync.ts'
+import { renderButton } from '../01-atoms/Button.tsx'
+import { ProcessButton } from '../01-atoms/ProcessButton.tsx'
+import { renderStateDot, type StateDotState } from '../01-atoms/StateDot.tsx'
+import { react } from '../react.ts'
 
 // The provider status dot's semantic states (the DSH StateDot contract): a
 // running engine is done (green), a stopped one is an error (red), an unsure
@@ -51,6 +56,55 @@ const STATUS_TO_DOT: Record<string, StateDotState> = {
   running: 'done',
   stopped: 'error',
   unsure: 'warning',
+}
+
+// The list column: entries stacked at the 6px row gap, opened by the card's
+// 8px section rhythm.
+const PROVIDER_LIST_STYLE: CSSProperties = {
+  marginTop: 8,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+}
+
+// The plain-text "New provider" label the control falls back to while the
+// form is already in new mode. Its fallback (rgba(127,127,127,0.8)) is the
+// tertiary label value spelled on the secondary token name; the value
+// renders as it always has and TASK-022 owns the reconciliation.
+const NEW_PROVIDER_LABEL_STYLE: CSSProperties = {
+  fontSize: 12,
+  color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
+}
+
+// One provider entry: the bordered card row the dot, title, and controls
+// sit in. The hairline is the same literal LogsPanel reads; the radius is a
+// bare 6. TASK-015 owns the shared hairline and radius-token decisions.
+const ENTRY_ROW_STYLE: CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  padding: '6px 8px',
+  border: '1px solid rgba(127,127,127,0.25)',
+  borderRadius: 6,
+}
+
+// The entry title: one line, ellipsized; the full text rides the span's
+// title and aria-label attributes.
+const ENTRY_TITLE_STYLE: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  fontSize: 12,
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+}
+
+// The per-entry action row's Logs control: the ghost button painted with the
+// error label token (the spread keeps the ghost's own color read, exactly as
+// the inline spelling it replaces did).
+const ENTRY_LOGS_BUTTON_STYLE: CSSProperties = {
+  color: TOKEN_LABEL_ERROR,
+  ...GHOST_BUTTON,
 }
 
 // The owner/repo short name the provider title bar renders when an entry
@@ -118,7 +172,7 @@ export function ProviderList(props: ProviderListProps): ReactNode {
   const editingId = state.ui.editingProviderId
   const deletingId = state.ui.deletingProviderId
   return (
-    <div style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={PROVIDER_LIST_STYLE}>
       {providers.map((provider) => (
         <ProviderRow
           key={provider.id}
@@ -149,16 +203,7 @@ export function NewProviderControl(props: { store: CardStore; t: TextTable }): R
   if (clickable) {
     return renderButton('ghost', { onClick: () => newProvider(store) }, t.newProvider)
   }
-  return (
-    <span
-      style={{
-        fontSize: 12,
-        color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
-      }}
-    >
-      {t.newProvider}
-    </span>
-  )
+  return <span style={NEW_PROVIDER_LABEL_STYLE}>{t.newProvider}</span>
 }
 
 export interface ProviderRowProps {
@@ -196,12 +241,12 @@ function providerRowTitle(
       progress !== null ? PROGRESS_READOUT_SEPARATOR + formatProgressReadout(progress, t) : ''
     return titleLabel + ': ' + modelLabel + ' (' + t.gettingReadout + ')' + readout
   }
-  const statusLabel =
-    {
-      running: t.statusRunning,
-      stopped: t.statusStopped,
-      unsure: t.statusUnsure,
-    }[provider.status] ?? provider.status
+  const statusLabels: Record<string, string> = {
+    running: t.statusRunning,
+    stopped: t.statusStopped,
+    unsure: t.statusUnsure,
+  }
+  const statusLabel = statusLabels[provider.status] ?? provider.status
   return titleLabel + ': ' + modelLabel + ' (' + statusLabel + ')'
 }
 
@@ -231,29 +276,9 @@ export function ProviderRow(props: ProviderRowProps): ReactNode {
   // status-mapped dot otherwise.
   const dotState = getting ? 'ongoing' : (STATUS_TO_DOT[provider.status] ?? 'idle')
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 8,
-        padding: '6px 8px',
-        border: '1px solid rgba(127,127,127,0.25)',
-        borderRadius: 6,
-      }}
-    >
+    <div style={ENTRY_ROW_STYLE}>
       {renderStateDot(dotState)}
-      <span
-        style={{
-          flex: 1,
-          minWidth: 0,
-          fontSize: 12,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-        title={title}
-        aria-label={title}
-      >
+      <span style={ENTRY_TITLE_STYLE} title={title} aria-label={title}>
         {title}
       </span>
       {editingId === provider.id
@@ -338,7 +363,7 @@ export function EntryLaunchButton(props: EntryLaunchButtonProps): ReactNode {
         onClick={() => {
           openEntryLogs(store, provider)
         }}
-        style={{ color: 'var(--dsw-alias-label-error, #ff3b30)', ...GHOST_BUTTON }}
+        style={ENTRY_LOGS_BUTTON_STYLE}
         aria-label={t.entryLogs}
       >
         {t.entryLogs}

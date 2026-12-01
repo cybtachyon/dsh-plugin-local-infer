@@ -62,8 +62,9 @@ export interface LifecycleControl {
  * It is a thin consumer of the machine's LAUNCH_STATE_DISPLAY mapping: the
  * machine decides which label key an in-flight state shows, this function
  * only looks the key up in the active text table. The 'getting' control
- * branch and the per-entry Launch button (render/ProviderList.tsx) share
- * it, so the phase labels have one source.
+ * branch and the per-entry Launch button
+ * (render/02-components/ProviderList.tsx) share it, so the phase labels
+ * have one source.
  */
 export declare function phaseLabelFor(status: LaunchStatus | undefined, t: TextTable): string | undefined;
 /**

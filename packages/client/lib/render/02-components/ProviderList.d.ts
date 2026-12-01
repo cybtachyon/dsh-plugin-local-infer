@@ -11,13 +11,13 @@
  * stop / Logs controls ride the store/providers.ts drivers. Each row owns its
  * entry's timer handle and cancels it on unmount, so a settled or abandoned
  * launch or stop never keeps re-fetching the summary.
- * @module dsh-plugin-local-infer/client/render/ProviderList
+ * @module dsh-plugin-local-infer/client/render/02-components/ProviderList
  */
 import type { ReactNode } from 'react';
 import type { LocalInferSummary, ProviderSummaryEntry } from 'dsh-plugin-local-infer/ui';
-import type { TextTable } from '../text.ts';
-import { type EntryTimerHandle } from '../store/providers.ts';
-import type { CardStore } from '../store/sync.ts';
+import type { TextTable } from '../../text.ts';
+import { type EntryTimerHandle } from '../../store/providers.ts';
+import type { CardStore } from '../../store/sync.ts';
 export interface ProviderListProps {
     store: CardStore;
     t: TextTable;

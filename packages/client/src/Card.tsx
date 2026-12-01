@@ -50,6 +50,7 @@ import { ProcessButton } from './render/01-atoms/ProcessButton.tsx'
 import { RangeInput } from './render/01-atoms/RangeInput.tsx'
 import { TextInput } from './render/01-atoms/TextInput.tsx'
 import { Meter } from './render/02-components/Meter.tsx'
+import { ProviderList } from './render/02-components/ProviderList.tsx'
 import {
   ChatTemplateField,
   ChatTemplateStatusRow,
@@ -57,7 +58,6 @@ import {
 } from './render/ChatTemplateField.tsx'
 import { CustomArgsPanel } from './render/CustomArgsPanel.tsx'
 import { DepsPanel } from './render/DepsPanel.tsx'
-import { ProviderList } from './render/ProviderList.tsx'
 import { LogsPanel } from './render/LogsPanel.tsx'
 import { useCardStore } from './store/useCardStore.ts'
 import type { CardDraft } from './store/types.ts'

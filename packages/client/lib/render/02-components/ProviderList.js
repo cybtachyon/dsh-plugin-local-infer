@@ -11,14 +11,15 @@
  * stop / Logs controls ride the store/providers.ts drivers. Each row owns its
  * entry's timer handle and cancels it on unmount, so a settled or abandoned
  * launch or stop never keeps re-fetching the summary.
- * @module dsh-plugin-local-infer/client/render/ProviderList
+ * @module dsh-plugin-local-infer/client/render/02-components/ProviderList
  */
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "./00-global/tokens.js";
-import { PROGRESS_READOUT_SEPARATOR, deriveProviderFormMode, formatProgressReadout, isGettingInFlight, phaseLabelFor, } from "../store/derive.js";
-import { cancelProvider, deleteProvider, editProvider, newProvider, openEntryLogs, performEntryLaunch, performEntryStop, } from "../store/providers.js";
-import { renderButton, renderStateDot } from "./primitives.js";
-import { ProcessButton } from "./01-atoms/ProcessButton.js";
-import { react } from "./react.js";
+import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR, TOKEN_LABEL_ERROR, } from "../00-global/tokens.js";
+import { PROGRESS_READOUT_SEPARATOR, deriveProviderFormMode, formatProgressReadout, isGettingInFlight, phaseLabelFor, } from "../../store/derive.js";
+import { cancelProvider, deleteProvider, editProvider, newProvider, openEntryLogs, performEntryLaunch, performEntryStop, } from "../../store/providers.js";
+import { renderButton } from "../01-atoms/Button.js";
+import { ProcessButton } from "../01-atoms/ProcessButton.js";
+import { renderStateDot } from "../01-atoms/StateDot.js";
+import { react } from "../react.js";
 // The provider status dot's semantic states (the DSH StateDot contract): a
 // running engine is done (green), a stopped one is an error (red), an unsure
 // one asks attention (amber).
@@ -26,6 +27,50 @@ const STATUS_TO_DOT = {
     running: 'done',
     stopped: 'error',
     unsure: 'warning',
+};
+// The list column: entries stacked at the 6px row gap, opened by the card's
+// 8px section rhythm.
+const PROVIDER_LIST_STYLE = {
+    marginTop: 8,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6,
+};
+// The plain-text "New provider" label the control falls back to while the
+// form is already in new mode. Its fallback (rgba(127,127,127,0.8)) is the
+// tertiary label value spelled on the secondary token name; the value
+// renders as it always has and TASK-022 owns the reconciliation.
+const NEW_PROVIDER_LABEL_STYLE = {
+    fontSize: 12,
+    color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
+};
+// One provider entry: the bordered card row the dot, title, and controls
+// sit in. The hairline is the same literal LogsPanel reads; the radius is a
+// bare 6. TASK-015 owns the shared hairline and radius-token decisions.
+const ENTRY_ROW_STYLE = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '6px 8px',
+    border: '1px solid rgba(127,127,127,0.25)',
+    borderRadius: 6,
+};
+// The entry title: one line, ellipsized; the full text rides the span's
+// title and aria-label attributes.
+const ENTRY_TITLE_STYLE = {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+};
+// The per-entry action row's Logs control: the ghost button painted with the
+// error label token (the spread keeps the ghost's own color read, exactly as
+// the inline spelling it replaces did).
+const ENTRY_LOGS_BUTTON_STYLE = {
+    color: TOKEN_LABEL_ERROR,
+    ...GHOST_BUTTON,
 };
 // The owner/repo short name the provider title bar renders when an entry
 // names a fork (the git repo that overrides the engine default upstream). It
@@ -86,7 +131,7 @@ export function ProviderList(props) {
     const engines = state.summary?.engines ?? [];
     const editingId = state.ui.editingProviderId;
     const deletingId = state.ui.deletingProviderId;
-    return (react.createElement("div", { style: { marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 } },
+    return (react.createElement("div", { style: PROVIDER_LIST_STYLE },
         providers.map((provider) => (react.createElement(ProviderRow, { key: provider.id, store: store, provider: provider, t: t, engines: engines, editingId: editingId, deletingId: deletingId }))),
         react.createElement(NewProviderControl, { store: store, t: t })));
 }
@@ -103,10 +148,7 @@ export function NewProviderControl(props) {
     if (clickable) {
         return renderButton('ghost', { onClick: () => newProvider(store) }, t.newProvider);
     }
-    return (react.createElement("span", { style: {
-            fontSize: 12,
-            color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
-        } }, t.newProvider));
+    return react.createElement("span", { style: NEW_PROVIDER_LABEL_STYLE }, t.newProvider);
 }
 // providerRowTitle builds the row's title: the "Engine: Model (status)" line,
 // the getting readout appended while a Get run is in flight for the row's
@@ -126,11 +168,12 @@ function providerRowTitle(provider, t, engines, getting, progress) {
         const readout = progress !== null ? PROGRESS_READOUT_SEPARATOR + formatProgressReadout(progress, t) : '';
         return titleLabel + ': ' + modelLabel + ' (' + t.gettingReadout + ')' + readout;
     }
-    const statusLabel = {
+    const statusLabels = {
         running: t.statusRunning,
         stopped: t.statusStopped,
         unsure: t.statusUnsure,
-    }[provider.status] ?? provider.status;
+    };
+    const statusLabel = statusLabels[provider.status] ?? provider.status;
     return titleLabel + ': ' + modelLabel + ' (' + statusLabel + ')';
 }
 // One provider entry: the status dot, the "Engine: Model (status)" title, the
@@ -155,23 +198,9 @@ export function ProviderRow(props) {
     // The status dot: the ongoing spinner while a Get is in flight, the
     // status-mapped dot otherwise.
     const dotState = getting ? 'ongoing' : (STATUS_TO_DOT[provider.status] ?? 'idle');
-    return (react.createElement("div", { style: {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '6px 8px',
-            border: '1px solid rgba(127,127,127,0.25)',
-            borderRadius: 6,
-        } },
+    return (react.createElement("div", { style: ENTRY_ROW_STYLE },
         renderStateDot(dotState),
-        react.createElement("span", { style: {
-                flex: 1,
-                minWidth: 0,
-                fontSize: 12,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-            }, title: title, "aria-label": title }, title),
+        react.createElement("span", { style: ENTRY_TITLE_STYLE, title: title, "aria-label": title }, title),
         editingId === provider.id
             ? renderButton('ghost', { onClick: () => cancelProvider(store, provider.id) }, t.cancel)
             : renderButton('ghost', { onClick: () => editProvider(store, provider) }, t.edit),
@@ -224,7 +253,7 @@ export function EntryLaunchButton(props) {
         // green dot would otherwise keep is a no-op from a failed machine.
         return (react.createElement("button", { type: "button", onClick: () => {
                 openEntryLogs(store, provider);
-            }, style: { color: 'var(--dsw-alias-label-error, #ff3b30)', ...GHOST_BUTTON }, "aria-label": t.entryLogs }, t.entryLogs));
+            }, style: ENTRY_LOGS_BUTTON_STYLE, "aria-label": t.entryLogs }, t.entryLogs));
     }
     // The Stop control reads from the provider status dot, not just the
     // per-entry launch state: the launch state is lost when the user navigates

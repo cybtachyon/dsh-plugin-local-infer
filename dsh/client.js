@@ -1548,6 +1548,201 @@ function Meter(props) {
   return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
 }
 
+// packages/client/src/store/abort.ts
+var activeGets = /* @__PURE__ */ new Set();
+var activeLaunches = /* @__PURE__ */ new Map();
+function trackGetAbort(controller) {
+  activeGets.add(controller);
+}
+function forgetGetAbort(controller) {
+  activeGets.delete(controller);
+}
+function hasInFlightGet() {
+  return activeGets.size > 0;
+}
+function trackLaunchAbort(providerId, controller) {
+  activeLaunches.set(providerId, controller);
+}
+function forgetLaunchAbort(providerId) {
+  activeLaunches.delete(providerId);
+}
+function cancelInFlightRuns(providerId) {
+  let aborted = false;
+  for (const controller of activeGets) {
+    controller.abort();
+    aborted = true;
+  }
+  activeGets.clear();
+  if (providerId !== void 0) {
+    const controller = activeLaunches.get(providerId);
+    if (controller !== void 0) {
+      controller.abort();
+      activeLaunches.delete(providerId);
+      aborted = true;
+    }
+    return aborted;
+  }
+  for (const controller of activeLaunches.values()) {
+    controller.abort();
+    aborted = true;
+  }
+  activeLaunches.clear();
+  return aborted;
+}
+
+// packages/client/src/store/derive.ts
+function editingProvider(state) {
+  if (state.ui.editingProviderId === null) {
+    return void 0;
+  }
+  const providers = state.summary?.providers ?? [];
+  return providers.find((provider) => provider.id === state.ui.editingProviderId);
+}
+function phaseLabelFor(status, t) {
+  if (status === void 0) {
+    return void 0;
+  }
+  const key = launchDisplayKeyFor(status);
+  return key === void 0 ? void 0 : t[key];
+}
+function deriveLaunchDisabled(state) {
+  return isGettingInFlight(state) || state.deps !== null && state.deps.allSatisfied !== true;
+}
+function isGettingInFlight(state) {
+  return state.actions.get.status === "pending" || hasInFlightGet();
+}
+function isLiveRunInFlight(state) {
+  return isGettingInFlight(state) || isLiveRunAttached();
+}
+function toGb(bytes) {
+  return (bytes / 1e9).toFixed(1);
+}
+var SECONDS_PER_MINUTE = 60;
+function formatEtaClock(seconds) {
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
+  const secs = seconds % SECONDS_PER_MINUTE;
+  return minutes + ":" + String(secs).padStart(2, "0");
+}
+function sizeSegment(state, t) {
+  if (state.unit === "files") {
+    return state.doneBytes + "/" + state.totalBytes + " " + t.gettingFiles;
+  }
+  return toGb(state.doneBytes) + "/" + toGb(state.totalBytes) + " GB";
+}
+var PROGRESS_READOUT_SEPARATOR = " \xB7 ";
+function formatProgressReadout(state, t) {
+  const parts = [
+    t.gettingVerb + " " + state.percent + "%",
+    sizeSegment(state, t)
+  ];
+  if (state.etaSeconds > 0) {
+    parts.push(t.gettingEta + " " + formatEtaClock(state.etaSeconds));
+  }
+  return parts.join(PROGRESS_READOUT_SEPARATOR);
+}
+function deriveGettingControl(state, t, isFresh) {
+  const progress = state.ui.getProgress;
+  const busyLabel = progress !== null ? formatProgressReadout(progress, t) : t.gettingReadout;
+  return {
+    kind: "getting",
+    label: busyLabel,
+    variant: "ghost",
+    busy: true,
+    busyLabel,
+    disabled: false,
+    target: isFresh ? "draft" : "entry",
+    action: "none",
+    progress
+  };
+}
+function deriveLifecycleControl(state, t) {
+  const provider = editingProvider(state);
+  const status = provider !== void 0 ? state.launch[provider.id]?.status : void 0;
+  const phaseLabel = phaseLabelFor(status, t);
+  if (phaseLabel !== void 0) {
+    return {
+      kind: "phase",
+      label: phaseLabel,
+      variant: "ghost",
+      busy: true,
+      busyLabel: phaseLabel,
+      disabled: false,
+      target: "entry",
+      action: "none",
+      ...status === "sudo" ? { warn: true } : {}
+    };
+  }
+  if (status === void 0 && state.ui.sudoPending) {
+    const sudoLabel = t[LAUNCH_STATE_DISPLAY.sudo];
+    return {
+      kind: "phase",
+      label: sudoLabel,
+      variant: "ghost",
+      busy: true,
+      busyLabel: sudoLabel,
+      disabled: false,
+      target: "draft",
+      action: "none",
+      warn: true
+    };
+  }
+  if (status === "running") {
+    return {
+      kind: "stop",
+      label: t.stop,
+      variant: "ghost",
+      busy: false,
+      busyLabel: "",
+      disabled: false,
+      target: "entry",
+      action: "stop"
+    };
+  }
+  if (status === "failed") {
+    return {
+      kind: "logs",
+      label: t.entryLogs,
+      variant: "ghost",
+      busy: false,
+      busyLabel: "",
+      disabled: false,
+      target: "entry",
+      action: "logs"
+    };
+  }
+  const isFresh = provider === void 0;
+  const launchPending = state.actions.launch.status === "pending";
+  const stopPending = state.actions.stop.status === "pending";
+  const draftRunning = state.actions.launch.status === "ok" && state.actions.stop.status !== "ok";
+  const running = isFresh ? draftRunning : provider?.status === "running";
+  if (!running && isGettingInFlight(state)) {
+    return deriveGettingControl(state, t, isFresh);
+  }
+  return {
+    kind: "launchStop",
+    label: running ? t.stop : t.launch,
+    variant: running ? "ghost" : "primary",
+    busy: isFresh && (launchPending || stopPending),
+    busyLabel: isFresh && (launchPending || stopPending) ? launchPending ? t.launching : t.stopping : "",
+    disabled: !running && deriveLaunchDisabled(state),
+    target: isFresh ? "draft" : "entry",
+    action: running ? "stop" : "launch"
+  };
+}
+function deriveDisplayedLogs(state) {
+  if (state.ui.logs.liveLogs !== null) {
+    return state.ui.logs.liveLogs;
+  }
+  const lastLogs = state.summary?.lastLogs;
+  return lastLogs !== void 0 && lastLogs !== "" ? lastLogs : "";
+}
+function deriveProviderFormMode(state) {
+  if (state.summary !== null && state.summary.providers.length === 0) {
+    return "new";
+  }
+  return state.ui.providerFormMode;
+}
+
 // packages/client/src/api/routes.ts
 async function readNdjsonLines(body, onEvent) {
   const reader = body.getReader();
@@ -1942,6 +2137,67 @@ function endPass(store, attachment) {
   active = null;
 }
 
+// packages/client/src/store/progress-throttle.ts
+var ProgressThrottle = class {
+  constructor(store, intervalMs) {
+    __publicField(this, "store");
+    __publicField(this, "intervalMs");
+    __publicField(this, "latestState", null);
+    __publicField(this, "structured", false);
+    __publicField(this, "lastPatch", 0);
+    __publicField(this, "timer", null);
+    this.store = store;
+    this.intervalMs = intervalMs;
+  }
+  // The latest state the throttle holds: the performGet text parse folds a
+  // new chunk against it.
+  get latest() {
+    return this.latestState;
+  }
+  // note records a progress state and patches it through the throttle: a
+  // state that lands inside the interval arms a timer for the interval's
+  // end. A text-parsed state never overwrites a server-parsed one.
+  note(state, structured) {
+    if (this.structured === true && structured === false) {
+      return;
+    }
+    this.latestState = state;
+    this.structured = structured;
+    const elapsed = Date.now() - this.lastPatch;
+    if (elapsed >= this.intervalMs) {
+      this.flush();
+      return;
+    }
+    if (this.timer === null) {
+      this.timer = setTimeout(() => {
+        this.timer = null;
+        this.flush();
+      }, this.intervalMs - elapsed);
+    }
+  }
+  // flush patches ui.getProgress with the latest state now, bypassing the
+  // throttle: the run's final chunk and settle land the newest state.
+  flush() {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.latestState !== null) {
+      this.lastPatch = Date.now();
+      this.store.dispatch({
+        type: "ui/patch",
+        patch: { getProgress: this.latestState }
+      });
+    }
+  }
+  // settle lands the latest state (the final chunk) and clears
+  // ui.getProgress back to null: the readout must not outlive the run.
+  settle() {
+    this.flush();
+    this.store.dispatch({ type: "ui/patch", patch: { getProgress: null } });
+  }
+};
+
 // packages/client/src/store/sync.ts
 var NO_FIXED_DEADLINE = 0;
 var ACTION_TIMEOUTS = {
@@ -2014,344 +2270,6 @@ function performTemplateAction(store, run, timeoutMs) {
 function actionFailDetail(error) {
   return error instanceof Error ? error.message : String(error);
 }
-
-// packages/client/src/store/template.ts
-function downloadTemplate(store, repo) {
-  const state = store.getSnapshot();
-  if (state.draft === null || repo === "") {
-    return Promise.resolve();
-  }
-  if (state.templateActions.download.status === "pending") {
-    return Promise.resolve();
-  }
-  const draft = state.draft;
-  const runKey = clientRunLogKey(
-    state.summary?.providers ?? [],
-    draft.engine,
-    state.summary?.config ?? {}
-  );
-  beginRun(store, runKey);
-  const directory = typeof draft.config.modelDirectory === "string" ? draft.config.modelDirectory : void 0;
-  return performTemplateAction(
-    store,
-    () => postChatTemplate({
-      engine: draft.engine,
-      template: repo,
-      ...directory !== void 0 ? { directory } : {}
-    }).then(
-      () => "ok",
-      (error) => {
-        throw new Error(error instanceof Error ? error.message : String(error));
-      }
-    ),
-    TEMPLATE_DOWNLOAD_TIMEOUT
-  ).then(() => {
-    endRun(store, runKey);
-  });
-}
-
-// packages/client/src/render/ChatTemplateField.tsx
-function ChatTemplateField(props) {
-  const { field, control, onValue, t } = props;
-  const value = field.value;
-  const options = control.options ?? [];
-  const isPreset = options.some((option) => String(option.value) === String(value));
-  const valueIsEmpty = value === void 0 || value === null || value === "";
-  const [customMode, setCustomMode] = react.useState(!valueIsEmpty && !isPreset);
-  const presetItems = [
-    { id: "", label: t.modelAuto },
-    ...options.map((option) => ({
-      id: String(option.value),
-      label: option.note ? option.label + " \xB7 " + option.note : option.label
-    })),
-    { id: "custom", label: t.custom }
-  ];
-  const presetValue = isPreset && !valueIsEmpty ? String(value) : customMode ? "custom" : "";
-  const presetLabel = presetItems.find((item) => item.id === presetValue)?.label ?? t.modelAuto;
-  const customValue = valueIsEmpty ? "" : String(value);
-  const selectId = "dsh-li-" + field.key;
-  const customId = "dsh-li-" + field.key + "-custom";
-  const presetSelect = renderSelect({
-    value: presetValue,
-    label: presetLabel,
-    items: presetItems,
-    id: selectId,
-    onSelect: (id) => {
-      if (id === "custom") {
-        setCustomMode(true);
-        if (valueIsEmpty || isPreset) {
-          onValue(field.key, "");
-        }
-      } else if (id === "") {
-        setCustomMode(false);
-        onValue(field.key, void 0);
-      } else {
-        setCustomMode(false);
-        onValue(field.key, id);
-      }
-    },
-    ...field.disabled ? { disabled: true } : {}
-  });
-  return /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0 } }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: 0.5 } : {} },
-      id: customId,
-      type: "text",
-      value: customValue,
-      placeholder: "local path or HF repo reference",
-      disabled: field.disabled,
-      onChange: (event) => onValue(field.key, event.target.value)
-    }
-  )) : null);
-}
-function ChatTemplateStatusRow(props) {
-  const { status, cell, onDownload, t } = props;
-  if (status.present) {
-    return null;
-  }
-  const busy = cell.status === "pending";
-  const note = cell.status === "ok" ? t.templateDownloaded : cell.status === "error" ? t.templateDownloadFailed + (cell.detail !== "" ? ": " + cell.detail : "") : "";
-  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 4 } }, /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        flex: 1,
-        minWidth: 0,
-        fontSize: 12,
-        wordBreak: "break-all",
-        fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
-      }
-    },
-    (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand
-  ), status.hfCli ? /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy,
-      label: t.templateDownload,
-      busyLabel: t.templateDownloading,
-      variant: "ghost",
-      onClick: onDownload
-    }
-  ) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, note) : null);
-}
-function useChatTemplateAutoDownload(store) {
-  const status = store.getSnapshot().summary?.chatTemplateStatus ?? null;
-  const repo = status?.repo ?? "";
-  react.useEffect(() => {
-    if (status === null || status.present || !status.hfCli || status.repo === "") {
-      return;
-    }
-    void downloadTemplate(store, status.repo);
-  }, [repo]);
-}
-
-// packages/client/src/render/CustomArgsPanel.tsx
-function normalizeCustomArgs(raw) {
-  if (!Array.isArray(raw)) {
-    return [{ key: "", value: "" }];
-  }
-  const rows = raw.map((entry) => {
-    const fields = entry !== null && typeof entry === "object" ? entry : {};
-    return {
-      key: typeof fields.key === "string" ? fields.key : "",
-      value: typeof fields.value === "string" ? fields.value : ""
-    };
-  });
-  return rows.length > 0 ? rows : [{ key: "", value: "" }];
-}
-function nextCustomArgs(raw, action, index, value = "") {
-  let args = normalizeCustomArgs(raw);
-  switch (action) {
-    case "key":
-      args = args.map((entry, i) => i === index ? { ...entry, key: value } : entry);
-      break;
-    case "value":
-      args = args.map((entry, i) => i === index ? { ...entry, value } : entry);
-      break;
-    case "add":
-      args = [...args, { key: "", value: "" }];
-      break;
-    case "clear":
-      args = [{ key: "", value: "" }, ...args.slice(1)];
-      break;
-    case "remove":
-      args = args.filter((_entry, i) => i !== index);
-      if (args.length === 0) {
-        args = [{ key: "", value: "" }];
-      }
-      break;
-  }
-  return args;
-}
-function CustomArgsPanel(props) {
-  const { store, t } = props;
-  const state = store.getSnapshot();
-  const draft = state.draft;
-  const rows = normalizeCustomArgs(draft !== null ? draft.config.customArgs : void 0);
-  const edit = (action, index, value = "") => {
-    const current = store.getSnapshot().draft;
-    if (current === null) {
-      return;
-    }
-    const config = {
-      ...current.config,
-      customArgs: nextCustomArgs(current.config.customArgs, action, index, value)
-    };
-    store.dispatch({
-      type: "draft/edit",
-      draft: {
-        engine: current.engine,
-        config,
-        ...current.platform !== void 0 ? { platform: current.platform } : {}
-      }
-    });
-  };
-  const body = rows.map((arg, index) => {
-    const isFirst = index === 0;
-    return /* @__PURE__ */ react.createElement("div", { key: "arg-row-" + index, style: { display: "contents" } }, /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "text",
-        style: INPUT_STYLE,
-        value: arg.key,
-        placeholder: t.customArgKeyPlaceholder,
-        "aria-label": t.customArgKeyHeader,
-        onChange: (event) => edit("key", index, event.target.value)
-      }
-    ), /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "text",
-        style: INPUT_STYLE,
-        value: arg.value,
-        placeholder: t.customArgValuePlaceholder,
-        "aria-label": t.customArgValueHeader,
-        onChange: (event) => edit("value", index, event.target.value)
-      }
-    ), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_BUTTONS_STYLE }, renderButton(
-      "ghost",
-      {
-        type: "button",
-        onClick: () => edit("add", index),
-        "aria-label": t.customArgAdd
-      },
-      "+"
-    ), renderButton(
-      "ghost",
-      {
-        type: "button",
-        onClick: () => edit(isFirst ? "clear" : "remove", index),
-        "aria-label": isFirst ? t.customArgClear : t.customArgRemove
-      },
-      "-"
-    )));
-  });
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.customArgHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: "auto" } }, /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader), /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_HEADER_STYLE, textAlign: "right" } }, t.customArgAddRemoveHeader), body));
-}
-
-// packages/client/src/store/abort.ts
-var activeGets = /* @__PURE__ */ new Set();
-var activeLaunches = /* @__PURE__ */ new Map();
-function trackGetAbort(controller) {
-  activeGets.add(controller);
-}
-function forgetGetAbort(controller) {
-  activeGets.delete(controller);
-}
-function hasInFlightGet() {
-  return activeGets.size > 0;
-}
-function trackLaunchAbort(providerId, controller) {
-  activeLaunches.set(providerId, controller);
-}
-function forgetLaunchAbort(providerId) {
-  activeLaunches.delete(providerId);
-}
-function cancelInFlightRuns(providerId) {
-  let aborted = false;
-  for (const controller of activeGets) {
-    controller.abort();
-    aborted = true;
-  }
-  activeGets.clear();
-  if (providerId !== void 0) {
-    const controller = activeLaunches.get(providerId);
-    if (controller !== void 0) {
-      controller.abort();
-      activeLaunches.delete(providerId);
-      aborted = true;
-    }
-    return aborted;
-  }
-  for (const controller of activeLaunches.values()) {
-    controller.abort();
-    aborted = true;
-  }
-  activeLaunches.clear();
-  return aborted;
-}
-
-// packages/client/src/store/progress-throttle.ts
-var ProgressThrottle = class {
-  constructor(store, intervalMs) {
-    __publicField(this, "store");
-    __publicField(this, "intervalMs");
-    __publicField(this, "latestState", null);
-    __publicField(this, "structured", false);
-    __publicField(this, "lastPatch", 0);
-    __publicField(this, "timer", null);
-    this.store = store;
-    this.intervalMs = intervalMs;
-  }
-  // The latest state the throttle holds: the performGet text parse folds a
-  // new chunk against it.
-  get latest() {
-    return this.latestState;
-  }
-  // note records a progress state and patches it through the throttle: a
-  // state that lands inside the interval arms a timer for the interval's
-  // end. A text-parsed state never overwrites a server-parsed one.
-  note(state, structured) {
-    if (this.structured === true && structured === false) {
-      return;
-    }
-    this.latestState = state;
-    this.structured = structured;
-    const elapsed = Date.now() - this.lastPatch;
-    if (elapsed >= this.intervalMs) {
-      this.flush();
-      return;
-    }
-    if (this.timer === null) {
-      this.timer = setTimeout(() => {
-        this.timer = null;
-        this.flush();
-      }, this.intervalMs - elapsed);
-    }
-  }
-  // flush patches ui.getProgress with the latest state now, bypassing the
-  // throttle: the run's final chunk and settle land the newest state.
-  flush() {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-    if (this.latestState !== null) {
-      this.lastPatch = Date.now();
-      this.store.dispatch({
-        type: "ui/patch",
-        patch: { getProgress: this.latestState }
-      });
-    }
-  }
-  // settle lands the latest state (the final chunk) and clears
-  // ui.getProgress back to null: the readout must not outlive the run.
-  settle() {
-    this.flush();
-    this.store.dispatch({ type: "ui/patch", patch: { getProgress: null } });
-  }
-};
 
 // packages/client/src/store/deps.ts
 var GET_IDLE_MS = 12e4;
@@ -2545,253 +2463,6 @@ function performGetCancel(store) {
     appendCanceledLog(store);
   }
   store.dispatch({ type: "ui/patch", patch: { getProgress: null } });
-}
-
-// packages/client/src/store/derive.ts
-function editingProvider(state) {
-  if (state.ui.editingProviderId === null) {
-    return void 0;
-  }
-  const providers = state.summary?.providers ?? [];
-  return providers.find((provider) => provider.id === state.ui.editingProviderId);
-}
-function phaseLabelFor(status, t) {
-  if (status === void 0) {
-    return void 0;
-  }
-  const key = launchDisplayKeyFor(status);
-  return key === void 0 ? void 0 : t[key];
-}
-function deriveLaunchDisabled(state) {
-  return isGettingInFlight(state) || state.deps !== null && state.deps.allSatisfied !== true;
-}
-function isGettingInFlight(state) {
-  return state.actions.get.status === "pending" || hasInFlightGet();
-}
-function isLiveRunInFlight(state) {
-  return isGettingInFlight(state) || isLiveRunAttached();
-}
-function toGb(bytes) {
-  return (bytes / 1e9).toFixed(1);
-}
-var SECONDS_PER_MINUTE = 60;
-function formatEtaClock(seconds) {
-  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
-  const secs = seconds % SECONDS_PER_MINUTE;
-  return minutes + ":" + String(secs).padStart(2, "0");
-}
-function sizeSegment(state, t) {
-  if (state.unit === "files") {
-    return state.doneBytes + "/" + state.totalBytes + " " + t.gettingFiles;
-  }
-  return toGb(state.doneBytes) + "/" + toGb(state.totalBytes) + " GB";
-}
-var PROGRESS_READOUT_SEPARATOR = " \xB7 ";
-function formatProgressReadout(state, t) {
-  const parts = [
-    t.gettingVerb + " " + state.percent + "%",
-    sizeSegment(state, t)
-  ];
-  if (state.etaSeconds > 0) {
-    parts.push(t.gettingEta + " " + formatEtaClock(state.etaSeconds));
-  }
-  return parts.join(PROGRESS_READOUT_SEPARATOR);
-}
-function deriveGettingControl(state, t, isFresh) {
-  const progress = state.ui.getProgress;
-  const busyLabel = progress !== null ? formatProgressReadout(progress, t) : t.gettingReadout;
-  return {
-    kind: "getting",
-    label: busyLabel,
-    variant: "ghost",
-    busy: true,
-    busyLabel,
-    disabled: false,
-    target: isFresh ? "draft" : "entry",
-    action: "none",
-    progress
-  };
-}
-function deriveLifecycleControl(state, t) {
-  const provider = editingProvider(state);
-  const status = provider !== void 0 ? state.launch[provider.id]?.status : void 0;
-  const phaseLabel = phaseLabelFor(status, t);
-  if (phaseLabel !== void 0) {
-    return {
-      kind: "phase",
-      label: phaseLabel,
-      variant: "ghost",
-      busy: true,
-      busyLabel: phaseLabel,
-      disabled: false,
-      target: "entry",
-      action: "none",
-      ...status === "sudo" ? { warn: true } : {}
-    };
-  }
-  if (status === void 0 && state.ui.sudoPending) {
-    const sudoLabel = t[LAUNCH_STATE_DISPLAY.sudo];
-    return {
-      kind: "phase",
-      label: sudoLabel,
-      variant: "ghost",
-      busy: true,
-      busyLabel: sudoLabel,
-      disabled: false,
-      target: "draft",
-      action: "none",
-      warn: true
-    };
-  }
-  if (status === "running") {
-    return {
-      kind: "stop",
-      label: t.stop,
-      variant: "ghost",
-      busy: false,
-      busyLabel: "",
-      disabled: false,
-      target: "entry",
-      action: "stop"
-    };
-  }
-  if (status === "failed") {
-    return {
-      kind: "logs",
-      label: t.entryLogs,
-      variant: "ghost",
-      busy: false,
-      busyLabel: "",
-      disabled: false,
-      target: "entry",
-      action: "logs"
-    };
-  }
-  const isFresh = provider === void 0;
-  const launchPending = state.actions.launch.status === "pending";
-  const stopPending = state.actions.stop.status === "pending";
-  const draftRunning = state.actions.launch.status === "ok" && state.actions.stop.status !== "ok";
-  const running = isFresh ? draftRunning : provider?.status === "running";
-  if (!running && isGettingInFlight(state)) {
-    return deriveGettingControl(state, t, isFresh);
-  }
-  return {
-    kind: "launchStop",
-    label: running ? t.stop : t.launch,
-    variant: running ? "ghost" : "primary",
-    busy: isFresh && (launchPending || stopPending),
-    busyLabel: isFresh && (launchPending || stopPending) ? launchPending ? t.launching : t.stopping : "",
-    disabled: !running && deriveLaunchDisabled(state),
-    target: isFresh ? "draft" : "entry",
-    action: running ? "stop" : "launch"
-  };
-}
-function deriveDisplayedLogs(state) {
-  if (state.ui.logs.liveLogs !== null) {
-    return state.ui.logs.liveLogs;
-  }
-  const lastLogs = state.summary?.lastLogs;
-  return lastLogs !== void 0 && lastLogs !== "" ? lastLogs : "";
-}
-function deriveProviderFormMode(state) {
-  if (state.summary !== null && state.summary.providers.length === 0) {
-    return "new";
-  }
-  return state.ui.providerFormMode;
-}
-
-// packages/client/src/render/DepsPanel.tsx
-var STATE_FOR_STATUS = {
-  satisfied: "done",
-  missing: "warning",
-  failed: "error",
-  installing: "ongoing"
-};
-function DepsPanel(props) {
-  const { store, t } = props;
-  const state = store.getSnapshot();
-  const deps = state.deps;
-  if (deps === null) {
-    return null;
-  }
-  const installCell = state.actions.install;
-  const getCell = state.actions.get;
-  const note = installCell.status === "error" ? installCell.detail : state.notes.deps;
-  const rows = deps.deps.map((dep) => /* @__PURE__ */ react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE }, renderStateDot(STATE_FOR_STATUS[dep.status] ?? "idle"), /* @__PURE__ */ react.createElement("span", { style: { fontWeight: 600 } }, dep.id), /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    "// The sudo hint is a Linux/macOS concept; a winget (Windows) host // installs without elevation, so the hint is suppressed there.",
-    dep.purpose + (dep.requiresSudo && deps.packageManager !== "winget" ? " (sudo)" : "")
-  )));
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.depsTitle), deps.packageManager === null ? /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        fontSize: 11,
-        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
-      }
-    },
-    t.pmUnknown
-  ) : null), deps.deps.length > 0 ? /* @__PURE__ */ react.createElement("div", null, rows) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone), deps.installString !== "" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString), renderButton(
-    "ghost",
-    {
-      onClick: () => copyInstallString(store, t)
-    },
-    state.notes.copy !== "" ? state.notes.copy : t.copy
-  )) : null, deps.chatTemplate !== void 0 ? /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    t.templateAbsent
-  ), /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions), /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand)) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderCheckbox({
-    checked: deps.runAllowed === true,
-    onChange: (checked) => {
-      void performAllowRun(store, checked);
-    },
-    label: t.allowRun
-  }), deps.runAllowed && !deps.allSatisfied ? /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy: installCell.status === "pending",
-      label: "\u25B6 " + t.run,
-      busyLabel: t.installing,
-      variant: "ghost",
-      onClick: () => {
-        void performInstall(store, t);
-      }
-    }
-  ) : null, /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy: getCell.status === "pending",
-      label: t.get,
-      busyLabel: t.getting,
-      variant: "primary",
-      onClick: () => {
-        void performGet(store, t);
-      },
-      disabled: !deps.allSatisfied
-    }
-  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        fontSize: 12,
-        marginTop: 4,
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    note
-  ) : null);
 }
 
 // packages/client/src/store/providers.ts
@@ -3158,11 +2829,41 @@ function performDraftStop(store, t) {
   });
 }
 
-// packages/client/src/render/ProviderList.tsx
+// packages/client/src/render/02-components/ProviderList.tsx
 var STATUS_TO_DOT = {
   running: "done",
   stopped: "error",
   unsure: "warning"
+};
+var PROVIDER_LIST_STYLE = {
+  marginTop: 8,
+  display: "flex",
+  flexDirection: "column",
+  gap: 6
+};
+var NEW_PROVIDER_LABEL_STYLE = {
+  fontSize: 12,
+  color: "var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))"
+};
+var ENTRY_ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  padding: "6px 8px",
+  border: "1px solid rgba(127,127,127,0.25)",
+  borderRadius: 6
+};
+var ENTRY_TITLE_STYLE = {
+  flex: 1,
+  minWidth: 0,
+  fontSize: 12,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap"
+};
+var ENTRY_LOGS_BUTTON_STYLE = {
+  color: TOKEN_LABEL_ERROR,
+  ...GHOST_BUTTON
 };
 function repoShortName(ref) {
   if (typeof ref !== "string" || ref.trim() === "") {
@@ -3205,7 +2906,7 @@ function ProviderList(props) {
   const engines = state.summary?.engines ?? [];
   const editingId = state.ui.editingProviderId;
   const deletingId = state.ui.deletingProviderId;
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8, display: "flex", flexDirection: "column", gap: 6 } }, providers.map((provider) => /* @__PURE__ */ react.createElement(
+  return /* @__PURE__ */ react.createElement("div", { style: PROVIDER_LIST_STYLE }, providers.map((provider) => /* @__PURE__ */ react.createElement(
     ProviderRow,
     {
       key: provider.id,
@@ -3225,16 +2926,7 @@ function NewProviderControl(props) {
   if (clickable) {
     return renderButton("ghost", { onClick: () => newProvider(store) }, t.newProvider);
   }
-  return /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        fontSize: 12,
-        color: "var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))"
-      }
-    },
-    t.newProvider
-  );
+  return /* @__PURE__ */ react.createElement("span", { style: NEW_PROVIDER_LABEL_STYLE }, t.newProvider);
 }
 function providerRowTitle(provider, t, engines, getting, progress) {
   const engineLabel = engines.find((engine) => engine.id === provider.engine)?.label ?? provider.engine;
@@ -3245,11 +2937,12 @@ function providerRowTitle(provider, t, engines, getting, progress) {
     const readout = progress !== null ? PROGRESS_READOUT_SEPARATOR + formatProgressReadout(progress, t) : "";
     return titleLabel + ": " + modelLabel + " (" + t.gettingReadout + ")" + readout;
   }
-  const statusLabel = {
+  const statusLabels = {
     running: t.statusRunning,
     stopped: t.statusStopped,
     unsure: t.statusUnsure
-  }[provider.status] ?? provider.status;
+  };
+  const statusLabel = statusLabels[provider.status] ?? provider.status;
   return titleLabel + ": " + modelLabel + " (" + statusLabel + ")";
 }
 function ProviderRow(props) {
@@ -3265,48 +2958,16 @@ function ProviderRow(props) {
   const getting = editingId === provider.id && isGettingInFlight(state);
   const title = providerRowTitle(provider, t, engines, getting, state.ui.getProgress);
   const dotState = getting ? "ongoing" : STATUS_TO_DOT[provider.status] ?? "idle";
-  return /* @__PURE__ */ react.createElement(
-    "div",
+  return /* @__PURE__ */ react.createElement("div", { style: ENTRY_ROW_STYLE }, renderStateDot(dotState), /* @__PURE__ */ react.createElement("span", { style: ENTRY_TITLE_STYLE, title, "aria-label": title }, title), editingId === provider.id ? renderButton("ghost", { onClick: () => cancelProvider(store, provider.id) }, t.cancel) : renderButton("ghost", { onClick: () => editProvider(store, provider) }, t.edit), renderButton(
+    "ghost",
     {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 8,
-        padding: "6px 8px",
-        border: "1px solid rgba(127,127,127,0.25)",
-        borderRadius: 6
-      }
+      onClick: () => {
+        void deleteProvider(store, provider.id);
+      },
+      disabled: deletingId === provider.id
     },
-    renderStateDot(dotState),
-    /* @__PURE__ */ react.createElement(
-      "span",
-      {
-        style: {
-          flex: 1,
-          minWidth: 0,
-          fontSize: 12,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap"
-        },
-        title,
-        "aria-label": title
-      },
-      title
-    ),
-    editingId === provider.id ? renderButton("ghost", { onClick: () => cancelProvider(store, provider.id) }, t.cancel) : renderButton("ghost", { onClick: () => editProvider(store, provider) }, t.edit),
-    renderButton(
-      "ghost",
-      {
-        onClick: () => {
-          void deleteProvider(store, provider.id);
-        },
-        disabled: deletingId === provider.id
-      },
-      t.delete
-    ),
-    /* @__PURE__ */ react.createElement(EntryLaunchButton, { store, provider, t, handleRef })
-  );
+    t.delete
+  ), /* @__PURE__ */ react.createElement(EntryLaunchButton, { store, provider, t, handleRef }));
 }
 function EntryLaunchButton(props) {
   const { store, provider, t, handleRef } = props;
@@ -3335,7 +2996,7 @@ function EntryLaunchButton(props) {
         onClick: () => {
           openEntryLogs(store, provider);
         },
-        style: { color: "var(--dsw-alias-label-error, #ff3b30)", ...GHOST_BUTTON },
+        style: ENTRY_LOGS_BUTTON_STYLE,
         "aria-label": t.entryLogs
       },
       t.entryLogs
@@ -3361,6 +3022,335 @@ function EntryLaunchButton(props) {
     },
     t.entryLaunch
   );
+}
+
+// packages/client/src/store/template.ts
+function downloadTemplate(store, repo) {
+  const state = store.getSnapshot();
+  if (state.draft === null || repo === "") {
+    return Promise.resolve();
+  }
+  if (state.templateActions.download.status === "pending") {
+    return Promise.resolve();
+  }
+  const draft = state.draft;
+  const runKey = clientRunLogKey(
+    state.summary?.providers ?? [],
+    draft.engine,
+    state.summary?.config ?? {}
+  );
+  beginRun(store, runKey);
+  const directory = typeof draft.config.modelDirectory === "string" ? draft.config.modelDirectory : void 0;
+  return performTemplateAction(
+    store,
+    () => postChatTemplate({
+      engine: draft.engine,
+      template: repo,
+      ...directory !== void 0 ? { directory } : {}
+    }).then(
+      () => "ok",
+      (error) => {
+        throw new Error(error instanceof Error ? error.message : String(error));
+      }
+    ),
+    TEMPLATE_DOWNLOAD_TIMEOUT
+  ).then(() => {
+    endRun(store, runKey);
+  });
+}
+
+// packages/client/src/render/ChatTemplateField.tsx
+function ChatTemplateField(props) {
+  const { field, control, onValue, t } = props;
+  const value = field.value;
+  const options = control.options ?? [];
+  const isPreset = options.some((option) => String(option.value) === String(value));
+  const valueIsEmpty = value === void 0 || value === null || value === "";
+  const [customMode, setCustomMode] = react.useState(!valueIsEmpty && !isPreset);
+  const presetItems = [
+    { id: "", label: t.modelAuto },
+    ...options.map((option) => ({
+      id: String(option.value),
+      label: option.note ? option.label + " \xB7 " + option.note : option.label
+    })),
+    { id: "custom", label: t.custom }
+  ];
+  const presetValue = isPreset && !valueIsEmpty ? String(value) : customMode ? "custom" : "";
+  const presetLabel = presetItems.find((item) => item.id === presetValue)?.label ?? t.modelAuto;
+  const customValue = valueIsEmpty ? "" : String(value);
+  const selectId = "dsh-li-" + field.key;
+  const customId = "dsh-li-" + field.key + "-custom";
+  const presetSelect = renderSelect({
+    value: presetValue,
+    label: presetLabel,
+    items: presetItems,
+    id: selectId,
+    onSelect: (id) => {
+      if (id === "custom") {
+        setCustomMode(true);
+        if (valueIsEmpty || isPreset) {
+          onValue(field.key, "");
+        }
+      } else if (id === "") {
+        setCustomMode(false);
+        onValue(field.key, void 0);
+      } else {
+        setCustomMode(false);
+        onValue(field.key, id);
+      }
+    },
+    ...field.disabled ? { disabled: true } : {}
+  });
+  return /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0 } }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: 0.5 } : {} },
+      id: customId,
+      type: "text",
+      value: customValue,
+      placeholder: "local path or HF repo reference",
+      disabled: field.disabled,
+      onChange: (event) => onValue(field.key, event.target.value)
+    }
+  )) : null);
+}
+function ChatTemplateStatusRow(props) {
+  const { status, cell, onDownload, t } = props;
+  if (status.present) {
+    return null;
+  }
+  const busy = cell.status === "pending";
+  const note = cell.status === "ok" ? t.templateDownloaded : cell.status === "error" ? t.templateDownloadFailed + (cell.detail !== "" ? ": " + cell.detail : "") : "";
+  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 4 } }, /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        flex: 1,
+        minWidth: 0,
+        fontSize: 12,
+        wordBreak: "break-all",
+        fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
+      }
+    },
+    (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand
+  ), status.hfCli ? /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy,
+      label: t.templateDownload,
+      busyLabel: t.templateDownloading,
+      variant: "ghost",
+      onClick: onDownload
+    }
+  ) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, note) : null);
+}
+function useChatTemplateAutoDownload(store) {
+  const status = store.getSnapshot().summary?.chatTemplateStatus ?? null;
+  const repo = status?.repo ?? "";
+  react.useEffect(() => {
+    if (status === null || status.present || !status.hfCli || status.repo === "") {
+      return;
+    }
+    void downloadTemplate(store, status.repo);
+  }, [repo]);
+}
+
+// packages/client/src/render/CustomArgsPanel.tsx
+function normalizeCustomArgs(raw) {
+  if (!Array.isArray(raw)) {
+    return [{ key: "", value: "" }];
+  }
+  const rows = raw.map((entry) => {
+    const fields = entry !== null && typeof entry === "object" ? entry : {};
+    return {
+      key: typeof fields.key === "string" ? fields.key : "",
+      value: typeof fields.value === "string" ? fields.value : ""
+    };
+  });
+  return rows.length > 0 ? rows : [{ key: "", value: "" }];
+}
+function nextCustomArgs(raw, action, index, value = "") {
+  let args = normalizeCustomArgs(raw);
+  switch (action) {
+    case "key":
+      args = args.map((entry, i) => i === index ? { ...entry, key: value } : entry);
+      break;
+    case "value":
+      args = args.map((entry, i) => i === index ? { ...entry, value } : entry);
+      break;
+    case "add":
+      args = [...args, { key: "", value: "" }];
+      break;
+    case "clear":
+      args = [{ key: "", value: "" }, ...args.slice(1)];
+      break;
+    case "remove":
+      args = args.filter((_entry, i) => i !== index);
+      if (args.length === 0) {
+        args = [{ key: "", value: "" }];
+      }
+      break;
+  }
+  return args;
+}
+function CustomArgsPanel(props) {
+  const { store, t } = props;
+  const state = store.getSnapshot();
+  const draft = state.draft;
+  const rows = normalizeCustomArgs(draft !== null ? draft.config.customArgs : void 0);
+  const edit = (action, index, value = "") => {
+    const current = store.getSnapshot().draft;
+    if (current === null) {
+      return;
+    }
+    const config = {
+      ...current.config,
+      customArgs: nextCustomArgs(current.config.customArgs, action, index, value)
+    };
+    store.dispatch({
+      type: "draft/edit",
+      draft: {
+        engine: current.engine,
+        config,
+        ...current.platform !== void 0 ? { platform: current.platform } : {}
+      }
+    });
+  };
+  const body = rows.map((arg, index) => {
+    const isFirst = index === 0;
+    return /* @__PURE__ */ react.createElement("div", { key: "arg-row-" + index, style: { display: "contents" } }, /* @__PURE__ */ react.createElement(
+      "input",
+      {
+        type: "text",
+        style: INPUT_STYLE,
+        value: arg.key,
+        placeholder: t.customArgKeyPlaceholder,
+        "aria-label": t.customArgKeyHeader,
+        onChange: (event) => edit("key", index, event.target.value)
+      }
+    ), /* @__PURE__ */ react.createElement(
+      "input",
+      {
+        type: "text",
+        style: INPUT_STYLE,
+        value: arg.value,
+        placeholder: t.customArgValuePlaceholder,
+        "aria-label": t.customArgValueHeader,
+        onChange: (event) => edit("value", index, event.target.value)
+      }
+    ), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_BUTTONS_STYLE }, renderButton(
+      "ghost",
+      {
+        type: "button",
+        onClick: () => edit("add", index),
+        "aria-label": t.customArgAdd
+      },
+      "+"
+    ), renderButton(
+      "ghost",
+      {
+        type: "button",
+        onClick: () => edit(isFirst ? "clear" : "remove", index),
+        "aria-label": isFirst ? t.customArgClear : t.customArgRemove
+      },
+      "-"
+    )));
+  });
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.customArgHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: "auto" } }, /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader), /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_HEADER_STYLE, textAlign: "right" } }, t.customArgAddRemoveHeader), body));
+}
+
+// packages/client/src/render/DepsPanel.tsx
+var STATE_FOR_STATUS = {
+  satisfied: "done",
+  missing: "warning",
+  failed: "error",
+  installing: "ongoing"
+};
+function DepsPanel(props) {
+  const { store, t } = props;
+  const state = store.getSnapshot();
+  const deps = state.deps;
+  if (deps === null) {
+    return null;
+  }
+  const installCell = state.actions.install;
+  const getCell = state.actions.get;
+  const note = installCell.status === "error" ? installCell.detail : state.notes.deps;
+  const rows = deps.deps.map((dep) => /* @__PURE__ */ react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE }, renderStateDot(STATE_FOR_STATUS[dep.status] ?? "idle"), /* @__PURE__ */ react.createElement("span", { style: { fontWeight: 600 } }, dep.id), /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+      }
+    },
+    "// The sudo hint is a Linux/macOS concept; a winget (Windows) host // installs without elevation, so the hint is suppressed there.",
+    dep.purpose + (dep.requiresSudo && deps.packageManager !== "winget" ? " (sudo)" : "")
+  )));
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.depsTitle), deps.packageManager === null ? /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        fontSize: 11,
+        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+      }
+    },
+    t.pmUnknown
+  ) : null), deps.deps.length > 0 ? /* @__PURE__ */ react.createElement("div", null, rows) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone), deps.installString !== "" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString), renderButton(
+    "ghost",
+    {
+      onClick: () => copyInstallString(store, t)
+    },
+    state.notes.copy !== "" ? state.notes.copy : t.copy
+  )) : null, deps.chatTemplate !== void 0 ? /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        fontSize: 12,
+        fontWeight: 600,
+        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+      }
+    },
+    t.templateAbsent
+  ), /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions), /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand)) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderCheckbox({
+    checked: deps.runAllowed === true,
+    onChange: (checked) => {
+      void performAllowRun(store, checked);
+    },
+    label: t.allowRun
+  }), deps.runAllowed && !deps.allSatisfied ? /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: installCell.status === "pending",
+      label: "\u25B6 " + t.run,
+      busyLabel: t.installing,
+      variant: "ghost",
+      onClick: () => {
+        void performInstall(store, t);
+      }
+    }
+  ) : null, /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: getCell.status === "pending",
+      label: t.get,
+      busyLabel: t.getting,
+      variant: "primary",
+      onClick: () => {
+        void performGet(store, t);
+      },
+      disabled: !deps.allSatisfied
+    }
+  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: {
+        fontSize: 12,
+        marginTop: 4,
+        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+      }
+    },
+    note
+  ) : null);
 }
 
 // packages/client/src/store/progress.ts

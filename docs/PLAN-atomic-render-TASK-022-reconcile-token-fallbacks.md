@@ -9,9 +9,9 @@ token constant in `render/00-global/tokens.ts`.
   gradient (were `render/primitives.tsx:188` and `:264`) use `--dsw-alias-label-primary` with
   `#1d1d1f`; `03-layouts/Card.tsx` (was `Card.tsx:685`) uses `rgba(0,0,0,0.8)`; `tokens.ts` declares
   `rgba(0,0,0,0.85)`.
-- `02-components/ProviderList.tsx` (was `render/ProviderList.tsx:160`) pairs
-  `--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`: either the token
-  name or the fallback is wrong.
+- `02-components/ProviderList.tsx` `NEW_PROVIDER_LABEL_STYLE` (was `render/ProviderList.tsx:160`)
+  pairs `--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`: either the
+  token name or the fallback is wrong. The site carries a comment saying so.
 - `02-components/Meter.tsx` `UNKNOWN_ENGINES_STYLE` (was `render/Meter.tsx:133` and `:135`) uses
   `fill-warning` `rgba(255,199,0,0.12)` and `label-warning` `#b45309` where `tokens.ts` declares
   `rgba(255,159,10,0.12)` and `#ff9f0a`. The site carries a comment saying so.
@@ -24,7 +24,9 @@ token constant in `render/00-global/tokens.ts`.
   (`02-components/DepsPanel.tsx` carrying `INSTALL_BLOCK_STYLE`, was `styles.ts:145`, and the
   `01-atoms/Tag.tsx` `TAG_TONE_STYLES.quiet` fill, was `render/primitives.tsx:208`).
 - The hand-duplicated `var(--dsw-alias-label-error, #ff3b30)` (was `Card.tsx:382` and
-  `render/ProviderList.tsx:343`) becomes the named token.
+  `render/ProviderList.tsx:343`) becomes the named token. The provider-list half landed in TASK-010
+  (`02-components/ProviderList.tsx` `ENTRY_LOGS_BUTTON_STYLE` reads `TOKEN_LABEL_ERROR`); the
+  `03-layouts/Card.tsx` Logs-control twin remains here.
 - Where a divergence turns out to be intentional, keep it and say why in a one-line comment at the
   site; the point is that no divergence is left unexplained.
 
