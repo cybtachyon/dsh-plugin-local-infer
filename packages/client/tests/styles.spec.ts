@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BANNER_STYLE, WARNING_BANNER_STYLE } from '../src/styles.ts'
+import { BANNER_STYLE } from '../src/render/02-components/VerdictBanner.tsx'
+import { WARNING_BANNER_STYLE } from '../src/render/02-components/GuidelineBanner.tsx'
 import { SEGMENT_COLORS } from '../src/render/02-components/Meter.tsx'
 import { HELP_BUTTON_STYLE } from '../src/render/01-atoms/CircleButton.tsx'
 import { INLINE_WARNING_STYLE } from '../src/render/01-atoms/InlineWarning.tsx'

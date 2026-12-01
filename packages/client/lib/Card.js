@@ -11,8 +11,9 @@
  * are their own components that take the store as a prop, and the form
  * building blocks (the field renderer Field, its section wrapper
  * FormSections, the selector row LabeledSelect, the free-text rows, the
- * status lines) are components that take values and callbacks, never the
- * store. Every panel and field renders as a JSX element, never as a function
+ * status lines) plus the header, banners, control row, register row, and
+ * footer are components that take values and callbacks, never the store.
+ * Every panel and field renders as a JSX element, never as a function
  * call: a call would run the component's hooks in the card's own hook
  * context, and the card's hook count would vary with the form model (a
  * re-price that changes the field list then throws the hook-order invariants
@@ -22,68 +23,43 @@
  * launch, stop, download, and chat-template drivers).
  * @module dsh-plugin-local-infer/client/Card
  */
-import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, WARNING_BANNER_STYLE } from "./styles.js";
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "./render/00-global/tokens.js";
+import { CARD_STYLE } from "./styles.js";
 import { Keyframes } from "./render/00-global/keyframes.js";
 import { labels } from "./text.js";
-import { renderButton, renderCheckbox, renderProgressStrip } from "./render/primitives.js";
-import { localeStores } from "./render/locale.js";
-import { react } from "./render/react.js";
-import { CircleButton } from "./render/01-atoms/CircleButton.js";
+import { renderCheckbox } from "./render/01-atoms/Checkbox.js";
 import { HelpRow } from "./render/01-atoms/HelpRow.js";
-import { ProcessButton } from "./render/01-atoms/ProcessButton.js";
+import { CardHeader } from "./render/02-components/CardHeader.js";
 import { ChatTemplateStatusRow } from "./render/02-components/ChatTemplateStatusRow.js";
 import { CustomArgsPanel } from "./render/02-components/CustomArgsPanel.js";
 import { DepsPanel } from "./render/02-components/DepsPanel.js";
 import { EnginePlatformSection } from "./render/02-components/EnginePlatformSection.js";
+import { Footer } from "./render/02-components/Footer.js";
 import { FormSections } from "./render/02-components/FormSections.js";
+import { GuidelineBanner } from "./render/02-components/GuidelineBanner.js";
 import { LabeledSelect } from "./render/02-components/LabeledSelect.js";
+import { LifecycleControl } from "./render/02-components/LifecycleControl.js";
+import { LoadingNotice } from "./render/02-components/LoadingNotice.js";
 import { LogsPanel } from "./render/02-components/LogsPanel.js";
 import { MeasureHint } from "./render/02-components/MeasureHint.js";
 import { Meter } from "./render/02-components/Meter.js";
 import { ModelDirectoryRow } from "./render/02-components/ModelDirectoryRow.js";
 import { ModelStatusRow } from "./render/02-components/ModelStatusRow.js";
 import { ProviderList } from "./render/02-components/ProviderList.js";
+import { RegisterRow } from "./render/02-components/RegisterRow.js";
 import { StatusNote } from "./render/02-components/StatusNote.js";
+import { UnsureBanner } from "./render/02-components/UnsureBanner.js";
+import { VerdictBanner } from "./render/02-components/VerdictBanner.js";
 import { useChatTemplateAutoDownload } from "./render/02-components/useChatTemplateAutoDownload.js";
+import { localeStores } from "./render/locale.js";
+import { react } from "./render/react.js";
 import { useCardStore } from "./store/useCardStore.js";
-import { deriveLifecycleControl, deriveProviderFormMode, } from "./store/derive.js";
+import { deriveLifecycleControl, deriveProviderFormMode } from "./store/derive.js";
 import { repriceAll } from "./store/deps.js";
 import { retargetRunLogs } from "./store/logs-stream.js";
 import { openEntryLogs, performDraftLaunch, performDraftStop, performEntryLaunch, performEntryStop, } from "./store/providers.js";
 import { performDiscard, performDownload, performRegister, performSave, performUnregister, } from "./store/actions.js";
 import { performGetCancel } from "./store/deps.js";
 import { downloadTemplate } from "./store/template.js";
-// renderTitleBarControl draws the title-bar Launch/Stop control from the
-// lifecycle spec: the phase throbber (no click), the ghost Stop, the red
-// Logs, the getting throbber with the progress strip and the ghost Cancel,
-// and the draft Launch/Stop. The 'getting' branch renders the throbber and
-// the thin progress strip as one flex row: the readout button on the left,
-// the strip stretching the remaining width, and the ghost Cancel (the
-// performGetCancel driver) after the strip. A null progress renders no
-// strip (the readout alone carries the branch). A warn phase (the sudo
-// wait) wraps its throbber in the warning-token color: the busy button
-// reads color: 'inherit', so the wrapper paints the label text (the
-// throbber keeps its own token colors).
-function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
-    if (control.kind === 'phase') {
-        const throbber = (react.createElement(ProcessButton, { busy: true, label: control.label, busyLabel: control.busyLabel, variant: control.variant, onClick: () => { } }));
-        return control.warn === true ? (react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber)) : (throbber);
-    }
-    if (control.kind === 'stop') {
-        return renderButton('ghost', { onClick: onControlClick }, control.label);
-    }
-    if (control.kind === 'logs') {
-        return (react.createElement("button", { type: "button", onClick: onControlClick, style: { color: 'var(--dsw-alias-label-error, #ff3b30)', ...GHOST_BUTTON }, "aria-label": control.label }, control.label));
-    }
-    if (control.kind === 'getting') {
-        return (react.createElement(react.Fragment, null,
-            react.createElement(ProcessButton, { busy: control.busy, label: control.label, busyLabel: control.busyLabel, variant: control.variant, onClick: onControlClick, disabled: control.disabled }),
-            renderProgressStrip(control.progress),
-            renderButton('ghost', { onClick: onCancel }, cancelLabel)));
-    }
-    return (react.createElement(ProcessButton, { busy: control.busy, label: control.label, busyLabel: control.busyLabel, variant: control.variant, onClick: onControlClick, disabled: control.disabled }));
-}
 /**
  * card builds the browser card component factory. It has the same
  * (react, localeRef, primitives) shape as the placeholder the bootstrap used,
@@ -262,17 +238,15 @@ export function card(_react, localeRef, _primitives) {
                 }
             }
         };
-        // The loading state: with no summary and no draft, the card shows the
-        // load line (the note, or the loading label).
-        if (state.summary === null && state.draft === null) {
-            return (react.createElement("div", { style: CARD_STYLE },
-                react.createElement("div", null, state.summaryNote !== '' ? state.summaryNote + ' ' + t.retry : t.loading)));
-        }
+        // The loading state: with no summary or no draft yet landed, the card
+        // shows the load line (the note, or the loading label). One guard covers
+        // both missing reads: no summary and no draft is the empty-card case the
+        // old first branch spelled out, and it is already inside this condition.
         const summary = state.summary;
         const currentDraft = state.draft;
         if (summary === null || currentDraft === null) {
             return (react.createElement("div", { style: CARD_STYLE },
-                react.createElement("div", null, state.summaryNote !== '' ? state.summaryNote + ' ' + t.retry : t.loading)));
+                react.createElement(LoadingNotice, { summaryNote: state.summaryNote, t: t })));
         }
         const formModel = summary.formModel;
         const inlineWarnings = summary.warningsModel?.inline ?? {};
@@ -306,46 +280,16 @@ export function card(_react, localeRef, _primitives) {
         const stopCell = state.actions.stop;
         return (react.createElement("div", { style: CARD_STYLE },
             react.createElement(Keyframes, null),
-            summary.unsureBanner !== null && summary.unsureBanner !== undefined ? (react.createElement("div", { style: {
-                    marginBottom: 12,
-                    padding: 12,
-                    borderRadius: 8,
-                    backgroundColor: 'var(--dsw-alias-surface-secondary, rgba(0,0,0,0.04))',
-                    border: '1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))',
-                } },
-                react.createElement("div", { style: {
-                        fontSize: 12,
-                        lineHeight: 1.5,
-                        color: 'var(--dsw-alias-label-primary, rgba(0,0,0,0.8))',
-                        whiteSpace: 'pre-line',
-                    } }, summary.unsureBanner.message),
-                summary.unsureBanner.killCommands.length > 0 ? (react.createElement("textarea", { readOnly: true, value: summary.unsureBanner.killCommands.join('\n'), style: {
-                        marginTop: 8,
-                        width: '100%',
-                        minHeight: 48,
-                        fontSize: 11,
-                        fontFamily: 'var(--dsw-alias-font-mono, monospace)',
-                        colorScheme: 'light dark',
-                        resize: 'vertical',
-                    } })) : null)) : null,
-            react.createElement("div", { style: {
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                } },
-                react.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t.section),
-                react.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-                    react.createElement(CircleButton, { active: false, title: t.refresh, ariaLabel: t.refresh, onClick: () => {
-                            void repriceAll(store);
-                        } }, '↻'),
-                    react.createElement(CircleButton, { active: state.ui.help, pressed: state.ui.help, title: t.helpToggle, ariaLabel: t.helpToggle, onClick: () => {
-                            store.dispatch({
-                                type: 'ui/patch',
-                                patch: { help: !state.ui.help },
-                            });
-                            void performSave(store, t);
-                        } }, '?'))),
+            react.createElement(UnsureBanner, { banner: summary.unsureBanner }),
+            react.createElement(CardHeader, { help: state.ui.help, onRefresh: () => {
+                    void repriceAll(store);
+                }, onToggleHelp: () => {
+                    store.dispatch({
+                        type: 'ui/patch',
+                        patch: { help: !state.ui.help },
+                    });
+                    void performSave(store, t);
+                }, t: t }),
             react.createElement(ProviderList, { store: store, t: t }),
             providerFormMode !== 'collapsed' ? (react.createElement("div", { style: { display: 'flex', flexDirection: 'column' } },
                 react.createElement(LabeledSelect, { label: t.engine, value: currentDraft.engine, selectedLabel: (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ??
@@ -384,23 +328,15 @@ export function card(_react, localeRef, _primitives) {
                     : null,
                 react.createElement(EnginePlatformSection, { enginePlatform: enginePlatform, engineEntry: engineEntry, buildMode: buildMode, onPlatform: onPlatform, help: state.ui.help, t: t }),
                 react.createElement(FormSections, { formModel: formModel, currentDraft: currentDraft, onValue: onValue, inlineWarnings: inlineWarnings, help: state.ui.help, t: t }),
-                banner?.visible ? (react.createElement("div", { style: WARNING_BANNER_STYLE(banner.level === 'error' ? 'red' : banner.level === 'warn' ? 'amber' : 'neutral') },
-                    react.createElement("div", { style: { fontWeight: 600, marginBottom: 4 } }, banner.count +
-                        ' ' +
-                        (banner.count === 1 ? t.guidelineOne : t.guidelineMany) +
-                        ' ' +
-                        t.fired),
-                    banner.warnings.map((warning) => (react.createElement("div", { key: warning.id }, warning.message))))) : null,
+                react.createElement(GuidelineBanner, { banner: banner, t: t }),
                 react.createElement(Meter, { meter: summary.meterModel, t: t }),
                 react.createElement(MeasureHint, { source: summary.meterModel.source, hasModels: (summary.models ?? []).length > 0, hasModel: Boolean(currentDraft.config.model), t: t }),
-                summary.verdict && (summary.verdict.status === 'over' || summary.verdict.status === 'tight') ? (react.createElement("div", { style: BANNER_STYLE(summary.verdict.status) }, (summary.verdict.status === 'over' ? t.over : t.tight) +
-                    ': ' +
-                    summary.verdict.detail)) : null,
+                react.createElement(VerdictBanner, { verdict: summary.verdict, t: t }),
                 react.createElement(CustomArgsPanel, { store: store, t: t }),
                 react.createElement(DepsPanel, { store: store, t: t }),
                 react.createElement(LogsPanel, { store: store, t: t }),
                 react.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 } },
-                    renderTitleBarControl(control, onControlClick, () => performGetCancel(store), t.cancel),
+                    react.createElement(LifecycleControl, { control: control, onControlClick: onControlClick, onCancel: () => performGetCancel(store), cancelLabel: t.cancel }),
                     renderCheckbox({
                         checked: currentDraft.autoRebuild ?? false,
                         onChange: (next) => {
@@ -415,45 +351,19 @@ export function card(_react, localeRef, _primitives) {
                     })),
                 launchCell.status === 'error' && launchCell.detail !== '' ? (react.createElement(StatusNote, { text: launchCell.detail === 'timeout' ? t.launchFailed : launchCell.detail })) : null,
                 stopCell.status === 'error' && stopCell.detail !== '' ? (react.createElement(StatusNote, { text: stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail })) : null,
-                react.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 } },
-                    renderButton('ghost', {
-                        onClick: () => {
-                            void performRegister(store, t);
-                        },
-                        disabled: registerCell.status === 'pending' || state.dirty,
-                    }, t.register),
-                    renderCheckbox({
-                        checked: state.ui.agentDefault,
-                        onChange: (next) => {
-                            store.dispatch({ type: 'ui/patch', patch: { agentDefault: next } });
-                        },
-                        label: t.registerDefault,
-                    }),
-                    summary.registered === true
-                        ? renderButton('ghost', {
-                            onClick: () => {
-                                void performUnregister(store, t);
-                            },
-                            disabled: unregisterCell.status === 'pending',
-                        }, t.unregister)
-                        : null),
-                state.dirty && state.ui.help ? react.createElement(HelpRow, { text: t.registerNeedsSave }) : null,
-                registerCell.status !== 'idle' && registerCell.detail !== '' ? (react.createElement(StatusNote, { text: registerCell.status === 'ok'
-                        ? registerCell.detail
-                        : t.registerFailed +
-                            (registerCell.detail !== 'timeout' ? ': ' + registerCell.detail : '') })) : null)) : null,
-            react.createElement("div", { style: FOOTER_STYLE },
-                renderButton('ghost', {
-                    onClick: () => {
-                        performDiscard(store);
-                    },
-                }, t.discard),
-                renderButton('primary', {
-                    onClick: () => {
-                        void performSave(store, t);
-                    },
-                    disabled: state.actions.save.status === 'pending',
-                }, state.actions.save.status === 'pending' ? t.saving : t.save)),
+                react.createElement(RegisterRow, { registerCell: registerCell, unregisterCell: unregisterCell, dirty: state.dirty, agentDefault: state.ui.agentDefault, registered: summary.registered === true, onRegister: () => {
+                        void performRegister(store, t);
+                    }, onUnregister: () => {
+                        void performUnregister(store, t);
+                    }, onAgentDefaultChange: (next) => {
+                        store.dispatch({ type: 'ui/patch', patch: { agentDefault: next } });
+                    }, t: t }),
+                state.dirty && state.ui.help ? react.createElement(HelpRow, { text: t.registerNeedsSave }) : null)) : null,
+            react.createElement(Footer, { savePending: state.actions.save.status === 'pending', onSave: () => {
+                    void performSave(store, t);
+                }, onDiscard: () => {
+                    performDiscard(store);
+                }, t: t }),
             state.summaryNote !== '' ? react.createElement("div", { style: { fontSize: 12 } }, state.summaryNote) : null));
     };
 }

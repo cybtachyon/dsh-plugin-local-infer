@@ -113,31 +113,6 @@ var CARD_STYLE = {
   fontSize: 13,
   color: TOKEN_LABEL_PRIMARY
 };
-function BANNER_STYLE(status) {
-  return {
-    padding: "8px 12px",
-    borderRadius: 8,
-    fontSize: 12,
-    background: status === "over" ? TOKEN_FILL_ERROR : TOKEN_FILL_WARNING,
-    color: status === "over" ? TOKEN_LABEL_ERROR : TOKEN_LABEL_WARNING
-  };
-}
-function WARNING_BANNER_STYLE(tone) {
-  return {
-    padding: "8px 12px",
-    borderRadius: 8,
-    fontSize: 12,
-    lineHeight: 1.5,
-    background: tone === "red" ? TOKEN_FILL_ERROR : tone === "amber" ? TOKEN_FILL_WARNING : "var(--dsw-alias-fill-quaternary, rgba(128,128,128,0.08))",
-    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : "inherit"
-  };
-}
-var FOOTER_STYLE = {
-  display: "flex",
-  justifyContent: "flex-end",
-  gap: 8,
-  marginTop: 4
-};
 
 // packages/client/src/machine/launch.ts
 var LAUNCH_PHASE_STATES = ["prereqs", "download", "build", "launch"];
@@ -877,23 +852,6 @@ function getPrimitivesComponent(name) {
   return typeof member === "function" ? member : null;
 }
 
-// packages/client/src/render/01-atoms/Button.tsx
-function renderButton(variant, buttonProps, children) {
-  const seed = getPrimitivesComponent("Button");
-  if (seed !== null) {
-    return react.createElement(
-      seed,
-      { variant, size: "sm", type: "button", ...buttonProps },
-      children
-    );
-  }
-  return react.createElement(
-    "button",
-    { type: "button", style: variant === "primary" ? PRIMARY_BUTTON : GHOST_BUTTON, ...buttonProps },
-    children
-  );
-}
-
 // packages/client/src/render/01-atoms/Checkbox.tsx
 function renderCheckbox(checkboxProps) {
   const seed = getPrimitivesComponent("Checkbox");
@@ -933,276 +891,20 @@ function renderCheckbox(checkboxProps) {
   );
 }
 
-// packages/client/src/render/01-atoms/StateDot.tsx
-function renderStateDot(state) {
-  const seed = getPrimitivesComponent("StateDot");
-  if (seed !== null) {
-    return react.createElement(seed, { state });
-  }
-  const glyph = {
-    done: "\u2713",
-    warning: "\u25CB",
-    error: "\u2717",
-    ongoing: "\u2026",
-    idle: "\u25CB"
-  };
-  const color = {
-    done: "#34c38f",
-    warning: TOKEN_LABEL_WARNING,
-    error: TOKEN_LABEL_ERROR,
-    ongoing: TOKEN_LABEL_TERTIARY,
-    idle: TOKEN_LABEL_TERTIARY
-  };
-  return /* @__PURE__ */ react.createElement("span", { style: { color: color[state] || "inherit", width: 12, flex: "none" }, "aria-hidden": "true" }, glyph[state] || "\u25CB");
-}
-
-// packages/client/src/render/01-atoms/Throbber.tsx
-function renderThrobber() {
-  const seed = getPrimitivesComponent("StateDot");
-  if (seed !== null) {
-    return react.createElement(seed, { state: "ongoing", size: 12 });
-  }
-  return /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        display: "inline-block",
-        width: 12,
-        height: 12,
-        border: "2px solid rgba(127,127,127,0.3)",
-        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
-        borderRadius: "50%",
-        animation: "dsh-local-infer-spin 0.8s linear infinite"
-      },
-      "aria-hidden": "true"
-    }
-  );
-}
-
-// packages/client/src/render/01-atoms/ProgressStrip.tsx
-var PROGRESS_STRIP_TRACK = {
-  flex: 1,
-  minWidth: 80,
-  height: 4,
-  borderRadius: 2,
-  overflow: "hidden",
-  background: TOKEN_FILL_LAYER_1
+// packages/client/src/render/01-atoms/HelpRow.tsx
+var HELP_ROW_STYLE = {
+  fontSize: 11,
+  lineHeight: 1.4,
+  marginTop: 2,
+  marginLeft: 128,
+  color: TOKEN_LABEL_TERTIARY
 };
-function clampPercent(percent) {
-  return Math.max(0, Math.min(100, percent));
-}
-function progressStripFillStyle(percent) {
-  return {
-    height: "100%",
-    width: clampPercent(percent) + "%",
-    background: TOKEN_ACCENT
-  };
-}
-function renderProgressStrip(progress) {
-  if (progress === null || progress === void 0) {
+function HelpRow(props) {
+  const { text } = props;
+  if (text === null || text === void 0 || text === "") {
     return null;
   }
-  const seed = getPrimitivesComponent("Progress");
-  if (seed !== null) {
-    return react.createElement(seed, { value: progress.percent });
-  }
-  return /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: PROGRESS_STRIP_TRACK,
-      role: "progressbar",
-      "aria-valuemin": 0,
-      "aria-valuemax": 100,
-      "aria-valuenow": clampPercent(progress.percent)
-    },
-    /* @__PURE__ */ react.createElement("div", { style: progressStripFillStyle(progress.percent) })
-  );
-}
-
-// packages/client/src/render/01-atoms/Tag.tsx
-var TAG_BASE_STYLE = {
-  display: "inline-flex",
-  alignItems: "center",
-  height: 20,
-  padding: "0 8px",
-  borderRadius: 10,
-  fontSize: 11,
-  lineHeight: 1,
-  whiteSpace: "nowrap"
-};
-var TAG_TONE_STYLES = {
-  success: {
-    color: TOKEN_LABEL_SUCCESS,
-    background: TOKEN_FILL_SUCCESS
-  },
-  info: {
-    color: TOKEN_ACCENT,
-    background: "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))"
-  },
-  quiet: {
-    color: TOKEN_LABEL_TERTIARY,
-    background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))"
-  },
-  danger: {
-    color: TOKEN_LABEL_ERROR,
-    background: TOKEN_FILL_ERROR
-  }
-};
-function renderTag(tone, children) {
-  const seed = getPrimitivesComponent("Tag");
-  if (seed !== null) {
-    return react.createElement(seed, { tone }, children);
-  }
-  return /* @__PURE__ */ react.createElement("span", { style: { ...TAG_BASE_STYLE, ...TAG_TONE_STYLES[tone] } }, children);
-}
-
-// packages/client/src/render/01-atoms/TextShimmer.tsx
-var SHIMMER_TEXT_STYLE = {
-  display: "inline-block",
-  background: "linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)",
-  backgroundSize: "200% 100%",
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  animation: "dsh-local-infer-shimmer 1.6s linear infinite"
-};
-function renderTextShimmer(children) {
-  const seed = getPrimitivesComponent("TextShimmer");
-  if (seed !== null) {
-    return react.createElement(seed, null, children);
-  }
-  return /* @__PURE__ */ react.createElement("span", { style: SHIMMER_TEXT_STYLE }, children);
-}
-
-// packages/client/src/render/01-atoms/Pill.tsx
-var PILL_BUTTON_STYLE = {
-  display: "inline-flex",
-  alignItems: "center",
-  height: 20,
-  padding: "0 8px",
-  borderRadius: 10,
-  whiteSpace: "nowrap",
-  font: "inherit",
-  fontSize: 11,
-  lineHeight: 1,
-  cursor: "pointer",
-  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))",
-  background: "transparent",
-  color: "inherit"
-};
-function renderPill(label, pillProps) {
-  const seed = getPrimitivesComponent("Pill");
-  if (seed !== null) {
-    return react.createElement(seed, { ...pillProps }, label);
-  }
-  return react.createElement(
-    "button",
-    { type: "button", style: PILL_BUTTON_STYLE, ...pillProps },
-    label
-  );
-}
-
-// packages/client/src/render/01-atoms/SelectPill.tsx
-var STYLE_ELEMENT_ID = "dsh-local-infer-styles";
-function injectStyles() {
-  if (typeof document === "undefined" || document.getElementById(STYLE_ELEMENT_ID)) {
-    return;
-  }
-  const style = document.createElement("style");
-  style.id = STYLE_ELEMENT_ID;
-  style.textContent = [
-    ".dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-background-tertiary,rgba(128,128,128,0.12)));font:inherit;font-size:14px;line-height:22px;color:var(--dsw-alias-label-primary,rgba(0,0,0,0.85));cursor:pointer}",
-    ".dsh-li-selector:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,0.16))}",
-    ".dsh-li-selector:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#0a84ff));outline-offset:2px}",
-    ".dsh-li-selector:disabled{opacity:0.5;cursor:default}",
-    ".dsh-li-selector-chevron{flex:none;color:var(--dsw-alias-label-tertiary,rgba(127,127,127,0.8))}"
-  ].join("\n");
-  document.head.appendChild(style);
-}
-function SelectPill(props) {
-  const [open, setOpen] = react.useState(false);
-  const pill = /* @__PURE__ */ react.createElement(
-    "button",
-    {
-      type: "button",
-      className: "dsh-li-selector",
-      disabled: props.disabled,
-      "aria-haspopup": "menu",
-      "aria-expanded": open,
-      ...props.id !== void 0 ? { id: props.id } : {},
-      onClick: () => {
-        if (!props.disabled) {
-          setOpen(!open);
-        }
-      }
-    },
-    props.label,
-    props.Chevron ? /* @__PURE__ */ react.createElement(props.Chevron, { className: "dsh-li-selector-chevron" }) : null
-  );
-  return /* @__PURE__ */ react.createElement(
-    props.Menu,
-    {
-      open,
-      onClose: () => {
-        setOpen(false);
-      },
-      items: props.items,
-      selectedId: props.selectedId,
-      onSelect: (id) => {
-        props.onSelect(id);
-        setOpen(false);
-      },
-      align: "end",
-      portal: true,
-      anchor: pill
-    }
-  );
-}
-
-// packages/client/src/render/01-atoms/Select.tsx
-function renderSelect(opts) {
-  const seed = getPrimitivesComponent("Menu");
-  if (seed !== null) {
-    injectStyles();
-    return react.createElement(SelectPill, {
-      Menu: seed,
-      Chevron: getPrimitivesComponent("IconChevronDownOutlineRegular") ?? void 0,
-      label: opts.label,
-      items: opts.items,
-      selectedId: opts.value,
-      onSelect: opts.onSelect,
-      disabled: opts.disabled === true,
-      id: opts.id
-    });
-  }
-  return react.createElement(
-    "select",
-    {
-      style: INPUT_STYLE,
-      value: opts.value,
-      disabled: opts.disabled === true,
-      onChange: (event) => opts.onSelect(event.target.value),
-      ...opts.id !== void 0 ? { id: opts.id } : {}
-    },
-    ...opts.items.map(
-      (item) => react.createElement("option", { key: item.id, value: item.id }, item.label)
-    )
-  );
-}
-
-// packages/client/src/render/locale.ts
-function localeStores(localeRef) {
-  return {
-    subscribeLocale: (onChange) => {
-      const locale = localeRef.current;
-      return locale ? locale.subscribe(onChange) : () => {
-      };
-    },
-    readLocale: () => {
-      const locale = localeRef.current;
-      return locale ? locale.getSnapshot().active : "";
-    }
-  };
+  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
 }
 
 // packages/client/src/render/01-atoms/CircleButton.tsx
@@ -1240,20 +942,77 @@ function CircleButton(props) {
   );
 }
 
-// packages/client/src/render/01-atoms/HelpRow.tsx
-var HELP_ROW_STYLE = {
-  fontSize: 11,
-  lineHeight: 1.4,
-  marginTop: 2,
-  marginLeft: 128,
-  color: TOKEN_LABEL_TERTIARY
+// packages/client/src/render/02-components/CardHeader.tsx
+var HEADER_ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 8
 };
-function HelpRow(props) {
-  const { text } = props;
-  if (text === null || text === void 0 || text === "") {
-    return null;
+var TITLE_STYLE = { fontWeight: 600, fontSize: 14 };
+var CONTROLS_STYLE = { display: "flex", alignItems: "center", gap: 8 };
+function CardHeader(props) {
+  const { help, onRefresh, onToggleHelp, t } = props;
+  return /* @__PURE__ */ react.createElement("div", { style: HEADER_ROW_STYLE }, /* @__PURE__ */ react.createElement("div", { style: TITLE_STYLE }, t.section), /* @__PURE__ */ react.createElement("div", { style: CONTROLS_STYLE }, /* @__PURE__ */ react.createElement(
+    CircleButton,
+    {
+      active: false,
+      title: t.refresh,
+      ariaLabel: t.refresh,
+      onClick: onRefresh
+    },
+    "\u21BB"
+  ), /* @__PURE__ */ react.createElement(
+    CircleButton,
+    {
+      active: help,
+      pressed: help,
+      title: t.helpToggle,
+      ariaLabel: t.helpToggle,
+      onClick: onToggleHelp
+    },
+    "?"
+  )));
+}
+
+// packages/client/src/render/01-atoms/Button.tsx
+function renderButton(variant, buttonProps, children) {
+  const seed = getPrimitivesComponent("Button");
+  if (seed !== null) {
+    return react.createElement(
+      seed,
+      { variant, size: "sm", type: "button", ...buttonProps },
+      children
+    );
   }
-  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
+  return react.createElement(
+    "button",
+    { type: "button", style: variant === "primary" ? PRIMARY_BUTTON : GHOST_BUTTON, ...buttonProps },
+    children
+  );
+}
+
+// packages/client/src/render/01-atoms/Throbber.tsx
+function renderThrobber() {
+  const seed = getPrimitivesComponent("StateDot");
+  if (seed !== null) {
+    return react.createElement(seed, { state: "ongoing", size: 12 });
+  }
+  return /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        display: "inline-block",
+        width: 12,
+        height: 12,
+        border: "2px solid rgba(127,127,127,0.3)",
+        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
+        borderRadius: "50%",
+        animation: "dsh-local-infer-spin 0.8s linear infinite"
+      },
+      "aria-hidden": "true"
+    }
+  );
 }
 
 // packages/client/src/render/01-atoms/ProcessButton.tsx
@@ -2350,6 +2109,29 @@ function deriveProviderFormMode(state) {
   return state.ui.providerFormMode;
 }
 
+// packages/client/src/render/01-atoms/StateDot.tsx
+function renderStateDot(state) {
+  const seed = getPrimitivesComponent("StateDot");
+  if (seed !== null) {
+    return react.createElement(seed, { state });
+  }
+  const glyph = {
+    done: "\u2713",
+    warning: "\u25CB",
+    error: "\u2717",
+    ongoing: "\u2026",
+    idle: "\u25CB"
+  };
+  const color = {
+    done: "#34c38f",
+    warning: TOKEN_LABEL_WARNING,
+    error: TOKEN_LABEL_ERROR,
+    ongoing: TOKEN_LABEL_TERTIARY,
+    idle: TOKEN_LABEL_TERTIARY
+  };
+  return /* @__PURE__ */ react.createElement("span", { style: { color: color[state] || "inherit", width: 12, flex: "none" }, "aria-hidden": "true" }, glyph[state] || "\u25CB");
+}
+
 // packages/client/src/render/02-components/DepsPanel.tsx
 var DEPS_ROW_STYLE = {
   display: "flex",
@@ -2513,6 +2295,31 @@ function EnginePlatformSection(props) {
   )), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.dockerTagHelp }) : null) : null);
 }
 
+// packages/client/src/render/02-components/Footer.tsx
+var FOOTER_STYLE = {
+  display: "flex",
+  justifyContent: "flex-end",
+  gap: 8,
+  marginTop: 4
+};
+function Footer(props) {
+  const { savePending, onSave, onDiscard, t } = props;
+  return /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
+    "ghost",
+    {
+      onClick: onDiscard
+    },
+    t.discard
+  ), renderButton(
+    "primary",
+    {
+      onClick: onSave,
+      disabled: savePending
+    },
+    savePending ? t.saving : t.save
+  ));
+}
+
 // packages/client/src/render/01-atoms/InlineWarning.tsx
 function INLINE_WARNING_STYLE(tone) {
   return {
@@ -2639,6 +2446,94 @@ function RangeInput(props) {
       value: value ?? floor,
       onChange: (event) => onChange(Number(event.target.value))
     }
+  );
+}
+
+// packages/client/src/render/01-atoms/SelectPill.tsx
+var STYLE_ELEMENT_ID = "dsh-local-infer-styles";
+function injectStyles() {
+  if (typeof document === "undefined" || document.getElementById(STYLE_ELEMENT_ID)) {
+    return;
+  }
+  const style = document.createElement("style");
+  style.id = STYLE_ELEMENT_ID;
+  style.textContent = [
+    ".dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-background-tertiary,rgba(128,128,128,0.12)));font:inherit;font-size:14px;line-height:22px;color:var(--dsw-alias-label-primary,rgba(0,0,0,0.85));cursor:pointer}",
+    ".dsh-li-selector:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,0.16))}",
+    ".dsh-li-selector:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#0a84ff));outline-offset:2px}",
+    ".dsh-li-selector:disabled{opacity:0.5;cursor:default}",
+    ".dsh-li-selector-chevron{flex:none;color:var(--dsw-alias-label-tertiary,rgba(127,127,127,0.8))}"
+  ].join("\n");
+  document.head.appendChild(style);
+}
+function SelectPill(props) {
+  const [open, setOpen] = react.useState(false);
+  const pill = /* @__PURE__ */ react.createElement(
+    "button",
+    {
+      type: "button",
+      className: "dsh-li-selector",
+      disabled: props.disabled,
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      ...props.id !== void 0 ? { id: props.id } : {},
+      onClick: () => {
+        if (!props.disabled) {
+          setOpen(!open);
+        }
+      }
+    },
+    props.label,
+    props.Chevron ? /* @__PURE__ */ react.createElement(props.Chevron, { className: "dsh-li-selector-chevron" }) : null
+  );
+  return /* @__PURE__ */ react.createElement(
+    props.Menu,
+    {
+      open,
+      onClose: () => {
+        setOpen(false);
+      },
+      items: props.items,
+      selectedId: props.selectedId,
+      onSelect: (id) => {
+        props.onSelect(id);
+        setOpen(false);
+      },
+      align: "end",
+      portal: true,
+      anchor: pill
+    }
+  );
+}
+
+// packages/client/src/render/01-atoms/Select.tsx
+function renderSelect(opts) {
+  const seed = getPrimitivesComponent("Menu");
+  if (seed !== null) {
+    injectStyles();
+    return react.createElement(SelectPill, {
+      Menu: seed,
+      Chevron: getPrimitivesComponent("IconChevronDownOutlineRegular") ?? void 0,
+      label: opts.label,
+      items: opts.items,
+      selectedId: opts.value,
+      onSelect: opts.onSelect,
+      disabled: opts.disabled === true,
+      id: opts.id
+    });
+  }
+  return react.createElement(
+    "select",
+    {
+      style: INPUT_STYLE,
+      value: opts.value,
+      disabled: opts.disabled === true,
+      onChange: (event) => opts.onSelect(event.target.value),
+      ...opts.id !== void 0 ? { id: opts.id } : {}
+    },
+    ...opts.items.map(
+      (item) => react.createElement("option", { key: item.id, value: item.id }, item.label)
+    )
   );
 }
 
@@ -2844,10 +2739,143 @@ function FormSections(props) {
   }))));
 }
 
+// packages/client/src/render/02-components/GuidelineBanner.tsx
+function WARNING_BANNER_STYLE(tone) {
+  return {
+    padding: "8px 12px",
+    borderRadius: 8,
+    fontSize: 12,
+    lineHeight: 1.5,
+    background: tone === "red" ? TOKEN_FILL_ERROR : tone === "amber" ? TOKEN_FILL_WARNING : "var(--dsw-alias-fill-quaternary, rgba(128,128,128,0.08))",
+    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : "inherit"
+  };
+}
+var COUNT_LINE_STYLE = { fontWeight: 600, marginBottom: 4 };
+function GuidelineBanner(props) {
+  const { banner, t } = props;
+  if (banner === null || banner === void 0 || !banner.visible) {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: WARNING_BANNER_STYLE(
+        banner.level === "error" ? "red" : banner.level === "warn" ? "amber" : "neutral"
+      )
+    },
+    /* @__PURE__ */ react.createElement("div", { style: COUNT_LINE_STYLE }, banner.count + " " + (banner.count === 1 ? t.guidelineOne : t.guidelineMany) + " " + t.fired),
+    banner.warnings.map((warning) => /* @__PURE__ */ react.createElement("div", { key: warning.id }, warning.message))
+  );
+}
+
 // packages/client/src/render/02-components/LabeledSelect.tsx
 function LabeledSelect(props) {
   const { label, selectedLabel, items, value, onSelect, help, helpText } = props;
   return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, label), renderSelect({ value, label: selectedLabel, items, onSelect })), help ? /* @__PURE__ */ react.createElement(HelpRow, { text: helpText }) : null);
+}
+
+// packages/client/src/render/01-atoms/ProgressStrip.tsx
+var PROGRESS_STRIP_TRACK = {
+  flex: 1,
+  minWidth: 80,
+  height: 4,
+  borderRadius: 2,
+  overflow: "hidden",
+  background: TOKEN_FILL_LAYER_1
+};
+function clampPercent(percent) {
+  return Math.max(0, Math.min(100, percent));
+}
+function progressStripFillStyle(percent) {
+  return {
+    height: "100%",
+    width: clampPercent(percent) + "%",
+    background: TOKEN_ACCENT
+  };
+}
+function renderProgressStrip(progress) {
+  if (progress === null || progress === void 0) {
+    return null;
+  }
+  const seed = getPrimitivesComponent("Progress");
+  if (seed !== null) {
+    return react.createElement(seed, { value: progress.percent });
+  }
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: PROGRESS_STRIP_TRACK,
+      role: "progressbar",
+      "aria-valuemin": 0,
+      "aria-valuemax": 100,
+      "aria-valuenow": clampPercent(progress.percent)
+    },
+    /* @__PURE__ */ react.createElement("div", { style: progressStripFillStyle(progress.percent) })
+  );
+}
+
+// packages/client/src/render/02-components/LifecycleControl.tsx
+function LifecycleControl(props) {
+  const { control, onControlClick, onCancel, cancelLabel } = props;
+  if (control.kind === "phase") {
+    const throbber = /* @__PURE__ */ react.createElement(
+      ProcessButton,
+      {
+        busy: true,
+        label: control.label,
+        busyLabel: control.busyLabel,
+        variant: control.variant,
+        onClick: () => {
+        }
+      }
+    );
+    return control.warn === true ? /* @__PURE__ */ react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber) : throbber;
+  }
+  if (control.kind === "stop") {
+    return renderButton("ghost", { onClick: onControlClick }, control.label);
+  }
+  if (control.kind === "logs") {
+    return /* @__PURE__ */ react.createElement(
+      "button",
+      {
+        type: "button",
+        onClick: onControlClick,
+        style: { color: "var(--dsw-alias-label-error, #ff3b30)", ...GHOST_BUTTON },
+        "aria-label": control.label
+      },
+      control.label
+    );
+  }
+  if (control.kind === "getting") {
+    return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement(
+      ProcessButton,
+      {
+        busy: control.busy,
+        label: control.label,
+        busyLabel: control.busyLabel,
+        variant: control.variant,
+        onClick: onControlClick,
+        disabled: control.disabled
+      }
+    ), renderProgressStrip(control.progress), renderButton("ghost", { onClick: onCancel }, cancelLabel));
+  }
+  return /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: control.busy,
+      label: control.label,
+      busyLabel: control.busyLabel,
+      variant: control.variant,
+      onClick: onControlClick,
+      disabled: control.disabled
+    }
+  );
+}
+
+// packages/client/src/render/02-components/LoadingNotice.tsx
+function LoadingNotice(props) {
+  const { summaryNote, t } = props;
+  return /* @__PURE__ */ react.createElement("div", null, summaryNote !== "" ? summaryNote + " " + t.retry : t.loading);
 }
 
 // packages/client/src/store/progress.ts
@@ -2885,6 +2913,89 @@ function stepForLine(line) {
   if (line.startsWith("chat template:")) return "template";
   if (line.trim() === "get complete") return "done";
   return null;
+}
+
+// packages/client/src/render/01-atoms/Pill.tsx
+var PILL_BUTTON_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  height: 20,
+  padding: "0 8px",
+  borderRadius: 10,
+  whiteSpace: "nowrap",
+  font: "inherit",
+  fontSize: 11,
+  lineHeight: 1,
+  cursor: "pointer",
+  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))",
+  background: "transparent",
+  color: "inherit"
+};
+function renderPill(label, pillProps) {
+  const seed = getPrimitivesComponent("Pill");
+  if (seed !== null) {
+    return react.createElement(seed, { ...pillProps }, label);
+  }
+  return react.createElement(
+    "button",
+    { type: "button", style: PILL_BUTTON_STYLE, ...pillProps },
+    label
+  );
+}
+
+// packages/client/src/render/01-atoms/Tag.tsx
+var TAG_BASE_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  height: 20,
+  padding: "0 8px",
+  borderRadius: 10,
+  fontSize: 11,
+  lineHeight: 1,
+  whiteSpace: "nowrap"
+};
+var TAG_TONE_STYLES = {
+  success: {
+    color: TOKEN_LABEL_SUCCESS,
+    background: TOKEN_FILL_SUCCESS
+  },
+  info: {
+    color: TOKEN_ACCENT,
+    background: "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))"
+  },
+  quiet: {
+    color: TOKEN_LABEL_TERTIARY,
+    background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))"
+  },
+  danger: {
+    color: TOKEN_LABEL_ERROR,
+    background: TOKEN_FILL_ERROR
+  }
+};
+function renderTag(tone, children) {
+  const seed = getPrimitivesComponent("Tag");
+  if (seed !== null) {
+    return react.createElement(seed, { tone }, children);
+  }
+  return /* @__PURE__ */ react.createElement("span", { style: { ...TAG_BASE_STYLE, ...TAG_TONE_STYLES[tone] } }, children);
+}
+
+// packages/client/src/render/01-atoms/TextShimmer.tsx
+var SHIMMER_TEXT_STYLE = {
+  display: "inline-block",
+  background: "linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)",
+  backgroundSize: "200% 100%",
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  animation: "dsh-local-infer-shimmer 1.6s linear infinite"
+};
+function renderTextShimmer(children) {
+  const seed = getPrimitivesComponent("TextShimmer");
+  if (seed !== null) {
+    return react.createElement(seed, null, children);
+  }
+  return /* @__PURE__ */ react.createElement("span", { style: SHIMMER_TEXT_STYLE }, children);
 }
 
 // packages/client/src/render/02-components/LogsPanel.tsx
@@ -3748,6 +3859,100 @@ function StatusNote(props) {
   return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE2 }, props.text);
 }
 
+// packages/client/src/render/02-components/RegisterRow.tsx
+var REGISTER_ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  marginTop: 8
+};
+function RegisterRow(props) {
+  const {
+    registerCell,
+    unregisterCell,
+    dirty,
+    agentDefault,
+    registered,
+    onRegister,
+    onUnregister,
+    onAgentDefaultChange,
+    t
+  } = props;
+  return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement("div", { style: REGISTER_ROW_STYLE }, renderButton(
+    "ghost",
+    {
+      onClick: onRegister,
+      disabled: registerCell.status === "pending" || dirty
+    },
+    t.register
+  ), renderCheckbox({
+    checked: agentDefault,
+    onChange: onAgentDefaultChange,
+    label: t.registerDefault
+  }), registered === true ? renderButton(
+    "ghost",
+    {
+      onClick: onUnregister,
+      disabled: unregisterCell.status === "pending"
+    },
+    t.unregister
+  ) : null), registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement(
+    StatusNote,
+    {
+      text: registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")
+    }
+  ) : null);
+}
+
+// packages/client/src/render/02-components/UnsureBanner.tsx
+var UNSURE_BANNER_STYLE = {
+  marginBottom: 12,
+  padding: 12,
+  borderRadius: 8,
+  backgroundColor: "var(--dsw-alias-surface-secondary, rgba(0,0,0,0.04))",
+  border: "1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))"
+};
+var MESSAGE_STYLE = {
+  fontSize: 12,
+  lineHeight: 1.5,
+  color: "var(--dsw-alias-label-primary, rgba(0,0,0,0.8))",
+  whiteSpace: "pre-line"
+};
+var KILL_COMMANDS_STYLE = {
+  marginTop: 8,
+  width: "100%",
+  minHeight: 48,
+  fontSize: 11,
+  fontFamily: "var(--dsw-alias-font-mono, monospace)",
+  colorScheme: "light dark",
+  resize: "vertical"
+};
+function UnsureBanner(props) {
+  const { banner } = props;
+  if (banner === null || banner === void 0) {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: UNSURE_BANNER_STYLE }, /* @__PURE__ */ react.createElement("div", { style: MESSAGE_STYLE }, banner.message), banner.killCommands.length > 0 ? /* @__PURE__ */ react.createElement("textarea", { readOnly: true, value: banner.killCommands.join("\n"), style: KILL_COMMANDS_STYLE }) : null);
+}
+
+// packages/client/src/render/02-components/VerdictBanner.tsx
+function BANNER_STYLE(status) {
+  return {
+    padding: "8px 12px",
+    borderRadius: 8,
+    fontSize: 12,
+    background: status === "over" ? TOKEN_FILL_ERROR : TOKEN_FILL_WARNING,
+    color: status === "over" ? TOKEN_LABEL_ERROR : TOKEN_LABEL_WARNING
+  };
+}
+function VerdictBanner(props) {
+  const { verdict, t } = props;
+  if (verdict === null || verdict === void 0 || verdict.status !== "over" && verdict.status !== "tight") {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: BANNER_STYLE(verdict.status) }, (verdict.status === "over" ? t.over : t.tight) + ": " + verdict.detail);
+}
+
 // packages/client/src/store/template.ts
 function downloadTemplate(store, repo) {
   const state = store.getSnapshot();
@@ -3793,6 +3998,21 @@ function useChatTemplateAutoDownload(store) {
     }
     void downloadTemplate(store, status.repo);
   }, [repo]);
+}
+
+// packages/client/src/render/locale.ts
+function localeStores(localeRef) {
+  return {
+    subscribeLocale: (onChange) => {
+      const locale = localeRef.current;
+      return locale ? locale.subscribe(onChange) : () => {
+      };
+    },
+    readLocale: () => {
+      const locale = localeRef.current;
+      return locale ? locale.getSnapshot().active : "";
+    }
+  };
 }
 
 // packages/client/src/store/actions.ts
@@ -3912,61 +4132,6 @@ function performDownload(store, t) {
 }
 
 // packages/client/src/Card.tsx
-function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
-  if (control.kind === "phase") {
-    const throbber = /* @__PURE__ */ react.createElement(
-      ProcessButton,
-      {
-        busy: true,
-        label: control.label,
-        busyLabel: control.busyLabel,
-        variant: control.variant,
-        onClick: () => {
-        }
-      }
-    );
-    return control.warn === true ? /* @__PURE__ */ react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber) : throbber;
-  }
-  if (control.kind === "stop") {
-    return renderButton("ghost", { onClick: onControlClick }, control.label);
-  }
-  if (control.kind === "logs") {
-    return /* @__PURE__ */ react.createElement(
-      "button",
-      {
-        type: "button",
-        onClick: onControlClick,
-        style: { color: "var(--dsw-alias-label-error, #ff3b30)", ...GHOST_BUTTON },
-        "aria-label": control.label
-      },
-      control.label
-    );
-  }
-  if (control.kind === "getting") {
-    return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement(
-      ProcessButton,
-      {
-        busy: control.busy,
-        label: control.label,
-        busyLabel: control.busyLabel,
-        variant: control.variant,
-        onClick: onControlClick,
-        disabled: control.disabled
-      }
-    ), renderProgressStrip(control.progress), renderButton("ghost", { onClick: onCancel }, cancelLabel));
-  }
-  return /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy: control.busy,
-      label: control.label,
-      busyLabel: control.busyLabel,
-      variant: control.variant,
-      onClick: onControlClick,
-      disabled: control.disabled
-    }
-  );
-}
 function card(_react, localeRef, _primitives) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
   return function Card() {
@@ -4096,13 +4261,10 @@ function card(_react, localeRef, _primitives) {
         }
       }
     };
-    if (state.summary === null && state.draft === null) {
-      return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement("div", null, state.summaryNote !== "" ? state.summaryNote + " " + t.retry : t.loading));
-    }
     const summary = state.summary;
     const currentDraft = state.draft;
     if (summary === null || currentDraft === null) {
-      return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement("div", null, state.summaryNote !== "" ? state.summaryNote + " " + t.retry : t.loading));
+      return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement(LoadingNotice, { summaryNote: state.summaryNote, t }));
     }
     const formModel = summary.formModel;
     const inlineWarnings = summary.warningsModel?.inline ?? {};
@@ -4129,84 +4291,22 @@ function card(_react, localeRef, _primitives) {
     const unregisterCell = state.actions.unregister;
     const launchCell = state.actions.launch;
     const stopCell = state.actions.stop;
-    return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement(Keyframes, null), summary.unsureBanner !== null && summary.unsureBanner !== void 0 ? /* @__PURE__ */ react.createElement(
-      "div",
+    return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement(Keyframes, null), /* @__PURE__ */ react.createElement(UnsureBanner, { banner: summary.unsureBanner }), /* @__PURE__ */ react.createElement(
+      CardHeader,
       {
-        style: {
-          marginBottom: 12,
-          padding: 12,
-          borderRadius: 8,
-          backgroundColor: "var(--dsw-alias-surface-secondary, rgba(0,0,0,0.04))",
-          border: "1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))"
-        }
-      },
-      /* @__PURE__ */ react.createElement(
-        "div",
-        {
-          style: {
-            fontSize: 12,
-            lineHeight: 1.5,
-            color: "var(--dsw-alias-label-primary, rgba(0,0,0,0.8))",
-            whiteSpace: "pre-line"
-          }
+        help: state.ui.help,
+        onRefresh: () => {
+          void repriceAll(store);
         },
-        summary.unsureBanner.message
-      ),
-      summary.unsureBanner.killCommands.length > 0 ? /* @__PURE__ */ react.createElement(
-        "textarea",
-        {
-          readOnly: true,
-          value: summary.unsureBanner.killCommands.join("\n"),
-          style: {
-            marginTop: 8,
-            width: "100%",
-            minHeight: 48,
-            fontSize: 11,
-            fontFamily: "var(--dsw-alias-font-mono, monospace)",
-            colorScheme: "light dark",
-            resize: "vertical"
-          }
-        }
-      ) : null
-    ) : null, /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8
-        }
-      },
-      /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t.section),
-      /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ react.createElement(
-        CircleButton,
-        {
-          active: false,
-          title: t.refresh,
-          ariaLabel: t.refresh,
-          onClick: () => {
-            void repriceAll(store);
-          }
+        onToggleHelp: () => {
+          store.dispatch({
+            type: "ui/patch",
+            patch: { help: !state.ui.help }
+          });
+          void performSave(store, t);
         },
-        "\u21BB"
-      ), /* @__PURE__ */ react.createElement(
-        CircleButton,
-        {
-          active: state.ui.help,
-          pressed: state.ui.help,
-          title: t.helpToggle,
-          ariaLabel: t.helpToggle,
-          onClick: () => {
-            store.dispatch({
-              type: "ui/patch",
-              patch: { help: !state.ui.help }
-            });
-            void performSave(store, t);
-          }
-        },
-        "?"
-      ))
+        t
+      }
     ), /* @__PURE__ */ react.createElement(ProviderList, { store, t }), providerFormMode !== "collapsed" ? /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexDirection: "column" } }, /* @__PURE__ */ react.createElement(
       LabeledSelect,
       {
@@ -4303,16 +4403,7 @@ function card(_react, localeRef, _primitives) {
         help: state.ui.help,
         t
       }
-    ), banner?.visible ? /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        style: WARNING_BANNER_STYLE(
-          banner.level === "error" ? "red" : banner.level === "warn" ? "amber" : "neutral"
-        )
-      },
-      /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 4 } }, banner.count + " " + (banner.count === 1 ? t.guidelineOne : t.guidelineMany) + " " + t.fired),
-      banner.warnings.map((warning) => /* @__PURE__ */ react.createElement("div", { key: warning.id }, warning.message))
-    ) : null, /* @__PURE__ */ react.createElement(Meter, { meter: summary.meterModel, t }), /* @__PURE__ */ react.createElement(
+    ), /* @__PURE__ */ react.createElement(GuidelineBanner, { banner, t }), /* @__PURE__ */ react.createElement(Meter, { meter: summary.meterModel, t }), /* @__PURE__ */ react.createElement(
       MeasureHint,
       {
         source: summary.meterModel.source,
@@ -4320,11 +4411,14 @@ function card(_react, localeRef, _primitives) {
         hasModel: Boolean(currentDraft.config.model),
         t
       }
-    ), summary.verdict && (summary.verdict.status === "over" || summary.verdict.status === "tight") ? /* @__PURE__ */ react.createElement("div", { style: BANNER_STYLE(summary.verdict.status) }, (summary.verdict.status === "over" ? t.over : t.tight) + ": " + summary.verdict.detail) : null, /* @__PURE__ */ react.createElement(CustomArgsPanel, { store, t }), /* @__PURE__ */ react.createElement(DepsPanel, { store, t }), /* @__PURE__ */ react.createElement(LogsPanel, { store, t }), /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderTitleBarControl(
-      control,
-      onControlClick,
-      () => performGetCancel(store),
-      t.cancel
+    ), /* @__PURE__ */ react.createElement(VerdictBanner, { verdict: summary.verdict, t }), /* @__PURE__ */ react.createElement(CustomArgsPanel, { store, t }), /* @__PURE__ */ react.createElement(DepsPanel, { store, t }), /* @__PURE__ */ react.createElement(LogsPanel, { store, t }), /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, /* @__PURE__ */ react.createElement(
+      LifecycleControl,
+      {
+        control,
+        onControlClick,
+        onCancel: () => performGetCancel(store),
+        cancelLabel: t.cancel
+      }
     ), renderCheckbox({
       checked: currentDraft.autoRebuild ?? false,
       onChange: (next) => {
@@ -4339,53 +4433,38 @@ function card(_react, localeRef, _primitives) {
       {
         text: launchCell.detail === "timeout" ? t.launchFailed : launchCell.detail
       }
-    ) : null, stopCell.status === "error" && stopCell.detail !== "" ? /* @__PURE__ */ react.createElement(StatusNote, { text: stopCell.detail === "timeout" ? t.stopFailed : stopCell.detail }) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderButton(
-      "ghost",
+    ) : null, stopCell.status === "error" && stopCell.detail !== "" ? /* @__PURE__ */ react.createElement(StatusNote, { text: stopCell.detail === "timeout" ? t.stopFailed : stopCell.detail }) : null, /* @__PURE__ */ react.createElement(
+      RegisterRow,
       {
-        onClick: () => {
+        registerCell,
+        unregisterCell,
+        dirty: state.dirty,
+        agentDefault: state.ui.agentDefault,
+        registered: summary.registered === true,
+        onRegister: () => {
           void performRegister(store, t);
         },
-        disabled: registerCell.status === "pending" || state.dirty
-      },
-      t.register
-    ), renderCheckbox({
-      checked: state.ui.agentDefault,
-      onChange: (next) => {
-        store.dispatch({ type: "ui/patch", patch: { agentDefault: next } });
-      },
-      label: t.registerDefault
-    }), summary.registered === true ? renderButton(
-      "ghost",
-      {
-        onClick: () => {
+        onUnregister: () => {
           void performUnregister(store, t);
         },
-        disabled: unregisterCell.status === "pending"
-      },
-      t.unregister
-    ) : null), state.dirty && state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement(
-      StatusNote,
-      {
-        text: registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")
+        onAgentDefaultChange: (next) => {
+          store.dispatch({ type: "ui/patch", patch: { agentDefault: next } });
+        },
+        t
       }
-    ) : null) : null, /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
-      "ghost",
+    ), state.dirty && state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null) : null, /* @__PURE__ */ react.createElement(
+      Footer,
       {
-        onClick: () => {
-          performDiscard(store);
-        }
-      },
-      t.discard
-    ), renderButton(
-      "primary",
-      {
-        onClick: () => {
+        savePending: state.actions.save.status === "pending",
+        onSave: () => {
           void performSave(store, t);
         },
-        disabled: state.actions.save.status === "pending"
-      },
-      state.actions.save.status === "pending" ? t.saving : t.save
-    )), state.summaryNote !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, state.summaryNote) : null);
+        onDiscard: () => {
+          performDiscard(store);
+        },
+        t
+      }
+    ), state.summaryNote !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, state.summaryNote) : null);
   };
 }
 

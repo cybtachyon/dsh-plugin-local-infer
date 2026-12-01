@@ -19,7 +19,8 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { CARD_STYLE, FOOTER_STYLE } from './styles.ts'
+import { CARD_STYLE } from './styles.ts'
+import { FOOTER_STYLE } from './render/02-components/Footer.tsx'
 import { labels } from './text.ts'
 import { renderButton } from './render/primitives.tsx'
 import { react } from './render/react.ts'

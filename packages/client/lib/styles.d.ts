@@ -1,8 +1,10 @@
 /**
- * The card's single-owner style constants: each style here is read by one
- * renderer, and stays here until the refactor task that moves its owner. The
- * shared design-token vocabulary and the styles two or more renderers read
- * live in render/00-global/tokens.ts, which this module draws from.
+ * The card's legacy style shim: CARD_STYLE is all that remains, and it stays
+ * here until the layout-tier task moves it to its owner. The shared design-
+ * token vocabulary and the styles two or more renderers read live in
+ * render/00-global/tokens.ts, which this module draws from. The banner and
+ * footer constants left for the components that read them
+ * (render/02-components/VerdictBanner, GuidelineBanner, and Footer).
  *
  * Every value reads a --dsw-* design token with a legacy fallback, so the
  * card sits in the page with the host's own controls and the bundle keeps
@@ -12,9 +14,5 @@
  * @module dsh-plugin-local-infer/client/styles
  */
 import type { CSSProperties } from 'react';
-import type { WarningTone } from 'dsh-plugin-local-infer/ui';
 export declare const CARD_STYLE: CSSProperties;
-export declare function BANNER_STYLE(status: string): CSSProperties;
-export declare function WARNING_BANNER_STYLE(tone: WarningTone): CSSProperties;
-export declare const FOOTER_STYLE: CSSProperties;
 //# sourceMappingURL=styles.d.ts.map

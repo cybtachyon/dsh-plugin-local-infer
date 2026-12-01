@@ -122,10 +122,12 @@ describe('dsh/client.js artifact source pins', () => {
   it('pins the register gate the card enforces while unsaved', () => {
     const source = readFileSync(fileURLToPath(clientPath), 'utf8')
     // The Register button stays disabled while the register cell is pending or
-    // the draft is dirty, and the help line explains the gate.
+    // the draft is dirty, and the help line explains the gate. The gate
+    // expression lives in the 02-components RegisterRow component, where the
+    // dirty flag arrives as a prop.
     expect(source).toContain('registerNeedsSave')
     expect(source).toContain('state.dirty && state.ui.help')
-    expect(source).toContain('registerCell.status === "pending" || state.dirty')
+    expect(source).toContain('registerCell.status === "pending" || dirty')
   })
 
   it('pins the Logs section and the per-entry Launch control', () => {

@@ -11,8 +11,9 @@
  * are their own components that take the store as a prop, and the form
  * building blocks (the field renderer Field, its section wrapper
  * FormSections, the selector row LabeledSelect, the free-text rows, the
- * status lines) are components that take values and callbacks, never the
- * store. Every panel and field renders as a JSX element, never as a function
+ * status lines) plus the header, banners, control row, register row, and
+ * footer are components that take values and callbacks, never the store.
+ * Every panel and field renders as a JSX element, never as a function
  * call: a call would run the component's hooks in the card's own hook
  * context, and the card's hook count would vary with the form model (a
  * re-price that changes the field list then throws the hook-order invariants
@@ -24,39 +25,40 @@
  */
 
 import type { ReactNode } from 'react'
-import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, WARNING_BANNER_STYLE } from './styles.ts'
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from './render/00-global/tokens.ts'
+import { CARD_STYLE } from './styles.ts'
 import { Keyframes } from './render/00-global/keyframes.ts'
 import { labels } from './text.ts'
-import { renderButton, renderCheckbox, renderProgressStrip } from './render/primitives.tsx'
-import { type PrimitivesModule } from './render/primitives-seam.ts'
-import { localeStores, type LocaleRef } from './render/locale.ts'
-import { react } from './render/react.ts'
-import { CircleButton } from './render/01-atoms/CircleButton.tsx'
+import { renderCheckbox } from './render/01-atoms/Checkbox.tsx'
 import { HelpRow } from './render/01-atoms/HelpRow.tsx'
-import { ProcessButton } from './render/01-atoms/ProcessButton.tsx'
+import { CardHeader } from './render/02-components/CardHeader.tsx'
 import { ChatTemplateStatusRow } from './render/02-components/ChatTemplateStatusRow.tsx'
 import { CustomArgsPanel } from './render/02-components/CustomArgsPanel.tsx'
 import { DepsPanel } from './render/02-components/DepsPanel.tsx'
 import { EnginePlatformSection } from './render/02-components/EnginePlatformSection.tsx'
 import type { OnValue } from './render/02-components/Field.tsx'
+import { Footer } from './render/02-components/Footer.tsx'
 import { FormSections } from './render/02-components/FormSections.tsx'
+import { GuidelineBanner } from './render/02-components/GuidelineBanner.tsx'
 import { LabeledSelect } from './render/02-components/LabeledSelect.tsx'
+import { LifecycleControl } from './render/02-components/LifecycleControl.tsx'
+import { LoadingNotice } from './render/02-components/LoadingNotice.tsx'
 import { LogsPanel } from './render/02-components/LogsPanel.tsx'
 import { MeasureHint } from './render/02-components/MeasureHint.tsx'
 import { Meter } from './render/02-components/Meter.tsx'
 import { ModelDirectoryRow } from './render/02-components/ModelDirectoryRow.tsx'
 import { ModelStatusRow } from './render/02-components/ModelStatusRow.tsx'
 import { ProviderList } from './render/02-components/ProviderList.tsx'
+import { RegisterRow } from './render/02-components/RegisterRow.tsx'
 import { StatusNote } from './render/02-components/StatusNote.tsx'
+import { UnsureBanner } from './render/02-components/UnsureBanner.tsx'
+import { VerdictBanner } from './render/02-components/VerdictBanner.tsx'
 import { useChatTemplateAutoDownload } from './render/02-components/useChatTemplateAutoDownload.ts'
+import { type PrimitivesModule } from './render/primitives-seam.ts'
+import { localeStores, type LocaleRef } from './render/locale.ts'
+import { react } from './render/react.ts'
 import { useCardStore } from './store/useCardStore.ts'
 import type { CardDraft } from './store/types.ts'
-import {
-  deriveLifecycleControl,
-  deriveProviderFormMode,
-  type LifecycleControl,
-} from './store/derive.ts'
+import { deriveLifecycleControl, deriveProviderFormMode } from './store/derive.ts'
 import { repriceAll } from './store/deps.ts'
 import { retargetRunLogs } from './store/logs-stream.ts'
 import {
@@ -75,82 +77,6 @@ import {
 } from './store/actions.ts'
 import { performGetCancel } from './store/deps.ts'
 import { downloadTemplate } from './store/template.ts'
-
-// renderTitleBarControl draws the title-bar Launch/Stop control from the
-// lifecycle spec: the phase throbber (no click), the ghost Stop, the red
-// Logs, the getting throbber with the progress strip and the ghost Cancel,
-// and the draft Launch/Stop. The 'getting' branch renders the throbber and
-// the thin progress strip as one flex row: the readout button on the left,
-// the strip stretching the remaining width, and the ghost Cancel (the
-// performGetCancel driver) after the strip. A null progress renders no
-// strip (the readout alone carries the branch). A warn phase (the sudo
-// wait) wraps its throbber in the warning-token color: the busy button
-// reads color: 'inherit', so the wrapper paints the label text (the
-// throbber keeps its own token colors).
-function renderTitleBarControl(
-  control: LifecycleControl,
-  onControlClick: () => void,
-  onCancel: () => void,
-  cancelLabel: string,
-): ReactNode {
-  if (control.kind === 'phase') {
-    const throbber = (
-      <ProcessButton
-        busy
-        label={control.label}
-        busyLabel={control.busyLabel}
-        variant={control.variant}
-        onClick={() => {}}
-      />
-    )
-    return control.warn === true ? (
-      <span style={{ color: SUDO_STATE_LABEL_COLOR }}>{throbber}</span>
-    ) : (
-      throbber
-    )
-  }
-  if (control.kind === 'stop') {
-    return renderButton('ghost', { onClick: onControlClick }, control.label)
-  }
-  if (control.kind === 'logs') {
-    return (
-      <button
-        type="button"
-        onClick={onControlClick}
-        style={{ color: 'var(--dsw-alias-label-error, #ff3b30)', ...GHOST_BUTTON }}
-        aria-label={control.label}
-      >
-        {control.label}
-      </button>
-    )
-  }
-  if (control.kind === 'getting') {
-    return (
-      <>
-        <ProcessButton
-          busy={control.busy}
-          label={control.label}
-          busyLabel={control.busyLabel}
-          variant={control.variant}
-          onClick={onControlClick}
-          disabled={control.disabled}
-        />
-        {renderProgressStrip(control.progress)}
-        {renderButton('ghost', { onClick: onCancel }, cancelLabel)}
-      </>
-    )
-  }
-  return (
-    <ProcessButton
-      busy={control.busy}
-      label={control.label}
-      busyLabel={control.busyLabel}
-      variant={control.variant}
-      onClick={onControlClick}
-      disabled={control.disabled}
-    />
-  )
-}
 
 /**
  * card builds the browser card component factory. It has the same
@@ -343,22 +269,16 @@ export function card(
       }
     }
 
-    // The loading state: with no summary and no draft, the card shows the
-    // load line (the note, or the loading label).
-    if (state.summary === null && state.draft === null) {
-      return (
-        <div style={CARD_STYLE}>
-          <div>{state.summaryNote !== '' ? state.summaryNote + ' ' + t.retry : t.loading}</div>
-        </div>
-      )
-    }
-
+    // The loading state: with no summary or no draft yet landed, the card
+    // shows the load line (the note, or the loading label). One guard covers
+    // both missing reads: no summary and no draft is the empty-card case the
+    // old first branch spelled out, and it is already inside this condition.
     const summary = state.summary
     const currentDraft = state.draft
     if (summary === null || currentDraft === null) {
       return (
         <div style={CARD_STYLE}>
-          <div>{state.summaryNote !== '' ? state.summaryNote + ' ' + t.retry : t.loading}</div>
+          <LoadingNotice summaryNote={state.summaryNote} t={t} />
         </div>
       )
     }
@@ -402,80 +322,21 @@ export function card(
     return (
       <div style={CARD_STYLE}>
         <Keyframes />
-        {summary.unsureBanner !== null && summary.unsureBanner !== undefined ? (
-          <div
-            style={{
-              marginBottom: 12,
-              padding: 12,
-              borderRadius: 8,
-              backgroundColor: 'var(--dsw-alias-surface-secondary, rgba(0,0,0,0.04))',
-              border: '1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))',
-            }}
-          >
-            <div
-              style={{
-                fontSize: 12,
-                lineHeight: 1.5,
-                color: 'var(--dsw-alias-label-primary, rgba(0,0,0,0.8))',
-                whiteSpace: 'pre-line',
-              }}
-            >
-              {summary.unsureBanner.message}
-            </div>
-            {summary.unsureBanner.killCommands.length > 0 ? (
-              <textarea
-                readOnly
-                value={summary.unsureBanner.killCommands.join('\n')}
-                style={{
-                  marginTop: 8,
-                  width: '100%',
-                  minHeight: 48,
-                  fontSize: 11,
-                  fontFamily: 'var(--dsw-alias-font-mono, monospace)',
-                  colorScheme: 'light dark',
-                  resize: 'vertical',
-                }}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
+        <UnsureBanner banner={summary.unsureBanner} />
+        <CardHeader
+          help={state.ui.help}
+          onRefresh={() => {
+            void repriceAll(store)
           }}
-        >
-          <div style={{ fontWeight: 600, fontSize: 14 }}>{t.section}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CircleButton
-              active={false}
-              title={t.refresh}
-              ariaLabel={t.refresh}
-              onClick={() => {
-                void repriceAll(store)
-              }}
-            >
-              {'↻'}
-            </CircleButton>
-            <CircleButton
-              active={state.ui.help}
-              pressed={state.ui.help}
-              title={t.helpToggle}
-              ariaLabel={t.helpToggle}
-              onClick={() => {
-                store.dispatch({
-                  type: 'ui/patch',
-                  patch: { help: !state.ui.help },
-                })
-                void performSave(store, t)
-              }}
-            >
-              {'?'}
-            </CircleButton>
-          </div>
-        </div>
+          onToggleHelp={() => {
+            store.dispatch({
+              type: 'ui/patch',
+              patch: { help: !state.ui.help },
+            })
+            void performSave(store, t)
+          }}
+          t={t}
+        />
         <ProviderList store={store} t={t} />
         {providerFormMode !== 'collapsed' ? (
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -591,24 +452,7 @@ export function card(
               help={state.ui.help}
               t={t}
             />
-            {banner?.visible ? (
-              <div
-                style={WARNING_BANNER_STYLE(
-                  banner.level === 'error' ? 'red' : banner.level === 'warn' ? 'amber' : 'neutral',
-                )}
-              >
-                <div style={{ fontWeight: 600, marginBottom: 4 }}>
-                  {banner.count +
-                    ' ' +
-                    (banner.count === 1 ? t.guidelineOne : t.guidelineMany) +
-                    ' ' +
-                    t.fired}
-                </div>
-                {banner.warnings.map((warning) => (
-                  <div key={warning.id}>{warning.message}</div>
-                ))}
-              </div>
-            ) : null}
+            <GuidelineBanner banner={banner} t={t} />
             <Meter meter={summary.meterModel} t={t} />
             <MeasureHint
               source={summary.meterModel.source}
@@ -616,23 +460,17 @@ export function card(
               hasModel={Boolean(currentDraft.config.model)}
               t={t}
             />
-            {summary.verdict && (summary.verdict.status === 'over' || summary.verdict.status === 'tight') ? (
-              <div style={BANNER_STYLE(summary.verdict.status)}>
-                {(summary.verdict.status === 'over' ? t.over : t.tight) +
-                  ': ' +
-                  summary.verdict.detail}
-              </div>
-            ) : null}
+            <VerdictBanner verdict={summary.verdict} t={t} />
             <CustomArgsPanel store={store} t={t} />
             <DepsPanel store={store} t={t} />
             <LogsPanel store={store} t={t} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-              {renderTitleBarControl(
-                control,
-                onControlClick,
-                () => performGetCancel(store),
-                t.cancel,
-              )}
+              <LifecycleControl
+                control={control}
+                onControlClick={onControlClick}
+                onCancel={() => performGetCancel(store)}
+                cancelLabel={t.cancel}
+              />
               {renderCheckbox({
                 checked: currentDraft.autoRebuild ?? false,
                 onChange: (next) => {
@@ -654,71 +492,36 @@ export function card(
             {stopCell.status === 'error' && stopCell.detail !== '' ? (
               <StatusNote text={stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail} />
             ) : null}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-              {renderButton(
-                'ghost',
-                {
-                  onClick: () => {
-                    void performRegister(store, t)
-                  },
-                  disabled: registerCell.status === 'pending' || state.dirty,
-                },
-                t.register,
-              )}
-              {renderCheckbox({
-                checked: state.ui.agentDefault,
-                onChange: (next) => {
-                  store.dispatch({ type: 'ui/patch', patch: { agentDefault: next } })
-                },
-                label: t.registerDefault,
-              })}
-              {summary.registered === true
-                ? renderButton(
-                    'ghost',
-                    {
-                      onClick: () => {
-                        void performUnregister(store, t)
-                      },
-                      disabled: unregisterCell.status === 'pending',
-                    },
-                    t.unregister,
-                  )
-                : null}
-            </div>
+            <RegisterRow
+              registerCell={registerCell}
+              unregisterCell={unregisterCell}
+              dirty={state.dirty}
+              agentDefault={state.ui.agentDefault}
+              registered={summary.registered === true}
+              onRegister={() => {
+                void performRegister(store, t)
+              }}
+              onUnregister={() => {
+                void performUnregister(store, t)
+              }}
+              onAgentDefaultChange={(next) => {
+                store.dispatch({ type: 'ui/patch', patch: { agentDefault: next } })
+              }}
+              t={t}
+            />
             {state.dirty && state.ui.help ? <HelpRow text={t.registerNeedsSave} /> : null}
-            {registerCell.status !== 'idle' && registerCell.detail !== '' ? (
-              <StatusNote
-                text={
-                  registerCell.status === 'ok'
-                    ? registerCell.detail
-                    : t.registerFailed +
-                      (registerCell.detail !== 'timeout' ? ': ' + registerCell.detail : '')
-                }
-              />
-            ) : null}
           </div>
         ) : null}
-        <div style={FOOTER_STYLE}>
-          {renderButton(
-            'ghost',
-            {
-              onClick: () => {
-                performDiscard(store)
-              },
-            },
-            t.discard,
-          )}
-          {renderButton(
-            'primary',
-            {
-              onClick: () => {
-                void performSave(store, t)
-              },
-              disabled: state.actions.save.status === 'pending',
-            },
-            state.actions.save.status === 'pending' ? t.saving : t.save,
-          )}
-        </div>
+        <Footer
+          savePending={state.actions.save.status === 'pending'}
+          onSave={() => {
+            void performSave(store, t)
+          }}
+          onDiscard={() => {
+            performDiscard(store)
+          }}
+          t={t}
+        />
         {state.summaryNote !== '' ? <div style={{ fontSize: 12 }}>{state.summaryNote}</div> : null}
       </div>
     )

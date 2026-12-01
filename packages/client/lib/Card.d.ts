@@ -11,8 +11,9 @@
  * are their own components that take the store as a prop, and the form
  * building blocks (the field renderer Field, its section wrapper
  * FormSections, the selector row LabeledSelect, the free-text rows, the
- * status lines) are components that take values and callbacks, never the
- * store. Every panel and field renders as a JSX element, never as a function
+ * status lines) plus the header, banners, control row, register row, and
+ * footer are components that take values and callbacks, never the store.
+ * Every panel and field renders as a JSX element, never as a function
  * call: a call would run the component's hooks in the card's own hook
  * context, and the card's hook count would vary with the form model (a
  * re-price that changes the field list then throws the hook-order invariants
