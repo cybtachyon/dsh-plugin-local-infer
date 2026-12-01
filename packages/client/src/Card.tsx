@@ -38,6 +38,7 @@ import {
   SECTION_STYLE,
   SUDO_STATE_LABEL_COLOR,
 } from './render/00-global/tokens.ts'
+import { Keyframes } from './render/00-global/keyframes.ts'
 import { labels, type TextTable } from './text.ts'
 import {
   renderButton,
@@ -622,10 +623,7 @@ export function card(
 
     return (
       <div style={CARD_STYLE}>
-        <style>
-          {'@keyframes dsh-local-infer-spin { to { transform: rotate(360deg); } }' +
-            '@keyframes dsh-local-infer-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }'}
-        </style>
+        <Keyframes />
         {summary.unsureBanner !== null && summary.unsureBanner !== undefined ? (
           <div
             style={{

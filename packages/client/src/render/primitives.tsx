@@ -215,7 +215,8 @@ const TAG_TONE_STYLES: Record<StepTone, CSSProperties> = {
 
 // The native TextShimmer fallback: a background-clip text gradient that
 // sweeps across the label, the running step chip's live read. The keyframe
-// (dsh-local-infer-shimmer) is injected by the card's style element.
+// (dsh-local-infer-shimmer) is injected by the global Keyframes element
+// (./00-global/keyframes.ts).
 const SHIMMER_TEXT_STYLE: CSSProperties = {
   display: 'inline-block',
   background:

@@ -141,7 +141,8 @@ const TAG_TONE_STYLES = {
 };
 // The native TextShimmer fallback: a background-clip text gradient that
 // sweeps across the label, the running step chip's live read. The keyframe
-// (dsh-local-infer-shimmer) is injected by the card's style element.
+// (dsh-local-infer-shimmer) is injected by the global Keyframes element
+// (./00-global/keyframes.ts).
 const SHIMMER_TEXT_STYLE = {
     display: 'inline-block',
     background: 'linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)',

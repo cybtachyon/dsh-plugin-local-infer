@@ -21,6 +21,7 @@
  */
 import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, HELP_BUTTON_STYLE, INLINE_WARNING_STYLE, WARNING_BANNER_STYLE, } from "./styles.js";
 import { GHOST_BUTTON, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, SECTION_STYLE, SUDO_STATE_LABEL_COLOR, } from "./render/00-global/tokens.js";
+import { Keyframes } from "./render/00-global/keyframes.js";
 import { labels } from "./text.js";
 import { renderButton, renderCheckbox, renderHelpRow, renderProcessButton, renderProgressStrip, renderSelect, } from "./render/primitives.js";
 import { localeStores } from "./render/locale.js";
@@ -441,8 +442,7 @@ export function card(_react, localeRef, _primitives) {
         const launchCell = state.actions.launch;
         const stopCell = state.actions.stop;
         return (react.createElement("div", { style: CARD_STYLE },
-            react.createElement("style", null, '@keyframes dsh-local-infer-spin { to { transform: rotate(360deg); } }' +
-                '@keyframes dsh-local-infer-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }'),
+            react.createElement(Keyframes, null),
             summary.unsureBanner !== null && summary.unsureBanner !== undefined ? (react.createElement("div", { style: {
                     marginBottom: 12,
                     padding: 12,
