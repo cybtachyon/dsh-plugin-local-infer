@@ -166,3 +166,7 @@ they are still open; the final report carries them to the user.
    `children(row).find(...) as El`, `tagTone` uses `children(chip)[0]!`,
    `cancelButton!.props.onClick`, and `renderRow` reads `.find()` results through
    `?.` (TASK-013). In TASK-017's scope: fold them into the `nth` idiom.
+9. `AGENTS.md` Architecture opens with the six-package brace list
+   `packages/{core,service,providers,tool,ui,bundle}`; the workspace has eight, so
+   `client` and `orchestrator` are missing from the list even though prose
+   elsewhere covers the client (TASK-015).
