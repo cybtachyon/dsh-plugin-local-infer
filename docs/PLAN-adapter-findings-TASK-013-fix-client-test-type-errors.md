@@ -22,6 +22,11 @@ Finding C5, `packages/client/tests`. Baseline: 260 errors under
 - TS2352 (8) conversions and TS2538 (6) `undefined` index reads: fix the
   expression, do not widen with `as`.
 
+- Partial error matchers: `grep -rn "objectContaining<" packages/client/tests`.
+  Vitest 5 types the argument as `DeeplyAllowMatchers<T>`, demanding every
+  `Error` member; the fix is a `<Partial<XError>>` type argument with no runtime
+  change (`b8f2871`).
+
 ## Rules
 
 - Task-009 rules apply: fix fixtures and helpers, never assertions; the

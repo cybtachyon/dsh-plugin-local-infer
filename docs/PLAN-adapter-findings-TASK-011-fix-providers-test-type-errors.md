@@ -21,6 +21,13 @@ Finding C5, `packages/providers/tests`. Baseline: 57 errors under
 - `vram.spec.ts` `TS2345` (3) and `TS2322` (2) literal mismatches, and one
   `TS2322` runner-signature mismatch.
 
+## Shared idiom from the service pass
+
+`grep -rn "objectContaining<" packages/providers/tests` for partial error
+matchers. Vitest 5 types the argument as `DeeplyAllowMatchers<T>`, which demands
+every `Error` member; the fix is `<Partial<XError>>` on the type argument, with
+no runtime change. `b8f2871` applies it to 11 `LocalInferError` sites.
+
 ## Rules
 
 Same as TASK-009: fixtures and read sites get fixed, assertions and the test

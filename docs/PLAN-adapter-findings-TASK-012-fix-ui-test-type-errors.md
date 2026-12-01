@@ -8,6 +8,11 @@ each one is a possible live drift the gate was supposed to catch.
 
 ## Baseline groups
 
+- Four `expect.objectContaining<RouteError>({ status: … })` sites in
+  `packages/ui/tests/{deps,launch,model,summary}.spec.ts`. Vitest 5 types the
+  matcher argument as `DeeplyAllowMatchers<T>`, which demands every `Error`
+  member, so the argument type becomes `Partial<RouteError>`. Established fix at
+  `b8f2871` (11 identical `LocalInferError` sites in the service suite).
 - Model-scan calls into the declaration `Pick` (TS2345, 8) in `summary.spec.ts`:
   since TASK-004 and TASK-005 the scans take
   `Pick<EngineAdapter, 'modelFileExtensions' | 'modelScanExtensions' |
