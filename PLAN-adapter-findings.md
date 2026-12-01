@@ -147,3 +147,22 @@ they are still open; the final report carries them to the user.
    (TASK-001, TASK-006, TASK-007).
 4. `pnpm clean` cannot reach the eight tests projects by design, so
    `.typecheck-tests/` needs manual deletion before a forced rebuild (TASK-008).
+5. `packages/client/src/plugin.ts` `apply(ctx: Context)` types the whole cordis
+   `Context` though the bootstrap reads only `ctx.inject`, so three suites carry
+   a conversion (client `applyCtx`, `ui/tests/bootstrap.spec.ts:127`,
+   `orchestrator-seam.spec.ts:155`). A narrow structural parameter removes all
+   three and needs a `dsh/client.js` rebuild plus a `client.spec.ts` pin sync
+   (TASK-013).
+6. `LocalInferSummary['engines'][number]` declares `defaultEngineDirectory`
+   required while the sibling `defaultBuildCommand` and `defaultDockerTag` are
+   optional, though all three derive the same way in
+   `packages/ui/src/viewmodels/summary.ts:64-71, 426-430`; eleven client fixtures
+   grew the field at once because of it (TASK-013).
+7. Client test fixture duplication: five near-identical route-table fetch stubs,
+   three host-scope mocks, and eight spec files hand-copying the `El` element
+   helpers. `packages/client/tests/nth.ts` is the first shared extraction
+   (TASK-013).
+8. Latent undefined-hiding idioms still in the client specs: `selectOf` ends in a
+   `children(row).find(...) as El`, `tagTone` uses `children(chip)[0]!`,
+   `cancelButton!.props.onClick`, and `renderRow` reads `.find()` results through
+   `?.` (TASK-013). In TASK-017's scope: fold them into the `nth` idiom.
