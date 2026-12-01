@@ -38,3 +38,10 @@ second seam.
 **Follow-up (from the TASK-006 move):** `packages/client/tests/numberfield.spec.ts` and
 `selectpill.spec.ts` still open with `describe('... (render/NumberField.tsx)')` style labels naming
 paths that no longer exist. Fix the labels here (labels only, no assertion change).
+
+**Follow-ups (from the TASK-007 split):** bless or restructure `InlineWarning.tsx`'s type-only import
+from `dsh-plugin-local-infer/ui` against the tier rule (a type-only ui read is not a runtime
+dependency, so recording it as allowed is likely right); pick one optional-prop spelling across the
+atoms (`?: T | undefined` with a default absorbing undefined, versus the older call-site conditional
+spread); drop or justify `IconRefreshOutlineRegular` in `render/primitives-seam.ts`'s
+`PrimitivesModule`, which no renderer reads.

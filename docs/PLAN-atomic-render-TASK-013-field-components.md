@@ -22,3 +22,8 @@ otherwise.
 **Definition of Done:** `pnpm typecheck` green; `npx vitest run packages/client/tests/card.spec.ts`
 and the rest of `npx vitest run packages/client/tests` green; the engine/model/build rows all render
 through `LabeledSelect`; `pnpm build` output committed.
+
+**Follow-up (from the TASK-007 split):** five body free-text inputs (the model directory and the four
+platform rows) still draw a raw `INPUT_STYLE` input instead of the `01-atoms/TextInput.tsx` atom, and
+the model-status link hand-writes `var(--dsw-alias-accent, #0a84ff)`. The rows this task extracts
+render `TextInput`; the raw accent literal is a TASK-022 vocabulary site.

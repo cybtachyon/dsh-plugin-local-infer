@@ -14,3 +14,8 @@ coverage of both components' composed states.
 **Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
 packages/client/tests/chattemplate.spec.ts packages/client/tests/card.spec.ts` green; `pnpm build`
 output committed.
+
+**Follow-up (from the TASK-007 split):** this file's subject still imports its renderers
+(`renderButton`, `renderSelect`, `renderCheckbox`, `renderStateDot`, `renderPill`, `renderTag`,
+`renderTextShimmer`) from the `render/primitives.tsx` shim. Repoint them at the atoms in `01-atoms/`
+in this task; TASK-018 deletes the shim and can only do so once no tier imports it.
