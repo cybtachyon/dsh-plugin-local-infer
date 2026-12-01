@@ -19,6 +19,8 @@ import {
   autoRebuildEnabled,
   chatTemplateArtifactPath,
   chatTemplatePresent,
+  customArgFlags,
+  flagsFromSpecs,
   hfChatTemplateCommand,
   hfDownloadCommand,
   hfHubCacheDirectory,
@@ -45,8 +47,6 @@ import type {
 } from '../../../../core/lib/index.js'
 import {
   auditRun,
-  customArgFlags,
-  flagsFromSpecs,
   nodeLifecycleHost,
   pollHealth,
   resolveLaunchArgv,

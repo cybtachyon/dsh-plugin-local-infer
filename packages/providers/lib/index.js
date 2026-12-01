@@ -39,7 +39,10 @@ export { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineModeDeps } from "./deps.js";
 export { ENGINE_PLATFORM_DEFAULTS, enginePlatformDefaults } from "./platform.js";
 export { BUILTIN_PRESETS, PRESET_SOURCES, extractJsonBlock } from "./presets.js";
 export { DEFAULT_MODELS, defaultModelFor, defaultModelsForEngine } from "./model-defaults.js";
-export { createNodeLifecycleHost, customArgEnv, customArgFlags, envFromSpecs, flagsFromSpecs, nodeLifecycleHost, pollHealth, resolveLaunchArgv, } from "./adapters.js";
+export { createNodeLifecycleHost, nodeLifecycleHost, pollHealth, resolveLaunchArgv, } from "./adapters.js";
+// The spec-to-target renderers core owns since TASK-003; these rows keep the
+// barrel's public surface for the existing importers.
+export { customArgEnv, customArgFlags, envFromSpecs, flagsFromSpecs, } from '../../core/lib/index.js';
 export { HyperQwenAdapter } from "./engines/hyperqwen/hyperqwenAdapter.js";
 export { InfernixAdapter } from "./engines/infernix/infernixAdapter.js";
 export { LLAMACPP_DOCKER_IMAGE, LlamaCppAdapter } from "./engines/llamacpp/llamacppAdapter.js";

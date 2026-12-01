@@ -9,6 +9,8 @@ export type { Config, CustomArg } from './config.ts';
 export { detectHardware, parseNvidiaSmiGpu, } from './hardware.ts';
 export type { GpuProfile, GpuProbe, HardwareProfile, HardwareProbes, } from './hardware.ts';
 export type { ComboOption, ConstraintResult, EnumOption, ParameterDeploy, ParameterForm, ParameterSpec, } from './parameter.ts';
+export { configFileFromSpecs, customArgEnv, customArgFlags, deployTargets, envFromSpecs, flagsFromSpecs, } from './spec-render.ts';
+export type { ConfigFileFormat } from './spec-render.ts';
 export { DEFAULT_OS_RESERVE_MIB, estimateVram, KV_PAGE_TOKENS, pageRoundUp, TIGHT_HEADROOM_BYTES, } from './estimator.ts';
 export type { EstimateContext, EstimateOptions, SpeculationTerms, VramBreakdown, VramContribution, VramEstimate, VramModel, VramVerdict, } from './estimator.ts';
 export { GPU_USAGE_BUSY_THRESHOLD, matchLaunchSignature, parseNvidiaSmiGpuUsage, resolveOsReserve, } from './reserve.ts';

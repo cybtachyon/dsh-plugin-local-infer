@@ -17,6 +17,8 @@ import { join } from 'node:path'
 import {
   EngineAdapter,
   autoRebuildEnabled,
+  customArgFlags,
+  flagsFromSpecs,
   hfDownloadCommand,
   hfHubCacheDirectory,
   hubCacheSnapshotFilePath,
@@ -42,8 +44,6 @@ import type {
 } from '../../../../core/lib/index.js'
 import {
   auditRun,
-  customArgFlags,
-  flagsFromSpecs,
   nodeLifecycleHost,
   pollHealth,
   stopProcessPlan,

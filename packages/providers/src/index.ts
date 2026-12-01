@@ -84,14 +84,18 @@ export { BUILTIN_PRESETS, PRESET_SOURCES, extractJsonBlock } from './presets.ts'
 export { DEFAULT_MODELS, defaultModelFor, defaultModelsForEngine } from './model-defaults.ts'
 export {
   createNodeLifecycleHost,
-  customArgEnv,
-  customArgFlags,
-  envFromSpecs,
-  flagsFromSpecs,
   nodeLifecycleHost,
   pollHealth,
   resolveLaunchArgv,
 } from './adapters.ts'
+// The spec-to-target renderers core owns since TASK-003; these rows keep the
+// barrel's public surface for the existing importers.
+export {
+  customArgEnv,
+  customArgFlags,
+  envFromSpecs,
+  flagsFromSpecs,
+} from '../../core/lib/index.js'
 export type { SudoHook } from './adapters.ts'
 export { HyperQwenAdapter } from './engines/hyperqwen/hyperqwenAdapter.ts'
 export { InfernixAdapter } from './engines/infernix/infernixAdapter.ts'

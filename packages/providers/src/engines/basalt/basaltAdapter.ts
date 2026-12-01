@@ -21,6 +21,7 @@ import { basename, join } from 'node:path'
 import {
   EngineAdapter,
   autoRebuildEnabled,
+  configFileFromSpecs,
   dshConfigCacheDirectory,
   hfDownloadCommand,
   hubCacheSnapshotFilePath,
@@ -48,7 +49,6 @@ import type {
 } from '../../../../core/lib/index.js'
 import {
   auditRun,
-  configFileFromSpecs,
   nodeLifecycleHost,
   pollHealth,
   resolveLaunchArgv,

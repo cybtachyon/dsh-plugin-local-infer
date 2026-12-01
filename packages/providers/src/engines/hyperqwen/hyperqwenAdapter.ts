@@ -7,7 +7,13 @@
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
 
-import { EngineAdapter, autoRebuildEnabled, formatLaunchCommand } from '../../../../core/lib/index.js'
+import {
+  EngineAdapter,
+  autoRebuildEnabled,
+  customArgEnv,
+  envFromSpecs,
+  formatLaunchCommand,
+} from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
   Config,
@@ -23,7 +29,7 @@ import type {
   LifecycleHost,
   ParameterSpec,
 } from '../../../../core/lib/index.js'
-import { auditRun, customArgEnv, envFromSpecs, nodeLifecycleHost, pollHealth } from '../../adapters.ts'
+import { auditRun, nodeLifecycleHost, pollHealth } from '../../adapters.ts'
 import { HYPERQWEN_PARAMETERS } from './hyperqwen.ts'
 
 /**

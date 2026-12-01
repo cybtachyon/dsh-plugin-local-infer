@@ -5,6 +5,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { describe, expect, it } from 'vitest'
 import LocalInfer from 'dsh-plugin-local-infer/service'
 import {
+  configFileFromSpecs,
   dshConfigCacheDirectory,
   hfHubCacheDirectory,
   hubCacheModelDirectory,
@@ -19,7 +20,6 @@ import type {
   ProcessHandle,
 } from 'dsh-plugin-local-infer/core'
 import localInferProviders from '../src/index.ts'
-import { configFileFromSpecs } from '../src/adapters.ts'
 import { ENGINES } from '../src/engines.ts'
 import { engineOsProfile, engineSource } from '../src/acquire.ts'
 import { defaultModelsForEngine } from '../src/model-defaults.ts'

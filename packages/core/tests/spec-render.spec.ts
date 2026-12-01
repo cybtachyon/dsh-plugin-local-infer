@@ -1,0 +1,464 @@
+import { describe, expect, it } from 'vitest'
+import { parse as parseYaml } from 'yaml'
+import {
+  HYPERQWEN_PARAMETERS,
+  INFERNIX_PARAMETERS,
+  LLAMACPP_PARAMETERS,
+  NINFER_PARAMETERS,
+  STRATA_PARAMETERS,
+} from 'dsh-plugin-local-infer/providers'
+import type { Config, ParameterSpec } from '../src/index.ts'
+import {
+  configFileFromSpecs,
+  customArgEnv,
+  customArgFlags,
+  deployTargets,
+  envFromSpecs,
+  flagsFromSpecs,
+} from '../src/index.ts'
+
+describe('spec flag and env helpers', () => {
+  it('flagsFromSpecs runs each toArgv over the config value or the spec default', () => {
+    const flags = flagsFromSpecs(NINFER_PARAMETERS, { kvDtype: 'int8', maxContext: 4096 })
+    expect(flags).toContain('--kv-dtype')
+    expect(flags).toContain('int8')
+    expect(flags).toContain('--max-context')
+    expect(flags).toContain('4096')
+    // A boolean default of false contributes no flag.
+    expect(flags).not.toContain('--vision')
+  })
+
+  it('envFromSpecs runs each toEnv over the config value or the spec default', () => {
+    const env = envFromSpecs(HYPERQWEN_PARAMETERS, { spec: 'dflash2', draftTokens: 7 })
+    expect(env.SPEC).toBe('dflash2')
+    expect(env.DFLASH_TOKENS).toBe('7')
+    // A numeric default (gpuUtil 0.93) is spelled into the env.
+    expect(env.GPU_UTIL).toBe('0.93')
+  })
+
+  it('customArgFlags spells a valued row as a flag pair and a bare row as a lone flag', () => {
+    const flags = customArgFlags({
+      customArgs: [
+        { key: '--flash-attn', value: '1' },
+        { key: '--verbose' },
+      ],
+    })
+    expect(flags).toEqual(['--flash-attn', '1', '--verbose'])
+  })
+
+  it('customArgFlags drops blank keys, non-objects, and empty values', () => {
+    const flags = customArgFlags({
+      customArgs: [
+        { key: '   ' },
+        { key: '--ok', value: '' },
+        null,
+        42,
+        { key: '--bare' },
+      ],
+    })
+    // The blank key and the non-objects drop; a valueless --ok stays a lone flag.
+    expect(flags).toEqual(['--ok', '--bare'])
+  })
+
+  it('customArgFlags reads a missing or non-array customArgs as no flags', () => {
+    expect(customArgFlags({})).toEqual([])
+    expect(customArgFlags({ customArgs: 'not-an-array' })).toEqual([])
+  })
+
+  it('customArgEnv maps valued rows to env vars and skips the bare rows', () => {
+    const env = customArgEnv({
+      customArgs: [
+        { key: 'EXTRA', value: 'on' },
+        { key: 'BARE' },
+      ],
+    })
+    expect(env).toEqual({ EXTRA: 'on' })
+  })
+
+  it('customArgEnv reads a missing or non-array customArgs as an empty map', () => {
+    expect(customArgEnv({})).toEqual({})
+    expect(customArgEnv({ customArgs: 5 })).toEqual({})
+  })
+
+  it('spells the spec surface into flags through the shared helper', () => {
+    const flags = flagsFromSpecs(LLAMACPP_PARAMETERS, { ctxSize: 8192, kvCacheType: 'q4_0' })
+    expect(flags).toContain('--ctx-size')
+    expect(flags).toContain('8192')
+    expect(flags).toContain('--cache-type-k')
+    expect(flags).toContain('q4_0')
+    // A boolean default of false contributes no flag.
+    expect(flags).not.toContain('--flash-attn')
+  })
+
+  it('spells the Infernix spec surface into flags through the shared helper', () => {
+    const flags = flagsFromSpecs(
+      [
+        {
+          key: 'ngramVolume',
+          label: 'N-gram volume',
+          description: 'Points the engine at the PLE n-gram table file.',
+          form: { kind: 'path' },
+          toArgv: (value) => (value ? ['--ngram-volume', String(value)] : []),
+        },
+      ],
+      { ngramVolume: '/models/table.ngram' },
+    )
+    expect(flags).toEqual(['--ngram-volume', '/models/table.ngram'])
+  })
+
+  it('skips a spec whose value and default are both undefined', () => {
+    // A spec with a toArgv but no defaultValue contributes nothing when the
+    // config leaves the key unset, so a bare config renders a bare plan.
+    const specs = [
+      {
+        key: 'custom',
+        label: 'Custom',
+        description: 'A flag with no default.',
+        form: { kind: 'text' },
+        toArgv: (value: unknown) => (value ? ['--custom', String(value)] : []),
+      },
+    ]
+    expect(flagsFromSpecs(specs, {})).toEqual([])
+    expect(envFromSpecs(specs, {})).toEqual({})
+  })
+})
+
+describe('deploy target migration (TASK 005)', () => {
+  // The pre-migration helpers keyed off the toArgv / toEnv presence. These
+  // references capture that legacy behavior so the migration is proven
+  // output-preserving without hardcoding every spelling.
+  function legacyFlags(specs: readonly ParameterSpec[], config: Config): string[] {
+    const flags: string[] = []
+    for (const spec of specs) {
+      if (spec.toArgv === undefined) continue
+      const value = config[spec.key] ?? spec.defaultValue
+      if (value === undefined) continue
+      flags.push(...spec.toArgv(value))
+    }
+    return flags
+  }
+  function legacyEnv(specs: readonly ParameterSpec[], config: Config): Record<string, string> {
+    const env: Record<string, string> = {}
+    for (const spec of specs) {
+      if (spec.toEnv === undefined) continue
+      const value = config[spec.key] ?? spec.defaultValue
+      if (value === undefined) continue
+      const [key, valueString] = spec.toEnv(value)
+      env[key] = valueString
+    }
+    return env
+  }
+
+  it('flagsFromSpecs matches the legacy toArgv-presence output for a representative config of each CLI engine', () => {
+    const cases: Array<[string, readonly ParameterSpec[], Config]> = [
+      ['ninfer', NINFER_PARAMETERS, { kvDtype: 'int8', maxContext: 4096 }],
+      ['llamacpp', LLAMACPP_PARAMETERS, { ctxSize: 8192, kvCacheType: 'q4_0' }],
+      ['infernix', INFERNIX_PARAMETERS, { kvDtype: 'int8', maxContext: 4096 }],
+      // Strata's binary (cli) path is the preserved one: the dual specs deploy
+      // as cli, so the binary argv keeps every flag the legacy helper spelled.
+      ['strata', STRATA_PARAMETERS, { port: 8090, vision: 'gpu', parallel: 4 }],
+    ]
+    for (const [id, specs, config] of cases) {
+      expect(flagsFromSpecs(specs, config), id).toEqual(legacyFlags(specs, config))
+    }
+  })
+
+  it('envFromSpecs matches the legacy toEnv-presence output for the env engine', () => {
+    // Hyper-Qwen is the pure env engine: every spec deploys to the env, so the
+    // env map is unchanged by the migration.
+    const config: Config = { spec: 'dflash2', draftTokens: 7 }
+    expect(envFromSpecs(HYPERQWEN_PARAMETERS, config)).toEqual(
+      legacyEnv(HYPERQWEN_PARAMETERS, config),
+    )
+  })
+
+  it('a deploy target gates the spelling: a non-matching target contributes nothing', () => {
+    // A spec that spells a flag but deploys to the env contributes no flag, and
+    // a spec that spells an env var but deploys to the cli contributes no var.
+    // This is the gating the migration adds on top of the spelling presence.
+    const specs: readonly ParameterSpec[] = [
+      {
+        key: 'cliOnly',
+        label: 'cli',
+        description: 'deploys to the cli',
+        form: { kind: 'text' },
+        toArgv: (value) => ['--cli-only', String(value)],
+        toEnv: (value) => ['CLI_ONLY', String(value)],
+        deploy: { target: 'cli' },
+      },
+      {
+        key: 'envOnly',
+        label: 'env',
+        description: 'deploys to the env',
+        form: { kind: 'text' },
+        toArgv: (value) => ['--env-only', String(value)],
+        toEnv: (value) => ['ENV_ONLY', String(value)],
+        deploy: { target: 'env' },
+      },
+    ]
+    const config: Config = { cliOnly: 'a', envOnly: 'b' }
+    // The cli spec spells its flag; the env spec spells no flag.
+    expect(flagsFromSpecs(specs, config)).toEqual(['--cli-only', 'a'])
+    // The env spec spells its var; the cli spec spells no var.
+    expect(envFromSpecs(specs, config)).toEqual({ ENV_ONLY: 'b' })
+  })
+})
+
+describe('deploy multi-target (TASK 018)', () => {
+  it('a multi-target deploy (cli + env) contributes to both flags and env', () => {
+    const specs: readonly ParameterSpec[] = [
+      {
+        key: 'dual',
+        label: 'dual',
+        description: 'deploys to the cli and the env',
+        form: { kind: 'text' },
+        toArgv: (value) => ['--dual', String(value)],
+        toEnv: (value) => ['DUAL', String(value)],
+        deploy: [{ target: 'cli' }, { target: 'env' }],
+      },
+    ]
+    const config: Config = { dual: 'x' }
+    expect(flagsFromSpecs(specs, config)).toEqual(['--dual', 'x'])
+    expect(envFromSpecs(specs, config)).toEqual({ DUAL: 'x' })
+  })
+
+  it('a single-target deploy keeps its single-spelling behavior', () => {
+    const specs: readonly ParameterSpec[] = [
+      {
+        key: 'cliOnly',
+        label: 'cli',
+        description: 'deploys to the cli only',
+        form: { kind: 'text' },
+        toArgv: (value) => ['--cli-only', String(value)],
+        toEnv: (value) => ['CLI_ONLY', String(value)],
+        deploy: { target: 'cli' },
+      },
+    ]
+    const config: Config = { cliOnly: 'a' }
+    expect(flagsFromSpecs(specs, config)).toEqual(['--cli-only', 'a'])
+    expect(envFromSpecs(specs, config)).toEqual({})
+  })
+
+  it('deployTargets wraps a single target, passes a list through, and reads an absent deploy as empty', () => {
+    const single: ParameterSpec = {
+      key: 'a',
+      label: 'a',
+      description: 'a',
+      form: { kind: 'text' },
+      deploy: { target: 'cli' },
+    }
+    const multi: ParameterSpec = {
+      key: 'b',
+      label: 'b',
+      description: 'b',
+      form: { kind: 'text' },
+      deploy: [{ target: 'cli' }, { target: 'env' }],
+    }
+    const none: ParameterSpec = { key: 'c', label: 'c', description: 'c', form: { kind: 'text' } }
+    expect(deployTargets(single)).toEqual([{ target: 'cli' }])
+    expect(deployTargets(multi)).toEqual([{ target: 'cli' }, { target: 'env' }])
+    expect(deployTargets(none)).toEqual([])
+  })
+
+  it('a spec with both cli and config targets spells the flag and skips the config file', () => {
+    const specs: readonly ParameterSpec[] = [
+      {
+        key: 'port',
+        label: 'port',
+        description: 'deploys to the cli and a json config file',
+        form: { kind: 'number' },
+        toArgv: (value) => ['--port', String(value)],
+        deploy: [
+          { target: 'cli' },
+          { target: 'config', format: 'json', block: 'server', key: 'port' },
+        ],
+      },
+    ]
+    const config: Config = { port: 9000 }
+    // The CLI arg wins: the flag is spelled, and the config write is skipped
+    // so the on-disk file (and any hand edits in it) stays untouched.
+    expect(flagsFromSpecs(specs, config)).toEqual(['--port', '9000'])
+    expect(configFileFromSpecs(specs, config, 'json')).toBe('{}')
+  })
+})
+
+describe('configFileFromSpecs', () => {
+  // A surface mixing config-deployed specs (server and engine blocks), a cli
+  // spec, and a no-deploy spec: only the config specs may contribute.
+  const specs: ParameterSpec[] = [
+    {
+      key: 'port',
+      label: 'Port',
+      description: 'The port the server listens on.',
+      form: { kind: 'number' },
+      defaultValue: 8080,
+      deploy: { target: 'config', format: 'json', block: 'server', key: 'port' },
+    },
+    {
+      key: 'host',
+      label: 'Host',
+      description: 'The host the server binds to.',
+      form: { kind: 'text' },
+      defaultValue: '127.0.0.1',
+      deploy: { target: 'config', format: 'json', block: 'server', key: 'host' },
+    },
+    {
+      key: 'threads',
+      label: 'Threads',
+      description: 'The worker thread count.',
+      form: { kind: 'number' },
+      defaultValue: 4,
+      deploy: { target: 'config', format: 'json', block: 'engine', key: 'threads' },
+    },
+    {
+      key: 'cliOnly',
+      label: 'CLI only',
+      description: 'A cli-deployed parameter.',
+      form: { kind: 'text' },
+      defaultValue: 'x',
+      deploy: { target: 'cli' },
+    },
+    {
+      key: 'noDeploy',
+      label: 'No deploy',
+      description: 'A parameter with no deploy target.',
+      form: { kind: 'text' },
+      defaultValue: 'y',
+    },
+  ]
+
+  // Two specs sharing the `models[]` block: the convention collects their
+  // keys into the single object of a one-element `models` array. The gpu
+  // spec omits the deploy key, so it also covers key defaulting inside an
+  // entry.
+  const arrayBlockSpecs: ParameterSpec[] = [
+    {
+      key: 'model',
+      label: 'Model',
+      description: 'The model artifact the entry loads.',
+      form: { kind: 'text' },
+      defaultValue: '/models/a.basalt',
+      deploy: { target: 'config', format: 'json', block: 'models[]', key: 'model' },
+    },
+    {
+      key: 'gpu',
+      label: 'GPU',
+      description: 'Places the model entry on one GPU.',
+      form: { kind: 'number' },
+      defaultValue: 0,
+      deploy: { target: 'config', format: 'json', block: 'models[]' },
+    },
+  ]
+
+  it('renders the nested JSON config from the server and engine blocks', () => {
+    const content = configFileFromSpecs(specs, {}, 'json')
+    expect(JSON.parse(content)).toEqual({
+      server: { port: 8080, host: '127.0.0.1' },
+      engine: { threads: 4 },
+    })
+  })
+
+  it('lets a config value override the spec default', () => {
+    const content = configFileFromSpecs(specs, { port: 9090 }, 'json')
+    expect(JSON.parse(content)).toEqual({
+      server: { port: 9090, host: '127.0.0.1' },
+      engine: { threads: 4 },
+    })
+  })
+
+  it('emits flat KEY=VALUE lines for the env format and skips non-config specs', () => {
+    const content = configFileFromSpecs(specs, {}, 'env')
+    const lines = content.split('\n')
+    expect(lines).toContain('port=8080')
+    expect(lines).toContain('host=127.0.0.1')
+    expect(lines).toContain('threads=4')
+    // The cli and no-deploy specs contribute nothing to the config file.
+    expect(lines).not.toContain('cliOnly')
+    expect(lines).not.toContain('noDeploy')
+  })
+
+  it('round-trips the same object through the yaml format', () => {
+    const content = configFileFromSpecs(specs, {}, 'yaml')
+    expect(parseYaml(content)).toEqual({
+      server: { port: 8080, host: '127.0.0.1' },
+      engine: { threads: 4 },
+    })
+  })
+
+  it('skips a cli + config spec for the config file and keeps the config-only specs', () => {
+    const cliAndConfig: ParameterSpec = {
+      key: 'port',
+      label: 'Port',
+      description: 'Deployed to the CLI and the config file.',
+      form: { kind: 'number' },
+      defaultValue: 9000,
+      toArgv: (value) => ['--port', String(value)],
+      deploy: [
+        { target: 'cli' },
+        { target: 'config', format: 'json', block: 'server', key: 'port' },
+      ],
+    }
+    // The CLI arg wins: the spec spells the flag.
+    expect(flagsFromSpecs([cliAndConfig], {})).toEqual(['--port', '9000'])
+    // ... and contributes nothing to the config file, so the on-disk file
+    // (and any hand edits in it) stays untouched.
+    expect(configFileFromSpecs([cliAndConfig], {}, 'json')).toBe('{}')
+    // A config-only spec still writes the file.
+    const configOnly: ParameterSpec = {
+      key: 'threads',
+      label: 'Threads',
+      description: 'Deployed to the config file only.',
+      form: { kind: 'number' },
+      defaultValue: 4,
+      deploy: { target: 'config', format: 'json', block: 'engine', key: 'threads' },
+    }
+    expect(JSON.parse(configFileFromSpecs([configOnly], {}, 'json'))).toEqual({
+      engine: { threads: 4 },
+    })
+  })
+
+  it('merges specs sharing a name[] block into the one array entry', () => {
+    expect(JSON.parse(configFileFromSpecs(arrayBlockSpecs, {}, 'json'))).toEqual({
+      models: [{ model: '/models/a.basalt', gpu: 0 }],
+    })
+  })
+
+  it('keeps an array-entry block and a plain block side by side', () => {
+    const mixed: ParameterSpec[] = [
+      ...arrayBlockSpecs,
+      {
+        key: 'host',
+        label: 'Host',
+        description: 'The host the server binds to.',
+        form: { kind: 'text' },
+        defaultValue: '127.0.0.1',
+        deploy: { target: 'config', format: 'json', block: 'server', key: 'host' },
+      },
+    ]
+    // A config value overrides the entry default like it does in a plain block.
+    expect(JSON.parse(configFileFromSpecs(mixed, { gpu: 1 }, 'json'))).toEqual({
+      models: [{ model: '/models/a.basalt', gpu: 1 }],
+      server: { host: '127.0.0.1' },
+    })
+  })
+
+  it('applies the toConfig spelling and the default fallback inside an entry', () => {
+    const parallelSpec: ParameterSpec = {
+      key: 'parallel',
+      label: 'Parallel',
+      description: 'Runs that many parallel model slots.',
+      form: { kind: 'number' },
+      defaultValue: 2,
+      toConfig: (value) => `auto:${String(value)}`,
+      deploy: { target: 'config', format: 'json', block: 'models[]', key: 'parallel' },
+    }
+    // The spec default flows through toConfig like any other value.
+    expect(JSON.parse(configFileFromSpecs([parallelSpec], {}, 'json'))).toEqual({
+      models: [{ parallel: 'auto:2' }],
+    })
+    // A config value goes through the same spelling.
+    expect(JSON.parse(configFileFromSpecs([parallelSpec], { parallel: 4 }, 'json'))).toEqual({
+      models: [{ parallel: 'auto:4' }],
+    })
+  })
+})

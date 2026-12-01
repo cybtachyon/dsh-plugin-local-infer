@@ -26,6 +26,15 @@ export type {
   ParameterSpec,
 } from './parameter.ts'
 export {
+  configFileFromSpecs,
+  customArgEnv,
+  customArgFlags,
+  deployTargets,
+  envFromSpecs,
+  flagsFromSpecs,
+} from './spec-render.ts'
+export type { ConfigFileFormat } from './spec-render.ts'
+export {
   DEFAULT_OS_RESERVE_MIB,
   estimateVram,
   KV_PAGE_TOKENS,
