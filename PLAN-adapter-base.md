@@ -232,6 +232,25 @@ mapping binds those tasks.
     only observable for a caller passing `maxAttempts <= 0` (it reports
     `status: 0` and "within 0 attempts"). Owner: TASK-010. Preserve that
     verdict, or record the change if the consolidated health step drops it.
+13. (TASK-006) The `config` arm of `ParameterDeploy` declares a `format` field
+    that nothing reads: `configFileFromSpecs` takes the format as its own
+    argument, so a spec can declare a format the renderer ignores. Owner:
+    TASK-015, which decides whether the base config-file support reads the
+    spec's declared format or the field is deleted. Record the decision; do
+    not leave two format sources.
+14. (TASK-006) `packages/core/src/spec-render.ts` lines 202-204 and 267 and
+    280 (a config spec with no block; the `renderEnv` scalar and JSON leaf
+    arms) are uncovered, pre-existing and below the thresholds. Owner:
+    TASK-019, which closes them with synthetic cases during the final pass.
+15. (TASK-006) `createNodeLifecycleHost`'s sudo-guard bookkeeping stays
+    duplicated across `run` and `runStream` (about twelve lines each, bodies
+    differing between exec and detached spawn); an extraction would only move
+    lines behind an inverted callback. Accepted in the Phase 2 notes. Revisit
+    only if a third sudo-guarded runner appears.
+16. (TASK-006) The providers barrel dropped six zero-importer re-export rows
+    (`customArgEnv`, `customArgFlags`, `envFromSpecs`, `flagsFromSpecs`,
+    `pollHealth`, `resolveLaunchArgv`), Phase 2's only public-surface change.
+    Accepted: the repo is self-contained and no importer remains.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
