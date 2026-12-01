@@ -7,12 +7,12 @@
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
  * same spec surface; `deploy` builds the engine in the engine directory (or
  * pulls the image), downloads the model into the model directory, and starts
- * the engine; `healthCheck` polls the health URL; `stop` signals the tracked
- * process and stops the named container.
+ * the engine; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, resolveLaunchArgv, } from '../../../../core/lib/index.js';
+import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, resolveLaunchArgv, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { NINFER_PARAMETERS } from "./ninfer.js";
@@ -81,8 +81,8 @@ export const NINFER_DOCKER_IMAGE = 'ghcr.io/iamwavecut/ninfer-all';
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
  * same spec surface; `deploy` builds the engine in the engine directory (or
  * pulls the image), downloads the model into the model directory, and starts
- * the engine; `healthCheck` polls the health URL; `stop` signals the tracked
- * process and stops the named container.
+ * the engine; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  */
 export class NInferAdapter extends EngineAdapter {
     id = 'ninfer';
@@ -277,11 +277,6 @@ export class NInferAdapter extends EngineAdapter {
         }
         // NInfer renders process and docker plans; a compose plan is a no-op.
         return { ok: true };
-    }
-    async healthCheck(plan, options) {
-        // The tracked handle rides into the poll, so a child that exits (a
-        // crash) ends the poll early with a failed result.
-        return pollHealth(this.host, plan, options, this.tracked(plan));
     }
     async downloadModel(plan, log) {
         const artifact = plan.modelId !== undefined ? NINFER_MODEL_ARTIFACTS[plan.modelId] : undefined;

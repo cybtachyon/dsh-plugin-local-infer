@@ -7,8 +7,9 @@
  * onto the argv only for this engine); `deploy` builds the engine in the
  * engine directory (the engine's own cmake preset), downloads the model
  * artifact (and the n-gram volume, for the multi-file Flash-Next repo) into
- * the model directory, and starts the engine; `healthCheck` polls the health
- * URL; `stop` signals the tracked process. The engine ships no docker image,
+ * the model directory, and starts the engine; the base healthCheck polls the
+ * health URL with the tracked handle; `stop` signals the tracked process.
+ * The engine ships no docker image,
  * so the adapter supports the local build mode only.
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
@@ -25,7 +26,6 @@ import {
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
-  pollHealth,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -35,8 +35,6 @@ import type {
   DeployResult,
   EngineLaunchSignature,
   EnginePlatformConfig,
-  HealthCheckOptions,
-  HealthResult,
   HardwareProfile,
   LaunchPlan,
   LaunchProgress,
@@ -78,8 +76,9 @@ const INFERNIX_BINARY: Record<'linux' | 'windows' | 'macos', () => string> = {
  * onto the argv only for this engine); `deploy` builds the engine in the
  * engine directory (the engine's own cmake preset), downloads the model
  * artifact (and the n-gram volume, for the multi-file Flash-Next repo) into
- * the model directory, and starts the engine; `healthCheck` polls the health
- * URL; `stop` signals the tracked process. The engine ships no docker image,
+ * the model directory, and starts the engine; the base healthCheck polls the
+ * health URL with the tracked handle; `stop` signals the tracked process.
+ * The engine ships no docker image,
  * so the adapter supports the local build mode only.
  */
 export class InfernixAdapter extends EngineAdapter {
@@ -224,12 +223,6 @@ export class InfernixAdapter extends EngineAdapter {
     const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {}, engineDir)
     this.track(plan, handle)
     return withLogs({ ok: true, handle })
-  }
-
-  async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
-    // The tracked handle rides into the poll, so a child that exits (a
-    // crash) ends the poll early with a failed result.
-    return pollHealth(this.host, plan, options, this.tracked(plan))
   }
 
   private async downloadModel(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {

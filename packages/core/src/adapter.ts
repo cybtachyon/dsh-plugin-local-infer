@@ -1,4 +1,4 @@
-import { auditRun, stopProcessPlan, trackChild } from './deploy-steps.ts'
+import { auditRun, pollHealth, stopProcessPlan, trackChild } from './deploy-steps.ts'
 import type { CommandOutcome } from './deps.ts'
 import type { Config } from './config.ts'
 import type { DebugLogger } from './debug.ts'
@@ -392,7 +392,6 @@ export abstract class EngineAdapter {
 
   abstract parameters(): readonly ParameterSpec[]
   abstract renderLaunch(config: Config, hw: HardwareProfile): LaunchPlan
-  abstract healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>
   abstract deploy(
     plan: LaunchPlan,
     platform?: EnginePlatformConfig,
@@ -524,6 +523,21 @@ export abstract class EngineAdapter {
       return mode
     }
     return this.defaultBuildMode
+  }
+
+  /**
+   * healthCheck polls the plan's health URL through the shared pollHealth
+   * loop until a 200 or the attempt cap, riding the tracked child handle
+   * into the poll: a child that exits (a crash, a pkill, a spawn failure)
+   * ends the poll at once with the failed result instead of burning the
+   * whole cap. This is the default health reading; the override point is an
+   * engine whose start has a phase to read from it (Basalt maps the verdict
+   * onto the start phase through healthStateFromPoll, Strata reads its
+   * download phase from the tracked process output); the poll loop itself is
+   * shared.
+   */
+  async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
+    return pollHealth(this.host, plan, options, this.tracked(plan))
   }
 
   /**

@@ -4,8 +4,9 @@
  * process or a `docker run` of the ggml image from the same
  * `LLAMACPP_PARAMETERS` surface; `deploy` builds the engine in the engine
  * directory (or pulls the image), downloads the GGUF model into the model
- * directory, and starts the engine; `healthCheck` polls the health URL;
- * `stop` signals the tracked process and stops the named container.
+ * directory, and starts the engine; the base healthCheck polls the health URL
+ * with the tracked handle; `stop` signals the tracked process and stops the
+ * named container.
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 
@@ -21,7 +22,6 @@ import {
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
-  pollHealth,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -31,8 +31,6 @@ import type {
   DeployResult,
   EngineLaunchSignature,
   EnginePlatformConfig,
-  HealthCheckOptions,
-  HealthResult,
   HardwareProfile,
   LaunchPlan,
   LaunchProgress,
@@ -84,8 +82,9 @@ function llamaCppArtifact(modelKey: string | undefined): LlamaCppModelArtifact {
  * `renderLaunch` renders a local `llama-server` process or a `docker run` of the
  * ggml image from the same `LLAMACPP_PARAMETERS` surface; `deploy` builds the
  * engine in the engine directory (or pulls the image), downloads the GGUF model
- * into the model directory, and starts the engine; `healthCheck` polls the health
- * URL; `stop` signals the tracked process and stops the named container.
+ * into the model directory, and starts the engine; the base healthCheck polls
+ * the health URL with the tracked handle; `stop` signals the tracked process
+ * and stops the named container.
  */
 export class LlamaCppAdapter extends EngineAdapter {
   readonly id = 'llamacpp'
@@ -271,12 +270,6 @@ export class LlamaCppAdapter extends EngineAdapter {
     }
     // llama.cpp renders process and docker plans; a compose plan is a no-op.
     return { ok: true }
-  }
-
-  async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
-    // The tracked handle rides into the poll, so a child that exits (a
-    // crash) ends the poll early with a failed result.
-    return pollHealth(this.host, plan, options, this.tracked(plan))
   }
 
   private async downloadModel(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {

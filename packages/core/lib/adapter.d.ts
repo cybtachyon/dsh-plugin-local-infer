@@ -335,7 +335,6 @@ export declare abstract class EngineAdapter {
     protected readonly defaultBuildMode: BuildMode;
     abstract parameters(): readonly ParameterSpec[];
     abstract renderLaunch(config: Config, hw: HardwareProfile): LaunchPlan;
-    abstract healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     abstract deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     /**
      * Optional: the host deps this engine's deploy step needs for a build mode,
@@ -437,6 +436,18 @@ export declare abstract class EngineAdapter {
      * unrecognized value), the rule the deleted per-engine copies spelled.
      */
     protected buildMode(config: Config): BuildMode;
+    /**
+     * healthCheck polls the plan's health URL through the shared pollHealth
+     * loop until a 200 or the attempt cap, riding the tracked child handle
+     * into the poll: a child that exits (a crash, a pkill, a spawn failure)
+     * ends the poll at once with the failed result instead of burning the
+     * whole cap. This is the default health reading; the override point is an
+     * engine whose start has a phase to read from it (Basalt maps the verdict
+     * onto the start phase through healthStateFromPoll, Strata reads its
+     * download phase from the tracked process output); the poll loop itself is
+     * shared.
+     */
+    healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     /**
      * stop runs the shared stop sequence for the plan: the named container's
      * `docker stop` (a docker plan that names one), then the engine's

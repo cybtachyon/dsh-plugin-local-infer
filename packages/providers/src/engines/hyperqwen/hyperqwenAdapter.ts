@@ -2,7 +2,8 @@
  * The Hyper-Qwen engine adapter. HyperQwenAdapter is the docker-compose
  * engine. `renderLaunch` renders a compose plan (the compose file, the
  * profile, and the `.env` the spec surface maps to); `deploy` runs
- * `docker compose up`; `healthCheck` polls the health URL; `stop` runs
+ * `docker compose up`; the base healthCheck polls the health URL (the compose
+ * engine tracks no child for the poll to ride); `stop` runs
  * `docker compose down`.
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
@@ -14,7 +15,6 @@ import {
   customArgEnv,
   envFromSpecs,
   formatLaunchCommand,
-  pollHealth,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -23,8 +23,6 @@ import type {
   DeployResult,
   EngineLaunchSignature,
   EnginePlatformConfig,
-  HealthCheckOptions,
-  HealthResult,
   HardwareProfile,
   LaunchPlan,
   LaunchProgress,
@@ -37,8 +35,9 @@ import { HYPERQWEN_PARAMETERS } from './hyperqwen.ts'
 /**
  * HyperQwenAdapter is the docker-compose engine. `renderLaunch` renders a
  * compose plan (the compose file, the profile, and the `.env` the spec surface
- * maps to); `deploy` runs `docker compose up`; `healthCheck` polls the health
- * URL; `stop` runs `docker compose down`.
+ * maps to); `deploy` runs `docker compose up`; the base healthCheck polls the
+ * health URL (the compose engine tracks no child for the poll to ride);
+ * `stop` runs `docker compose down`.
  */
 export class HyperQwenAdapter extends EngineAdapter {
   readonly id = 'hyperqwen'
@@ -131,10 +130,6 @@ export class HyperQwenAdapter extends EngineAdapter {
       return { ok: false, detail: `compose up failed: ${up.detail ?? 'unknown'}` }
     }
     return { ok: true }
-  }
-
-  async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
-    return pollHealth(this.host, plan, options)
   }
 
   override async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {

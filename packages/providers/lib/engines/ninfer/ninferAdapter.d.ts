@@ -7,12 +7,12 @@
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
  * same spec surface; `deploy` builds the engine in the engine directory (or
  * pulls the image), downloads the model into the model directory, and starts
- * the engine; `healthCheck` polls the health URL; `stop` signals the tracked
- * process and stops the named container.
+ * the engine; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { Config, DeployOptions, DeployResult, EngineLaunchSignature, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { Config, DeployOptions, DeployResult, EngineLaunchSignature, EnginePlatformConfig, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * NInferModelArtifact is the per-model deploy data: the `.ninfer` artifact
  * file, the Hugging Face repo the model download pulls it from, and the
@@ -42,8 +42,8 @@ export declare const NINFER_DOCKER_IMAGE = "ghcr.io/iamwavecut/ninfer-all";
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
  * same spec surface; `deploy` builds the engine in the engine directory (or
  * pulls the image), downloads the model into the model directory, and starts
- * the engine; `healthCheck` polls the health URL; `stop` signals the tracked
- * process and stops the named container.
+ * the engine; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  */
 export declare class NInferAdapter extends EngineAdapter {
     readonly id = "ninfer";
@@ -65,7 +65,6 @@ export declare class NInferAdapter extends EngineAdapter {
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
-    healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     private downloadModel;
     /**
      * resolveChatTemplate rewrites a --chat-template flag that carries an HF repo

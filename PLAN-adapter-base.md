@@ -95,7 +95,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-007-base-host-tracking](docs/PLAN-adapter-base-TASK-007-base-host-tracking.md)
  - [x] [TASK-008-base-port-buildmode](docs/PLAN-adapter-base-TASK-008-base-port-buildmode.md)
  - [x] [TASK-009-base-stop](docs/PLAN-adapter-base-TASK-009-base-stop.md)
- - [ ] [TASK-010-base-healthcheck](docs/PLAN-adapter-base-TASK-010-base-healthcheck.md)
+ - [x] [TASK-010-base-healthcheck](docs/PLAN-adapter-base-TASK-010-base-healthcheck.md)
  - [ ] [TASK-011-base-deploy-docker](docs/PLAN-adapter-base-TASK-011-base-deploy-docker.md)
  - [ ] [TASK-012-base-deploy-process](docs/PLAN-adapter-base-TASK-012-base-deploy-process.md)
  - [ ] [TASK-013-base-deploy-compose](docs/PLAN-adapter-base-TASK-013-base-deploy-compose.md)
@@ -175,7 +175,7 @@ already lives in the core base; every row below is carried per adapter.
 | 5 | process deploy: engineDir extraction, `autoRebuild`-gated `syncEngineForDeploy`, `withLogs`, model download, argv resolve, spawn, track | ninfer:274-326, llamacpp:218-252, infernix:193-228, strata:363-431, basalt:358-437 | confirmed, plus a third variant: llamacpp:249 and infernix:225 spawn the raw `plan.argv` (never through `resolveLaunchArgv`, adapters.ts:782-797); ninfer resolves (:317) and stamps `plan.argv` (:322); basalt resolves (:428) and stamps (:433); strata hand-inlines `join(engineDir, argv[0] ?? 'setup.sh')` (:423-427), bypasses `resolveLaunchArgv`, and never stamps `plan.argv`, so its launch record keeps the relative wrapper. Strata also gates `engineDirectory` differently: the source build hard-fails without it (:385-394); the others only gate the sync step on it. NInfer runs an extra `resolveChatTemplate` step before the spawn (:310) |
 | 6 | docker deploy: gated `docker pull` + raw spawn + track | ninfer:327-347, llamacpp:253-273, strata:342-362 | none confirmed: the three copies are shape-identical (pull gated by `autoRebuildEnabled`; the spawn stays raw because `docker` resolves on the PATH) |
 | 7 | compose deploy (`formatLaunchCommand` + `auditRun` up) | hyperqwen:87-122 | confirmed not shared; the deploy also mutates `plan.composeArgs` from `platform.dockerTag` (:96-98) |
-| 8 | `healthCheck` (`pollHealth` + tracked handle) | ninfer:352-356, llamacpp:278-282, infernix:230-234, hyperqwen:124-126 (never passes the handle argument; it tracks no children), basalt:502-523 | corrected and confirmed: five call the shared `pollHealth` (adapters.ts:900-935); strata:436-503 re-implements the poll loop inline (the fetch / 200 / delay / attempt-cap / `hasExited` checks duplicate adapters.ts:906-928) to add pre-ready phase reporting; basalt post-maps the shared result onto `EngineLaunchState` (:512-522) |
+| 8 | `healthCheck` (`pollHealth` + tracked handle) | ninfer:352-356, llamacpp:278-282, infernix:230-234, hyperqwen:124-126 (never passes the handle argument; it tracks no children), basalt:502-523 | corrected and confirmed: five call the shared `pollHealth` (adapters.ts:900-935); strata:436-503 re-implements the poll loop inline (the fetch / 200 / delay / attempt-cap / `hasExited` checks duplicate adapters.ts:906-928) to add pre-ready phase reporting; basalt post-maps the shared result onto `EngineLaunchState` (:512-522). Unified by TASK-010: the default poll lives once on the base (the concrete `EngineAdapter.healthCheck` runs `pollHealth` with `this.tracked(plan)`) and the four copies are deleted (NInfer, llama.cpp, Infernix, Hyper-Qwen: its compose deploy tracks nothing, so the base handle is always undefined and the behavior is identical, finding 21); Basalt keeps a thin override that maps the verdict through the core `healthStateFromPoll`, now the phase rule's one home; Strata keeps its download-phase override and its inline loop still duplicates the shared loop rules (finding 4) |
 | 9 | `stop` (docker-stop head + handle kill/delete + `stopProcessPlan` tail) | ninfer:358-372, llamacpp:284-298, strata:505-524, infernix:236-247, basalt:525-538; hyperqwen:128-143 (compose down only) | corrected: the handle kill/delete then `stopProcessPlan` tail is shared by five; the docker-stop head exists only in the three docker-capable copies (ninfer:359-361, llamacpp:285-287, strata:506-508), infernix carries none. Strata adds a `strata launch --stop` head (:511-513). Unified by TASK-009: the sequence lives once on the base (the concrete `EngineAdapter.stop`: named-container stop, `stopCommands` lines, tracked-handle kill and untrack, else `stopProcessPlan`; `stopCommands` defaults to none) and the five copies are deleted; Strata declares its extra head as a `stopCommands` override for the binary plan; Infernix and Basalt gained the docker head, and neither renders a docker plan, so their observable behavior is unchanged; Hyper-Qwen keeps its compose `stop` override until TASK-013 |
 | 10 | model download (`DefaultModel` entry + `modelArtifactPresent` + `auditRun(hfDownloadCommand)`) | ninfer:384-409, llamacpp:310-335, infernix:255-290, basalt:394-408 + `ensureModelArtifact` :453-483 | confirmed plus nuance: infernix drops `file` from the entry for a multi-file artifact, pulling the whole repo (:268-276); basalt resolves the concrete artifact path (hub-cache snapshot) and restamps `plan.configFile` with it (:415-417) where the other three discard the path |
 | 11 | `launchSignature` (docker-capable engines branch image vs binary) | all 6: ninfer:166-175, hyperqwen:56-65, llamacpp:117-126, infernix:113-118, strata:223-232, basalt:271-279 | made precise: all six return `{ binary, port }`; ninfer, llamacpp, and strata branch on `buildMode` (image versus binary name); hyperqwen adds `envKeys` (:63-64); basalt adds `portInArgv: false` (:278). Fields defined at packages/core/src/reserve.ts:45-55 |
@@ -211,6 +211,12 @@ mapping binds those tasks.
 4. Strata `healthCheck` re-implements the poll loop inline and Basalt
    post-maps poll results onto `EngineLaunchState` (row 8). Both are TASK-010
    inputs; the migration preserves the Strata downloading-phase verdict.
+   Closed for Basalt by TASK-010 (2026-11-30): the mapping rule moved to core
+   as `healthStateFromPoll` and the override is thin now. Strata keeps its
+   phase-reading override by design, and its inline loop still re-runs the
+   `pollHealth` fetch / 200 / delay / cap / `hasExited` rules beside the base
+   loop: the loop duplication, with finding 17's widened value cycle, is a
+   TASK-017 review input.
 5. Coverage reports 0% rows for type-only modules (`core/src/config.ts`,
    `core/src/parameter.ts`, `providers/src/engines/engineOs.ts`,
    `service/src/types.ts`) and barrels. No action; the thresholds pass.
@@ -246,6 +252,9 @@ mapping binds those tasks.
     only observable for a caller passing `maxAttempts <= 0` (it reports
     `status: 0` and "within 0 attempts"). Owner: TASK-010. Preserve that
     verdict, or record the change if the consolidated health step drops it.
+    Preserved by TASK-010 (2026-11-30): the loop is unchanged and a core pin
+    (`maxAttempts: 0` reports `status: 0` with "within 0 attempts" and zero
+    fetches) holds the verdict in `deploy-steps.spec.ts`.
 13. (TASK-006) The `config` arm of `ParameterDeploy` declares a `format` field
     that nothing reads: `configFileFromSpecs` takes the format as its own
     argument, so a spec can declare a format the renderer ignores. Owner:
@@ -265,8 +274,9 @@ mapping binds those tasks.
     (`customArgEnv`, `customArgFlags`, `envFromSpecs`, `flagsFromSpecs`,
     `pollHealth`, `resolveLaunchArgv`), Phase 2's only public-surface change.
     Accepted: the repo is self-contained and no importer remains.
-17. (TASK-007, widened by TASK-009) `packages/core/src/adapter.ts` imports
-    `trackChild`, `auditRun`, and `stopProcessPlan` from `deploy-steps.ts`
+17. (TASK-007, widened by TASK-009 and TASK-010) `packages/core/src/adapter.ts`
+    imports `trackChild`, `auditRun`, `stopProcessPlan`, and `pollHealth` from
+    `deploy-steps.ts`
     while `deploy-steps.ts` imports `commandLogLine` and `urlLogLine` from
     `adapter.ts`: a value cycle that stays safe only because every use is at
     call time, never in an initializer. Owner: TASK-017, which either breaks
@@ -288,12 +298,19 @@ mapping binds those tasks.
     after the base stop landed, so the `stopCommands` gate's true branch had no
     engine-level test. Owner: TASK-010, which adds the Strata binary-plan and
     source-plan stop pair to `packages/providers/tests/strata.spec.ts`.
+    Closed by TASK-010 (2026-11-30): the pair pins that the binary plan records
+    `strata launch --stop` through the base stop and the source plan records
+    nothing.
 21. (TASK-009 analysis, recorded by TASK-010) The Hyper-Qwen health drift block
     cannot be fixed by inheritance: a compose engine's deploy runs
     `docker compose up` through `auditRun`, so no long-lived child is ever
     tracked and there is nothing for the early-exit rule to observe. Per
     Questionnaire answer 2 that is the recorded verdict, and the block stays
-    skipped with that reasoning in its comment.
+    skipped with that reasoning in its comment. Landed with TASK-010
+    (2026-11-30): Hyper-Qwen's private `healthCheck` deleted onto the base (its
+    `tracked(plan)` is always undefined, so the observable behavior is
+    identical, 0 diffs in the replay probe), and the parity block's comment now
+    carries the verdict.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and

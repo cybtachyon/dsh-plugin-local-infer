@@ -9,9 +9,11 @@ import {
   strataModelKey,
   strataSourceLaunchArgs,
 } from '../src/engines/strata/strata.ts'
+import { StrataAdapter } from '../src/engines/strata/strataAdapter.ts'
 import { strataLinuxSourceLaunch } from '../src/engines/strata/strataLinux.ts'
 import { strataMacOSSourceLaunch } from '../src/engines/strata/strataMacOS.ts'
 import { strataWindowsSourceLaunch } from '../src/engines/strata/strataWindows.ts'
+import type { CommandOutcome, LaunchPlan, LifecycleHost } from '../../core/lib/index.js'
 
 describe('Strata parameter surface', () => {
   it('ships the strata launch flag surface, one spec per flag', () => {
@@ -169,5 +171,47 @@ describe('Strata source-build launch argv', () => {
     expect(argv[0]).toBe('START-HERE.bat')
     // The flags after the command are the shared wrapper argv.
     expect(argv.slice(1)).toEqual(strataSourceLaunchArgs('setup.sh', args).slice(1))
+  })
+})
+
+describe('Strata stop commands', () => {
+  // The TASK-009 finding 1 pin: the base stop runs the `stopCommands` lines,
+  // and Strata names `strata launch --stop` for the binary plan only. A
+  // source-build plan carries no strata command, so the base stop signals
+  // the tracked process or the record pid instead (neither here: the plan
+  // names no pid and the adapter tracks no child).
+  function recordingHost() {
+    const runs: string[] = []
+    const host: LifecycleHost = {
+      async run(command: string): Promise<CommandOutcome> {
+        runs.push(command)
+        return { ok: true }
+      },
+      spawn: () => {
+        throw new Error('the fixture host is never spawned through')
+      },
+      fetch: async () => ({ status: 0, ok: false }),
+    }
+    return { host, runs }
+  }
+  const plan = (argv: string[]): LaunchPlan => ({
+    engineId: 'strata',
+    kind: 'process',
+    argv,
+    env: {},
+    port: 8080,
+    healthUrl: 'http://127.0.0.1:8080/health',
+  })
+
+  it('a binary plan runs strata launch --stop through the base stop', async () => {
+    const { host, runs } = recordingHost()
+    await new StrataAdapter(host).stop(plan(['strata', 'serve', '--port', '8080']))
+    expect(runs).toEqual(['strata launch --stop'])
+  })
+
+  it('a source-build plan runs no strata command', async () => {
+    const { host, runs } = recordingHost()
+    await new StrataAdapter(host).stop(plan(['setup.sh', '--yes']))
+    expect(runs).toEqual([])
   })
 })

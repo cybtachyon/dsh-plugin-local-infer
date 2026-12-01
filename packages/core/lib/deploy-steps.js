@@ -3,7 +3,8 @@
  * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
  * argv resolution (`resolveLaunchArgv`), the pid-tail stop (`stopProcessPlan`),
  * the health poll with its URL logging and delay (`pollHealth`,
- * `logHealthPoll`, `delay`), and the config-file model-path stamp
+ * `logHealthPoll`, `delay`) and the poll-to-start-phase map
+ * (`healthStateFromPoll`), and the config-file model-path stamp
  * (`configContentWithModelPath`). They run through a `LifecycleHost` and
  * touch no child process: the node host implementation
  * (`createNodeLifecycleHost`) stays in `packages/providers/src/adapters.ts`,
@@ -163,6 +164,27 @@ export async function pollHealth(host, plan, options, handle) {
             detail: `health check did not return 200 within ${maxAttempts} attempts`,
         };
     });
+}
+/**
+ * healthStateFromPoll maps a poll verdict onto the start phase an engine
+ * reports: a healthy poll is ready; a result the poll loop already stamped
+ * failed (its tracked child exited) passes that verdict through ahead of any
+ * log read; and a poll that timed out reads starting when the tracked handle
+ * has produced output (the engine is coming up) or failed when it has none,
+ * so a silent or missing handle (no deploy tracked one) reads as a start
+ * that never began. An engine whose healthCheck override adds the start-phase
+ * reading runs the shared poll through this rule (Basalt does), so the phase
+ * mapping has one home for a fifth engine too. An engine with its own phase
+ * to read (Strata's download phase) keeps its own loop instead.
+ */
+export function healthStateFromPoll(result, handle) {
+    if (result.healthy) {
+        return 'ready';
+    }
+    if (result.state === 'failed') {
+        return 'failed';
+    }
+    return handle !== undefined && (handle.logs ?? '') !== '' ? 'starting' : 'failed';
 }
 /**
  * delay waits `ms` milliseconds. The health polls use it between attempts; a

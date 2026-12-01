@@ -4,7 +4,6 @@ import type {
   BuildMode,
   Config,
   DeployResult,
-  HealthResult,
   HardwareProfile,
   LaunchPlan,
   LifecycleHost,
@@ -19,8 +18,8 @@ const PLAN: LaunchPlan = { kind: 'process', port: 8080, healthUrl: 'http://127.0
 
 /**
  * HOST is the LifecycleHost the stub adapter binds through the base
- * constructor: the suite drives only the overridden methods, so no step
- * ever runs, spawns, or fetches through it.
+ * constructor: the contract test's base healthCheck fetches 200 through it,
+ * so the shared poll loop runs without a child process or a real network.
  */
 const HOST: LifecycleHost = {
   run: async () => ({ ok: true }),
@@ -53,10 +52,7 @@ class StubAdapter extends EngineAdapter {
     return { kind: 'process', argv: ['stub-serve'], port: 8080, healthUrl: PLAN.healthUrl }
   }
 
-  async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
-    return { healthy: true, status: 200 }
-  }
-
+  // No healthCheck here on purpose: the contract test drives the base poll.
   async deploy(_plan: LaunchPlan): Promise<DeployResult> {
     return { ok: true }
   }
@@ -190,10 +186,6 @@ describe('core domain model', () => {
         return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
       }
 
-      async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
-        return { healthy: true }
-      }
-
       async deploy(_plan: LaunchPlan): Promise<DeployResult> {
         return { ok: true }
       }
@@ -269,6 +261,101 @@ describe('core domain model', () => {
     runs.length = 0
     await new StopAdapter().stop(plan({ kind: 'docker', containerName: 'stop-8080', pid: 4321 }))
     expect(runs).toEqual(['docker stop stop-8080', 'kill 4321'])
+  })
+
+  it('polls health from the base healthCheck, riding the tracked handle', async () => {
+    // The base healthCheck seam (TASK-010): the shared pollHealth loop with
+    // this.tracked(plan) riding in. The synthetic subclass declares no
+    // healthCheck, so these pins price the base rule itself, the rule four
+    // engine copies just deleted.
+    const fetched: number[] = []
+    let fetchStatus = 200
+    const host: LifecycleHost = {
+      run: async () => ({ ok: true }),
+      spawn: () => {
+        throw new Error('the fixture host is never spawned through')
+      },
+      fetch: async () => {
+        fetched.push(fetchStatus)
+        return { status: fetchStatus, ok: fetchStatus === 200 }
+      },
+    }
+    class HealthAdapter extends EngineAdapter {
+      readonly id = 'health'
+      readonly supports = { docker: true, local: true }
+      protected readonly defaultPort = 8080
+
+      constructor() {
+        super(host)
+      }
+
+      parameters(): ParameterSpec[] {
+        return []
+      }
+
+      renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
+        return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      }
+
+      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+        return { ok: true }
+      }
+
+      // No healthCheck here on purpose: the base poll is what these pins price.
+      trackHandle(plan: LaunchPlan, handle: ProcessHandle): void {
+        this.track(plan, handle)
+      }
+    }
+    const plan = (over: Partial<LaunchPlan> = {}): LaunchPlan => ({
+      engineId: 'health',
+      kind: 'process',
+      port: 8080,
+      healthUrl: 'http://127.0.0.1:8080/health',
+      ...over,
+    })
+
+    // A 200 answer is ready, at the first attempt.
+    fetchStatus = 200
+    fetched.length = 0
+    expect(await new HealthAdapter().healthCheck(plan(), { pollMs: 0, maxAttempts: 3 })).toEqual({
+      healthy: true,
+      status: 200,
+    })
+    expect(fetched).toEqual([200])
+
+    // The tracked handle rides into the poll: an exited child ends it with the
+    // failed verdict before any fetch.
+    const exited = new HealthAdapter()
+    exited.trackHandle(plan(), { pid: 4242, kill: () => undefined, hasExited: () => true })
+    fetchStatus = 503
+    fetched.length = 0
+    expect(await exited.healthCheck(plan(), { pollMs: 0, maxAttempts: 5 })).toEqual({
+      healthy: false,
+      state: 'failed',
+      detail: 'the engine process exited before it reported ready',
+    })
+    expect(fetched).toEqual([])
+
+    // The same host and plan on an adapter that tracks nothing runs the full
+    // cap: the early exit above came from the tracked handle, not the host,
+    // which is what a no-handle poll (a compose engine) cannot do.
+    fetched.length = 0
+    expect(await new HealthAdapter().healthCheck(plan(), { pollMs: 0, maxAttempts: 5 })).toEqual({
+      healthy: false,
+      status: 503,
+      detail: 'health check did not return 200 within 5 attempts',
+    })
+    expect(fetched).toHaveLength(5)
+
+    // maxAttempts 0 never fetches: the status-0 initializer verdict survives
+    // the consolidation (TASK-004 finding 12).
+    fetched.length = 0
+    expect(await new HealthAdapter().healthCheck(plan(), { pollMs: 0, maxAttempts: 0 })).toEqual({
+      healthy: false,
+      status: 0,
+      detail: 'health check did not return 200 within 0 attempts',
+    })
+    expect(fetched).toEqual([])
   })
 
   it('keeps the form union closed to the six control kinds', () => {

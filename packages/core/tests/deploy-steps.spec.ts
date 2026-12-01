@@ -12,6 +12,7 @@ import {
   auditRun,
   configContentWithModelPath,
   delay,
+  healthStateFromPoll,
   logHealthPoll,
   pollHealth,
   resolveLaunchArgv,
@@ -431,6 +432,20 @@ describe('pollHealth', () => {
     expect(state.fetch).toHaveLength(1)
   })
 
+  it('reports the status-0 initializer for a maxAttempts of 0 (TASK-004 finding 12)', async () => {
+    const { host, state } = stubHost()
+    // A zero cap never enters the loop, so the { status: 0, ok: false }
+    // initializer is the whole answer: the verdict a caller of maxAttempts 0
+    // gets, which the consolidated health step must keep.
+    const result = await pollHealth(host, processPlan({}), { pollMs: 0, maxAttempts: 0 })
+    expect(result).toEqual({
+      healthy: false,
+      status: 0,
+      detail: 'health check did not return 200 within 0 attempts',
+    })
+    expect(state.fetch).toHaveLength(0)
+  })
+
   it('waits the poll interval between attempts', async () => {
     // Fake timers price the delay between attempts without a real sleep: the
     // loop only proceeds when the interval's timer actually fires.
@@ -479,6 +494,51 @@ describe('pollHealth', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('healthStateFromPoll (the poll-to-start-phase map)', () => {
+  // The Basalt post-map rule lifted to core (TASK-010), so a fifth engine
+  // reading the phase gets the same four verdicts from one home.
+  const liveHandle = (logs?: string): ProcessHandle => ({
+    pid: 1,
+    kill: (): void => {},
+    ...(logs === undefined ? {} : { logs }),
+  })
+  const timedOut: HealthResult = {
+    healthy: false,
+    status: 503,
+    detail: 'health check did not return 200 within 2 attempts',
+  }
+
+  it('reads a healthy poll as ready, handle or not', () => {
+    expect(healthStateFromPoll({ healthy: true, status: 200 }, liveHandle())).toBe('ready')
+    expect(healthStateFromPoll({ healthy: true, status: 200 })).toBe('ready')
+  })
+
+  it('passes the poll-stamped failed verdict through ahead of the log read', () => {
+    // The early-exit result: the tracked child exited, so the start reads
+    // failed even though the dead handle's buffer still carries output.
+    expect(
+      healthStateFromPoll(
+        { healthy: false, state: 'failed', detail: 'the engine process exited before it reported ready' },
+        liveHandle('partial output'),
+      ),
+    ).toBe('failed')
+  })
+
+  it('reads a timed-out poll with a log-bearing live handle as starting', () => {
+    // The engine is coming up: the health endpoint stays down but the
+    // process produced output.
+    expect(healthStateFromPoll(timedOut, liveHandle('loading model shards'))).toBe('starting')
+  })
+
+  it('reads a timed-out poll with a silent or missing handle as failed', () => {
+    expect(healthStateFromPoll(timedOut, liveHandle(''))).toBe('failed')
+    // A handle whose host captures no logs reads like a silent one.
+    expect(healthStateFromPoll(timedOut, liveHandle())).toBe('failed')
+    // No handle (no deploy tracked one): the start never began.
+    expect(healthStateFromPoll(timedOut)).toBe('failed')
   })
 })
 

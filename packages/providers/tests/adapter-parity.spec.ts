@@ -15,8 +15,10 @@
  *   to the log sink, so what reaches host.run carries no prefix.
  * - HyperQwen renders compose plans only (drift row 7: the compose deploy is
  *   not shared), so the process and docker tables exclude it. It appears in
- *   the healthCheck 200 case (it calls the shared pollHealth) and in the
- *   drift blocks for the shared mechanics it does not carry yet (rows 8, 9).
+ *   the healthCheck 200 case (it inherits the base healthCheck since
+ *   TASK-010) and in the drift blocks of the shared mechanics it never
+ *   carried: the row 8 health block is a closed TASK-010 verdict (stays
+ *   skipped forever, see its comment), the row 9 stop block awaits TASK-013.
  * - The stub host mirrors the one in adapters.spec.ts (that file keeps it
  *   module-local); it adds the writeFile step the Basalt config write needs
  *   and a spawn handle whose hasExited reports the child settled, for the
@@ -621,9 +623,10 @@ describe('healthCheck: a 200 answer reads as ready', () => {
 describe('healthCheck: a settled tracked child ends the poll as failed', () => {
   // The shared poll reads the tracked handle's hasExited before the fetch, so
   // a child that crashed reports failed at once, without polling the URL.
-  // (Drift row 8 context: Strata re-implements this loop inline and Basalt
-  // post-maps the shared result; the observable contract below holds for all
-  // five today, and TASK-010 collapses the copies behind it.)
+  // (Drift row 8, unified by TASK-010: NInfer, llama.cpp, and Infernix now
+  // run the base healthCheck with the tracked handle riding in; Strata keeps
+  // its download-phase override and Basalt its verdict-mapping override. The
+  // observable contract below is the rule all five now share.)
   const TRACKED_ENGINES = [
     { engine: NINFER, plan: () => NINFER.processPlan() },
     { engine: LLAMACPP, plan: () => LLAMACPP.processPlan() },
@@ -653,10 +656,19 @@ describe('healthCheck: a settled tracked child ends the poll as failed', () => {
 })
 
 describe.skip('hyperqwen drift: the health poll never sees a tracked handle (drift row 8)', () => {
-  // PLAN-adapter-base.md drift row 8: HyperQwen's healthCheck calls pollHealth
-  // without the handle argument and its deploy tracks no children, so a
-  // compose-up child that dies never ends the poll early. The shared health
-  // seam lands with TASK-010; un-skip it there.
+  // PLAN-adapter-base.md drift row 8. TASK-010 verdict (2026-11-30): this
+  // block stays skipped forever, per the questionnaire answer 2 rule that a
+  // preserved divergence needs evidence. Hyper-Qwen now inherits the base
+  // healthCheck (its private copy is deleted), and the base passes
+  // this.tracked(plan) into pollHealth, but the block's premise cannot ever
+  // hold for this engine: its deploy runs `docker compose up` through
+  // auditRun (hyperqwenAdapter.ts deploy), never host.spawn, so the
+  // children map stays empty and the compose engine has no tracked child to
+  // ride the poll. The early-exit rule is unreachable on every code path, so
+  // the unified base behavior and the old private pollHealth-without-handle
+  // call are observably identical (0 diffs in the TASK-010 replay probe).
+  // Un-skipping it would test an impossibility; the verdict is recorded here
+  // and in plan finding 20.
   it('hyperqwen: a settled tracked child fails the poll before any fetch', async () => {
     const { host, state } = stubHost()
     state.spawnExited = true

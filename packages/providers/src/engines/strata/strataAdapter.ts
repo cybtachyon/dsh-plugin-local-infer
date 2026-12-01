@@ -443,7 +443,7 @@ export class StrataAdapter extends EngineAdapter {
     return { ok: true }
   }
 
-  async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
+  override async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
     // The Strata Terminal downloads its engine and the model files before it
     // can serve, so the health endpoint is not up for a long time (the model
     // download can be tens of gigabytes). A plain poll times out and reads the

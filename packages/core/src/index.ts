@@ -131,6 +131,7 @@ export {
   auditRun,
   configContentWithModelPath,
   delay,
+  healthStateFromPoll,
   logHealthPoll,
   pollHealth,
   resolveLaunchArgv,

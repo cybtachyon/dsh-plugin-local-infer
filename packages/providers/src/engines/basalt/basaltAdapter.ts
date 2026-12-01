@@ -25,6 +25,7 @@ import {
   configContentWithModelPath,
   configFileFromSpecs,
   engineConfigFilePath,
+  healthStateFromPoll,
   hfDownloadCommand,
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
@@ -39,7 +40,6 @@ import type {
   DeployOptions,
   DeployResult,
   EngineLaunchSignature,
-  EngineLaunchState,
   EnginePlatformConfig,
   HealthCheckOptions,
   HealthResult,
@@ -467,26 +467,17 @@ export class BasaltAdapter extends EngineAdapter {
     return null
   }
 
-  async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
-    // The health poll is the shared loop (a 200 is ready, the attempt cap
-    // times out). Basalt downloads its model in the deploy step, so the
-    // engine's own start has no download phase: a tracked process that is
-    // still coming up reads as starting, and a missing handle (no deploy
-    // tracked one) reads as failed. The tracked handle rides into the poll,
-    // so a child that exits (a crash) ends the poll early with the failed
-    // state the poll stamps.
+  override async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
+    // The poll itself is the base loop; this override only adds the
+    // start-phase reading. Basalt downloads its model in the deploy step, so
+    // the engine's own start has no download phase: the shared
+    // healthStateFromPoll rule maps the verdict (ready on a 200, the poll's
+    // early failed exit passed through, starting while the tracked process
+    // has output, failed when it has none or no handle rode the poll). The
+    // tracked handle rides into the poll, so a child that exits (a crash)
+    // ends the poll early with the failed state the poll stamps.
     const handle = this.tracked(plan)
     const result = await pollHealth(this.host, plan, options, handle)
-    if (result.healthy) {
-      return { ...result, state: 'ready' }
-    }
-    if (result.state === 'failed') {
-      // The poll ended early because the tracked child exited: the process
-      // is gone, so the start reads as failed, not starting.
-      return result
-    }
-    const state: EngineLaunchState =
-      handle !== undefined && (handle.logs ?? '') !== '' ? 'starting' : 'failed'
-    return { ...result, state }
+    return { ...result, state: healthStateFromPoll(result, handle) }
   }
 }

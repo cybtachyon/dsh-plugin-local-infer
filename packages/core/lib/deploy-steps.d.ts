@@ -3,7 +3,8 @@
  * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
  * argv resolution (`resolveLaunchArgv`), the pid-tail stop (`stopProcessPlan`),
  * the health poll with its URL logging and delay (`pollHealth`,
- * `logHealthPoll`, `delay`), and the config-file model-path stamp
+ * `logHealthPoll`, `delay`) and the poll-to-start-phase map
+ * (`healthStateFromPoll`), and the config-file model-path stamp
  * (`configContentWithModelPath`). They run through a `LifecycleHost` and
  * touch no child process: the node host implementation
  * (`createNodeLifecycleHost`) stays in `packages/providers/src/adapters.ts`,
@@ -11,7 +12,7 @@
  * child-process wiring.
  * @module dsh-plugin-local-infer/core/deploy-steps
  */
-import type { CommandLogger, HealthCheckOptions, HealthResult, LaunchPlan, LifecycleHost, ProcessHandle, RunOptions } from './adapter.ts';
+import type { CommandLogger, EngineLaunchState, HealthCheckOptions, HealthResult, LaunchPlan, LifecycleHost, ProcessHandle, RunOptions } from './adapter.ts';
 import type { CommandOutcome } from './deps.ts';
 /**
  * trackChild stores a spawned handle in the adapter's children map and ties
@@ -86,6 +87,19 @@ export declare function logHealthPoll(log: CommandLogger | undefined, url: strin
  * log sink.
  */
 export declare function pollHealth(host: LifecycleHost, plan: LaunchPlan, options?: HealthCheckOptions, handle?: ProcessHandle): Promise<HealthResult>;
+/**
+ * healthStateFromPoll maps a poll verdict onto the start phase an engine
+ * reports: a healthy poll is ready; a result the poll loop already stamped
+ * failed (its tracked child exited) passes that verdict through ahead of any
+ * log read; and a poll that timed out reads starting when the tracked handle
+ * has produced output (the engine is coming up) or failed when it has none,
+ * so a silent or missing handle (no deploy tracked one) reads as a start
+ * that never began. An engine whose healthCheck override adds the start-phase
+ * reading runs the shared poll through this rule (Basalt does), so the phase
+ * mapping has one home for a fifth engine too. An engine with its own phase
+ * to read (Strata's download phase) keeps its own loop instead.
+ */
+export declare function healthStateFromPoll(result: HealthResult, handle?: ProcessHandle): EngineLaunchState;
 /**
  * delay waits `ms` milliseconds. The health polls use it between attempts; a
  * poll interval of 0 skips the wait, which the tests use to run the loop
