@@ -2,11 +2,13 @@
  * The Strata engine adapter. StrataAdapter is the Strata engine, three build
  * modes. `renderLaunch` renders a `docker run` of the ghcr image (docker
  * mode), a `strata launch` process (binary mode), or a `setup.sh` run with the
- * model (local mode); `deploy` starts the docker plan through the base
- * `deployDockerPlan` pulling the declared `dockerImage`, installs the
- * Terminal, or git-syncs the checkout and resolves `setup.sh` to an absolute
- * path in it before spawning (spawn resolves a bare name against PATH, not the
- * cwd); `healthCheck` polls the health URL; the base stop runs the container
+ * model (local mode); `deploy` keeps only the binary mode's Terminal-install
+ * branch (the install script, then the PATH command spawned as-is) and
+ * delegates the docker and source-build plans to the base dispatcher: the
+ * base pulls the declared `dockerImage`, and for the source build runs the
+ * engine-directory gate, the git-sync acquirer, and the join of `setup.sh` to
+ * an absolute path in the checkout (spawn resolves a bare name against PATH,
+ * not the cwd); `healthCheck` polls the health URL; the base stop runs the container
  * stop, the `strata launch --stop` line `stopCommands` names for the binary
  * plan, and the tracked-process tail. The model the
  * engine serves is the config model (or the engine's own pick when none is
@@ -18,7 +20,7 @@
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BuildMode, Config, DeployOptions, DeployResult, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BuildMode, Config, DeployOptions, DeployResult, EngineAcquirer, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * The Strata docker image the adapter pulls and runs. The image is the
  * upstream GitHub Container Registry artifact for the newest release's CUDA 13
@@ -57,10 +59,13 @@ export declare function strataServedModelId(body: string): string | undefined;
  * StrataAdapter is the Strata engine, three build modes. `renderLaunch` renders
  * a `docker run` of the ghcr image (docker mode), a `strata launch` process
  * (binary mode), or a `setup.sh` run with the model (local mode); `deploy`
- * starts the docker plan through the base `deployDockerPlan` pulling the
- * declared `dockerImage`, installs the Terminal, or git-syncs the checkout and
- * resolves `setup.sh` to an absolute path in it before spawning (spawn resolves
- * a bare name against PATH, not the cwd); `healthCheck` polls the health URL;
+ * keeps only the binary mode's Terminal-install branch (the install script,
+ * then the PATH command spawned as-is) and delegates the docker and
+ * source-build plans to the base dispatcher: the base pulls the declared
+ * `dockerImage`, and for the source build runs the engine-directory gate, the
+ * git-sync acquirer, and the join of `setup.sh` to an absolute path in the
+ * checkout (spawn resolves a bare name against PATH, not the cwd);
+ * `healthCheck` polls the health URL;
  * the base stop stops the named container, runs the `strata launch --stop` line
  * `stopCommands` names for the binary plan, and signals the
  * tracked process. The model the engine serves is the config model (or the
@@ -90,7 +95,22 @@ export declare class StrataAdapter extends EngineAdapter {
     protected readonly defaultBuildMode: BuildMode;
     /** The ghcr image the base `deployDockerPlan` pulls and the docker plan runs. */
     protected dockerImage(): string;
-    constructor(host?: LifecycleHost);
+    /**
+     * requiresEngineDirectory: the source-build plan runs the OS wrapper from
+     * inside the checkout, so a launch without the platform's engine directory
+     * fails at the base gate before any acquisition or spawn. The binary plan
+     * (the PATH command) is intercepted in `deploy` before that gate.
+     */
+    protected readonly requiresEngineDirectory = true;
+    /**
+     * launchBinaryInCheckout: the source-build wrapper (setup.sh, the .bat on
+     * Windows) is a bare name in the checkout, and spawn resolves a bare name
+     * against the PATH, not the cwd, so the shared argv rule joins it to an
+     * absolute path and stamps plan.argv. The binary plan's `strata` never
+     * reaches the rule: `deploy` intercepts that branch.
+     */
+    protected readonly launchBinaryInCheckout = true;
+    constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
         id: string;
@@ -103,6 +123,13 @@ export declare class StrataAdapter extends EngineAdapter {
     modelInput(config: Config): string[];
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
+    /**
+     * deploy keeps only the build mode the shared rules cannot carry: the
+     * binary plan's build step is the one-line Terminal install (never the git
+     * sync the acquirer runs for the source build), and its bare `strata`
+     * command spawns as-is from the PATH. The docker and source-build plans
+     * delegate to the base dispatcher whole.
+     */
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     /**

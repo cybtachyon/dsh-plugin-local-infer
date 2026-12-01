@@ -4,28 +4,30 @@
  * tuned for Qwen models on a single RTX 50-series GPU. `renderLaunch` renders a
  * local `infernix-serve` process from the `INFERNIX_PARAMETERS` surface (the
  * Infernix-only fields, from `--ngram-volume` to the quality routes, spell
- * onto the argv only for this engine); `deploy` builds the engine in the
- * engine directory (the engine's own cmake preset), downloads the model
- * artifact (and the n-gram volume, for the multi-file Flash-Next repo) into
- * the model directory, and starts the engine; the base healthCheck polls the
- * health URL with the tracked handle; `stop` signals the tracked process.
+ * onto the argv only for this engine); the base process deploy syncs the
+ * engine directory (the engine's own cmake preset) and starts the engine,
+ * with `beforeSpawn` downloading the model artifact (and the n-gram volume,
+ * for the multi-file Flash-Next repo) into the model directory first; the
+ * base healthCheck polls the health URL with the tracked handle; `stop`
+ * signals the tracked process.
  * The engine ships no docker image,
  * so the adapter supports the local build mode only.
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { Config, DeployOptions, DeployResult, EngineLaunchSignature, EnginePlatformConfig, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * InfernixAdapter is the local-only engine for Infernix, the C++/CUDA fork
  * of NInfer (https://github.com/wallawalla47/infernix) tuned for Qwen models
  * on a single RTX 50-series GPU. `renderLaunch` renders a local
  * `infernix-serve` process from the `INFERNIX_PARAMETERS` surface (the
  * Infernix-only fields, from `--ngram-volume` to the quality routes, spell
- * onto the argv only for this engine); `deploy` builds the engine in the
- * engine directory (the engine's own cmake preset), downloads the model
- * artifact (and the n-gram volume, for the multi-file Flash-Next repo) into
- * the model directory, and starts the engine; the base healthCheck polls the
- * health URL with the tracked handle; `stop` signals the tracked process.
+ * onto the argv only for this engine); the base process deploy syncs the
+ * engine directory (the engine's own cmake preset) and starts the engine,
+ * with `beforeSpawn` downloading the model artifact (and the n-gram volume,
+ * for the multi-file Flash-Next repo) into the model directory first; the
+ * base healthCheck polls the health URL with the tracked handle; `stop`
+ * signals the tracked process.
  * The engine ships no docker image,
  * so the adapter supports the local build mode only.
  */
@@ -40,7 +42,7 @@ export declare class InfernixAdapter extends EngineAdapter {
      * default the card's port field also seeds.
      */
     protected readonly defaultPort = 8080;
-    constructor(host?: LifecycleHost);
+    constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
         id: string;
@@ -48,7 +50,13 @@ export declare class InfernixAdapter extends EngineAdapter {
     };
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
-    deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
+    /**
+     * beforeSpawn runs the model download the deleted deploy body ran (and the
+     * n-gram volume for the multi-file Flash-Next repo); the base then resolves
+     * argv against the engine directory (a no-op today: the OS binary functions
+     * return bare names that resolve on the PATH) and spawns.
+     */
+    protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
     private downloadModel;
 }
 //# sourceMappingURL=infernixAdapter.d.ts.map

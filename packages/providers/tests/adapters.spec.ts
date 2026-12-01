@@ -994,17 +994,19 @@ describe('NInferAdapter.deploy', () => {
     expect(result.detail).toContain('build failed')
   })
 
-  it('treats a compose plan as a no-op and skips the download when no artifact is named', async () => {
+  it('fails a compose plan it never renders and skips the download when no artifact is named', async () => {
     const { host, state } = stubHost()
     const adapter = new NInferAdapter(host)
-    // A compose plan is a no-op for a process/docker engine.
+    // The base dispatcher routes a compose plan to deployComposePlan, which
+    // fails for an engine that renders none (the dispatcher-era replacement
+    // for the dead per-adapter ok:true branch; NInfer never renders one).
     const compose: LaunchPlan = {
       engineId: 'ninfer',
       kind: 'compose',
       port: 18020,
       healthUrl: 'http://127.0.0.1:18020/health',
     }
-    expect(await adapter.deploy(compose)).toEqual({ ok: true })
+    expect(await adapter.deploy(compose)).toEqual({ ok: false, detail: 'ninfer renders no compose plan' })
     expect(state.run).toHaveLength(0)
     expect(state.spawn).toHaveLength(0)
     // A process plan that names no modelId skips the model download.
@@ -1778,7 +1780,7 @@ describe('LlamaCppAdapter', () => {
     }
   })
 
-  it('reports a failed docker pull as not-ok and treats a compose plan as a no-op', async () => {
+  it('reports a failed docker pull and a compose plan it never renders as not-ok', async () => {
     const { host, state } = stubHost()
     state.runOk = false
     const adapter = new LlamaCppAdapter(host)
@@ -1790,10 +1792,11 @@ describe('LlamaCppAdapter', () => {
     const result = await adapter.deploy(plan)
     expect(result.ok).toBe(false)
     expect(result.detail).toContain('docker pull failed')
-    // A compose plan is a no-op for a process/docker engine.
+    // The base dispatcher's compose branch fails for an engine that renders
+    // none (replacing the dead ok:true no-op; llama.cpp never renders one).
     state.runOk = true
     const compose: LaunchPlan = { engineId: 'llamacpp', kind: 'compose', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
-    expect(await adapter.deploy(compose)).toEqual({ ok: true })
+    expect(await adapter.deploy(compose)).toEqual({ ok: false, detail: 'llamacpp renders no compose plan' })
     expect(state.spawn).toHaveLength(0)
   })
 

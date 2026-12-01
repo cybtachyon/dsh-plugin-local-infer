@@ -21,6 +21,7 @@ import type {
   Config,
   DeployOptions,
   DeployResult,
+  EngineAcquirer,
   EngineLaunchSignature,
   EnginePlatformConfig,
   HardwareProfile,
@@ -30,6 +31,7 @@ import type {
   ParameterSpec,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
+import { syncEngineForDeploy } from '../../acquire.ts'
 import { HYPERQWEN_PARAMETERS } from './hyperqwen.ts'
 
 /**
@@ -49,8 +51,8 @@ export class HyperQwenAdapter extends EngineAdapter {
    */
   protected readonly defaultPort = 18020
 
-  constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super(host)
+  constructor(host: LifecycleHost = nodeLifecycleHost, acquire: EngineAcquirer = syncEngineForDeploy) {
+    super(host, acquire)
   }
 
   parameters(): readonly ParameterSpec[] {
@@ -95,7 +97,7 @@ export class HyperQwenAdapter extends EngineAdapter {
     }
   }
 
-  async deploy(
+  override async deploy(
     plan: LaunchPlan,
     platform?: EnginePlatformConfig,
     onProgress?: LaunchProgress,

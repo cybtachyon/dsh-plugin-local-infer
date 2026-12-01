@@ -72,7 +72,7 @@ class SurfaceAdapter extends EngineAdapter {
     return { healthy: true }
   }
 
-  async deploy() {
+  override async deploy() {
     return { ok: true }
   }
 

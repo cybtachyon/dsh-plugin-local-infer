@@ -2,11 +2,13 @@
  * The Strata engine adapter. StrataAdapter is the Strata engine, three build
  * modes. `renderLaunch` renders a `docker run` of the ghcr image (docker
  * mode), a `strata launch` process (binary mode), or a `setup.sh` run with the
- * model (local mode); `deploy` starts the docker plan through the base
- * `deployDockerPlan` pulling the declared `dockerImage`, installs the
- * Terminal, or git-syncs the checkout and resolves `setup.sh` to an absolute
- * path in it before spawning (spawn resolves a bare name against PATH, not the
- * cwd); `healthCheck` polls the health URL; the base stop runs the container
+ * model (local mode); `deploy` keeps only the binary mode's Terminal-install
+ * branch (the install script, then the PATH command spawned as-is) and
+ * delegates the docker and source-build plans to the base dispatcher: the
+ * base pulls the declared `dockerImage`, and for the source build runs the
+ * engine-directory gate, the git-sync acquirer, and the join of `setup.sh` to
+ * an absolute path in the checkout (spawn resolves a bare name against PATH,
+ * not the cwd); `healthCheck` polls the health URL; the base stop runs the container
  * stop, the `strata launch --stop` line `stopCommands` names for the binary
  * plan, and the tracked-process tail. The model the
  * engine serves is the config model (or the engine's own pick when none is
@@ -17,7 +19,6 @@
  * publishes the served model, not a placeholder.
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
-import { join } from 'node:path';
 import { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, customArgFlags, delay, envFromSpecs, flagsFromSpecs, logHealthPoll, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
@@ -99,10 +100,13 @@ export function strataServedModelId(body) {
  * StrataAdapter is the Strata engine, three build modes. `renderLaunch` renders
  * a `docker run` of the ghcr image (docker mode), a `strata launch` process
  * (binary mode), or a `setup.sh` run with the model (local mode); `deploy`
- * starts the docker plan through the base `deployDockerPlan` pulling the
- * declared `dockerImage`, installs the Terminal, or git-syncs the checkout and
- * resolves `setup.sh` to an absolute path in it before spawning (spawn resolves
- * a bare name against PATH, not the cwd); `healthCheck` polls the health URL;
+ * keeps only the binary mode's Terminal-install branch (the install script,
+ * then the PATH command spawned as-is) and delegates the docker and
+ * source-build plans to the base dispatcher: the base pulls the declared
+ * `dockerImage`, and for the source build runs the engine-directory gate, the
+ * git-sync acquirer, and the join of `setup.sh` to an absolute path in the
+ * checkout (spawn resolves a bare name against PATH, not the cwd);
+ * `healthCheck` polls the health URL;
  * the base stop stops the named container, runs the `strata launch --stop` line
  * `stopCommands` names for the binary plan, and signals the
  * tracked process. The model the engine serves is the config model (or the
@@ -130,8 +134,23 @@ export class StrataAdapter extends EngineAdapter {
     dockerImage() {
         return STRATA_DOCKER_IMAGE;
     }
-    constructor(host = nodeLifecycleHost) {
-        super(host);
+    /**
+     * requiresEngineDirectory: the source-build plan runs the OS wrapper from
+     * inside the checkout, so a launch without the platform's engine directory
+     * fails at the base gate before any acquisition or spawn. The binary plan
+     * (the PATH command) is intercepted in `deploy` before that gate.
+     */
+    requiresEngineDirectory = true;
+    /**
+     * launchBinaryInCheckout: the source-build wrapper (setup.sh, the .bat on
+     * Windows) is a bare name in the checkout, and spawn resolves a bare name
+     * against the PATH, not the cwd, so the shared argv rule joins it to an
+     * absolute path and stamps plan.argv. The binary plan's `strata` never
+     * reaches the rule: `deploy` intercepts that branch.
+     */
+    launchBinaryInCheckout = true;
+    constructor(host = nodeLifecycleHost, acquire = syncEngineForDeploy) {
+        super(host, acquire);
     }
     parameters() {
         return STRATA_PARAMETERS;
@@ -285,79 +304,33 @@ export class StrataAdapter extends EngineAdapter {
             os: _hw.os,
         };
     }
+    /**
+     * deploy keeps only the build mode the shared rules cannot carry: the
+     * binary plan's build step is the one-line Terminal install (never the git
+     * sync the acquirer runs for the source build), and its bare `strata`
+     * command spawns as-is from the PATH. The docker and source-build plans
+     * delegate to the base dispatcher whole.
+     */
     async deploy(plan, platform, onProgress, options) {
-        if (plan.kind === 'docker') {
-            return this.deployDockerPlan(plan, onProgress, options);
-        }
-        if (plan.kind === 'process') {
-            const engineDir = platform?.engineDirectory;
-            // The binary plan runs the strata command (on the PATH after the install
-            // script), so its build step is the one-line install. The source-build
-            // plan runs the OS wrapper in the checkout, so its build step is the git
-            // sync plus the engine's own wrapper (the acquisition build steps), and
-            // the launch resolves the wrapper to an absolute path in that checkout.
-            const isBinary = plan.argv?.[0] === 'strata';
-            let buildLogs = '';
-            if (isBinary) {
-                // Auto Rebuild off (the card's checkbox): the install is skipped and
-                // the already-installed strata command starts. The install script
-                // downloads the Terminal: the card's button reads "Downloading..."
-                // for it, and its `$ <command>` line reaches the launch run's log
-                // sink before the child spawns.
-                if (autoRebuildEnabled(options?.autoRebuild)) {
-                    onProgress?.('download');
-                    const install = await auditRun(this.host, STRATA_BINARY_INSTALL, options?.onLog);
-                    if (!install.ok) {
-                        return { ok: false, detail: `strata install failed: ${install.detail ?? 'unknown'}` };
-                    }
+        const argv = plan.argv;
+        if (plan.kind === 'process' && argv?.[0] === 'strata') {
+            // Auto Rebuild off (the card's checkbox): the install is skipped and
+            // the already-installed strata command starts. The install script
+            // downloads the Terminal: the card's button reads "Downloading..."
+            // for it, and its `$ <command>` line reaches the launch run's log
+            // sink before the child spawns.
+            if (autoRebuildEnabled(options?.autoRebuild)) {
+                onProgress?.('download');
+                const install = await auditRun(this.host, STRATA_BINARY_INSTALL, options?.onLog);
+                if (!install.ok) {
+                    return { ok: false, detail: `strata install failed: ${install.detail ?? 'unknown'}` };
                 }
             }
-            else {
-                // The source build needs the checkout directory to resolve the OS
-                // wrapper; without it the launch cannot find the engine.
-                if (engineDir === undefined) {
-                    return {
-                        ok: false,
-                        detail: 'the source build needs an engine directory (the Get step checkout) to run the OS wrapper',
-                    };
-                }
-                if (autoRebuildEnabled(options?.autoRebuild)) {
-                    // The conditional rebuild fetches the checkout, prices it against the
-                    // remote branch, and rebuilds only when it is behind (or a fresh
-                    // clone). The decision, the build command, and its output are
-                    // captured into buildLogs and threaded to the card's Logs section.
-                    const sync = await syncEngineForDeploy(this.host, {
-                        engineId: this.id,
-                        directory: engineDir,
-                        ...(platform !== undefined ? { platform } : {}),
-                        ...(options !== undefined ? { options } : {}),
-                        // The host OS the build steps pick for: a Windows host reads the
-                        // engine's Windows build steps when the user carries no build-
-                        // command override.
-                        ...(plan.os !== undefined ? { os: plan.os } : {}),
-                        ...(onProgress !== undefined ? { onProgress } : {}),
-                    });
-                    buildLogs = sync.buildLogs;
-                    if (!sync.ok) {
-                        return { ok: false, detail: sync.detail ?? 'unknown', logs: buildLogs };
-                    }
-                }
-            }
-            const withLogs = (result) => buildLogs !== '' ? { ...result, logs: buildLogs } : result;
-            // The source-build plan names the OS wrapper relative to the checkout;
-            // resolve it to an absolute path so spawn finds it (spawn resolves a bare
-            // name against PATH, not the cwd). The binary plan's strata is on the
-            // PATH, so it spawns as-is.
-            const argv = plan.argv ?? [];
-            const spawnArgv = !isBinary && engineDir !== undefined
-                ? [join(engineDir, argv[0] ?? 'setup.sh'), ...argv.slice(1)]
-                : argv;
-            const handle = this.host.spawn(spawnArgv, plan.env ?? {}, engineDir);
+            const handle = this.host.spawn(argv, plan.env ?? {}, platform?.engineDirectory);
             this.track(plan, handle);
-            return withLogs({ ok: true, handle });
+            return { ok: true, handle };
         }
-        // A compose plan is a no-op for Strata.
-        return { ok: true };
+        return super.deploy(plan, platform, onProgress, options);
     }
     async healthCheck(plan, options) {
         // The Strata Terminal downloads its engine and the model files before it

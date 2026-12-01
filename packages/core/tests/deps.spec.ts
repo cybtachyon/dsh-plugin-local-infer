@@ -129,7 +129,7 @@ describe('planDeps', () => {
       return { healthy: true }
     }
 
-    async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+    override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
       return { ok: true }
     }
 
@@ -163,7 +163,7 @@ describe('planDeps', () => {
       return { healthy: true }
     }
 
-    async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+    override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
       return { ok: true }
     }
 

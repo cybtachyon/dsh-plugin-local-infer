@@ -8,16 +8,17 @@
  * carries (the spec surface rendered with `configFileFromSpecs` into the
  * versioned v2 envelope the 0.3.0 serve CLI accepts), and the argv carries
  * the CLI-only `--engine-bin` flag, so it stays fixed no matter how many
- * settings the form offers. `deploy` builds the engine in the checkout (the
- * acquisition build steps), downloads the `.basalt` model into the model
- * directory, stamps the artifact path into the config entry, writes the
- * config file, and spawns the serve command.
+ * settings the form offers. The base process deploy builds the engine in the
+ * checkout (the acquisition build steps) and spawns the serve command, with
+ * `beforeSpawn` downloading the `.basalt` model into the model directory,
+ * stamping the artifact path into the config entry, and writing the config
+ * file first.
  * `healthCheck` polls the health URL and reports the start phase from the
  * tracked process output. `stop` signals the tracked process.
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { basename, join } from 'node:path';
-import { EngineAdapter, auditRun, autoRebuildEnabled, configContentWithModelPath, configFileFromSpecs, engineConfigFilePath, healthStateFromPoll, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, resolveLaunchArgv, } from '../../../../core/lib/index.js';
+import { EngineAdapter, auditRun, configContentWithModelPath, configFileFromSpecs, engineConfigFilePath, healthStateFromPoll, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBuildDir, syncEngineForDeploy } from "../../acquire.js";
 import { defaultModelFor, defaultModelsForEngine } from "../../model-defaults.js";
@@ -114,11 +115,12 @@ function basaltDownloadEntry(modelId, modelFile) {
  * BasaltAdapter is the Basalt engine. `renderLaunch` renders a
  * `basalt serve --config --engine-bin` process plan (the settings and the
  * served model ride the versioned config file; the argv carries the CLI-only
- * `--engine-bin` flag); `deploy` builds the engine, downloads the model,
- * stamps the artifact path into the config entry, writes the config file,
- * and spawns the serve command; `healthCheck` polls the health URL and
- * reports the start phase from the tracked process output; `stop` signals
- * the tracked process.
+ * `--engine-bin` flag); the base process deploy syncs the engine, with
+ * `beforeSpawn` downloading the model, stamping the artifact path into the
+ * config entry, and writing the config file; the base then resolves the
+ * build-tree argv and spawns the serve command; `healthCheck` polls the
+ * health URL and reports the start phase from the tracked process output;
+ * `stop` signals the tracked process.
  */
 export class BasaltAdapter extends EngineAdapter {
     id = 'basalt';
@@ -128,8 +130,8 @@ export class BasaltAdapter extends EngineAdapter {
      * binds by default.
      */
     defaultPort = BASALT_DEFAULT_PORT;
-    constructor(host = nodeLifecycleHost) {
-        super(host);
+    constructor(host = nodeLifecycleHost, acquire = syncEngineForDeploy) {
+        super(host, acquire);
     }
     parameters() {
         return BASALT_PARAMETERS;
@@ -234,38 +236,15 @@ export class BasaltAdapter extends EngineAdapter {
             },
         };
     }
-    async deploy(plan, platform, onProgress, options) {
-        if (plan.kind !== 'process') {
-            // Basalt renders process plans only; a docker or compose plan is a
-            // no-op.
-            return { ok: true };
-        }
-        const engineDir = platform?.engineDirectory;
-        let buildLogs = '';
-        // Auto Rebuild off (the card's checkbox): the git sync (fetch, rebase,
-        // rebuild) is skipped and the checkout launches as-is.
-        if (engineDir !== undefined && autoRebuildEnabled(options?.autoRebuild)) {
-            // The conditional rebuild fetches the checkout, prices it against the
-            // remote branch, and rebuilds only when it is behind (or a fresh
-            // clone). The decision, the build command, and its output are captured
-            // into buildLogs and threaded to the card's Logs section.
-            const sync = await syncEngineForDeploy(this.host, {
-                engineId: this.id,
-                directory: engineDir,
-                ...(platform !== undefined ? { platform } : {}),
-                ...(options !== undefined ? { options } : {}),
-                // The host OS the build steps pick for: a Windows host reads the
-                // engine's Windows build steps (the Ninja/MSVC route) when the user
-                // carries no build-command override.
-                ...(plan.os !== undefined ? { os: plan.os } : {}),
-                ...(onProgress !== undefined ? { onProgress } : {}),
-            });
-            buildLogs = sync.buildLogs;
-            if (!sync.ok) {
-                return { ok: false, detail: sync.detail ?? 'unknown', logs: buildLogs };
-            }
-        }
-        const withLogs = (result) => buildLogs !== '' ? { ...result, logs: buildLogs } : result;
+    /**
+     * beforeSpawn runs the pre-spawn steps in the order the deleted deploy
+     * body ran them: the model-artifact download and its stamp into the config
+     * entry, then the config-file write. The base acquires the checkout before
+     * this hook and resolves argv (the default rule: Basalt's argv is the
+     * build-tree path `bin/basalt`, a relative path the shared rule joins,
+     * never a bare PATH name) and spawns after it.
+     */
+    async beforeSpawn(plan, options) {
         // The .basalt model artifact the engine serves, downloaded into the model
         // directory. The file name is the basename of the plan's modelFile
         // (renderLaunch stamps it from config.model), so the download fetches
@@ -280,9 +259,9 @@ export class BasaltAdapter extends EngineAdapter {
         // The repo rides the default model list entry the plan resolves to (the
         // modelId key or the artifact file), so each artifact downloads from its
         // own repo.
-        const artifact = await this.ensureModelArtifact(basaltDownloadEntry(plan.modelId ?? '', modelFile), baseDir, useHubCache, onProgress, options?.onLog);
+        const artifact = await this.ensureModelArtifact(basaltDownloadEntry(plan.modelId ?? '', modelFile), baseDir, useHubCache, options?.onProgress, options?.onLog);
         if (!artifact.ok) {
-            return withLogs({ ok: false, detail: artifact.detail });
+            return { ok: false, detail: artifact.detail };
         }
         // Upstream rejects --model beside --config, so the concrete artifact
         // path lands in the config file's models entry (replacing the
@@ -297,21 +276,9 @@ export class BasaltAdapter extends EngineAdapter {
         // points at a path that exists.
         const configFailure = await this.writeConfigFile(plan);
         if (configFailure !== null) {
-            return withLogs({ ok: false, detail: configFailure });
+            return { ok: false, detail: configFailure };
         }
-        // A relative launch path (a build-tree binary) is joined against the
-        // engine directory the spawn runs in, so the spawn resolves an absolute
-        // path. A bare name (the basalt binary, on the path after the rebuild's
-        // symlink step) is left as-is.
-        const resolvedArgv = resolveLaunchArgv(engineDir, plan.argv ?? []);
-        // The plan is the launch record's argv source (launchRecordFromPlan reads
-        // it), and the re-link rule substring-matches every record argv token
-        // against the live command line, so the record must name the spawn, not
-        // the build-tree relative binary.
-        plan.argv = resolvedArgv;
-        const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir);
-        this.track(plan, handle);
-        return withLogs({ ok: true, handle });
+        return { ok: true };
     }
     /**
      * ensureModelArtifact downloads the `.basalt` model file named by the

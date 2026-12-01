@@ -108,10 +108,14 @@ export {
   urlLogLine,
 } from './adapter.ts'
 export type {
+  BeforeSpawnOptions,
   BuildMode,
   CommandLogger,
   DeployOptions,
   DeployResult,
+  EngineAcquireRequest,
+  EngineAcquireResult,
+  EngineAcquirer,
   EngineLaunchState,
   EnginePlatformConfig,
   FetchResult,
@@ -138,6 +142,7 @@ export {
   stopProcessPlan,
   trackChild,
 } from './deploy-steps.ts'
+export type { LaunchArgvPolicy } from './deploy-steps.ts'
 export {
   NOOP_DEBUG_LOGGER,
   createCommandDebugLogger,

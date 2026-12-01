@@ -8,16 +8,17 @@
  * carries (the spec surface rendered with `configFileFromSpecs` into the
  * versioned v2 envelope the 0.3.0 serve CLI accepts), and the argv carries
  * the CLI-only `--engine-bin` flag, so it stays fixed no matter how many
- * settings the form offers. `deploy` builds the engine in the checkout (the
- * acquisition build steps), downloads the `.basalt` model into the model
- * directory, stamps the artifact path into the config entry, writes the
- * config file, and spawns the serve command.
+ * settings the form offers. The base process deploy builds the engine in the
+ * checkout (the acquisition build steps) and spawns the serve command, with
+ * `beforeSpawn` downloading the `.basalt` model into the model directory,
+ * stamping the artifact path into the config entry, and writing the config
+ * file first.
  * `healthCheck` polls the health URL and reports the start phase from the
  * tracked process output. `stop` signals the tracked process.
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { Config, DeployOptions, DeployResult, EngineLaunchSignature, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 export { BASALT_MODEL_FILE, BASALT_MODEL_REPO } from './basalt.ts';
 /**
  * The config file name the deploy step writes. It lands in the plugin's
@@ -30,11 +31,12 @@ export declare const BASALT_CONFIG_FILE = "basalt_config.json";
  * BasaltAdapter is the Basalt engine. `renderLaunch` renders a
  * `basalt serve --config --engine-bin` process plan (the settings and the
  * served model ride the versioned config file; the argv carries the CLI-only
- * `--engine-bin` flag); `deploy` builds the engine, downloads the model,
- * stamps the artifact path into the config entry, writes the config file,
- * and spawns the serve command; `healthCheck` polls the health URL and
- * reports the start phase from the tracked process output; `stop` signals
- * the tracked process.
+ * `--engine-bin` flag); the base process deploy syncs the engine, with
+ * `beforeSpawn` downloading the model, stamping the artifact path into the
+ * config entry, and writing the config file; the base then resolves the
+ * build-tree argv and spawns the serve command; `healthCheck` polls the
+ * health URL and reports the start phase from the tracked process output;
+ * `stop` signals the tracked process.
  */
 export declare class BasaltAdapter extends EngineAdapter {
     readonly id = "basalt";
@@ -47,7 +49,7 @@ export declare class BasaltAdapter extends EngineAdapter {
      * binds by default.
      */
     protected readonly defaultPort = 8080;
-    constructor(host?: LifecycleHost);
+    constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
         id: string;
@@ -56,7 +58,15 @@ export declare class BasaltAdapter extends EngineAdapter {
     modelInput(config: Config): string[];
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
-    deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
+    /**
+     * beforeSpawn runs the pre-spawn steps in the order the deleted deploy
+     * body ran them: the model-artifact download and its stamp into the config
+     * entry, then the config-file write. The base acquires the checkout before
+     * this hook and resolves argv (the default rule: Basalt's argv is the
+     * build-tree path `bin/basalt`, a relative path the shared rule joins,
+     * never a bare PATH name) and spawns after it.
+     */
+    protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
     /**
      * ensureModelArtifact downloads the `.basalt` model file named by the
      * resolved download source (its repo URL plus artifact file) into the

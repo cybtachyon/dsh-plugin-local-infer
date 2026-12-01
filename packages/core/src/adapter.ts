@@ -1,4 +1,4 @@
-import { auditRun, pollHealth, stopProcessPlan, trackChild } from './deploy-steps.ts'
+import { auditRun, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild } from './deploy-steps.ts'
 import type { CommandOutcome } from './deps.ts'
 import type { Config } from './config.ts'
 import type { DebugLogger } from './debug.ts'
@@ -364,6 +364,59 @@ export interface DeployResult {
 }
 
 /**
+ * EngineAcquireRequest names the checkout the base process deploy brings up
+ * to date: the engine, its directory, the platform entry carrying the fork
+ * and the build-command override, the run's options (the trust gate and the
+ * log sink), the host OS the plan rendered for (the build steps read the
+ * engine's Windows route on a Windows host), and the progress sink the card's
+ * button reads (the git sync reports 'download', a rebuild reports 'build').
+ */
+export interface EngineAcquireRequest {
+  engineId: string
+  directory: string
+  platform?: EnginePlatformConfig
+  options?: DeployOptions
+  os?: 'linux' | 'windows' | 'macos'
+  onProgress?: LaunchProgress
+}
+
+/**
+ * EngineAcquireResult reports a checkout acquisition: whether it passed, a
+ * detail for a failure, and the captured build output (the rebuild decision,
+ * the build command, and its output) the base deploy threads onto every
+ * later result so the card's Logs section shows the build a launch ran.
+ */
+export interface EngineAcquireResult {
+  ok: boolean
+  detail?: string
+  buildLogs: string
+}
+
+/**
+ * EngineAcquirer is the injectable checkout-acquisition collaborator the base
+ * process deploy calls when the platform names an engine directory and Auto
+ * Rebuild is on. The providers bind it to the git sync: every concrete
+ * adapter's constructor defaults its acquire parameter to syncEngineForDeploy
+ * (the ENGINE_SOURCES build data stays in the providers), so a registration
+ * or a test can inject an alternate acquirer without touching an adapter.
+ */
+export type EngineAcquirer = (
+  host: LifecycleHost,
+  request: EngineAcquireRequest,
+) => Promise<EngineAcquireResult>
+
+/**
+ * BeforeSpawnOptions is what the base hands the beforeSpawn hook: the run's
+ * DeployOptions plus the progress sink, so a pre-spawn step (a model
+ * download, the chat-template rewrite) logs its commands and reports its
+ * phase exactly where the per-adapter deploy bodies reported them before the
+ * base dispatcher owned the sequence.
+ */
+export interface BeforeSpawnOptions extends DeployOptions {
+  onProgress?: LaunchProgress
+}
+
+/**
  * EngineAdapter is the abstract base one subclass implements per engine. It
  * owns the engine's parameter surface and turns a config into a launch plan,
  * deploys it, health-checks it, and stops it. NInfer is the canonical adapter
@@ -392,12 +445,29 @@ export abstract class EngineAdapter {
 
   abstract parameters(): readonly ParameterSpec[]
   abstract renderLaunch(config: Config, hw: HardwareProfile): LaunchPlan
-  abstract deploy(
+
+  /**
+   * deploy dispatches the rendered plan to the shared rule for its kind: the
+   * docker plan through deployDockerPlan, the compose plan through
+   * deployComposePlan, and the process plan through deployProcessPlan. The
+   * base owns the whole sequence; an adapter overrides only a build mode the
+   * shared rules cannot carry (Strata's binary install) and delegates the
+   * rest through super.
+   */
+  async deploy(
     plan: LaunchPlan,
     platform?: EnginePlatformConfig,
     onProgress?: LaunchProgress,
     options?: DeployOptions,
-  ): Promise<DeployResult>
+  ): Promise<DeployResult> {
+    if (plan.kind === 'docker') {
+      return this.deployDockerPlan(plan, onProgress, options)
+    }
+    if (plan.kind === 'compose') {
+      return this.deployComposePlan(plan)
+    }
+    return this.deployProcessPlan(plan, platform, onProgress, options)
+  }
 
   /**
    * Optional: the host deps this engine's deploy step needs for a build mode,
@@ -458,14 +528,46 @@ export abstract class EngineAdapter {
   protected readonly children: Map<string, ProcessHandle> = new Map()
 
   /**
-   * EngineAdapter binds the LifecycleHost the adapter drives its deploy,
-   * health-check, and stop steps through, and starts the children map empty.
-   * Every subclass supplies its own host: each concrete adapter's
-   * constructor defaults its host parameter to the node host and forwards
-   * it here, and the test fixtures forward a stub.
+   * The checkout acquirer the base process deploy runs when the platform
+   * names an engine directory and Auto Rebuild is on; undefined for an
+   * adapter that never syncs a checkout (a core fixture, an engine with no
+   * git source), whose deploy then skips the acquisition step.
    */
-  protected constructor(host: LifecycleHost) {
+  protected readonly acquire?: EngineAcquirer
+
+  /**
+   * requiresEngineDirectory declares an engine whose process launch cannot
+   * start without the platform's engine directory: the base deploy reports
+   * the engine-directory failure before any acquisition or spawn. Default
+   * false (a missing directory only skips the sync step); Strata's
+   * source-build wrapper runs from inside the checkout, so it declares true.
+   */
+  protected readonly requiresEngineDirectory: boolean = false
+
+  /**
+   * launchBinaryInCheckout declares an engine whose launch command is a bare
+   * name living inside the checkout (Strata's setup.sh / START-HERE.bat:
+   * spawn resolves a bare name against the PATH, not the cwd): the shared
+   * argv rule joins a bare first token against the engine directory too.
+   * Default false keeps the rule of joining only a relative path that
+   * carries a separator, the shape whose binaries resolve on the PATH.
+   */
+  protected readonly launchBinaryInCheckout: boolean = false
+
+  /**
+   * EngineAdapter binds the LifecycleHost the adapter drives its deploy,
+   * health-check, and stop steps through, the optional checkout acquirer the
+   * base process deploy runs for an engine-directory sync, and starts the
+   * children map empty. Every subclass supplies its own host: each concrete
+   * adapter's constructor defaults its host parameter to the node host and
+   * its acquire parameter to the provider git sync and forwards both here,
+   * and the test fixtures forward a stub.
+   */
+  protected constructor(host: LifecycleHost, acquire?: EngineAcquirer) {
     this.host = host
+    if (acquire !== undefined) {
+      this.acquire = acquire
+    }
   }
 
   /**
@@ -565,6 +667,118 @@ export abstract class EngineAdapter {
     const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {})
     this.track(plan, handle)
     return { ok: true, handle }
+  }
+
+  /**
+   * deployComposePlan starts a compose plan. The base prices the engine that
+   * renders none: every process/docker engine reported the compose branch as
+   * a dead no-op before the dispatcher landed, and a plan kind the adapter
+   * never renders now reads as a failure instead. The compose mechanics
+   * (the `docker compose up` rule) join the base with TASK-013; until then
+   * the compose engine's own `deploy` override stays ahead of this method.
+   */
+  protected deployComposePlan(_plan: LaunchPlan): DeployResult {
+    return { ok: false, detail: `${this.id} renders no compose plan` }
+  }
+
+  /**
+   * beforeSpawn runs the engine's pre-spawn steps in the shared process
+   * sequence: a model download, a config artifact stamp, a chat-template
+   * rewrite. The default passes; the options carry the run's log sink and
+   * progress sink, so a step logs its `$ <command>` line and reports its
+   * 'download' phase where the deleted per-adapter bodies did. A failed
+   * result returns through the build-log wrapper and skips the spawn.
+   */
+  protected async beforeSpawn(
+    _plan: LaunchPlan,
+    _options?: BeforeSpawnOptions,
+  ): Promise<DeployResult> {
+    return { ok: true }
+  }
+
+  /**
+   * resolveProcessArgv resolves a process plan's launch argv against the
+   * engine directory through the shared resolveLaunchArgv rule: a relative
+   * path is joined into an absolute one, and a bare first token joins too
+   * only when the engine declares launchBinaryInCheckout.
+   */
+  protected resolveProcessArgv(plan: LaunchPlan, engineDir: string | undefined): string[] {
+    return resolveLaunchArgv(engineDir, plan.argv, {
+      joinBareName: this.launchBinaryInCheckout,
+    })
+  }
+
+  /**
+   * deployProcessPlan runs the local-build sequence once for every engine:
+   * the requiresEngineDirectory gate, the gated checkout acquisition (the
+   * captured build logs wrap every later result through withLogs), the
+   * beforeSpawn hook, the launch argv resolution stamped onto plan.argv
+   * before the spawn (the launch record must name the argv the spawn really
+   * ran, the re-link rule), then the tracked spawn.
+   */
+  protected async deployProcessPlan(
+    plan: LaunchPlan,
+    platform?: EnginePlatformConfig,
+    onProgress?: LaunchProgress,
+    options?: DeployOptions,
+  ): Promise<DeployResult> {
+    const engineDir = platform?.engineDirectory
+    if (this.requiresEngineDirectory && engineDir === undefined) {
+      // Strata's hard-fail message, kept verbatim: a source build cannot
+      // run its OS wrapper without the Get-step checkout.
+      return {
+        ok: false,
+        detail: 'the source build needs an engine directory (the Get step checkout) to run the OS wrapper',
+      }
+    }
+    let buildLogs = ''
+    if (engineDir !== undefined && autoRebuildEnabled(options?.autoRebuild)) {
+      const acquire = this.acquire
+      if (acquire !== undefined) {
+        const sync = await acquire(this.host, {
+          engineId: this.id,
+          directory: engineDir,
+          ...(platform !== undefined ? { platform } : {}),
+          ...(options !== undefined ? { options } : {}),
+          // The host OS the plan rendered for: a Windows host reads the
+          // engine's Windows build steps (the vcpkg route) when the user
+          // carries no build-command override.
+          ...(plan.os !== undefined ? { os: plan.os } : {}),
+          ...(onProgress !== undefined ? { onProgress } : {}),
+        })
+        buildLogs = sync.buildLogs
+        if (!sync.ok) {
+          return { ok: false, detail: sync.detail ?? 'unknown', logs: buildLogs }
+        }
+      }
+    }
+    // Drift row 14: the identical build-log wrapper leaves the five adapters
+    // and lives here; an engine whose sync captured output rides it onto
+    // every later result, ok or failed.
+    const withLogs = (result: DeployResult): DeployResult =>
+      buildLogs !== '' ? { ...result, logs: buildLogs } : result
+    const hookOptions: BeforeSpawnOptions = {
+      ...options,
+      ...(onProgress !== undefined ? { onProgress } : {}),
+    }
+    const before = await this.beforeSpawn(plan, hookOptions)
+    if (!before.ok) {
+      return withLogs(before)
+    }
+    const resolvedArgv = this.resolveProcessArgv(plan, engineDir)
+    const originalArgv = plan.argv ?? []
+    if (
+      resolvedArgv.length !== originalArgv.length ||
+      resolvedArgv.some((token, index) => token !== originalArgv[index])
+    ) {
+      // The launch record reads plan.argv, and the re-link rule matches the
+      // record against the live spawn: the stamp keeps them naming the same
+      // command (findings 1 and 3).
+      plan.argv = resolvedArgv
+    }
+    const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir)
+    this.track(plan, handle)
+    return withLogs({ ok: true, handle })
   }
 
   /**

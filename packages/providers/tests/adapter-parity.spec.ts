@@ -332,13 +332,18 @@ describe('process deploy: autoRebuild gates the git sync', () => {
 })
 
 describe('process deploy: the launch binary resolves against the engine directory', () => {
-  // The engines whose deploy already joins a relative build-tree binary onto
-  // the engine directory and stamps plan.argv with the spawn argv. A bare
-  // launch name is a separate rule (left for the path), so each fixture
-  // names its engine's build-tree relative binary here.
+  // The engines whose deploy joins the launch binary onto the engine
+  // directory and stamps plan.argv with the spawn argv. A bare launch name
+  // is a separate rule (left for the path), except for an engine declaring
+  // launchBinaryInCheckout: Strata's OS wrapper is a bare name that only
+  // lives in the checkout, so the shared rule joins it too. Each fixture
+  // names its engine's build-tree relative (or checkout-bare) binary here.
   const RESOLVING_CASES = [
     { engine: NINFER, relativeBinary: join('build-windows', 'apps', 'Release', 'ninfer-serve.exe') },
     { engine: BASALT, relativeBinary: join('bin', 'basalt') },
+    // Unified by TASK-012 (drift row 5, finding 1): the wrapper join left
+    // Strata's hand-inlined join for the shared launchBinaryInCheckout rule.
+    { engine: STRATA, relativeBinary: 'setup.sh' },
   ] as const
   for (const { engine, relativeBinary } of RESOLVING_CASES) {
     it(`${engine.id}: a relative binary spawns engine-directory-joined and plan.argv keeps the spawn argv`, async () => {
@@ -363,10 +368,13 @@ describe('process deploy: the launch binary resolves against the engine director
   }
 })
 
-describe.skip('llamacpp drift: the deploy spawns the raw plan.argv (drift row 5)', () => {
-  // PLAN-adapter-base.md drift row 5 (pre-existing finding 3): llama.cpp
-  // spawns raw plan.argv, never through resolveLaunchArgv, and never stamps
-  // plan.argv. The shared rule lands with TASK-012; un-skip it there.
+describe('llamacpp deploy: the spawn resolves the launch binary and stamps plan.argv', () => {
+  // The unified drift row 5 (pre-existing finding 3): llama.cpp used to spawn
+  // raw plan.argv; the spawn now runs through the base deployProcessPlan
+  // argv rule and stamps plan.argv when the resolution changes. The OS binary
+  // functions still return bare names, so a rendered launch spawns unchanged;
+  // this case pins the shared rule's join for the latent relative binary.
+  // TASK-012 passed this block unchanged and un-skipped it.
   it('llamacpp: a relative binary spawns engine-directory-joined and plan.argv keeps the spawn argv', async () => {
     const { host, state } = stubHost()
     state.runOutput['rev-list'] = '0'
@@ -384,10 +392,13 @@ describe.skip('llamacpp drift: the deploy spawns the raw plan.argv (drift row 5)
   })
 })
 
-describe.skip('infernix drift: the deploy spawns the raw plan.argv (drift row 5)', () => {
-  // PLAN-adapter-base.md drift row 5 (pre-existing finding 3): Infernix
-  // spawns raw plan.argv with no resolveLaunchArgv and no plan.argv stamp.
-  // The shared rule lands with TASK-012; un-skip it there.
+describe('infernix deploy: the spawn resolves the launch binary and stamps plan.argv', () => {
+  // The unified drift row 5 (pre-existing finding 3): Infernix used to spawn
+  // raw plan.argv; the spawn now runs through the base deployProcessPlan
+  // argv rule and stamps plan.argv when the resolution changes. The OS binary
+  // functions still return bare names, so a rendered launch spawns unchanged;
+  // this case pins the shared rule's join for the latent relative binary.
+  // TASK-012 passed this block unchanged and un-skipped it.
   it('infernix: a relative binary spawns engine-directory-joined and plan.argv keeps the spawn argv', async () => {
     const { host, state } = stubHost()
     state.runOutput['rev-list'] = '0'
@@ -405,13 +416,20 @@ describe.skip('infernix drift: the deploy spawns the raw plan.argv (drift row 5)
   })
 })
 
-describe.skip('strata drift: the source deploy hand-joins the wrapper and gates the engine directory (drift row 5)', () => {
-  // PLAN-adapter-base.md drift row 5 (pre-existing finding 1): Strata
-  // hand-inlines join(engineDir, argv[0]) instead of resolveLaunchArgv and
-  // never stamps plan.argv, so the launch record keeps the relative wrapper
-  // (the re-link bug class). It also hard-fails a source build with no
-  // engineDirectory where the shared flow only gates the sync step on it.
-  // The shared argv rule lands with TASK-012; un-skip it there.
+describe.skip('strata drift: the source deploy gates the engine directory (drift row 5)', () => {
+  // PLAN-adapter-base.md drift row 5 (pre-existing finding 1). TASK-012
+  // verdict (2026-11-30): the first case below now holds (its argv pin moved
+  // into the shared RESOLVING_CASES table above: the wrapper join left the
+  // hand-inlined join for the base launchBinaryInCheckout rule, and the
+  // plan.argv stamp landed with the shared sequence). The second case's
+  // premise is rejected: Strata declares requiresEngineDirectory, the flag
+  // finding 1's owning design names. A source build's launch command is a
+  // bare wrapper name inside the checkout (setup.sh, START-HERE.bat on
+  // Windows: strataLinux.ts, strataWindows.ts), and spawn resolves a bare
+  // name against the PATH, never the cwd, so launching it as-is without a
+  // checkout can only ENOENT; the engine-directory failure is the honest
+  // result. The block stays skipped with that recorded verdict, the row 8
+  // precedent above.
   it('strata: a relative wrapper spawns engine-directory-joined and plan.argv keeps the spawn argv', async () => {
     const { host, state } = stubHost()
     state.runOutput['rev-list'] = '0'

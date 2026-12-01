@@ -55,7 +55,7 @@ class StubAdapter extends EngineAdapter {
   }
 
   // No healthCheck here on purpose: the contract test drives the base poll.
-  async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+  override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
     return { ok: true }
   }
 }
@@ -188,7 +188,7 @@ describe('core domain model', () => {
         return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
       }
 
-      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+      override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
         return { ok: true }
       }
 
@@ -299,7 +299,7 @@ describe('core domain model', () => {
         return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
       }
 
-      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+      override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
         return { ok: true }
       }
 
@@ -399,7 +399,7 @@ describe('core domain model', () => {
         return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
       }
 
-      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+      override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
         return { ok: true }
       }
 

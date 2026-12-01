@@ -52,16 +52,31 @@ export function trackChild(
 }
 
 /**
+ * LaunchArgvPolicy tunes resolveLaunchArgv's first-token rule.
+ * `joinBareName` extends the join to a bare relative token (no separator):
+ * an engine whose launch command is a script inside the checkout (Strata's
+ * setup.sh / START-HERE.bat, spawned with cwd = the engine directory) can
+ * never resolve through the PATH and must be spelled as a checkout path.
+ * Absent keeps the PATH rule for engines whose bare binaries the rebuild's
+ * symlink step puts on the path.
+ */
+export interface LaunchArgvPolicy {
+  joinBareName?: boolean
+}
+
+/**
  * resolveLaunchArgv resolves a plan's launch argv against the engine
  * directory the spawn runs in: a relative path that carries a separator (a
  * build-tree binary, the NInfer Windows tree) is joined into an absolute
  * path, and a bare name (a binary on the path after the rebuild's symlink
  * step) is left as-is, so the spawn resolves the right command on every
- * platform.
+ * platform. The policy's joinBareName extends the join to bare names for an
+ * engine whose launch command lives only in the checkout.
  */
 export function resolveLaunchArgv(
   engineDir: string | undefined,
   argv: readonly string[] | undefined,
+  policy?: LaunchArgvPolicy,
 ): string[] {
   const resolved = [...(argv ?? [])]
   const first = resolved[0]
@@ -69,7 +84,7 @@ export function resolveLaunchArgv(
     engineDir !== undefined &&
     first !== undefined &&
     !isAbsolute(first) &&
-    (first.includes('\\') || first.includes('/'))
+    (first.includes('\\') || first.includes('/') || policy?.joinBareName === true)
   ) {
     resolved[0] = join(engineDir, first)
   }

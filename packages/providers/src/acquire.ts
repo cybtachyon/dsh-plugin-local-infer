@@ -11,9 +11,8 @@
 
 import type {
   CommandOutcome,
-  DeployOptions,
-  EnginePlatformConfig,
-  LaunchProgress,
+  EngineAcquireRequest,
+  EngineAcquireResult,
   LifecycleHost,
   RunOptions,
 } from '../../core/lib/index.js'
@@ -605,39 +604,31 @@ export async function syncAndRebuildEngine(
 }
 
 /**
- * EngineDeploySync reports the deploy step's git sync (the shared
- * syncAndRebuildEngine): whether it passed, a detail for a failure, and the
- * captured build output the deploy step threads to the card's Logs section
- * (a "Building..." separator leads a rebuild's output, the same line the
- * card writes when the build step event lands).
+ * EngineDeploySync is the core EngineAcquireResult shape: the deploy step's
+ * git sync report (whether it passed, a detail for a failure, and the
+ * captured build output the deploy step threads to the card's Logs section,
+ * where a "Building..." separator leads a rebuild's output). The one
+ * declaration lives in core, so the acquirer seam and this sync step cannot
+ * carry two shapes of the same report; this alias keeps the providers'
+ * import path stable.
  */
-export interface EngineDeploySync {
-  ok: boolean
-  detail?: string
-  buildLogs: string
-}
+export type EngineDeploySync = EngineAcquireResult
 
 /**
  * syncEngineForDeploy runs the deploy step's git sync (the shared
- * syncAndRebuildEngine) with the option shape every adapter's deploy step
- * assembles: the platform entry's fork and build-command override, the
- * Play/Run trust gate, the plan's host OS (the Windows vcpkg route when the
- * user carries no build-command override), and the progress sink the card's
- * button reads (the git sync reports "Downloading...", the build step
- * reports "Building..." the moment it starts). The captured build output is
- * returned as buildLogs, so a caller threads it to the card's Logs section
- * without re-running the steps.
+ * syncAndRebuildEngine) as the base process deploy's acquirer: the platform
+ * entry's fork and build-command override, the Play/Run trust gate, the
+ * plan's host OS (the Windows vcpkg route when the user carries no
+ * build-command override), and the progress sink the card's button reads
+ * (the git sync reports "Downloading...", the build step reports
+ * "Building..." the moment it starts). The captured build output is returned
+ * as buildLogs, so the base threads it onto every later result without
+ * re-running the steps. Structurally an EngineAcquirer: each concrete
+ * adapter names it as its constructor's acquire default.
  */
 export async function syncEngineForDeploy(
   host: LifecycleHost,
-  request: {
-    engineId: string
-    directory: string
-    platform?: EnginePlatformConfig
-    options?: DeployOptions
-    os?: 'linux' | 'windows' | 'macos'
-    onProgress?: LaunchProgress
-  },
+  request: EngineAcquireRequest,
 ): Promise<EngineDeploySync> {
   // The git sync is the checkout download: the card's button reads
   // "Downloading..." for it, not "Building...".

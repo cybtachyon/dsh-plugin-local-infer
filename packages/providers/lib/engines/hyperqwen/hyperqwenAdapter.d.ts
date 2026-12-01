@@ -8,7 +8,7 @@
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { CommandLogger, Config, DeployOptions, DeployResult, EngineLaunchSignature, EnginePlatformConfig, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { CommandLogger, Config, DeployOptions, DeployResult, EngineAcquirer, EngineLaunchSignature, EnginePlatformConfig, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * HyperQwenAdapter is the docker-compose engine. `renderLaunch` renders a
  * compose plan (the compose file, the profile, and the `.env` the spec surface
@@ -27,7 +27,7 @@ export declare class HyperQwenAdapter extends EngineAdapter {
      * port field seeds as its default.
      */
     protected readonly defaultPort = 18020;
-    constructor(host?: LifecycleHost);
+    constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(_config: Config): {
         id: string;

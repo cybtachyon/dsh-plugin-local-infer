@@ -9,6 +9,7 @@
  */
 import { EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, envFromSpecs, formatLaunchCommand, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
+import { syncEngineForDeploy } from "../../acquire.js";
 import { HYPERQWEN_PARAMETERS } from "./hyperqwen.js";
 /**
  * HyperQwenAdapter is the docker-compose engine. `renderLaunch` renders a
@@ -25,8 +26,8 @@ export class HyperQwenAdapter extends EngineAdapter {
      * port field seeds as its default.
      */
     defaultPort = 18020;
-    constructor(host = nodeLifecycleHost) {
-        super(host);
+    constructor(host = nodeLifecycleHost, acquire = syncEngineForDeploy) {
+        super(host, acquire);
     }
     parameters() {
         return HYPERQWEN_PARAMETERS;

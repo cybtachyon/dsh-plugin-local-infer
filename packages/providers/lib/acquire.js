@@ -444,14 +444,15 @@ export async function syncAndRebuildEngine(host, request, log) {
 }
 /**
  * syncEngineForDeploy runs the deploy step's git sync (the shared
- * syncAndRebuildEngine) with the option shape every adapter's deploy step
- * assembles: the platform entry's fork and build-command override, the
- * Play/Run trust gate, the plan's host OS (the Windows vcpkg route when the
- * user carries no build-command override), and the progress sink the card's
- * button reads (the git sync reports "Downloading...", the build step
- * reports "Building..." the moment it starts). The captured build output is
- * returned as buildLogs, so a caller threads it to the card's Logs section
- * without re-running the steps.
+ * syncAndRebuildEngine) as the base process deploy's acquirer: the platform
+ * entry's fork and build-command override, the Play/Run trust gate, the
+ * plan's host OS (the Windows vcpkg route when the user carries no
+ * build-command override), and the progress sink the card's button reads
+ * (the git sync reports "Downloading...", the build step reports
+ * "Building..." the moment it starts). The captured build output is returned
+ * as buildLogs, so the base threads it onto every later result without
+ * re-running the steps. Structurally an EngineAcquirer: each concrete
+ * adapter names it as its constructor's acquire default.
  */
 export async function syncEngineForDeploy(host, request) {
     // The git sync is the checkout download: the card's button reads

@@ -5,16 +5,16 @@
  * surface; adding a model is a data edit here, never an adapter rewire.
  * NInferAdapter is the canonical both-capable engine. `renderLaunch` renders a
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
- * same spec surface; `deploy` builds the engine in the engine directory and
- * downloads the model into the model directory before starting the engine,
- * while the docker plan starts through the base `deployDockerPlan` pulling the
- * declared `dockerImage`; the base healthCheck polls the health URL with the
- * tracked handle; `stop` signals the tracked process and stops the named
- * container.
+ * same spec surface; the base process deploy syncs the engine checkout and
+ * spawns it, with `beforeSpawn` downloading the model into the model
+ * directory and rewriting the chat template first, and the docker plan
+ * starting through the base `deployDockerPlan` pulling the declared
+ * `dockerImage`; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { Config, DeployOptions, DeployResult, EngineLaunchSignature, EnginePlatformConfig, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * NInferModelArtifact is the per-model deploy data: the `.ninfer` artifact
  * file, the Hugging Face repo the model download pulls it from, and the
@@ -42,12 +42,12 @@ export declare const NINFER_DOCKER_IMAGE = "ghcr.io/iamwavecut/ninfer-all";
 /**
  * NInferAdapter is the canonical both-capable engine. `renderLaunch` renders a
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
- * same spec surface; `deploy` builds the engine in the engine directory and
- * downloads the model into the model directory before starting the engine,
- * while the docker plan starts through the base `deployDockerPlan` pulling the
- * declared `dockerImage`; the base healthCheck polls the health URL with the
- * tracked handle; `stop` signals the tracked process and stops the named
- * container.
+ * same spec surface; the base process deploy syncs the engine checkout and
+ * spawns it, with `beforeSpawn` downloading the model into the model
+ * directory and rewriting the chat template first, and the docker plan
+ * starting through the base `deployDockerPlan` pulling the declared
+ * `dockerImage`; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  */
 export declare class NInferAdapter extends EngineAdapter {
     readonly id = "ninfer";
@@ -62,7 +62,7 @@ export declare class NInferAdapter extends EngineAdapter {
     protected readonly defaultPort = 18020;
     /** The ghcr image the base `deployDockerPlan` pulls and the docker plan runs. */
     protected dockerImage(): string;
-    constructor(host?: LifecycleHost);
+    constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
         id: string;
@@ -70,7 +70,12 @@ export declare class NInferAdapter extends EngineAdapter {
     };
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
-    deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
+    /**
+     * beforeSpawn runs the model download and then the chat-template rewrite,
+     * the order the deleted deploy body ran them; the base then resolves argv
+     * against the engine directory and spawns.
+     */
+    protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
     private downloadModel;
     /**
      * resolveChatTemplate rewrites a --chat-template flag that carries an HF repo

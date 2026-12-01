@@ -2,9 +2,9 @@
  * The llama.cpp engine adapter. LlamaCppAdapter is the llama.cpp engine,
  * both-capable like NInfer. `renderLaunch` renders a local `llama-server`
  * process or a `docker run` of the ggml image from the same
- * `LLAMACPP_PARAMETERS` surface; `deploy` builds the engine in the engine
- * directory and downloads the GGUF model into the model directory before
- * starting the engine, while the docker plan starts through the base
+ * `LLAMACPP_PARAMETERS` surface; the base process deploy syncs the engine
+ * checkout and spawns it, with `beforeSpawn` downloading the GGUF model into
+ * the model directory first, and the docker plan starting through the base
  * `deployDockerPlan` pulling the declared `dockerImage`; the base healthCheck
  * polls the health URL with the tracked handle; `stop` signals the tracked
  * process and stops the named container.
@@ -15,7 +15,6 @@ import { basename, dirname, join } from 'node:path'
 import {
   EngineAdapter,
   auditRun,
-  autoRebuildEnabled,
   customArgFlags,
   flagsFromSpecs,
   hfDownloadCommand,
@@ -25,16 +24,15 @@ import {
   modelDownloadTarget,
 } from '../../../../core/lib/index.js'
 import type {
+  BeforeSpawnOptions,
   CommandLogger,
   Config,
   DefaultModel,
-  DeployOptions,
   DeployResult,
+  EngineAcquirer,
   EngineLaunchSignature,
-  EnginePlatformConfig,
   HardwareProfile,
   LaunchPlan,
-  LaunchProgress,
   LifecycleHost,
   ParameterSpec,
 } from '../../../../core/lib/index.js'
@@ -81,12 +79,12 @@ function llamaCppArtifact(modelKey: string | undefined): LlamaCppModelArtifact {
 /**
  * LlamaCppAdapter is the llama.cpp engine, both-capable like NInfer.
  * `renderLaunch` renders a local `llama-server` process or a `docker run` of
- * the ggml image from the same `LLAMACPP_PARAMETERS` surface; `deploy` builds
- * the engine in the engine directory and downloads the GGUF model into the
- * model directory before starting the engine, while the docker plan starts
- * through the base `deployDockerPlan` pulling the declared `dockerImage`; the
- * base healthCheck polls the health URL with the tracked handle; `stop`
- * signals the tracked process and stops the named container.
+ * the ggml image from the same `LLAMACPP_PARAMETERS` surface; the base
+ * process deploy syncs the engine checkout and spawns it, with `beforeSpawn`
+ * downloading the GGUF model into the model directory first, and the docker
+ * plan starting through the base `deployDockerPlan` pulling the declared
+ * `dockerImage`; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  */
 export class LlamaCppAdapter extends EngineAdapter {
   readonly id = 'llamacpp'
@@ -103,8 +101,8 @@ export class LlamaCppAdapter extends EngineAdapter {
     return LLAMACPP_DOCKER_IMAGE
   }
 
-  constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super(host)
+  constructor(host: LifecycleHost = nodeLifecycleHost, acquire: EngineAcquirer = syncEngineForDeploy) {
+    super(host, acquire)
   }
 
   parameters(): readonly ParameterSpec[] {
@@ -213,52 +211,18 @@ export class LlamaCppAdapter extends EngineAdapter {
     }
   }
 
-  async deploy(
+  /**
+   * beforeSpawn runs the model download the deleted deploy body ran; the
+   * base then resolves argv against the engine directory (a no-op today: the
+   * OS binary functions return bare names that resolve on the PATH) and
+   * spawns.
+   */
+  protected override async beforeSpawn(
     plan: LaunchPlan,
-    platform?: EnginePlatformConfig,
-    onProgress?: LaunchProgress,
-    options?: DeployOptions,
+    options?: BeforeSpawnOptions,
   ): Promise<DeployResult> {
-    if (plan.kind === 'process') {
-      const engineDir = platform?.engineDirectory
-      let buildLogs = ''
-      // Auto Rebuild off (the card's checkbox): the git sync (fetch, rebase,
-      // rebuild) is skipped and the checkout launches as-is.
-      if (engineDir !== undefined && autoRebuildEnabled(options?.autoRebuild)) {
-        // The conditional rebuild fetches the checkout, prices it against the
-        // remote branch, and rebuilds only when it is behind (or a fresh
-        // clone). The decision, the build command, and its output are captured
-        // into buildLogs and threaded to the card's Logs section.
-        const sync = await syncEngineForDeploy(this.host, {
-          engineId: this.id,
-          directory: engineDir,
-          ...(platform !== undefined ? { platform } : {}),
-          ...(options !== undefined ? { options } : {}),
-          // The host OS the build steps pick for: a Windows host reads the
-          // engine's Windows build steps when the user carries no build-
-          // command override.
-          ...(plan.os !== undefined ? { os: plan.os } : {}),
-          ...(onProgress !== undefined ? { onProgress } : {}),
-        })
-        buildLogs = sync.buildLogs
-        if (!sync.ok) {
-          return { ok: false, detail: sync.detail ?? 'unknown', logs: buildLogs }
-        }
-      }
-      const withLogs = (result: DeployResult): DeployResult =>
-        buildLogs !== '' ? { ...result, logs: buildLogs } : result
-      onProgress?.('download')
-      const download = await this.downloadModel(plan, options?.onLog)
-      if (!download.ok) return withLogs(download)
-      const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {}, engineDir)
-      this.track(plan, handle)
-      return withLogs({ ok: true, handle })
-    }
-    if (plan.kind === 'docker') {
-      return this.deployDockerPlan(plan, onProgress, options)
-    }
-    // llama.cpp renders process and docker plans; a compose plan is a no-op.
-    return { ok: true }
+    options?.onProgress?.('download')
+    return this.downloadModel(plan, options?.onLog)
   }
 
   private async downloadModel(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {

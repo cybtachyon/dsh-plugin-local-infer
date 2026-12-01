@@ -86,7 +86,7 @@ class StubAdapter extends EngineAdapter {
     return { healthy: true }
   }
 
-  async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+  override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
     return { ok: true }
   }
 
@@ -660,7 +660,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
   it('reports a deploy failure as not-healthy with the detail', async () => {
     const ctx = await seam()
     class FailingAdapter extends StubAdapter {
-      async deploy(_p: LaunchPlan): Promise<DeployResult> {
+      override async deploy(_p: LaunchPlan): Promise<DeployResult> {
         return { ok: false, detail: 'build failed' }
       }
     }
@@ -674,7 +674,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
     const ctx = await seam()
     let seenPlatform: EnginePlatformConfig | undefined
     class PlatformAdapter extends StubAdapter {
-      async deploy(_p: LaunchPlan, platform?: EnginePlatformConfig): Promise<DeployResult> {
+      override async deploy(_p: LaunchPlan, platform?: EnginePlatformConfig): Promise<DeployResult> {
         seenPlatform = platform
         return { ok: true }
       }
@@ -700,7 +700,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
     const ctx = await seam()
     let seenOptions: DeployOptions | undefined
     class AutoRebuildAdapter extends StubAdapter {
-      async deploy(
+      override async deploy(
         _p: LaunchPlan,
         _platform?: EnginePlatformConfig,
         _onProgress?: (step: 'prereqs' | 'download' | 'build' | 'launch') => void,
@@ -765,7 +765,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
     // sink the service threads from the launch options; the service reports
     // the launch (health-poll) phase before the poll.
     class ProgressAdapter extends StubAdapter {
-      async deploy(
+      override async deploy(
         _p: LaunchPlan,
         _platform?: EnginePlatformConfig,
         onProgress?: (step: 'prereqs' | 'download' | 'build' | 'launch') => void,
@@ -793,7 +793,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
     // A deploy that reads the sink must not throw when the launch passes none.
     let sawSink: unknown = 'unset'
     class SinkAdapter extends StubAdapter {
-      async deploy(
+      override async deploy(
         _p: LaunchPlan,
         _platform?: EnginePlatformConfig,
         onProgress?: (step: 'prereqs' | 'download' | 'build' | 'launch') => void,
@@ -1613,7 +1613,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
     launchSignature(): EngineLaunchSignature {
       return this.signature
     }
-    async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+    override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
       return { ok: true, handle: { pid: 12345, kill: () => undefined } }
     }
     healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
@@ -1668,7 +1668,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
   it('clears the in-flight launch flag on a failed deploy', async () => {
     const ctx = await seam()
     class FailedDeployAdapter extends HeldHealthAdapter {
-      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+      override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
         return { ok: false, detail: 'the build failed' }
       }
     }
@@ -1744,7 +1744,7 @@ describe('ctx.localInfer launch records and restart re-link', () => {
     launchSignature(): EngineLaunchSignature {
       return NINFER_SIG
     }
-    async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+    override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
       return { ok: true, handle: { pid: this.pid, kill: () => undefined } }
     }
     async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {

@@ -5,16 +5,16 @@
  * surface; adding a model is a data edit here, never an adapter rewire.
  * NInferAdapter is the canonical both-capable engine. `renderLaunch` renders a
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
- * same spec surface; `deploy` builds the engine in the engine directory and
- * downloads the model into the model directory before starting the engine,
- * while the docker plan starts through the base `deployDockerPlan` pulling the
- * declared `dockerImage`; the base healthCheck polls the health URL with the
- * tracked handle; `stop` signals the tracked process and stops the named
- * container.
+ * same spec surface; the base process deploy syncs the engine checkout and
+ * spawns it, with `beforeSpawn` downloading the model into the model
+ * directory and rewriting the chat template first, and the docker plan
+ * starting through the base `deployDockerPlan` pulling the declared
+ * `dockerImage`; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, resolveLaunchArgv, } from '../../../../core/lib/index.js';
+import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { NINFER_PARAMETERS } from "./ninfer.js";
@@ -81,12 +81,12 @@ export const NINFER_DOCKER_IMAGE = 'ghcr.io/iamwavecut/ninfer-all';
 /**
  * NInferAdapter is the canonical both-capable engine. `renderLaunch` renders a
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
- * same spec surface; `deploy` builds the engine in the engine directory and
- * downloads the model into the model directory before starting the engine,
- * while the docker plan starts through the base `deployDockerPlan` pulling the
- * declared `dockerImage`; the base healthCheck polls the health URL with the
- * tracked handle; `stop` signals the tracked process and stops the named
- * container.
+ * same spec surface; the base process deploy syncs the engine checkout and
+ * spawns it, with `beforeSpawn` downloading the model into the model
+ * directory and rewriting the chat template first, and the docker plan
+ * starting through the base `deployDockerPlan` pulling the declared
+ * `dockerImage`; the base healthCheck polls the health URL with the tracked
+ * handle; `stop` signals the tracked process and stops the named container.
  */
 export class NInferAdapter extends EngineAdapter {
     id = 'ninfer';
@@ -100,8 +100,8 @@ export class NInferAdapter extends EngineAdapter {
     dockerImage() {
         return NINFER_DOCKER_IMAGE;
     }
-    constructor(host = nodeLifecycleHost) {
-        super(host);
+    constructor(host = nodeLifecycleHost, acquire = syncEngineForDeploy) {
+        super(host, acquire);
     }
     parameters() {
         return NINFER_PARAMETERS;
@@ -211,66 +211,22 @@ export class NInferAdapter extends EngineAdapter {
             os: _hw.os,
         };
     }
-    async deploy(plan, platform, onProgress, options) {
-        if (plan.kind === 'process') {
-            const engineDir = platform?.engineDirectory;
-            let buildLogs = '';
-            // Auto Rebuild off (the card's checkbox): the git sync (fetch, rebase,
-            // rebuild) is skipped and the checkout launches as-is.
-            if (engineDir !== undefined && autoRebuildEnabled(options?.autoRebuild)) {
-                // The conditional rebuild fetches the checkout, prices it against the
-                // remote branch, and rebuilds only when it is behind (or a fresh
-                // clone). The decision, the build command, and its output are captured
-                // into buildLogs and threaded to the card's Logs section.
-                const sync = await syncEngineForDeploy(this.host, {
-                    engineId: this.id,
-                    directory: engineDir,
-                    ...(platform !== undefined ? { platform } : {}),
-                    ...(options !== undefined ? { options } : {}),
-                    // The host OS the build steps pick for: a Windows host reads the
-                    // engine's Windows build steps (the vcpkg route) when the user
-                    // carries no build-command override.
-                    ...(plan.os !== undefined ? { os: plan.os } : {}),
-                    ...(onProgress !== undefined ? { onProgress } : {}),
-                });
-                buildLogs = sync.buildLogs;
-                if (!sync.ok) {
-                    return { ok: false, detail: sync.detail ?? 'unknown', logs: buildLogs };
-                }
-            }
-            const withLogs = (result) => buildLogs !== '' ? { ...result, logs: buildLogs } : result;
-            onProgress?.('download');
-            const download = await this.downloadModel(plan, options?.onLog);
-            if (!download.ok)
-                return withLogs(download);
-            // A chat template the user picked as an HF repo reference (the combo
-            // control's known choices) is not a path the engine can read, so the
-            // deploy step downloads it into the model directory and rewrites the
-            // --chat-template flag to the local file before the spawn.
-            onProgress?.('download');
-            const templateResult = await this.resolveChatTemplate(plan, options?.onLog);
-            if (!templateResult.ok)
-                return withLogs(templateResult);
-            // A relative launch path (the NInfer Windows build tree,
-            // build-windows\apps\Release\ninfer-serve.exe) is joined against the
-            // engine directory the spawn runs in, so the spawn resolves an absolute
-            // path. A bare name (the Linux and macOS binaries, resolved against the
-            // path) is left as-is.
-            const resolvedArgv = resolveLaunchArgv(engineDir, plan.argv);
-            // The plan is the launch record's argv source (launchRecordFromPlan reads
-            // it), and the re-link rule substring-matches every record argv token
-            // against the live command line, so the record must name the spawn, not
-            // the build-tree relative binary.
-            plan.argv = resolvedArgv;
-            const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir);
-            this.track(plan, handle);
-            return withLogs({ ok: true, handle });
-        }
-        if (plan.kind === 'docker') {
-            return this.deployDockerPlan(plan, onProgress, options);
-        }
-        // NInfer renders process and docker plans; a compose plan is a no-op.
-        return { ok: true };
+    /**
+     * beforeSpawn runs the model download and then the chat-template rewrite,
+     * the order the deleted deploy body ran them; the base then resolves argv
+     * against the engine directory and spawns.
+     */
+    async beforeSpawn(plan, options) {
+        options?.onProgress?.('download');
+        const download = await this.downloadModel(plan, options?.onLog);
+        if (!download.ok)
+            return download;
+        // A chat template the user picked as an HF repo reference (the combo
+        // control's known choices) is not a path the engine can read, so the
+        // deploy step downloads it into the model directory and rewrites the
+        // --chat-template flag to the local file before the spawn.
+        options?.onProgress?.('download');
+        return this.resolveChatTemplate(plan, options?.onLog);
     }
     async downloadModel(plan, log) {
         const artifact = plan.modelId !== undefined ? NINFER_MODEL_ARTIFACTS[plan.modelId] : undefined;

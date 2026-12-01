@@ -4,17 +4,18 @@
  * tuned for Qwen models on a single RTX 50-series GPU. `renderLaunch` renders a
  * local `infernix-serve` process from the `INFERNIX_PARAMETERS` surface (the
  * Infernix-only fields, from `--ngram-volume` to the quality routes, spell
- * onto the argv only for this engine); `deploy` builds the engine in the
- * engine directory (the engine's own cmake preset), downloads the model
- * artifact (and the n-gram volume, for the multi-file Flash-Next repo) into
- * the model directory, and starts the engine; the base healthCheck polls the
- * health URL with the tracked handle; `stop` signals the tracked process.
+ * onto the argv only for this engine); the base process deploy syncs the
+ * engine directory (the engine's own cmake preset) and starts the engine,
+ * with `beforeSpawn` downloading the model artifact (and the n-gram volume,
+ * for the multi-file Flash-Next repo) into the model directory first; the
+ * base healthCheck polls the health URL with the tracked handle; `stop`
+ * signals the tracked process.
  * The engine ships no docker image,
  * so the adapter supports the local build mode only.
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
 import { join } from 'node:path';
-import { EngineAdapter, auditRun, autoRebuildEnabled, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
+import { EngineAdapter, auditRun, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { INFERNIX_MODEL_ARTIFACTS, INFERNIX_PARAMETERS, infernixArtifactFor, infernixDraftModelPath, infernixModelKey, } from "./infernix.js";
@@ -39,11 +40,12 @@ const INFERNIX_BINARY = {
  * on a single RTX 50-series GPU. `renderLaunch` renders a local
  * `infernix-serve` process from the `INFERNIX_PARAMETERS` surface (the
  * Infernix-only fields, from `--ngram-volume` to the quality routes, spell
- * onto the argv only for this engine); `deploy` builds the engine in the
- * engine directory (the engine's own cmake preset), downloads the model
- * artifact (and the n-gram volume, for the multi-file Flash-Next repo) into
- * the model directory, and starts the engine; the base healthCheck polls the
- * health URL with the tracked handle; `stop` signals the tracked process.
+ * onto the argv only for this engine); the base process deploy syncs the
+ * engine directory (the engine's own cmake preset) and starts the engine,
+ * with `beforeSpawn` downloading the model artifact (and the n-gram volume,
+ * for the multi-file Flash-Next repo) into the model directory first; the
+ * base healthCheck polls the health URL with the tracked handle; `stop`
+ * signals the tracked process.
  * The engine ships no docker image,
  * so the adapter supports the local build mode only.
  */
@@ -55,8 +57,8 @@ export class InfernixAdapter extends EngineAdapter {
      * default the card's port field also seeds.
      */
     defaultPort = 8080;
-    constructor(host = nodeLifecycleHost) {
-        super(host);
+    constructor(host = nodeLifecycleHost, acquire = syncEngineForDeploy) {
+        super(host, acquire);
     }
     parameters() {
         return INFERNIX_PARAMETERS;
@@ -134,47 +136,15 @@ export class InfernixAdapter extends EngineAdapter {
             os: _hw.os,
         };
     }
-    async deploy(plan, platform, onProgress, options) {
-        if (plan.kind !== 'process') {
-            // Infernix renders process plans only; a docker or compose plan is a
-            // no-op.
-            return { ok: true };
-        }
-        const engineDir = platform?.engineDirectory;
-        let buildLogs = '';
-        // Auto Rebuild off (the card's checkbox): the git sync (fetch, rebase,
-        // rebuild) is skipped and the checkout launches as-is.
-        if (engineDir !== undefined && autoRebuildEnabled(options?.autoRebuild)) {
-            // The conditional rebuild fetches the checkout, prices it against the
-            // remote branch, and rebuilds only when it is behind (or a fresh
-            // clone). The engine's own quick start (the cmake preset, then the
-            // preset's build) rides the acquisition-data build steps. The decision,
-            // the build command, and its output are captured into buildLogs and
-            // threaded to the card's Logs section.
-            const sync = await syncEngineForDeploy(this.host, {
-                engineId: this.id,
-                directory: engineDir,
-                ...(platform !== undefined ? { platform } : {}),
-                ...(options !== undefined ? { options } : {}),
-                // The host OS the build steps pick for: a Windows host reads the
-                // engine's Windows build steps when the user carries no build-
-                // command override.
-                ...(plan.os !== undefined ? { os: plan.os } : {}),
-                ...(onProgress !== undefined ? { onProgress } : {}),
-            });
-            buildLogs = sync.buildLogs;
-            if (!sync.ok) {
-                return { ok: false, detail: sync.detail ?? 'unknown', logs: buildLogs };
-            }
-        }
-        const withLogs = (result) => buildLogs !== '' ? { ...result, logs: buildLogs } : result;
-        onProgress?.('download');
-        const download = await this.downloadModel(plan, options?.onLog);
-        if (!download.ok)
-            return withLogs(download);
-        const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {}, engineDir);
-        this.track(plan, handle);
-        return withLogs({ ok: true, handle });
+    /**
+     * beforeSpawn runs the model download the deleted deploy body ran (and the
+     * n-gram volume for the multi-file Flash-Next repo); the base then resolves
+     * argv against the engine directory (a no-op today: the OS binary functions
+     * return bare names that resolve on the PATH) and spawns.
+     */
+    async beforeSpawn(plan, options) {
+        options?.onProgress?.('download');
+        return this.downloadModel(plan, options?.onLog);
     }
     async downloadModel(plan, log) {
         const artifact = plan.modelId !== undefined ? INFERNIX_MODEL_ARTIFACTS[plan.modelId] : undefined;
