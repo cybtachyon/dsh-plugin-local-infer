@@ -338,14 +338,6 @@ export declare abstract class EngineAdapter {
     abstract healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     abstract deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     /**
-     * stop signals the engine the plan names. The optional `log` is the stop
-     * run's log sink: an adapter that stops through a command (compose down,
-     * docker stop, a pid signal) writes its `$ <command>` line through it
-     * before the child runs, so the stop's live run reads the command first.
-     * An adapter that only signals a tracked handle logs nothing.
-     */
-    abstract stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
-    /**
      * Optional: the host deps this engine's deploy step needs for a build mode,
      * declared by the adapter that knows its own toolchain. The service asks a
      * registered adapter first and falls back to the provider-registered plan
@@ -445,5 +437,30 @@ export declare abstract class EngineAdapter {
      * unrecognized value), the rule the deleted per-engine copies spelled.
      */
     protected buildMode(config: Config): BuildMode;
+    /**
+     * stop runs the shared stop sequence for the plan: the named container's
+     * `docker stop` (a docker plan that names one), then the engine's
+     * `stopCommands` lines, then the tracked handle's kill with its map entry
+     * dropped, or for an untracked plan the pid tail: stopProcessPlan signals
+     * the pid a stored launch record stamped, reaching a process this adapter
+     * instance did not spawn (an engine a DSH restart re-adopted). The order is
+     * binding: a docker plan that names both a container and a re-adopted pid
+     * gets both signals, so the stop never returns after the container stop. An
+     * engine adds its own stop lines through `stopCommands`; an engine whose
+     * stop runs a different mechanism (Hyper-Qwen's compose down) overrides
+     * `stop` until the shared compose helper lands. The optional `log` is the
+     * stop run's log sink: every command writes its `$ <command>` line through
+     * it before the child runs, so the stop's live run reads the command first;
+     * a stop that only signals a tracked handle logs nothing.
+     */
+    stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
+    /**
+     * stopCommands returns the engine-specific stop command lines the base stop
+     * runs (through auditRun, in order) after the container stop and before the
+     * tracked-handle kill or the pid tail. The default is none; an engine whose
+     * CLI carries its own stop command declares it here (Strata names
+     * `strata launch --stop` for its binary plan).
+     */
+    protected stopCommands(_plan: LaunchPlan): readonly string[];
 }
 //# sourceMappingURL=adapter.d.ts.map

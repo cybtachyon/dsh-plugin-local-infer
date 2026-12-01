@@ -578,8 +578,9 @@ describe('stop: no tracked child signals the plan pid', () => {
 describe.skip('hyperqwen drift: stop never signals the plan pid (drift row 9)', () => {
   // PLAN-adapter-base.md drift row 9: HyperQwen's stop is compose down only;
   // it never reaches the shared stopProcessPlan tail that signals a pid the
-  // launch record stamped. The base stop lands with TASK-009; un-skip it
-  // there once the compose engine shares the pid tail.
+  // launch record stamped. The base stop landed with TASK-009 and this stays
+  // skipped: a compose plan needs the base composeDownCommand that only
+  // TASK-013 introduces, so TASK-013 un-skips it once the override shares.
   it('hyperqwen: a plan carrying a pid is signalled through kill', async () => {
     const { host, state } = stubHost()
     const adapter = new HyperQwenAdapter(host)

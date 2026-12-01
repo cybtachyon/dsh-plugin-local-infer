@@ -60,10 +60,6 @@ class StubAdapter extends EngineAdapter {
   async deploy(_plan: LaunchPlan): Promise<DeployResult> {
     return { ok: true }
   }
-
-  async stop(_plan: LaunchPlan): Promise<void> {
-    /* no local process to stop in the stub */
-  }
 }
 
 describe('core domain model', () => {
@@ -160,6 +156,119 @@ describe('core domain model', () => {
     expect(three.resolveMode({})).toBe('binary')
     expect(three.resolvePort({ port: 9999 })).toBe(9999)
     expect(three.resolvePort({})).toBe(18020)
+  })
+
+  it('runs the stop sequence: container, stop commands, tracked handle, then pid tail', async () => {
+    // The base stop seam (TASK-009): the shared order lives here once, and an
+    // engine adds its own lines through stopCommands. The recording host
+    // keeps every command in order, so each pin reads the whole stop.
+    const runs: string[] = []
+    const host: LifecycleHost = {
+      run: async (command: string) => {
+        runs.push(command)
+        return { ok: true }
+      },
+      spawn: () => {
+        throw new Error('the fixture host is never spawned through')
+      },
+      fetch: async () => ({ status: 200, ok: true }),
+    }
+    class StopAdapter extends EngineAdapter {
+      readonly id = 'stop'
+      readonly supports = { docker: true, local: true }
+      protected readonly defaultPort = 8080
+
+      constructor() {
+        super(host)
+      }
+
+      parameters(): ParameterSpec[] {
+        return []
+      }
+
+      renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
+        return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      }
+
+      async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
+        return { healthy: true }
+      }
+
+      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+        return { ok: true }
+      }
+
+      // No stop here on purpose: the base rule is what these pins price.
+      trackHandle(plan: LaunchPlan, handle: ProcessHandle): void {
+        this.track(plan, handle)
+      }
+      trackedHandle(plan: LaunchPlan): ProcessHandle | undefined {
+        return this.tracked(plan)
+      }
+      commandLines(plan: LaunchPlan): readonly string[] {
+        return this.stopCommands(plan)
+      }
+    }
+    // The engine-hook shape (Strata declares its binary-plan line the same
+    // way): the lines run after the container stop and before the handle kill
+    // or the pid tail.
+    class CommandStopAdapter extends StopAdapter {
+      protected override stopCommands(_plan: LaunchPlan): readonly string[] {
+        return ['stub stop']
+      }
+    }
+    const plan = (over: Partial<LaunchPlan>): LaunchPlan => ({
+      engineId: 'stop',
+      kind: 'process',
+      port: 8080,
+      healthUrl: 'http://127.0.0.1:8080/health',
+      ...over,
+    })
+
+    // The docker head fires only for a docker plan that names a container.
+    runs.length = 0
+    await new StopAdapter().stop(plan({ kind: 'docker', containerName: 'stop-8080' }))
+    expect(runs).toEqual(['docker stop stop-8080'])
+    runs.length = 0
+    await new StopAdapter().stop(plan({ kind: 'docker' }))
+    expect(runs).toEqual([])
+    runs.length = 0
+    await new StopAdapter().stop(plan({ containerName: 'stop-8080' }))
+    expect(runs).toEqual([])
+
+    // The default stopCommands is empty; an engine's override lands its lines
+    // after the container stop and before the pid tail.
+    expect(new StopAdapter().commandLines(plan({}))).toEqual([])
+    runs.length = 0
+    await new CommandStopAdapter().stop(plan({ kind: 'docker', containerName: 'stop-8080' }))
+    expect(runs).toEqual(['docker stop stop-8080', 'stub stop'])
+    runs.length = 0
+    await new CommandStopAdapter().stop(plan({ pid: 4321 }))
+    expect(runs).toEqual(['stub stop', 'kill 4321'])
+
+    // The tracked handle wins over the plan pid: it is killed and untracked,
+    // and the pid tail is skipped.
+    const tracked = new StopAdapter()
+    let kills = 0
+    const trackedPlan = plan({ kind: 'docker', containerName: 'stop-8080', pid: 4321 })
+    tracked.trackHandle(trackedPlan, { pid: 999, kill: () => { kills += 1 } })
+    runs.length = 0
+    await tracked.stop(trackedPlan)
+    expect(kills).toBe(1)
+    expect(tracked.trackedHandle(trackedPlan)).toBeUndefined()
+    expect(runs).toEqual(['docker stop stop-8080'])
+
+    // An untracked plan reaches the pid the stored record stamped, through the
+    // host OS signal form, after the container stop when the plan has both.
+    runs.length = 0
+    await new StopAdapter().stop(plan({ pid: 4321 }))
+    expect(runs).toEqual(['kill 4321'])
+    runs.length = 0
+    await new StopAdapter().stop(plan({ pid: 4321, os: 'windows' }))
+    expect(runs).toEqual(['taskkill /PID 4321 /T'])
+    runs.length = 0
+    await new StopAdapter().stop(plan({ kind: 'docker', containerName: 'stop-8080', pid: 4321 }))
+    expect(runs).toEqual(['docker stop stop-8080', 'kill 4321'])
   })
 
   it('keeps the form union closed to the six control kinds', () => {

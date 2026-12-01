@@ -32,7 +32,6 @@ import {
   pollHealth,
   repoIdFromUrl,
   resolveLaunchArgv,
-  stopProcessPlan,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -489,20 +488,5 @@ export class BasaltAdapter extends EngineAdapter {
     const state: EngineLaunchState =
       handle !== undefined && (handle.logs ?? '') !== '' ? 'starting' : 'failed'
     return { ...result, state }
-  }
-
-  async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
-    // The serve process is the tracked child: signal it and drop the entry,
-    // so a later stop never signals a pid a recycled process has taken over.
-    const handle = this.tracked(plan)
-    if (handle !== undefined) {
-      handle.kill()
-      this.untrack(plan)
-      return
-    }
-    // No tracked child (an engine a DSH restart re-adopted): signal the pid
-    // the stored launch record stamped on the plan, so the stop reaches a
-    // process this adapter instance did not spawn.
-    await stopProcessPlan(this.host, plan, log)
   }
 }

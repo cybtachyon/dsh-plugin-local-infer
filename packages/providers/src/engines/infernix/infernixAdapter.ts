@@ -26,7 +26,6 @@ import {
   modelArtifactPresent,
   modelDownloadTarget,
   pollHealth,
-  stopProcessPlan,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -231,19 +230,6 @@ export class InfernixAdapter extends EngineAdapter {
     // The tracked handle rides into the poll, so a child that exits (a
     // crash) ends the poll early with a failed result.
     return pollHealth(this.host, plan, options, this.tracked(plan))
-  }
-
-  async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
-    const handle = this.tracked(plan)
-    if (handle !== undefined) {
-      handle.kill()
-      this.untrack(plan)
-      return
-    }
-    // No tracked child (an engine a DSH restart re-adopted): signal the pid
-    // the stored launch record stamped on the plan, so the stop reaches a
-    // process this adapter instance did not spawn.
-    await stopProcessPlan(this.host, plan, log)
   }
 
   private async downloadModel(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {

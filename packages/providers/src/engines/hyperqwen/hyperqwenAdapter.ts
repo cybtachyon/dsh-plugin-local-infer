@@ -137,7 +137,7 @@ export class HyperQwenAdapter extends EngineAdapter {
     return pollHealth(this.host, plan, options)
   }
 
-  async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
+  override async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
     // The down step brings down the containers the up step started, so it
     // runs the same compose arguments (the profile the up selected); an
     // absent composeArgs falls back to the engine's default profile. The

@@ -5,8 +5,9 @@
  * model (local mode); `deploy` pulls the image, installs the Terminal, or
  * git-syncs the checkout and resolves `setup.sh` to an absolute path in it
  * before spawning (spawn resolves a bare name against PATH, not the cwd);
- * `healthCheck` polls the health URL; `stop` stops the named container, runs
- * `strata launch --stop`, or signals the tracked process. The model the
+ * `healthCheck` polls the health URL; the base stop runs the container stop,
+ * the `strata launch --stop` line `stopCommands` names for the binary plan,
+ * and the tracked-process tail. The model the
  * engine serves is the config model (or the engine's own pick when none is
  * named), and the engine downloads it itself, so the deploy step runs no model
  * download of its own. When the config names no model, `discoverModel`
@@ -16,7 +17,7 @@
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BuildMode, CommandLogger, Config, DeployOptions, DeployResult, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BuildMode, Config, DeployOptions, DeployResult, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * The Strata docker image the adapter pulls and runs. The image is the
  * upstream GitHub Container Registry artifact for the newest release's CUDA 13
@@ -57,8 +58,9 @@ export declare function strataServedModelId(body: string): string | undefined;
  * (binary mode), or a `setup.sh` run with the model (local mode); `deploy` pulls
  * the image, installs the Terminal, or git-syncs the checkout and resolves
  * `setup.sh` to an absolute path in it before spawning (spawn resolves a bare
- * name against PATH, not the cwd); `healthCheck` polls the health URL; `stop`
- * stops the named container, runs `strata launch --stop`, or signals the
+ * name against PATH, not the cwd); `healthCheck` polls the health URL; the
+ * base stop stops the named container, runs the `strata launch --stop` line
+ * `stopCommands` names for the binary plan, and signals the
  * tracked process. The model the engine serves is the config model (or the
  * engine's own pick when none is named), and the engine downloads it itself, so
  * the deploy step runs no model download of its own. When the config names no
@@ -99,6 +101,12 @@ export declare class StrataAdapter extends EngineAdapter {
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
-    stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
+    /**
+     * stopCommands names the binary plan's CLI stop line, `strata launch
+     * --stop`, which the base stop runs through its shared sequence. The
+     * source-build plan has no strata command, so it stops by signalling the
+     * tracked process.
+     */
+    protected stopCommands(plan: LaunchPlan): readonly string[];
 }
 //# sourceMappingURL=strataAdapter.d.ts.map

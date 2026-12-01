@@ -5,8 +5,9 @@
  * model (local mode); `deploy` pulls the image, installs the Terminal, or
  * git-syncs the checkout and resolves `setup.sh` to an absolute path in it
  * before spawning (spawn resolves a bare name against PATH, not the cwd);
- * `healthCheck` polls the health URL; `stop` stops the named container, runs
- * `strata launch --stop`, or signals the tracked process. The model the
+ * `healthCheck` polls the health URL; the base stop runs the container stop,
+ * the `strata launch --stop` line `stopCommands` names for the binary plan,
+ * and the tracked-process tail. The model the
  * engine serves is the config model (or the engine's own pick when none is
  * named), and the engine downloads it itself, so the deploy step runs no model
  * download of its own. When the config names no model, `discoverModel`
@@ -16,7 +17,7 @@
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
 import { join } from 'node:path';
-import { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, customArgFlags, delay, envFromSpecs, flagsFromSpecs, logHealthPoll, stopProcessPlan, } from '../../../../core/lib/index.js';
+import { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, customArgFlags, delay, envFromSpecs, flagsFromSpecs, logHealthPoll, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { STRATA_PARAMETERS, strataDefaults, strataModelKey, } from "./strata.js";
@@ -99,8 +100,9 @@ export function strataServedModelId(body) {
  * (binary mode), or a `setup.sh` run with the model (local mode); `deploy` pulls
  * the image, installs the Terminal, or git-syncs the checkout and resolves
  * `setup.sh` to an absolute path in it before spawning (spawn resolves a bare
- * name against PATH, not the cwd); `healthCheck` polls the health URL; `stop`
- * stops the named container, runs `strata launch --stop`, or signals the
+ * name against PATH, not the cwd); `healthCheck` polls the health URL; the
+ * base stop stops the named container, runs the `strata launch --stop` line
+ * `stopCommands` names for the binary plan, and signals the
  * tracked process. The model the engine serves is the config model (or the
  * engine's own pick when none is named), and the engine downloads it itself, so
  * the deploy step runs no model download of its own. When the config names no
@@ -433,25 +435,16 @@ export class StrataAdapter extends EngineAdapter {
             };
         });
     }
-    async stop(plan, log) {
-        if (plan.kind === 'docker' && plan.containerName !== undefined) {
-            await auditRun(this.host, `docker stop ${plan.containerName}`, log);
-        }
-        // The binary plan stops through the strata command; the source-build plan
-        // has no strata command, so it stops by signalling the tracked process.
-        if (plan.kind === 'process' && plan.argv?.[0] === 'strata') {
-            await auditRun(this.host, 'strata launch --stop', log);
-        }
-        const handle = this.tracked(plan);
-        if (handle !== undefined) {
-            handle.kill();
-            this.untrack(plan);
-            return;
-        }
-        // No tracked child (an engine a DSH restart re-adopted): signal the pid
-        // the stored launch record stamped on the plan, so the stop reaches a
-        // process this adapter instance did not spawn.
-        await stopProcessPlan(this.host, plan, log);
+    /**
+     * stopCommands names the binary plan's CLI stop line, `strata launch
+     * --stop`, which the base stop runs through its shared sequence. The
+     * source-build plan has no strata command, so it stops by signalling the
+     * tracked process.
+     */
+    stopCommands(plan) {
+        return plan.kind === 'process' && plan.argv?.[0] === 'strata'
+            ? ['strata launch --stop']
+            : [];
     }
 }
 //# sourceMappingURL=strataAdapter.js.map

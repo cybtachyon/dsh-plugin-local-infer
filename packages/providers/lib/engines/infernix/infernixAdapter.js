@@ -13,7 +13,7 @@
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
 import { join } from 'node:path';
-import { EngineAdapter, auditRun, autoRebuildEnabled, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, stopProcessPlan, } from '../../../../core/lib/index.js';
+import { EngineAdapter, auditRun, autoRebuildEnabled, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { INFERNIX_MODEL_ARTIFACTS, INFERNIX_PARAMETERS, infernixArtifactFor, infernixDraftModelPath, infernixModelKey, } from "./infernix.js";
@@ -178,18 +178,6 @@ export class InfernixAdapter extends EngineAdapter {
         // The tracked handle rides into the poll, so a child that exits (a
         // crash) ends the poll early with a failed result.
         return pollHealth(this.host, plan, options, this.tracked(plan));
-    }
-    async stop(plan, log) {
-        const handle = this.tracked(plan);
-        if (handle !== undefined) {
-            handle.kill();
-            this.untrack(plan);
-            return;
-        }
-        // No tracked child (an engine a DSH restart re-adopted): signal the pid
-        // the stored launch record stamped on the plan, so the stop reaches a
-        // process this adapter instance did not spawn.
-        await stopProcessPlan(this.host, plan, log);
     }
     async downloadModel(plan, log) {
         const artifact = plan.modelId !== undefined ? INFERNIX_MODEL_ARTIFACTS[plan.modelId] : undefined;

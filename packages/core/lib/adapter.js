@@ -1,4 +1,4 @@
-import { trackChild } from "./deploy-steps.js";
+import { auditRun, stopProcessPlan, trackChild } from "./deploy-steps.js";
 /**
  * LaunchStep is the phase of a launch the card's Launch control prices: the
  * system-dependency install (prereqs), the model and git checkout download
@@ -148,6 +148,47 @@ export class EngineAdapter {
             return mode;
         }
         return this.defaultBuildMode;
+    }
+    /**
+     * stop runs the shared stop sequence for the plan: the named container's
+     * `docker stop` (a docker plan that names one), then the engine's
+     * `stopCommands` lines, then the tracked handle's kill with its map entry
+     * dropped, or for an untracked plan the pid tail: stopProcessPlan signals
+     * the pid a stored launch record stamped, reaching a process this adapter
+     * instance did not spawn (an engine a DSH restart re-adopted). The order is
+     * binding: a docker plan that names both a container and a re-adopted pid
+     * gets both signals, so the stop never returns after the container stop. An
+     * engine adds its own stop lines through `stopCommands`; an engine whose
+     * stop runs a different mechanism (Hyper-Qwen's compose down) overrides
+     * `stop` until the shared compose helper lands. The optional `log` is the
+     * stop run's log sink: every command writes its `$ <command>` line through
+     * it before the child runs, so the stop's live run reads the command first;
+     * a stop that only signals a tracked handle logs nothing.
+     */
+    async stop(plan, log) {
+        if (plan.kind === 'docker' && plan.containerName !== undefined) {
+            await auditRun(this.host, `docker stop ${plan.containerName}`, log);
+        }
+        for (const command of this.stopCommands(plan)) {
+            await auditRun(this.host, command, log);
+        }
+        const handle = this.tracked(plan);
+        if (handle !== undefined) {
+            handle.kill();
+            this.untrack(plan);
+            return;
+        }
+        await stopProcessPlan(this.host, plan, log);
+    }
+    /**
+     * stopCommands returns the engine-specific stop command lines the base stop
+     * runs (through auditRun, in order) after the container stop and before the
+     * tracked-handle kill or the pid tail. The default is none; an engine whose
+     * CLI carries its own stop command declares it here (Strata names
+     * `strata launch --stop` for its binary plan).
+     */
+    stopCommands(_plan) {
+        return [];
     }
 }
 //# sourceMappingURL=adapter.js.map

@@ -12,7 +12,7 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, resolveLaunchArgv, stopProcessPlan, } from '../../../../core/lib/index.js';
+import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, resolveLaunchArgv, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { NINFER_PARAMETERS } from "./ninfer.js";
@@ -282,21 +282,6 @@ export class NInferAdapter extends EngineAdapter {
         // The tracked handle rides into the poll, so a child that exits (a
         // crash) ends the poll early with a failed result.
         return pollHealth(this.host, plan, options, this.tracked(plan));
-    }
-    async stop(plan, log) {
-        if (plan.kind === 'docker' && plan.containerName !== undefined) {
-            await auditRun(this.host, `docker stop ${plan.containerName}`, log);
-        }
-        const handle = this.tracked(plan);
-        if (handle !== undefined) {
-            handle.kill();
-            this.untrack(plan);
-            return;
-        }
-        // No tracked child (an engine a DSH restart re-adopted): signal the pid
-        // the stored launch record stamped on the plan, so the stop reaches a
-        // process this adapter instance did not spawn.
-        await stopProcessPlan(this.host, plan, log);
     }
     async downloadModel(plan, log) {
         const artifact = plan.modelId !== undefined ? NINFER_MODEL_ARTIFACTS[plan.modelId] : undefined;
