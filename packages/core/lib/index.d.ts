@@ -23,7 +23,7 @@ export type { ProviderRef, ProviderStatus, ProviderStatusInput, RunningEngineRef
 export { DEFAULT_LOG_PATH_TEMPLATE, LOG_FILE_NAME_TEMPLATE, LOG_TAIL_BYTES, LOG_TEMPLATE_ENGINE, LOG_TEMPLATE_HOME, LOG_TEMPLATE_MODEL, LOG_TEMPLATE_TIMESTAMP, formatLogTimestamp, resolveLogPath, slugifyModelName, } from './logs.ts';
 export { COMMAND_LOG_PREFIX, EngineAdapter, LAUNCH_STEPS, URL_LOG_PREFIX, autoRebuildEnabled, commandLogLine, urlLogLine, } from './adapter.ts';
 export type { BeforeSpawnOptions, BuildMode, CommandLogger, DeployOptions, DeployResult, EngineAcquireRequest, EngineAcquireResult, EngineAcquirer, EngineLaunchState, EnginePlatformConfig, FetchResult, HealthCheckOptions, HealthResult, LaunchPlan, LaunchProgress, LaunchStep, LifecycleHost, ProcessExitInfo, ProcessHandle, RunOptions, } from './adapter.ts';
-export { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, auditRun, configContentWithModelPath, delay, healthStateFromPoll, logHealthPoll, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from './deploy-steps.ts';
+export { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, auditRun, configContentWithModelPath, delay, downloadModelArtifact, healthStateFromPoll, logHealthPoll, modelArtifactFilePath, modelDownloadEntry, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from './deploy-steps.ts';
 export type { LaunchArgvPolicy } from './deploy-steps.ts';
 export { NOOP_DEBUG_LOGGER, createCommandDebugLogger, isHarnessLogDebug, } from './debug.ts';
 export type { CreateCommandDebugLoggerArgs, DebugLogger, } from './debug.ts';
@@ -37,7 +37,7 @@ export { checkDeps, detectPackageManager, osLabel, planDeps, renderInstallString
 export { guardSudoCommand, sudoFailureDetail, SUDO_CLI_NOTE, SUDO_PASSWORD_TIMEOUT_MS, SUDO_PROBE_COMMAND, } from './sudo.ts';
 export type { SudoGuard, SudoGuardOptions, SudoTimer } from './sudo.ts';
 export { CHAT_TEMPLATE_FILE, chatTemplateArtifactPath, chatTemplatePresent, hfChatTemplateCommand, hfDownloadCommand, hfDownloadFileCommand, hubCacheModelDirectory, hubCacheSnapshotFilePath, isModelDirectoryOverridden, modelArtifactPath, modelArtifactPresent, modelCacheEntriesForEngine, modelEntriesForEngine, repoIdFromUrl, repoNameFromUrl, } from './models.ts';
-export type { DefaultModel, ModelCacheEntry, ModelDirectoryEntry, ModelDownloadSource, } from './models.ts';
+export type { DefaultModel, ModelArtifactRef, ModelCacheEntry, ModelDirectoryEntry, ModelDownloadSource, } from './models.ts';
 export { hfDatasetsCacheDirectory, hfHubCacheDirectory, modelDownloadTarget, resolveModelDirectory, } from './hf-cache.ts';
 export type { ModelDirectoryResolution, ModelDownloadTarget } from './hf-cache.ts';
 export { dshConfigCacheDirectory, dshEngineCacheDirectory, dshInferCacheDirectory, engineConfigFilePath, hfDownloadResultDirectory, } from './infer-cache.ts';

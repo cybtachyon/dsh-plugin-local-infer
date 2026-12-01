@@ -18,7 +18,7 @@
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { basename, join } from 'node:path';
-import { EngineAdapter, auditRun, configContentWithModelPath, configFileFromSpecs, engineConfigFilePath, healthStateFromPoll, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, } from '../../../../core/lib/index.js';
+import { EngineAdapter, configContentWithModelPath, configFileFromSpecs, downloadModelArtifact, engineConfigFilePath, healthStateFromPoll, modelArtifactFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBuildDir, syncEngineForDeploy } from "../../acquire.js";
 import { defaultModelFor, defaultModelsForEngine } from "../../model-defaults.js";
@@ -238,11 +238,13 @@ export class BasaltAdapter extends EngineAdapter {
     }
     /**
      * beforeSpawn runs the pre-spawn steps in the order the deleted deploy
-     * body ran them: the model-artifact download and its stamp into the config
-     * entry, then the config-file write. The base acquires the checkout before
-     * this hook and resolves argv (the default rule: Basalt's argv is the
-     * build-tree path `bin/basalt`, a relative path the shared rule joins,
-     * never a bare PATH name) and spawns after it.
+     * body ran them: the model-artifact download through the shared core steps
+     * (the presence gate, the gated and audited hf download, and the concrete
+     * artifact path), the stamp of that path into the config entry, then the
+     * config-file write. The base acquires the checkout before this hook and
+     * resolves argv (the default rule: Basalt's argv is the build-tree path
+     * `bin/basalt`, a relative path the shared rule joins, never a bare PATH
+     * name) and spawns after it.
      */
     async beforeSpawn(plan, options) {
         // The .basalt model artifact the engine serves, downloaded into the model
@@ -251,17 +253,37 @@ export class BasaltAdapter extends EngineAdapter {
         // exactly the file the config entry names. A bare config (no model
         // directory) downloads into the hub cache (the hub-cache layout, no
         // --local-dir); a user-overridden model directory keeps the flat
-        // --local-dir target. A model the shared Get-steps routine already
-        // downloaded is on disk, so the deploy step skips the re-fetch and a
-        // launch after a Get does no duplicate download.
+        // --local-dir target.
         const { baseDir, useHubCache } = modelDownloadTarget(plan.modelDirectory);
         const modelFile = basename(plan.modelFile ?? BASALT_MODEL_FILE);
         // The repo rides the default model list entry the plan resolves to (the
         // modelId key or the artifact file), so each artifact downloads from its
         // own repo.
-        const artifact = await this.ensureModelArtifact(basaltDownloadEntry(plan.modelId ?? '', modelFile), baseDir, useHubCache, options?.onProgress, options?.onLog);
-        if (!artifact.ok) {
-            return { ok: false, detail: artifact.detail };
+        const entry = basaltDownloadEntry(plan.modelId ?? '', modelFile);
+        // A model the shared Get-steps routine already downloaded is on disk, so
+        // the deploy step skips the re-fetch and a launch after a Get does no
+        // duplicate download. Presence is the deterministic snapshot check
+        // (modelArtifactPresent), so a blob-only cache left by an interrupted
+        // download re-runs the cheap hf download (the CLI reuses the blobs and
+        // writes the snapshot links) instead of dead-ending on the later lookup.
+        // The 'download' phase reports only when that download actually runs.
+        if (!modelArtifactPresent(entry, baseDir, useHubCache)) {
+            options?.onProgress?.('download');
+            const download = await downloadModelArtifact(this.host, entry, baseDir, useHubCache, options?.onLog);
+            if (!download.ok)
+                return download;
+        }
+        // The concrete artifact path the config entry stamps: the content-
+        // addressed hub-cache snapshot (only known after the download) for the
+        // default layout, the flat join for a user override. A download the hf
+        // CLI reported ok but that left no snapshot (a partial fetch) has no
+        // artifact to serve, so the launch fails on the missing path.
+        const modelPath = modelArtifactFilePath(entry, baseDir, useHubCache);
+        if (modelPath === null) {
+            return {
+                ok: false,
+                detail: `model artifact missing: ${modelFile} (no hub-cache snapshot after download)`,
+            };
         }
         // Upstream rejects --model beside --config, so the concrete artifact
         // path lands in the config file's models entry (replacing the
@@ -270,7 +292,7 @@ export class BasaltAdapter extends EngineAdapter {
         // engine will see; a plan with no config file writes nothing, and content
         // that is not a v2 envelope is written as-is.
         if (plan.configFile !== undefined) {
-            plan.configFile.content = configContentWithModelPath(plan.configFile.content, artifact.path);
+            plan.configFile.content = configContentWithModelPath(plan.configFile.content, modelPath);
         }
         // Write the config file the plan names, so the engine's --config flag
         // points at a path that exists.
@@ -279,45 +301,6 @@ export class BasaltAdapter extends EngineAdapter {
             return { ok: false, detail: configFailure };
         }
         return { ok: true };
-    }
-    /**
-     * ensureModelArtifact downloads the `.basalt` model file named by the
-     * resolved download source (its repo URL plus artifact file) into the
-     * model directory and resolves the concrete path the engine serves. A
-     * model the Get-steps routine already downloaded is on disk, so the
-     * re-fetch is skipped; presence is the deterministic snapshot check
-     * (modelArtifactPresent), so a blob-only cache left by an interrupted
-     * download re-runs the cheap hf download (the CLI reuses the blobs and
-     * writes the snapshot links) instead of dead-ending on the later lookup.
-     * With the hub-cache layout the concrete path is the content-addressed
-     * snapshot path (only known after the download); with the flat layout it
-     * is the flat join. Returns the path, or a detail when the download fails
-     * or leaves no snapshot.
-     */
-    async ensureModelArtifact(entry, baseDir, useHubCache, onProgress, log) {
-        const modelFile = entry.file;
-        if (!modelArtifactPresent(entry, baseDir, useHubCache)) {
-            onProgress?.('download');
-            const download = await auditRun(this.host, hfDownloadCommand(entry, baseDir, useHubCache), log);
-            if (!download.ok) {
-                return { ok: false, detail: `model download failed: ${download.detail ?? 'unknown'}` };
-            }
-        }
-        if (useHubCache) {
-            // The hf CLI writes the content-addressed snapshots tree, whose commit
-            // directory is only known after the download. A download that left no
-            // snapshot (a failed or partial fetch the hf CLI reported as ok) leaves
-            // no artifact to serve.
-            const snapshotPath = hubCacheSnapshotFilePath(baseDir, repoIdFromUrl(entry.url), modelFile);
-            if (snapshotPath === null) {
-                return {
-                    ok: false,
-                    detail: `model artifact missing: ${modelFile} (no hub-cache snapshot after download)`,
-                };
-            }
-            return { ok: true, path: snapshotPath };
-        }
-        return { ok: true, path: join(baseDir, modelFile) };
     }
     /**
      * writeConfigFile writes the config file the plan names, so the engine's

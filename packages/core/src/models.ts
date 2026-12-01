@@ -28,6 +28,22 @@ export interface DefaultModel {
 export type ModelDownloadSource = Pick<DefaultModel, 'url' | 'file'>
 
 /**
+ * ModelArtifactRef is the per-model deploy data an engine's modelArtifacts()
+ * map carries: the Hugging Face repo the download pulls from, the artifact
+ * file it lands as, the optional full file list when the artifact ships in
+ * several files, and the model id the engine advertises. The three engine
+ * artifact shapes (NInfer, llama.cpp, Infernix) satisfy it structurally; the
+ * maps themselves stay provider data (core cannot import providers), so the
+ * base reads them only through the adapter hook.
+ */
+export interface ModelArtifactRef {
+  repo: string
+  file: string
+  files?: string[]
+  modelId: string
+}
+
+/**
  * repoIdFromUrl turns a Hugging Face repo URL into the `owner/name` repo id
  * the hf CLI takes. A URL with no owner/name pair reads as an empty id, which
  * the command builder degrades to a repo-less download the caller rejects.

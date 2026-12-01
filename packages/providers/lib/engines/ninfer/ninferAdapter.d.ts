@@ -14,7 +14,7 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * NInferModelArtifact is the per-model deploy data: the `.ninfer` artifact
  * file, the Hugging Face repo the model download pulls it from, and the
@@ -71,12 +71,18 @@ export declare class NInferAdapter extends EngineAdapter {
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
-     * beforeSpawn runs the model download and then the chat-template rewrite,
-     * the order the deleted deploy body ran them; the base then resolves argv
-     * against the engine directory and spawns.
+     * The NInfer model artifacts, read at the plan's model key by the base
+     * `ensureModelDownloads` (TASK-014).
+     */
+    protected modelArtifacts(): Record<string, ModelArtifactRef>;
+    /**
+     * beforeSpawn runs the base model-artifact download and then the
+     * chat-template rewrite, the order the deleted deploy body ran them; the
+     * base then resolves argv against the engine directory and spawns. The
+     * template rewrite announces its own download phase, the beat the base
+     * model rule does not carry.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
-    private downloadModel;
     /**
      * resolveChatTemplate rewrites a --chat-template flag that carries an HF repo
      * reference into the local file the engine reads. A value with a slash that

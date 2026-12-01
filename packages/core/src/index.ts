@@ -135,8 +135,11 @@ export {
   auditRun,
   configContentWithModelPath,
   delay,
+  downloadModelArtifact,
   healthStateFromPoll,
   logHealthPoll,
+  modelArtifactFilePath,
+  modelDownloadEntry,
   pollHealth,
   resolveLaunchArgv,
   stopProcessPlan,
@@ -227,6 +230,7 @@ export {
 } from './models.ts'
 export type {
   DefaultModel,
+  ModelArtifactRef,
   ModelCacheEntry,
   ModelDirectoryEntry,
   ModelDownloadSource,

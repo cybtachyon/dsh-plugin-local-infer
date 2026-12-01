@@ -99,7 +99,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-011-base-deploy-docker](docs/PLAN-adapter-base-TASK-011-base-deploy-docker.md)
  - [x] [TASK-012-base-deploy-process](docs/PLAN-adapter-base-TASK-012-base-deploy-process.md)
  - [x] [TASK-013-base-deploy-compose](docs/PLAN-adapter-base-TASK-013-base-deploy-compose.md)
- - [ ] [TASK-014-base-model-download](docs/PLAN-adapter-base-TASK-014-base-model-download.md)
+ - [x] [TASK-014-base-model-download](docs/PLAN-adapter-base-TASK-014-base-model-download.md)
  - [ ] [TASK-015-base-config-file-support](docs/PLAN-adapter-base-TASK-015-base-config-file-support.md)
  - [ ] [TASK-016-base-launch-signature](docs/PLAN-adapter-base-TASK-016-base-launch-signature.md)
  - [ ] [TASK-017-refactor-phase3](docs/PLAN-adapter-base-TASK-017-refactor-phase3.md)
@@ -630,6 +630,90 @@ statements 95.61 / branches 86.20 / functions 95.51 / lines 96.21;
 partials (785, 813, 823) the pre-existing `deployProcessPlan` ones from
 TASK-012, up from 95.71 branches). Tracked `lib` emit lands with the `src`
 changes; `git status --porcelain` is empty after the final `pnpm build`.
+
+## TASK-014 findings (base model-artifact download)
+
+**The download rule now lives once in core.** `modelDownloadEntry`,
+`downloadModelArtifact`, and `modelArtifactFilePath` in
+`packages/core/src/deploy-steps.ts` build the one `DefaultModel` entry (the
+multi-file whole-repo rule and the Infernix n-gram-volume comment moved with
+it), run the gated audited `hf download` with the shared
+`model download failed: <detail ?? unknown>` result, and resolve the concrete
+artifact path (hub-cache snapshot versus flat join, `null` when no snapshot
+holds the file). `EngineAdapter` gained `modelArtifacts()` (default `undefined`)
+and `ensureModelDownloads(plan, options)`: the local-file rule (no map or an
+unmapped `plan.modelId` launches with zero host calls), the
+`modelDownloadTarget` + `modelDownloadEntry` + `modelArtifactPresent`
+short-circuit, and `downloadModelArtifact`. Core reads the artifact maps only
+through the hook; the `*_MODEL_ARTIFACTS` constants stayed in providers and no
+engine-id-keyed registry was created. `ModelArtifactRef` is satisfied
+structurally by all three shipped maps (NInfer and llama.cpp omit `files`;
+Infernix carries it) with no widening. NInfer, llama.cpp, and Infernix delete
+their `downloadModel` and declare `modelArtifacts()`; Basalt deletes
+`ensureModelArtifact` and calls the three steps plus `modelArtifactFilePath`
+directly, keeping its config stamp and the byte-identical
+`model artifact missing: <file> (no hub-cache snapshot after download)` detail.
+
+**Step 3 decision: the download beat is unified to the accurate placement.**
+Evidence from every consumer of the launch progress phases: the card treats
+`download` as a button label only. `packages/client/src/machine/launch.ts:231`
+(`case 'step'`) sets the reported phase directly with no ordering constraint
+and no consumer requires a `download` entry; the health deadline
+(`LAUNCH_HEALTH_DEADLINE_MS`, armed only for the `launch` step) and the sudo
+deadline do not read `download`; `packages/client/src/store/providers.ts:422`
+and `:425` special-case only `build` (log separator) and `launch` (arm
+deadline), never `download`; `packages/service/src/index.ts:766` threads
+`onProgress` to `deploy` unchanged and the service itself fires only `launch`
+(`:812`). So the phase is a label, and per questionnaire answer 2 (unify to the
+shared flow by default) all four engines now fire `onProgress?.('download')`
+only when a download actually runs, which was Basalt's rule and moves NInfer,
+llama.cpp, and Infernix. This is the task's single deliberate behavior change;
+its only observable effect is that a launch whose artifact is already present
+(or an unmapped local model key) no longer announces a `download` step. NInfer
+keeps its separate unconditional pre-chat-template beat (a different step, not
+a model-artifact download, and out of this rule); the two existing NInfer phase
+pins (`packages/providers/tests/adapters.spec.ts:595` and `:713`) exercise a
+model download that actually runs and so passed unchanged. The new
+`packages/core/tests/model-download.spec.ts` pins the accurate rule directly
+(present and no-map cases: no `download` phase; a real download: exactly one).
+
+**Behavior-preservation proof.** The replay probe ran the HEAD compiled
+adapters against the migrated ones over the download-shape matrix (NInfer,
+llama.cpp, Infernix, Basalt: known and unknown model key, present and absent
+artifact, default and overridden `modelDirectory`, download ok / fail-with-
+detail / fail-bare, Infernix multi-file present and absent, the blobs-only
+cache, NInfer's chat-template present and download, Basalt's snapshot-missing
+failure and default-repo `.basalt` fallback), comparing the recorded host call
+sequence, progress phases, result objects, and stamped config writes: 0 diffs
+in host calls, results, and argv stamps; 12 diffs, every one a removed
+`download` phase in the present/absent-download cases above (the recorded
+unification). Both probe files were deleted before the commit.
+
+Test reconciliation: new core spec `packages/core/tests/model-download.spec.ts`
+(18 tests, all red before the implementation, the module's members not yet
+exported) pins the entry builder (single, multi-file drop-`file`, one-file
+`files` list), `downloadModelArtifact` exact command and shared detail with its
+`unknown` fallback, `ensureModelDownloads` (local-file zero-calls including an
+engine that declares no map, present skip, absent single download with the
+exact `hf download`, multi-file whole-repo, hub-cache layout absent/present,
+fail-before-spawn), and `modelArtifactFilePath` (snapshot, flat join, null,
+whole-repo snapshot directory, flat null). No spec fixture subclasses
+`EngineAdapter` in a way the new members break, and no provider spec reached
+into the deleted `downloadModel`/`ensureModelArtifact` bodies, so no fixture
+needed changes; the parity spec ran unchanged with its 3 skips. Suite: 97 files,
+1886 passed, 3 skipped.
+
+**Gates at TASK-014 close** (`pnpm build` exit 0, verify-emit 616 artifacts;
+`pnpm test` green; `pnpm lint` clean; `pnpm test:coverage` clears the
+`vitest.config.ts` thresholds, all-files rollup statements 95.69 / branches
+86.46 / functions 95.52 / lines 96.23; `packages/core/src/adapter.ts`
+100/97/100/100 with its three remaining branch partials the pre-existing
+`deployProcessPlan` ones (lines shifted from TASK-012/013), up from 96.66
+branches; `packages/core/src/deploy-steps.ts` 100/100/100/100;
+`packages/core/src/models.ts` 98.01/95.94/100/97.8, its uncovered lines 273 and
+395 pre-existing; `packages/core/src/hf-cache.ts` unchanged at 100/100/100/100).
+Tracked `lib` emit lands with the `src` changes; `git status --porcelain` is
+empty after the final `pnpm build`.
 
 ## Dependencies
 

@@ -15,7 +15,7 @@
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * InfernixAdapter is the local-only engine for Infernix, the C++/CUDA fork
  * of NInfer (https://github.com/wallawalla47/infernix) tuned for Qwen models
@@ -51,12 +51,19 @@ export declare class InfernixAdapter extends EngineAdapter {
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
-     * beforeSpawn runs the model download the deleted deploy body ran (and the
-     * n-gram volume for the multi-file Flash-Next repo); the base then resolves
-     * argv against the engine directory (a no-op today: the OS binary functions
-     * return bare names that resolve on the PATH) and spawns.
+     * The Infernix model artifacts, read at the plan's model key by the base
+     * `ensureModelDownloads` (TASK-014). The multi-file Flash-Next entry
+     * downloads its whole repo through the shared `modelDownloadEntry` rule, so
+     * the n-gram volume lands beside the shards the engine loads.
+     */
+    protected modelArtifacts(): Record<string, ModelArtifactRef>;
+    /**
+     * beforeSpawn runs the base model-artifact download (the multi-file
+     * Flash-Next entry pulls its whole repo, n-gram volume included, via the
+     * shared entry rule); the base then resolves argv against the engine
+     * directory (a no-op today: the OS binary functions return bare names that
+     * resolve on the PATH) and spawns.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
-    private downloadModel;
 }
 //# sourceMappingURL=infernixAdapter.d.ts.map

@@ -1,10 +1,11 @@
 /**
  * The deploy-step mechanics the engine adapters drive: the command audit
  * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
- * argv resolution (`resolveLaunchArgv`), the pid-tail stop (`stopProcessPlan`),
- * the health poll with its URL logging and delay (`pollHealth`,
- * `logHealthPoll`, `delay`) and the poll-to-start-phase map
- * (`healthStateFromPoll`), and the config-file model-path stamp
+ * argv resolution (`resolveLaunchArgv`), the model-artifact download rule
+ * (`modelDownloadEntry`, `downloadModelArtifact`, `modelArtifactFilePath`),
+ * the pid-tail stop (`stopProcessPlan`), the health poll with its URL logging
+ * and delay (`pollHealth`, `logHealthPoll`, `delay`) and the poll-to-start-
+ * phase map (`healthStateFromPoll`), and the config-file model-path stamp
  * (`configContentWithModelPath`). They run through a `LifecycleHost` and
  * touch no child process: the node host implementation
  * (`createNodeLifecycleHost`) stays in `packages/providers/src/adapters.ts`,
@@ -12,8 +13,9 @@
  * child-process wiring.
  * @module dsh-plugin-local-infer/core/deploy-steps
  */
-import type { CommandLogger, EngineLaunchState, HealthCheckOptions, HealthResult, LaunchPlan, LifecycleHost, ProcessHandle, RunOptions } from './adapter.ts';
+import type { CommandLogger, DeployResult, EngineLaunchState, HealthCheckOptions, HealthResult, LaunchPlan, LifecycleHost, ProcessHandle, RunOptions } from './adapter.ts';
 import type { CommandOutcome } from './deps.ts';
+import type { DefaultModel, ModelArtifactRef, ModelDownloadSource } from './models.ts';
 /**
  * trackChild stores a spawned handle in the adapter's children map and ties
  * the entry's lifetime to the child's: when the child ends (a crash, a pkill,
@@ -57,6 +59,36 @@ export declare function resolveLaunchArgv(engineDir: string | undefined, argv: r
  * own command-first echo.
  */
 export declare function auditRun(host: LifecycleHost, command: string, log?: CommandLogger, options?: RunOptions): Promise<CommandOutcome>;
+/**
+ * modelDownloadEntry builds the `DefaultModel` download entry one engine's
+ * deploy step and the download routes share for one model artifact: the
+ * engine id, the registry key the plan carried, the advertised model id as
+ * the label, the Hugging Face repo URL, and the artifact file. A multi-file
+ * artifact drops the `file` key so the download pulls the whole repo, whose
+ * n-gram volume sits beside the shards the engine loads; the Infernix
+ * Flash-Next shards are the entry that ships this way. A single-file artifact
+ * keeps its file, so the download fetches just that file.
+ */
+export declare function modelDownloadEntry(engineId: string, modelId: string, artifact: ModelArtifactRef): DefaultModel;
+/**
+ * downloadModelArtifact runs one model artifact's gated `hf download` through
+ * the audited rule (its `$ <command>` line reaches the log sink before the
+ * child spawns) and reports the shared DeployResult: ok on success, or the
+ * shared `model download failed: <detail>` (the `unknown` fallback for a
+ * detail-less outcome) on failure. It is the one hf download every engine's
+ * deploy step and the model-list routes run; the caller decides whether to
+ * run it (the modelArtifactPresent gate) and what layout to target.
+ */
+export declare function downloadModelArtifact(host: LifecycleHost, entry: ModelDownloadSource, baseDir: string, useHubCache: boolean, log?: CommandLogger): Promise<DeployResult>;
+/**
+ * modelArtifactFilePath resolves the concrete file path a model artifact
+ * lives at after its download, for the caller that serves or stamps that
+ * path (Basalt). Under the hub-cache layout it is the deterministic snapshot
+ * pick (hubCacheSnapshotFilePath); a null return means no snapshot holds the
+ * file, which the caller reads as an artifact the download never delivered.
+ * Under the flat layout it is the model-directory join.
+ */
+export declare function modelArtifactFilePath(entry: ModelDownloadSource, baseDir: string, useHubCache: boolean): string | null;
 /**
  * stopProcessPlan signals the engine process a stop targets when the adapter
  * tracks no child handle for it: an engine a DSH restart re-adopted from a

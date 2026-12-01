@@ -11,7 +11,7 @@
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ModelArtifactRef, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * The llama.cpp docker image the adapter pulls and runs. The engineFork
  * platform config overrides the git source for a local build; the image stays
@@ -50,12 +50,16 @@ export declare class LlamaCppAdapter extends EngineAdapter {
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
-     * beforeSpawn runs the model download the deleted deploy body ran; the
-     * base then resolves argv against the engine directory (a no-op today: the
-     * OS binary functions return bare names that resolve on the PATH) and
-     * spawns.
+     * The llama.cpp model artifacts, read at the plan's model key by the base
+     * `ensureModelDownloads` (TASK-014).
+     */
+    protected modelArtifacts(): Record<string, ModelArtifactRef>;
+    /**
+     * beforeSpawn runs the base model-artifact download (the download the
+     * deleted deploy body ran); the base then resolves argv against the engine
+     * directory (a no-op today: the OS binary functions return bare names that
+     * resolve on the PATH) and spawns.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
-    private downloadModel;
 }
 //# sourceMappingURL=llamacppAdapter.d.ts.map

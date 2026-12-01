@@ -1,5 +1,8 @@
 import { auditRun, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild } from "./deploy-steps.js";
+import { downloadModelArtifact, modelDownloadEntry } from "./deploy-steps.js";
 import { formatLaunchCommand } from "./launch-command.js";
+import { modelDownloadTarget } from "./hf-cache.js";
+import { modelArtifactPresent } from "./models.js";
 /**
  * LaunchStep is the phase of a launch the card's Launch control prices: the
  * system-dependency install (prereqs), the model and git checkout download
@@ -278,6 +281,63 @@ export class EngineAdapter {
             ? composeArgs.join(' ')
             : `--profile ${plan.profile ?? 'single'}`;
         return `docker compose -f ${plan.composeFile ?? 'docker-compose.yml'} ${args} down`;
+    }
+    /**
+     * modelArtifacts is the per-model deploy data this engine's process deploy
+     * downloads from: the map from the model registry key (the plan's modelId)
+     * to the artifact (its repo, artifact file, optional full file list, and
+     * advertised model id) that ensureModelDownloads reads. The maps are
+     * provider data (each engine's own `*_MODEL_ARTIFACTS`), so the engine
+     * supplies its map here and the base never imports the providers. The
+     * default is undefined: an engine whose artifact path is resolved from the
+     * plan's model file rather than a registry key (Basalt) declares none and
+     * drives the shared download steps itself.
+     */
+    modelArtifacts() {
+        return undefined;
+    }
+    /**
+     * ensureModelDownloads runs the shared model-artifact download rule once for
+     * a process plan: it reads this engine's modelArtifacts() map at the plan's
+     * modelId, and an unmapped key is a local artifact file name the user owns
+     * (a directory-scanned model) that launches as-is with no download and no
+     * host call. A mapped artifact resolves the download target (the hub-cache
+     * layout for the default model directory, the flat `--local-dir` target for
+     * a user override), builds the one download entry, and short-circuits on
+     * the shared presence gate: a model the Get steps already downloaded (the
+     * deterministic snapshot, never a bare blobs folder) launches without a
+     * re-fetch, so a launch after a Get downloads nothing. Only when a download
+     * actually runs does it report the 'download' progress phase (the accurate
+     * placement the plan asked every engine to share) and run the gated,
+     * audited hf download; a failure returns through the shared detail.
+     */
+    async ensureModelDownloads(plan, options) {
+        const artifacts = this.modelArtifacts();
+        const modelId = plan.modelId;
+        const artifact = artifacts !== undefined && modelId !== undefined ? artifacts[modelId] : undefined;
+        if (artifact === undefined || modelId === undefined) {
+            // A plan that names no model key, or one the map does not name, is a
+            // local file name (the renderLaunch rule stamps it), not a registry
+            // artifact: the file the user already has on disk launches untouched.
+            return { ok: true };
+        }
+        // The hub-cache layout (no --local-dir) applies when the model directory
+        // is the plugin default; a user override keeps the flat --local-dir target.
+        const { baseDir, useHubCache } = modelDownloadTarget(plan.modelDirectory);
+        const entry = modelDownloadEntry(this.id, modelId, artifact);
+        // A model the shared Get-steps routine already downloaded is on disk, so
+        // the deploy step skips the re-fetch and a launch after a Get does no
+        // duplicate download. Presence is the deterministic snapshot the resolved
+        // layout holds (modelArtifactPresent), never a bare blobs folder: a cache
+        // whose snapshot links are missing re-runs the cheap hf download, which
+        // reuses the blobs and writes the links.
+        if (modelArtifactPresent(entry, baseDir, useHubCache)) {
+            return { ok: true };
+        }
+        // The 'download' phase is reported only when a download actually runs, so
+        // a launch whose artifact is already on disk reports no download step.
+        options?.onProgress?.('download');
+        return downloadModelArtifact(this.host, entry, baseDir, useHubCache, options?.onLog);
     }
     /**
      * beforeSpawn runs the engine's pre-spawn steps in the shared process

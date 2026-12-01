@@ -60,28 +60,15 @@ export declare class BasaltAdapter extends EngineAdapter {
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * beforeSpawn runs the pre-spawn steps in the order the deleted deploy
-     * body ran them: the model-artifact download and its stamp into the config
-     * entry, then the config-file write. The base acquires the checkout before
-     * this hook and resolves argv (the default rule: Basalt's argv is the
-     * build-tree path `bin/basalt`, a relative path the shared rule joins,
-     * never a bare PATH name) and spawns after it.
+     * body ran them: the model-artifact download through the shared core steps
+     * (the presence gate, the gated and audited hf download, and the concrete
+     * artifact path), the stamp of that path into the config entry, then the
+     * config-file write. The base acquires the checkout before this hook and
+     * resolves argv (the default rule: Basalt's argv is the build-tree path
+     * `bin/basalt`, a relative path the shared rule joins, never a bare PATH
+     * name) and spawns after it.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
-    /**
-     * ensureModelArtifact downloads the `.basalt` model file named by the
-     * resolved download source (its repo URL plus artifact file) into the
-     * model directory and resolves the concrete path the engine serves. A
-     * model the Get-steps routine already downloaded is on disk, so the
-     * re-fetch is skipped; presence is the deterministic snapshot check
-     * (modelArtifactPresent), so a blob-only cache left by an interrupted
-     * download re-runs the cheap hf download (the CLI reuses the blobs and
-     * writes the snapshot links) instead of dead-ending on the later lookup.
-     * With the hub-cache layout the concrete path is the content-addressed
-     * snapshot path (only known after the download); with the flat layout it
-     * is the flat join. Returns the path, or a detail when the download fails
-     * or leaves no snapshot.
-     */
-    private ensureModelArtifact;
     /**
      * writeConfigFile writes the config file the plan names, so the engine's
      * --config flag points at a path that exists. renderLaunch renders the

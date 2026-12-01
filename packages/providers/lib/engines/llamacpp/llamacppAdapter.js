@@ -11,7 +11,7 @@
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { EngineAdapter, auditRun, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
+import { EngineAdapter, customArgFlags, flagsFromSpecs, hfHubCacheDirectory, hubCacheSnapshotFilePath, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { LLAMACPP_MODEL_ARTIFACTS, LLAMACPP_PARAMETERS, llamaCppModelKey, } from "./llamacpp.js";
@@ -169,42 +169,20 @@ export class LlamaCppAdapter extends EngineAdapter {
         };
     }
     /**
-     * beforeSpawn runs the model download the deleted deploy body ran; the
-     * base then resolves argv against the engine directory (a no-op today: the
-     * OS binary functions return bare names that resolve on the PATH) and
-     * spawns.
+     * The llama.cpp model artifacts, read at the plan's model key by the base
+     * `ensureModelDownloads` (TASK-014).
+     */
+    modelArtifacts() {
+        return LLAMACPP_MODEL_ARTIFACTS;
+    }
+    /**
+     * beforeSpawn runs the base model-artifact download (the download the
+     * deleted deploy body ran); the base then resolves argv against the engine
+     * directory (a no-op today: the OS binary functions return bare names that
+     * resolve on the PATH) and spawns.
      */
     async beforeSpawn(plan, options) {
-        options?.onProgress?.('download');
-        return this.downloadModel(plan, options?.onLog);
-    }
-    async downloadModel(plan, log) {
-        const artifact = plan.modelId !== undefined ? LLAMACPP_MODEL_ARTIFACTS[plan.modelId] : undefined;
-        if (artifact === undefined)
-            return { ok: true };
-        // The hub-cache layout (no --local-dir) applies when the model directory is
-        // the plugin default; a user override keeps the flat --local-dir target.
-        const { baseDir, useHubCache } = modelDownloadTarget(plan.modelDirectory);
-        const entry = {
-            engineId: this.id,
-            modelId: plan.modelId ?? '',
-            label: artifact.modelId,
-            url: `https://huggingface.co/${artifact.repo}`,
-            file: artifact.file,
-        };
-        // A model the shared Get-steps routine already downloaded is on disk, so
-        // the deploy step skips the re-fetch and a launch after a Get does no
-        // duplicate download. Presence is the deterministic snapshot the resolved
-        // layout holds (modelArtifactPresent), never a bare blobs folder: a cache
-        // whose snapshot links are missing re-runs the cheap hf download, which
-        // reuses the blobs and writes the links.
-        if (modelArtifactPresent(entry, baseDir, useHubCache))
-            return { ok: true };
-        const download = await auditRun(this.host, hfDownloadCommand(entry, baseDir, useHubCache), log);
-        if (!download.ok) {
-            return { ok: false, detail: `model download failed: ${download.detail ?? 'unknown'}` };
-        }
-        return { ok: true };
+        return this.ensureModelDownloads(plan, options);
     }
 }
 //# sourceMappingURL=llamacppAdapter.js.map

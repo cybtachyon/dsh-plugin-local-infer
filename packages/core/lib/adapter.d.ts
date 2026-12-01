@@ -1,3 +1,4 @@
+import type { ModelArtifactRef } from './models.ts';
 import type { CommandOutcome } from './deps.ts';
 import type { Config } from './config.ts';
 import type { DebugLogger } from './debug.ts';
@@ -559,6 +560,34 @@ export declare abstract class EngineAdapter {
      * started.
      */
     protected composeDownCommand(plan: LaunchPlan): string;
+    /**
+     * modelArtifacts is the per-model deploy data this engine's process deploy
+     * downloads from: the map from the model registry key (the plan's modelId)
+     * to the artifact (its repo, artifact file, optional full file list, and
+     * advertised model id) that ensureModelDownloads reads. The maps are
+     * provider data (each engine's own `*_MODEL_ARTIFACTS`), so the engine
+     * supplies its map here and the base never imports the providers. The
+     * default is undefined: an engine whose artifact path is resolved from the
+     * plan's model file rather than a registry key (Basalt) declares none and
+     * drives the shared download steps itself.
+     */
+    protected modelArtifacts(): Record<string, ModelArtifactRef> | undefined;
+    /**
+     * ensureModelDownloads runs the shared model-artifact download rule once for
+     * a process plan: it reads this engine's modelArtifacts() map at the plan's
+     * modelId, and an unmapped key is a local artifact file name the user owns
+     * (a directory-scanned model) that launches as-is with no download and no
+     * host call. A mapped artifact resolves the download target (the hub-cache
+     * layout for the default model directory, the flat `--local-dir` target for
+     * a user override), builds the one download entry, and short-circuits on
+     * the shared presence gate: a model the Get steps already downloaded (the
+     * deterministic snapshot, never a bare blobs folder) launches without a
+     * re-fetch, so a launch after a Get downloads nothing. Only when a download
+     * actually runs does it report the 'download' progress phase (the accurate
+     * placement the plan asked every engine to share) and run the gated,
+     * audited hf download; a failure returns through the shared detail.
+     */
+    protected ensureModelDownloads(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
     /**
      * beforeSpawn runs the engine's pre-spawn steps in the shared process
      * sequence: a model download, a config artifact stamp, a chat-template

@@ -14,7 +14,7 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
+import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelDownloadTarget, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { NINFER_PARAMETERS } from "./ninfer.js";
@@ -212,49 +212,29 @@ export class NInferAdapter extends EngineAdapter {
         };
     }
     /**
-     * beforeSpawn runs the model download and then the chat-template rewrite,
-     * the order the deleted deploy body ran them; the base then resolves argv
-     * against the engine directory and spawns.
+     * The NInfer model artifacts, read at the plan's model key by the base
+     * `ensureModelDownloads` (TASK-014).
+     */
+    modelArtifacts() {
+        return NINFER_MODEL_ARTIFACTS;
+    }
+    /**
+     * beforeSpawn runs the base model-artifact download and then the
+     * chat-template rewrite, the order the deleted deploy body ran them; the
+     * base then resolves argv against the engine directory and spawns. The
+     * template rewrite announces its own download phase, the beat the base
+     * model rule does not carry.
      */
     async beforeSpawn(plan, options) {
-        options?.onProgress?.('download');
-        const download = await this.downloadModel(plan, options?.onLog);
+        const download = await this.ensureModelDownloads(plan, options);
         if (!download.ok)
             return download;
+        options?.onProgress?.('download');
         // A chat template the user picked as an HF repo reference (the combo
         // control's known choices) is not a path the engine can read, so the
         // deploy step downloads it into the model directory and rewrites the
         // --chat-template flag to the local file before the spawn.
-        options?.onProgress?.('download');
         return this.resolveChatTemplate(plan, options?.onLog);
-    }
-    async downloadModel(plan, log) {
-        const artifact = plan.modelId !== undefined ? NINFER_MODEL_ARTIFACTS[plan.modelId] : undefined;
-        if (artifact === undefined)
-            return { ok: true };
-        // The hub-cache layout (no --local-dir) applies when the model directory is
-        // the plugin default; a user override keeps the flat --local-dir target.
-        const { baseDir, useHubCache } = modelDownloadTarget(plan.modelDirectory);
-        const entry = {
-            engineId: this.id,
-            modelId: plan.modelId ?? '',
-            label: artifact.modelId,
-            url: `https://huggingface.co/${artifact.repo}`,
-            file: artifact.file,
-        };
-        // A model the shared Get-steps routine already downloaded is on disk, so
-        // the deploy step skips the re-fetch and a launch after a Get does no
-        // duplicate download. Presence is the deterministic snapshot the resolved
-        // layout holds (modelArtifactPresent), never a bare blobs folder: a cache
-        // whose snapshot links are missing re-runs the cheap hf download, which
-        // reuses the blobs and writes the links.
-        if (modelArtifactPresent(entry, baseDir, useHubCache))
-            return { ok: true };
-        const download = await auditRun(this.host, hfDownloadCommand(entry, baseDir, useHubCache), log);
-        if (!download.ok) {
-            return { ok: false, detail: `model download failed: ${download.detail ?? 'unknown'}` };
-        }
-        return { ok: true };
     }
     /**
      * resolveChatTemplate rewrites a --chat-template flag that carries an HF repo

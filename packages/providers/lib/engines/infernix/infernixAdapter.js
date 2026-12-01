@@ -15,7 +15,7 @@
  * @module dsh-plugin-local-infer/providers/engines/infernix/infernixAdapter
  */
 import { join } from 'node:path';
-import { EngineAdapter, auditRun, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
+import { EngineAdapter, customArgFlags, flagsFromSpecs, hfHubCacheDirectory, hubCacheSnapshotFilePath, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { INFERNIX_MODEL_ARTIFACTS, INFERNIX_PARAMETERS, infernixArtifactFor, infernixDraftModelPath, infernixModelKey, } from "./infernix.js";
@@ -137,51 +137,23 @@ export class InfernixAdapter extends EngineAdapter {
         };
     }
     /**
-     * beforeSpawn runs the model download the deleted deploy body ran (and the
-     * n-gram volume for the multi-file Flash-Next repo); the base then resolves
-     * argv against the engine directory (a no-op today: the OS binary functions
-     * return bare names that resolve on the PATH) and spawns.
+     * The Infernix model artifacts, read at the plan's model key by the base
+     * `ensureModelDownloads` (TASK-014). The multi-file Flash-Next entry
+     * downloads its whole repo through the shared `modelDownloadEntry` rule, so
+     * the n-gram volume lands beside the shards the engine loads.
+     */
+    modelArtifacts() {
+        return INFERNIX_MODEL_ARTIFACTS;
+    }
+    /**
+     * beforeSpawn runs the base model-artifact download (the multi-file
+     * Flash-Next entry pulls its whole repo, n-gram volume included, via the
+     * shared entry rule); the base then resolves argv against the engine
+     * directory (a no-op today: the OS binary functions return bare names that
+     * resolve on the PATH) and spawns.
      */
     async beforeSpawn(plan, options) {
-        options?.onProgress?.('download');
-        return this.downloadModel(plan, options?.onLog);
-    }
-    async downloadModel(plan, log) {
-        const artifact = plan.modelId !== undefined ? INFERNIX_MODEL_ARTIFACTS[plan.modelId] : undefined;
-        // A model key that names a local artifact file carries no artifact entry,
-        // so the file the user has on disk launches as-is without a download.
-        if (artifact === undefined)
-            return { ok: true };
-        // The hub-cache layout (no --local-dir) applies when the model directory is
-        // the plugin default; a user override keeps the flat --local-dir target.
-        const { baseDir, useHubCache } = modelDownloadTarget(plan.modelDirectory);
-        // A multi-file artifact (the Flash-Next shards) downloads the whole repo,
-        // which carries the n-gram volume beside the shards, so the
-        // --ngram-volume flag points at a file the same download left on disk.
-        // A single-file artifact downloads the file alone.
-        const repo = artifact.repo;
-        const files = artifact.files ?? [artifact.file];
-        const entry = {
-            engineId: this.id,
-            modelId: plan.modelId ?? '',
-            label: artifact.modelId,
-            url: `https://huggingface.co/${repo}`,
-            ...(files.length > 1 ? {} : { file: artifact.file }),
-        };
-        // A model the shared Get-steps routine already downloaded is on disk, so
-        // the deploy step skips the re-fetch and a launch after a Get does no
-        // duplicate download. Presence is the snapshot the hub-cache layout
-        // resolves or the flat artifact path (modelArtifactPresent), never a
-        // bare blobs folder: a cache whose snapshot links are missing (the
-        // interrupted first download) re-runs the cheap hf download, which
-        // reuses the blobs and writes the links.
-        if (modelArtifactPresent(entry, baseDir, useHubCache))
-            return { ok: true };
-        const download = await auditRun(this.host, hfDownloadCommand(entry, baseDir, useHubCache), log);
-        if (!download.ok) {
-            return { ok: false, detail: `model download failed: ${download.detail ?? 'unknown'}` };
-        }
-        return { ok: true };
+        return this.ensureModelDownloads(plan, options);
     }
 }
 //# sourceMappingURL=infernixAdapter.js.map

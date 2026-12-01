@@ -1,10 +1,11 @@
 /**
  * The deploy-step mechanics the engine adapters drive: the command audit
  * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
- * argv resolution (`resolveLaunchArgv`), the pid-tail stop (`stopProcessPlan`),
- * the health poll with its URL logging and delay (`pollHealth`,
- * `logHealthPoll`, `delay`) and the poll-to-start-phase map
- * (`healthStateFromPoll`), and the config-file model-path stamp
+ * argv resolution (`resolveLaunchArgv`), the model-artifact download rule
+ * (`modelDownloadEntry`, `downloadModelArtifact`, `modelArtifactFilePath`),
+ * the pid-tail stop (`stopProcessPlan`), the health poll with its URL logging
+ * and delay (`pollHealth`, `logHealthPoll`, `delay`) and the poll-to-start-
+ * phase map (`healthStateFromPoll`), and the config-file model-path stamp
  * (`configContentWithModelPath`). They run through a `LifecycleHost` and
  * touch no child process: the node host implementation
  * (`createNodeLifecycleHost`) stays in `packages/providers/src/adapters.ts`,
@@ -14,6 +15,7 @@
  */
 import { isAbsolute, join } from 'node:path';
 import { commandLogLine, urlLogLine } from "./adapter.js";
+import { hfDownloadCommand, hubCacheSnapshotFilePath, repoIdFromUrl } from "./models.js";
 /**
  * trackChild stores a spawned handle in the adapter's children map and ties
  * the entry's lifetime to the child's: when the child ends (a crash, a pkill,
@@ -73,6 +75,58 @@ export async function auditRun(host, command, log, options) {
         log(outcome.stdout.endsWith('\n') ? outcome.stdout : `${outcome.stdout}\n`);
     }
     return outcome;
+}
+/**
+ * modelDownloadEntry builds the `DefaultModel` download entry one engine's
+ * deploy step and the download routes share for one model artifact: the
+ * engine id, the registry key the plan carried, the advertised model id as
+ * the label, the Hugging Face repo URL, and the artifact file. A multi-file
+ * artifact drops the `file` key so the download pulls the whole repo, whose
+ * n-gram volume sits beside the shards the engine loads; the Infernix
+ * Flash-Next shards are the entry that ships this way. A single-file artifact
+ * keeps its file, so the download fetches just that file.
+ */
+export function modelDownloadEntry(engineId, modelId, artifact) {
+    const files = artifact.files ?? [artifact.file];
+    return {
+        engineId,
+        modelId,
+        label: artifact.modelId,
+        url: `https://huggingface.co/${artifact.repo}`,
+        ...(files.length > 1 ? {} : { file: artifact.file }),
+    };
+}
+/**
+ * downloadModelArtifact runs one model artifact's gated `hf download` through
+ * the audited rule (its `$ <command>` line reaches the log sink before the
+ * child spawns) and reports the shared DeployResult: ok on success, or the
+ * shared `model download failed: <detail>` (the `unknown` fallback for a
+ * detail-less outcome) on failure. It is the one hf download every engine's
+ * deploy step and the model-list routes run; the caller decides whether to
+ * run it (the modelArtifactPresent gate) and what layout to target.
+ */
+export async function downloadModelArtifact(host, entry, baseDir, useHubCache, log) {
+    const download = await auditRun(host, hfDownloadCommand(entry, baseDir, useHubCache), log);
+    if (!download.ok) {
+        return { ok: false, detail: `model download failed: ${download.detail ?? 'unknown'}` };
+    }
+    return { ok: true };
+}
+/**
+ * modelArtifactFilePath resolves the concrete file path a model artifact
+ * lives at after its download, for the caller that serves or stamps that
+ * path (Basalt). Under the hub-cache layout it is the deterministic snapshot
+ * pick (hubCacheSnapshotFilePath); a null return means no snapshot holds the
+ * file, which the caller reads as an artifact the download never delivered.
+ * Under the flat layout it is the model-directory join.
+ */
+export function modelArtifactFilePath(entry, baseDir, useHubCache) {
+    if (useHubCache) {
+        return hubCacheSnapshotFilePath(baseDir, repoIdFromUrl(entry.url), entry.file ?? '');
+    }
+    return entry.file === undefined || entry.file === ''
+        ? null
+        : join(baseDir, entry.file);
 }
 /**
  * stopProcessPlan signals the engine process a stop targets when the adapter
