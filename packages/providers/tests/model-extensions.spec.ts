@@ -1,16 +1,16 @@
 /**
  * model-extensions.spec.ts pins each engine adapter's declared model
- * artifact data (TASK-004) against the baseline table measured at head
- * 609bae2, so a declaration edit that changes a Model dropdown is a
- * deliberate act. The table's three columns map to the declarations:
- * "flat dir scan offers" reads modelScanExtensions (files) plus the
- * modelScanRepoDirectories directory form (repo directories holding a
- * `.safetensors` weight file), "hub cache scan offers" and "local-name
- * detect" read modelFileExtensions (the local-artifact-name rule runs only
- * in the adapters that call isLocalArtifactName). The core scans join the
- * declarations in TASK-005; the table stays the contract until then.
+ * artifact data against the baseline table measured at head 609bae2, so a
+ * declaration edit that changes a Model dropdown is a deliberate act. The
+ * table's three columns map to the declarations: "flat dir scan offers"
+ * reads modelScanExtensions (files) plus the modelScanRepoDirectories
+ * directory form (repo directories holding a `.safetensors` weight file),
+ * "hub cache scan offers" and "local-name detect" read modelFileExtensions
+ * (the local-artifact-name rule runs only in the adapters that call
+ * isLocalArtifactName). The core model scans take these declarations as
+ * data, never an engine id, so this table is the contract the scans read.
  *
- * Baseline table (docs/PLAN-adapter-findings-TASK-004):
+ * Baseline table (measured at head 609bae2):
  * | engine    | flat dir scan offers          | hub cache scan offers      | local-name detect |
  * | --------- | ----------------------------- | -------------------------- | ----------------- |
  * | ninfer    | `.ninfer` files               | repos holding `.ninfer`    | `.ninfer`         |
