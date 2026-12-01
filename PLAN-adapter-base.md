@@ -459,7 +459,15 @@ mapping binds those tasks.
     owns. Fixed by TASK-018 (2026-12-01): the twelve OS binary functions the
     prose names are deleted (item 1), llama.cpp's and Infernix's `beforeSpawn`
     docs now ground the no-op in the profile binary being a bare name the base
-    `resolveProcessArgv` rule resolves, and NInfer's doc carries no such claim.
+    `resolveProcessArgv` rule resolves, and NInfer's doc carries no such claim.36. (TASK-018) `packages/core/src/models.ts` `modelEntriesForEngine` and
+    `modelCacheEntriesForEngine` switch on engine ids with per-engine file
+    extension tables, so core holds engine-specific data. Pre-existing and
+    outside every task's item list. Recorded for the user: the same
+    `isLocalArtifactName` list TASK-018 added is now the second home for those
+    extensions, so a future pass should have the engine declare one list and
+    have both readers consume it. No task owns it in this plan.
+
+
 
 Drift rows 14-18 map as follows: the `withLogs` closure goes to TASK-012; the
 health-URL spelling and the docker argv plus `${engineId}-${port}`
