@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import type { EngineAdapter } from './adapter.ts'
 
 /**
  * DefaultModel is one entry of the plugin's default model list: the engine it
@@ -323,7 +324,8 @@ function readHubCacheRef(refPath: string): string {
  * ModelDirectoryEntry is one top-level entry of a model directory listing:
  * the entry name, whether it is a directory, and for directories whether the
  * entry holds a `.safetensors` weight file, the marker of a usable Hugging
- * Face model repo the Hyper-Qwen engine consumes.
+ * Face model repo an engine declaring the directory form of the flat scan
+ * (`modelScanRepoDirectories`) consumes.
  */
 export interface ModelDirectoryEntry {
   name: string
@@ -333,48 +335,26 @@ export interface ModelDirectoryEntry {
 
 /**
  * modelEntriesForEngine filters a model directory listing down to the model
- * entries the engine's Model dropdown offers: NInfer takes `.ninfer`
- * artifacts, Infernix takes `.ninfer` artifacts and its own `.infernix`
- * files, llama.cpp takes `.gguf` files, and Hyper-Qwen takes the repo
- * directories that hold a `.safetensors` weight file. Every other engine
- * (Strata) offers nothing, matching its empty default list. The result is
- * sorted, so the dropdown order is stable across summary fetches.
+ * entries an engine's Model dropdown offers, driven by the adapter's declared
+ * scan data alone: the file form lists the top-level files ending in one of
+ * `modelScanExtensions`, and the directory form (`modelScanRepoDirectories`)
+ * lists the top-level repo directories holding a `.safetensors` weight file
+ * instead. An engine declaring neither offers nothing. The result is sorted,
+ * so the dropdown order is stable across summary fetches.
  */
 export function modelEntriesForEngine(
   entries: readonly ModelDirectoryEntry[],
-  engineId: string,
+  scan: Pick<EngineAdapter, 'modelScanExtensions' | 'modelScanRepoDirectories'>,
 ): string[] {
-  let names: string[]
-  switch (engineId) {
-    case 'ninfer':
-      names = entries
-        .filter((entry) => !entry.isDirectory && entry.name.endsWith('.ninfer'))
-        .map((entry) => entry.name)
-      break
-    case 'infernix':
-      // Infernix loads NInfer artifacts unchanged plus its own `.infernix`
-      // files, so the dropdown offers both extensions.
-      names = entries
-        .filter(
+  const names = (
+    scan.modelScanRepoDirectories
+      ? entries.filter((entry) => entry.isDirectory && entry.hasSafetensors === true)
+      : entries.filter(
           (entry) =>
             !entry.isDirectory &&
-            (entry.name.endsWith('.ninfer') || entry.name.endsWith('.infernix')),
+            scan.modelScanExtensions.some((extension) => entry.name.endsWith(extension)),
         )
-        .map((entry) => entry.name)
-      break
-    case 'llamacpp':
-      names = entries
-        .filter((entry) => !entry.isDirectory && entry.name.endsWith('.gguf'))
-        .map((entry) => entry.name)
-      break
-    case 'hyperqwen':
-      names = entries
-        .filter((entry) => entry.isDirectory && entry.hasSafetensors === true)
-        .map((entry) => entry.name)
-      break
-    default:
-      names = []
-  }
+  ).map((entry) => entry.name)
   return names.sort()
 }
 
@@ -391,41 +371,22 @@ export interface ModelCacheEntry {
 
 /**
  * modelCacheEntriesForEngine filters the hub cache's `models--*` directories
- * down to the models the engine's Model dropdown offers, by the artifact types
- * each engine serves: Basalt `.basalt`, NInfer `.ninfer`, Infernix
- * `.ninfer`/`.infernix`, llama.cpp `.gguf`, Hyper-Qwen a repo holding a
- * `.safetensors` weight file, and Strata `.gguf`/`.safetensors`. An engine with
- * no matching cached model lists none. The result is the repo ids the
- * dropdown shows, sorted for a stable order across summary fetches.
+ * down to the models an engine's Model dropdown offers: a cached repo
+ * qualifies when its snapshots hold a file ending in one of the engine's
+ * declared `modelFileExtensions`. An engine declaring no extension lists
+ * none. The result is the repo ids the dropdown shows, sorted for a stable
+ * order across summary fetches.
  */
 export function modelCacheEntriesForEngine(
   entries: readonly ModelCacheEntry[],
-  engineId: string,
+  scan: Pick<EngineAdapter, 'modelFileExtensions'>,
 ): string[] {
-  const serves = (files: readonly string[]): boolean => {
-    switch (engineId) {
-      case 'basalt':
-        return files.some((file) => file.endsWith('.basalt'))
-      case 'ninfer':
-        return files.some((file) => file.endsWith('.ninfer'))
-      case 'infernix':
-        return files.some(
-          (file) => file.endsWith('.ninfer') || file.endsWith('.infernix'),
-        )
-      case 'llamacpp':
-        return files.some((file) => file.endsWith('.gguf'))
-      case 'hyperqwen':
-        return files.some((file) => file.endsWith('.safetensors'))
-      case 'strata':
-        return files.some(
-          (file) => file.endsWith('.gguf') || file.endsWith('.safetensors'),
-        )
-      default:
-        return false
-    }
-  }
   return entries
-    .filter((entry) => serves(entry.files))
+    .filter((entry) =>
+      entry.files.some((file) =>
+        scan.modelFileExtensions.some((extension) => file.endsWith(extension)),
+      ),
+    )
     .map((entry) => entry.repoId)
     .sort()
 }

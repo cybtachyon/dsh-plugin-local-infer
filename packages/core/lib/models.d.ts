@@ -1,3 +1,4 @@
+import type { EngineAdapter } from './adapter.ts';
 /**
  * DefaultModel is one entry of the plugin's default model list: the engine it
  * belongs to, the registry key the config `model` field carries, the display
@@ -176,7 +177,8 @@ export declare function hubCacheSnapshotFilePath(hubCache: string, repoId: strin
  * ModelDirectoryEntry is one top-level entry of a model directory listing:
  * the entry name, whether it is a directory, and for directories whether the
  * entry holds a `.safetensors` weight file, the marker of a usable Hugging
- * Face model repo the Hyper-Qwen engine consumes.
+ * Face model repo an engine declaring the directory form of the flat scan
+ * (`modelScanRepoDirectories`) consumes.
  */
 export interface ModelDirectoryEntry {
     name: string;
@@ -185,14 +187,14 @@ export interface ModelDirectoryEntry {
 }
 /**
  * modelEntriesForEngine filters a model directory listing down to the model
- * entries the engine's Model dropdown offers: NInfer takes `.ninfer`
- * artifacts, Infernix takes `.ninfer` artifacts and its own `.infernix`
- * files, llama.cpp takes `.gguf` files, and Hyper-Qwen takes the repo
- * directories that hold a `.safetensors` weight file. Every other engine
- * (Strata) offers nothing, matching its empty default list. The result is
- * sorted, so the dropdown order is stable across summary fetches.
+ * entries an engine's Model dropdown offers, driven by the adapter's declared
+ * scan data alone: the file form lists the top-level files ending in one of
+ * `modelScanExtensions`, and the directory form (`modelScanRepoDirectories`)
+ * lists the top-level repo directories holding a `.safetensors` weight file
+ * instead. An engine declaring neither offers nothing. The result is sorted,
+ * so the dropdown order is stable across summary fetches.
  */
-export declare function modelEntriesForEngine(entries: readonly ModelDirectoryEntry[], engineId: string): string[];
+export declare function modelEntriesForEngine(entries: readonly ModelDirectoryEntry[], scan: Pick<EngineAdapter, 'modelScanExtensions' | 'modelScanRepoDirectories'>): string[];
 /**
  * ModelCacheEntry is one `models--*` directory in the hub cache: the repo id
  * the directory names (the `{namespace}/{name}` decoded from the
@@ -205,12 +207,11 @@ export interface ModelCacheEntry {
 }
 /**
  * modelCacheEntriesForEngine filters the hub cache's `models--*` directories
- * down to the models the engine's Model dropdown offers, by the artifact types
- * each engine serves: Basalt `.basalt`, NInfer `.ninfer`, Infernix
- * `.ninfer`/`.infernix`, llama.cpp `.gguf`, Hyper-Qwen a repo holding a
- * `.safetensors` weight file, and Strata `.gguf`/`.safetensors`. An engine with
- * no matching cached model lists none. The result is the repo ids the
- * dropdown shows, sorted for a stable order across summary fetches.
+ * down to the models an engine's Model dropdown offers: a cached repo
+ * qualifies when its snapshots hold a file ending in one of the engine's
+ * declared `modelFileExtensions`. An engine declaring no extension lists
+ * none. The result is the repo ids the dropdown shows, sorted for a stable
+ * order across summary fetches.
  */
-export declare function modelCacheEntriesForEngine(entries: readonly ModelCacheEntry[], engineId: string): string[];
+export declare function modelCacheEntriesForEngine(entries: readonly ModelCacheEntry[], scan: Pick<EngineAdapter, 'modelFileExtensions'>): string[];
 //# sourceMappingURL=models.d.ts.map

@@ -42,7 +42,7 @@ import type { MeterModel } from '../meter.ts'
 import { renderMeter } from '../meter.ts'
 import type { WarningsModel } from '../warnings.ts'
 import { renderWarnings } from '../warnings.ts'
-import { relinkStoredProviders, resolveAdapter } from '../ops/engine.ts'
+import { relinkStoredProviders } from '../ops/engine.ts'
 import { resolveModelRow } from '../ops/model.ts'
 import { chatTemplateLabel, isHfRepoReference, resolveModelRegistryId } from './summaryHelpers.ts'
 
@@ -269,14 +269,27 @@ export async function buildSummary(
   // back into the stored config.
   const resolution = resolveModelDirectory(config.modelDirectory, entry, hubCacheRoot)
   const modelDirectory = resolution.directory
-  // The model scan lists the models the selected engine can serve: the hub
-  // cache's `models--*` directories (the repo ids, filtered by the engine's
-  // artifact types) when the model directory is the plugin default, else the
-  // flat directory's top-level entries. A missing directory reads as an empty
-  // list.
-  const modelFiles = resolution.useHubCache
-    ? modelCacheEntriesForEngine(localInfer.listModelCache(), engine.id)
-    : modelEntriesForEngine(localInfer.listModelDirectory(modelDirectory), engine.id)
+  // The selected engine's registered adapter, resolved once: the source of
+  // the model-scan declarations the dropdown scans filter by, and the row
+  // the registration check below renders through. An engine id with no
+  // registered adapter scans nothing and reads as unregistered.
+  const engineAdapter = localInfer
+    .registeredEngines()
+    .find((registered) => registered.id === engine.id)
+  // The model scan lists the models the selected engine can serve, filtered
+  // by the adapter's declared scan data: the hub cache's `models--*`
+  // directories (the repo ids whose snapshots hold a declared
+  // modelFileExtensions artifact) when the model directory is the plugin
+  // default, else the flat directory's top-level entries (the declared
+  // modelScanExtensions files, or the weight-bearing repo directories for an
+  // engine declaring the directory form). A missing directory reads as an
+  // empty list.
+  const modelFiles =
+    engineAdapter === undefined
+      ? []
+      : resolution.useHubCache
+        ? modelCacheEntriesForEngine(localInfer.listModelCache(), engineAdapter)
+        : modelEntriesForEngine(localInfer.listModelDirectory(modelDirectory), engineAdapter)
   // The model status checks the selected model against the model directory
   // and probes the hf CLI, so the card shows its Download row (or the URL
   // row) only while the model is absent.
@@ -387,15 +400,16 @@ export async function buildSummary(
   // the flag names the same entry the register step wrote while the engine
   // answers, and a down engine (no discovery) reads as unregistered.
   let registered = false
-  try {
-    const regAdapter = resolveAdapter(localInfer, engine.id)
-    const regPlan = regAdapter.renderLaunch(config, hardware)
-    const regRow = await resolveModelRow(regAdapter, regPlan, config)
-    const regEntry = buildModelEntry(regPlan, regRow)
-    registered = await localInfer.modelIsRegistered(regEntry.providerId, regRow.id)
-  } catch {
-    // A missing adapter, a missing settings seam, or a refused read all
-    // read as unregistered, which hides the Remove button (a no-op removal).
+  if (engineAdapter !== undefined) {
+    try {
+      const regPlan = engineAdapter.renderLaunch(config, hardware)
+      const regRow = await resolveModelRow(engineAdapter, regPlan, config)
+      const regEntry = buildModelEntry(regPlan, regRow)
+      registered = await localInfer.modelIsRegistered(regEntry.providerId, regRow.id)
+    } catch {
+      // A missing settings seam or a refused read reads as unregistered,
+      // which hides the Remove button (a no-op removal).
+    }
   }
   return {
     engines: ENGINES.map((entry) => {

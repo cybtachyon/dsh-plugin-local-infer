@@ -21,6 +21,7 @@ import type {
   InstallResult,
   LaunchPlan,
   LifecycleHost,
+  ModelCacheEntry,
   ModelDirectoryEntry,
   ModelRow,
   ProviderLaunchRecord,
@@ -93,15 +94,24 @@ export const TEST_DEP: SystemDep = {
  * it renders a fixed process plan and reports a healthy launch, so the
  * route's plan render and the service call are the only things under test.
  * The optional modelRef stands in for the adapter's model seam, so the
- * register route's model-row resolution is the thing under test.
+ * register route's model-row resolution is the thing under test. The
+ * optional scan carries the model-scan declarations the summary's Model
+ * dropdown scans filter by (the base's empty declarations stand by default).
  */
 export function fakeAdapter(
   id: string,
   modelRef?: { id: string; name: string },
+  scan?: Pick<
+    EngineAdapter,
+    'modelFileExtensions' | 'modelScanExtensions' | 'modelScanRepoDirectories'
+  >,
 ): EngineAdapter {
   return {
     id,
     supports: { docker: true, local: true },
+    modelFileExtensions: scan?.modelFileExtensions ?? [],
+    modelScanExtensions: scan?.modelScanExtensions ?? [],
+    modelScanRepoDirectories: scan?.modelScanRepoDirectories ?? false,
     parameters: () => [],
     renderLaunch: (_config: Config, _hw: HardwareProfile): LaunchPlan => ({
       engineId: id,
@@ -182,6 +192,7 @@ export function stubService(
     chatTemplateDownloadResult?: DownloadResult
     modelIsRegisteredResult?: boolean
     modelEntries?: ModelDirectoryEntry[]
+    modelCacheEntries?: ModelCacheEntry[]
     providerStatuses?: (
       providers: readonly ProviderRef[],
     ) => Promise<Record<string, ProviderStatus>>
@@ -377,7 +388,7 @@ export function stubService(
     registeredDepPlans: () => new Map(),
     installString: async () => '',
     defaultDatasetDirectory: () => MODEL_DIR,
-    listModelCache: () => [],
+    listModelCache: () => extras.modelCacheEntries ?? [],
   }
 }
 

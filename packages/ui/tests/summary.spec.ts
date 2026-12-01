@@ -21,7 +21,16 @@ import { localInferConfigPath, readConfig, writeConfig } from '../src/config.ts'
 import { downloadFor } from '../src/ops/hf.ts'
 import { registerLocalInferRoute, RouteError } from '../src/route.ts'
 import { buildSummary } from '../src/viewmodels/summary.ts'
-import { BREAKDOWN, FIRED, FITS, HW, MODEL_DIR, pointHomeAt, stubService } from './fixtures.ts'
+import {
+  BREAKDOWN,
+  fakeAdapter,
+  FIRED,
+  FITS,
+  HW,
+  MODEL_DIR,
+  pointHomeAt,
+  stubService,
+} from './fixtures.ts'
 
 describe('local-infer route read model', () => {
   let home: string
@@ -475,8 +484,28 @@ describe('model defaults, status, and download read model', () => {
   it('seeds the summary with the directory-scanned model files for the engine', async () => {
     // A modelDirectory override keeps the flat layout, so the scan lists the
     // directory entries through listModelDirectory (the hub-cache scan is the
-    // default case, served by listModelCache).
+    // default case, served by listModelCache). Each fake adapter carries the
+    // model-scan declarations of the real adapter for its engine (pinned by
+    // providers/tests/model-extensions.spec.ts), so the case proves the
+    // summary wires the declared data through to the render model unchanged.
     const service = stubService([], {
+      engines: [
+        fakeAdapter('ninfer', undefined, {
+          modelFileExtensions: ['.ninfer'],
+          modelScanExtensions: ['.ninfer'],
+        }),
+        fakeAdapter('llamacpp', undefined, {
+          modelFileExtensions: ['.gguf'],
+          modelScanExtensions: ['.gguf'],
+        }),
+        fakeAdapter('hyperqwen', undefined, {
+          modelFileExtensions: ['.safetensors'],
+          modelScanRepoDirectories: true,
+        }),
+        fakeAdapter('strata', undefined, {
+          modelFileExtensions: ['.gguf', '.safetensors'],
+        }),
+      ],
       modelEntries: [
         { name: 'qwen3_8_27b_swift15abl_nvfp4full-dflash2.ninfer', isDirectory: false },
         { name: 'Qwen3.8-27B-Q4_K_M.gguf', isDirectory: false },
@@ -501,12 +530,49 @@ describe('model defaults, status, and download read model', () => {
       config: { modelDirectory: MODEL_DIR },
     })
     expect(hyperqwen.modelFiles).toEqual(['Qwen3.8-27B-W4A16-AutoRound-fast'])
-    // Strata offers no dense-Qwen model, so the scan reads as empty.
+    // Strata declares no scanned files, so the scan reads as empty.
     const strata = await buildSummary(service, {
       engine: 'strata',
       config: { modelDirectory: MODEL_DIR },
     })
     expect(strata.modelFiles).toEqual([])
+  })
+
+  it('seeds the summary with the hub-cache model repos for the engine', async () => {
+    // The default layout (no modelDirectory override) scans the hub cache's
+    // models--* directories through listModelCache, filtered by each engine's
+    // declared modelFileExtensions.
+    const service = stubService([], {
+      engines: [
+        fakeAdapter('ninfer', undefined, { modelFileExtensions: ['.ninfer'] }),
+        fakeAdapter('infernix', undefined, { modelFileExtensions: ['.ninfer', '.infernix'] }),
+        fakeAdapter('basalt', undefined, { modelFileExtensions: ['.basalt'] }),
+        fakeAdapter('hyperqwen', undefined, { modelFileExtensions: ['.safetensors'] }),
+      ],
+      modelCacheEntries: [
+        { repoId: 'jesdga/Qwen3.8-Flash-Next-Basalt', files: ['Qwen3.8-FN-NVFP4-DQ6_K.basalt'] },
+        { repoId: 'neroued/Qwen3.8-27B-nvfp4-NInfer', files: ['qwen3_8_27b_nvfp4.ninfer'] },
+        {
+          repoId: 'Wallawalla47/Qwen3.8-Flash-Next-NVIDIA-NVFP4-Dense8-Infernix',
+          files: ['Qwen3.8-Flash-Next-NVIDIA-NVFP4-Dense8-Infernix-00001-of-00003.infernix'],
+        },
+        {
+          repoId: 'born2bewild/Qwen3.8-27B-W4A16-AutoRound-fast',
+          files: ['model-00001-of-00002.safetensors'],
+        },
+      ],
+    })
+    const ninfer = await buildSummary(service, { engine: 'ninfer', config: {} })
+    expect(ninfer.modelFiles).toEqual(['neroued/Qwen3.8-27B-nvfp4-NInfer'])
+    const infernix = await buildSummary(service, { engine: 'infernix', config: {} })
+    expect(infernix.modelFiles).toEqual([
+      'Wallawalla47/Qwen3.8-Flash-Next-NVIDIA-NVFP4-Dense8-Infernix',
+      'neroued/Qwen3.8-27B-nvfp4-NInfer',
+    ])
+    const basalt = await buildSummary(service, { engine: 'basalt', config: {} })
+    expect(basalt.modelFiles).toEqual(['jesdga/Qwen3.8-Flash-Next-Basalt'])
+    const hyperqwen = await buildSummary(service, { engine: 'hyperqwen', config: {} })
+    expect(hyperqwen.modelFiles).toEqual(['born2bewild/Qwen3.8-27B-W4A16-AutoRound-fast'])
   })
 })
 

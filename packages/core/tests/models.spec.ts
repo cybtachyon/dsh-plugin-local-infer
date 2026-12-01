@@ -131,6 +131,8 @@ describe('hfChatTemplateCommand', () => {
 })
 
 describe('modelEntriesForEngine', () => {
+  // The scans take the adapter's declared scan data (TASK-005); the per-engine
+  // declarations stay pinned by providers/tests/model-extensions.spec.ts.
   const entries: ModelDirectoryEntry[] = [
     { name: 'qwen3_8_27b_swift15abl_nvfp4full-dflash2.ninfer', isDirectory: false },
     { name: 'Qwen3.8-Flash-Next-DFlash2-Infernix.infernix', isDirectory: false },
@@ -140,35 +142,61 @@ describe('modelEntriesForEngine', () => {
     { name: 'notes.txt', isDirectory: false },
   ]
 
-  it('offers the .ninfer artifacts to NInfer', () => {
-    expect(modelEntriesForEngine(entries, 'ninfer')).toEqual([
-      'qwen3_8_27b_swift15abl_nvfp4full-dflash2.ninfer',
-    ])
+  it('offers the files matching a declared extension', () => {
+    expect(
+      modelEntriesForEngine(entries, {
+        modelScanExtensions: ['.ninfer'],
+        modelScanRepoDirectories: false,
+      }),
+    ).toEqual(['qwen3_8_27b_swift15abl_nvfp4full-dflash2.ninfer'])
   })
 
-  it('offers the .ninfer and .infernix artifacts to Infernix', () => {
-    expect(modelEntriesForEngine(entries, 'infernix')).toEqual([
+  it('offers the files matching any of several declared extensions', () => {
+    expect(
+      modelEntriesForEngine(entries, {
+        modelScanExtensions: ['.ninfer', '.infernix'],
+        modelScanRepoDirectories: false,
+      }),
+    ).toEqual([
       'Qwen3.8-Flash-Next-DFlash2-Infernix.infernix',
       'qwen3_8_27b_swift15abl_nvfp4full-dflash2.ninfer',
     ])
   })
 
-  it('offers the .gguf files to llama.cpp', () => {
-    expect(modelEntriesForEngine(entries, 'llamacpp')).toEqual(['Qwen3.8-27B-Q4_K_M.gguf'])
+  it('offers the .gguf files to a .gguf declaration', () => {
+    expect(
+      modelEntriesForEngine(entries, {
+        modelScanExtensions: ['.gguf'],
+        modelScanRepoDirectories: false,
+      }),
+    ).toEqual(['Qwen3.8-27B-Q4_K_M.gguf'])
   })
 
-  it('offers the weight-bearing repo directories to Hyper-Qwen', () => {
-    expect(modelEntriesForEngine(entries, 'hyperqwen')).toEqual([
-      'Qwen3.8-27B-W4A16-AutoRound-fast',
-    ])
+  it('offers the weight-bearing repo directories in the directory form', () => {
+    expect(
+      modelEntriesForEngine(entries, {
+        modelScanExtensions: [],
+        modelScanRepoDirectories: true,
+      }),
+    ).toEqual(['Qwen3.8-27B-W4A16-AutoRound-fast'])
   })
 
-  it('offers nothing to every other engine', () => {
-    expect(modelEntriesForEngine(entries, 'strata')).toEqual([])
+  it('offers nothing to an engine declaring no scan data', () => {
+    expect(
+      modelEntriesForEngine(entries, {
+        modelScanExtensions: [],
+        modelScanRepoDirectories: false,
+      }),
+    ).toEqual([])
   })
 
   it('reads an empty listing as an empty list', () => {
-    expect(modelEntriesForEngine([], 'ninfer')).toEqual([])
+    expect(
+      modelEntriesForEngine([], {
+        modelScanExtensions: ['.ninfer'],
+        modelScanRepoDirectories: false,
+      }),
+    ).toEqual([])
   })
 })
 
@@ -300,41 +328,45 @@ describe('modelCacheEntriesForEngine', () => {
     { repoId: 'acme/weights-only', files: ['model.safetensors'] },
   ]
 
-  it('offers the .basalt model to Basalt', () => {
-    expect(modelCacheEntriesForEngine(cache, 'basalt')).toEqual([
+  it('offers the repos holding a .basalt artifact', () => {
+    expect(modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.basalt'] })).toEqual([
       'jesdga/Qwen3.8-Flash-Next-Basalt',
     ])
   })
 
-  it('offers the .ninfer model to NInfer', () => {
-    expect(modelCacheEntriesForEngine(cache, 'ninfer')).toEqual([
+  it('offers the repos holding a .ninfer artifact', () => {
+    expect(modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.ninfer'] })).toEqual([
       'neroued/Qwen3.8-27B-nvfp4-NInfer',
     ])
   })
 
-  it('offers the .ninfer and .infernix models to Infernix', () => {
-    expect(modelCacheEntriesForEngine(cache, 'infernix')).toEqual([
+  it('offers the repos holding either of two declared extensions', () => {
+    expect(
+      modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.ninfer', '.infernix'] }),
+    ).toEqual([
       'Wallawalla47/Qwen3.8-Flash-Next-NVIDIA-NVFP4-Dense8-Infernix',
       'neroued/Qwen3.8-27B-nvfp4-NInfer',
     ])
   })
 
-  it('offers the .gguf models to llama.cpp', () => {
-    expect(modelCacheEntriesForEngine(cache, 'llamacpp')).toEqual([
+  it('offers the .gguf repos to a .gguf declaration', () => {
+    expect(modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.gguf'] })).toEqual([
       'alesha-pro/Strata-GGUF',
       'ggml-org/Qwen3.8-27B-GGUF',
     ])
   })
 
-  it('offers the weight-bearing repo to Hyper-Qwen', () => {
-    expect(modelCacheEntriesForEngine(cache, 'hyperqwen')).toEqual([
+  it('offers the weight-bearing repos to a .safetensors declaration', () => {
+    expect(modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.safetensors'] })).toEqual([
       'acme/weights-only',
       'born2bewild/Qwen3.8-27B-W4A16-AutoRound-fast',
     ])
   })
 
-  it('offers the .gguf and .safetensors models to Strata', () => {
-    expect(modelCacheEntriesForEngine(cache, 'strata')).toEqual([
+  it('offers both the .gguf and .safetensors repos to a two-extension declaration', () => {
+    expect(
+      modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.gguf', '.safetensors'] }),
+    ).toEqual([
       'acme/weights-only',
       'alesha-pro/Strata-GGUF',
       'born2bewild/Qwen3.8-27B-W4A16-AutoRound-fast',
@@ -342,14 +374,16 @@ describe('modelCacheEntriesForEngine', () => {
     ])
   })
 
-  it('lists none for an engine with no matching cached model', () => {
-    expect(modelCacheEntriesForEngine([], 'basalt')).toEqual([])
+  it('lists none for an empty cache', () => {
+    expect(modelCacheEntriesForEngine([], { modelFileExtensions: ['.basalt'] })).toEqual([])
   })
 
-  it('lists none for an engine id no case claims', () => {
-    // The switch's default arm (finding 32): every shipped engine has a case,
-    // so only an unlisted id reaches it, and it claims no cached model.
-    expect(modelCacheEntriesForEngine(cache, 'some-other-engine')).toEqual([])
+  it('lists none for a declaration no cached repo serves', () => {
+    expect(modelCacheEntriesForEngine(cache, { modelFileExtensions: ['.onnx'] })).toEqual([])
+  })
+
+  it('lists none for an engine declaring no artifact extension', () => {
+    expect(modelCacheEntriesForEngine(cache, { modelFileExtensions: [] })).toEqual([])
   })
 })
 
