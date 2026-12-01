@@ -21,6 +21,13 @@ plan-specific details sit beside them:
   gate.
 - Coverage verdicts (TASK-016) are judged against a fresh `pnpm test:coverage`
   run, not the checked-out `coverage/` directory.
+- A red-then-green probe over a `packages/core/src` rule must patch the
+  committed `packages/core/lib` copy (or rebuild) and revert it: `providers` and
+  `service` sources import core through `core/lib`, so a `src`-only edit reads
+  green in vain. Recorded by the TASK-002 probe.
+- The "Verified baseline evidence" section is historical by design: it records
+  the state at `609bae2` for the tasks to cite, and a later task leaves a line
+  as measured even after its own change invalidates it.
 - Commit messages carry no assistant attribution
   (`scripts/check_commit_msg_attribution.py`).
 
