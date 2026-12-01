@@ -72,7 +72,7 @@ plan-specific details sit beside them:
  - [x] [TASK-014-fix-orchestrator-tool-bundle-test-type-errors](docs/PLAN-adapter-findings-TASK-014-fix-orchestrator-tool-bundle-test-type-errors.md)
  - [x] [TASK-015-wire-tests-typecheck-gate](docs/PLAN-adapter-findings-TASK-015-wire-tests-typecheck-gate.md)
  - [x] [TASK-016-confirm-coverage-verdicts](docs/PLAN-adapter-findings-TASK-016-confirm-coverage-verdicts.md)
- - [ ] [TASK-017-refactor-phase3](docs/PLAN-adapter-findings-TASK-017-refactor-phase3.md)
+ - [x] [TASK-017-refactor-phase3](docs/PLAN-adapter-findings-TASK-017-refactor-phase3.md)
 
 ## Dependencies
 
@@ -165,11 +165,17 @@ they are still open; the final report carries them to the user.
 8. Latent undefined-hiding idioms still in the client specs: `selectOf` ends in a
    `children(row).find(...) as El`, `tagTone` uses `children(chip)[0]!`,
    `cancelButton!.props.onClick`, and `renderRow` reads `.find()` results through
-   `?.` (TASK-013). In TASK-017's scope: fold them into the `nth` idiom.
+   `?.` (TASK-013). In TASK-017's scope: fold them into the `nth` idiom. Closed:
+   folded at TASK-017's commit into the `nth` / new `first` guard idiom
+   (chattemplate `selectOf` and the status-row describe, logspanel `tagTone`,
+   depspanel `cancelButton`); the remaining client `!` reads (`actions.spec`,
+   `logspanel` chips and pill, `mount-e2e` DOM queries) stay with item 7.
 9. `AGENTS.md` Architecture opens with the six-package brace list
    `packages/{core,service,providers,tool,ui,bundle}`; the workspace has eight, so
    `client` and `orchestrator` are missing from the list even though prose
-   elsewhere covers the client (TASK-015). In TASK-017's scope.
+   elsewhere covers the client (TASK-015). In TASK-017's scope. Closed: the
+   brace list names the eight packages at TASK-017's commit, with an added
+   **orchestrator** Architecture bullet.
 10. `packages/service/src/index.ts` branch coverage measured 79.13 percent against
     the 78 threshold, the tightest margin in the repo, and these data-reachable
     partials stay open beyond the ten scheduled sites: `models.ts:142` and `:311`
