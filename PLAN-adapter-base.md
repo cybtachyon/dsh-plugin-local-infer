@@ -68,7 +68,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
 ### Phase 1 - Baseline and drift inventory
 
  - [x] [TASK-001-baseline-verification](docs/PLAN-adapter-base-TASK-001-baseline-verification.md)
- - [ ] [TASK-002-parity-spec](docs/PLAN-adapter-base-TASK-002-parity-spec.md)
+ - [x] [TASK-002-parity-spec](docs/PLAN-adapter-base-TASK-002-parity-spec.md)
 
 ### Phase 2 - Shared helpers into core
 
