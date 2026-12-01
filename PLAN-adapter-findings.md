@@ -70,7 +70,7 @@ plan-specific details sit beside them:
  - [x] [TASK-012-fix-ui-test-type-errors](docs/PLAN-adapter-findings-TASK-012-fix-ui-test-type-errors.md)
  - [x] [TASK-013-fix-client-test-type-errors](docs/PLAN-adapter-findings-TASK-013-fix-client-test-type-errors.md)
  - [x] [TASK-014-fix-orchestrator-tool-bundle-test-type-errors](docs/PLAN-adapter-findings-TASK-014-fix-orchestrator-tool-bundle-test-type-errors.md)
- - [ ] [TASK-015-wire-tests-typecheck-gate](docs/PLAN-adapter-findings-TASK-015-wire-tests-typecheck-gate.md)
+ - [x] [TASK-015-wire-tests-typecheck-gate](docs/PLAN-adapter-findings-TASK-015-wire-tests-typecheck-gate.md)
  - [ ] [TASK-016-confirm-coverage-verdicts](docs/PLAN-adapter-findings-TASK-016-confirm-coverage-verdicts.md)
  - [ ] [TASK-017-refactor-phase3](docs/PLAN-adapter-findings-TASK-017-refactor-phase3.md)
 

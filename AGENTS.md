@@ -203,6 +203,11 @@ Fetch these docs to answer questions about their covered topic.
   artifact, then `node scripts/build-format.mjs`, then
   `node scripts/verify-emit.mjs` which fails the build when any expected
   `lib` artifact is missing or emptied).
+- Typecheck the sources with `pnpm typecheck` (runs `tsc -b`) and the test
+  fixtures with `pnpm typecheck:tests` (runs `tsc -b` over each package's
+  `tsconfig.tests.json`, covering `packages/*/tests` of all eight packages).
+  Run `pnpm build` first: the tests projects typecheck against the committed
+  `lib`, not the `src`.
 - Run the full test suite with `pnpm test` (runs `vitest run`).
 - Run coverage with `pnpm test:coverage`; the suite must clear the thresholds
   in `vitest.config.ts` (lines 90 / functions 93 / branches 78 / statements 90).

@@ -35,3 +35,26 @@ Script plus `AGENTS.md` gate list plus a new CI test job.
 ## Question answer
 
 - Question 5: script, `AGENTS.md`, and a new CI test job.
+
+## Completed state at `2e3951b`
+
+- `AGENTS.md` Testing Instructions gained one bullet covering `pnpm typecheck`
+  and `pnpm typecheck:tests`: the eight-package `packages/*/tests` coverage and
+  the `pnpm build`-first ordering (the tests projects typecheck against the
+  committed `lib`).
+- `.github/workflows/ci.yml` runs install, build, typecheck:tests, test, and
+  lint on ubuntu-latest with publish.yml's pinned Setup pnpm 12.11.2 and
+  Node 24 steps (no `registry-url`: CI never publishes). The task said "on
+  `push` and `pull_request`"; `jactionlint` then required three changes, all
+  kept: `push` limited to `main` (duplicate-triggers: with an unfiltered push,
+  a branch that has a pull request ran the commit twice), a top-level
+  `concurrency` group per pull request or ref with `cancel-in-progress: true`
+  (concurrency-limits), and `persist-credentials: false` on checkout
+  (artipacked: no step pushes).
+- Gates measured green at this head: `pnpm build`, `pnpm typecheck:tests`
+  (exit 0), `pnpm test` (101 files / 1952 tests), `pnpm lint`, and
+  `jactionlint` over both workflows (exit 0).
+- Red-then-green probe: a scratch `LaunchPlan` literal without `engineId` in
+  `packages/core/tests/launch-command.spec.ts` made `pnpm typecheck:tests`
+  report TS2741 and exit 1; the scratch was reverted (not committed) and the
+  script is exit 0 again.
