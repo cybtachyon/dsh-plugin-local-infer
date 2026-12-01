@@ -39,3 +39,15 @@ calls `.toFixed(2)` at three sites (the segment tooltip, the reserve readout, th
 body): decide here whether that is one module-private GiB formatter. The same file contributes two of
 the bare `borderRadius: 6` reads (`METER_BAR_STYLE` and `UNKNOWN_ENGINES_STYLE`) to the radius-token
 promotion TASK-009 hands to this tier's refactor.
+
+**Follow-ups (from the TASK-013 extraction):**
+- `ModelDirectoryRow.tsx` and `EnginePlatformSection.tsx` were extracted here beyond the task doc's
+  file list, because those five free-text rows had no owner anywhere in the graph and a
+  `03-layouts` file may not draw rows (TASK-016). Re-adjudicate their names and housing, or confirm
+  them.
+- `ChatTemplateField.tsx` still hand-draws its custom-template input with the
+  `INPUT_STYLE` + `DISABLED_OPACITY` composite. Convert it to the `01-atoms/TextInput.tsx` atom, or
+  record the reason it stays.
+- The `fontSize: 12` note line now has three spellings: `StatusNote.tsx`,
+  `ChatTemplateStatusRow.tsx`'s module-private `NOTE_STYLE`, and the raw `summaryNote` div still in
+  `Card.tsx`. Consolidate onto `StatusNote` where the semantics match, and record any that must stay.
