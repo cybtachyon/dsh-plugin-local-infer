@@ -13,18 +13,18 @@ import type { ReactNode } from 'react';
 export interface NumberFieldField {
     key: string;
     value: number | undefined;
-    disabled?: boolean;
+    disabled?: boolean | undefined;
 }
 export interface NumberFieldControl {
-    min?: number;
-    max?: number;
-    step?: number;
+    min?: number | undefined;
+    max?: number | undefined;
+    step?: number | undefined;
 }
 export interface NumberFieldProps {
     field: NumberFieldField;
     control: NumberFieldControl;
     onValue: (key: string, value: number | undefined) => void;
-    id?: string;
+    id?: string | undefined;
 }
 /**
  * NumberField renders the number input for a slider field. Typing commits

@@ -15,23 +15,27 @@
  * the form row's own label element already names the field.
  * @module dsh-plugin-local-infer/client/render/01-atoms/Checkbox
  */
-import { TOKEN_ACCENT } from "../00-global/tokens.js";
-import { getPrimitivesModule } from "../primitives-seam.js";
+import { DISABLED_OPACITY, TOKEN_ACCENT } from "../00-global/tokens.js";
+import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The DSH Checkbox atom (a native input with its visible label) with the
 // card's inline label as the fallback; without a label, the field-level
 // native box the 32px input style would stretch.
 export function renderCheckbox(checkboxProps) {
-    const primitives = getPrimitivesModule();
-    if (checkboxProps.label !== undefined && primitives && typeof primitives.Checkbox === 'function') {
-        return react.createElement(primitives.Checkbox, checkboxProps);
+    const seed = getPrimitivesComponent('Checkbox');
+    if (checkboxProps.label !== undefined && seed !== null) {
+        return react.createElement(seed, checkboxProps);
     }
+    // The native box both fallbacks draw. Given a style it is the field-level
+    // accent box; without one it is the unstyled input inside the labelled
+    // fallback, where the label element paints.
+    const nativeBox = (style) => (react.createElement("input", { type: "checkbox", checked: checkboxProps.checked, disabled: checkboxProps.disabled, ...(style !== undefined ? { style } : {}), onChange: (event) => checkboxProps.onChange(event.target.checked) }));
     if (checkboxProps.label === undefined) {
-        return (react.createElement("input", { type: "checkbox", checked: checkboxProps.checked, disabled: checkboxProps.disabled, style: {
-                accentColor: TOKEN_ACCENT,
-                colorScheme: 'light dark',
-                opacity: checkboxProps.disabled ? 0.5 : 1,
-            }, onChange: (event) => checkboxProps.onChange(event.target.checked) }));
+        return nativeBox({
+            accentColor: TOKEN_ACCENT,
+            colorScheme: 'light dark',
+            opacity: checkboxProps.disabled ? DISABLED_OPACITY : 1,
+        });
     }
     return (react.createElement("label", { style: {
             display: 'flex',
@@ -40,7 +44,7 @@ export function renderCheckbox(checkboxProps) {
             fontSize: 12,
             cursor: 'pointer',
         } },
-        react.createElement("input", { type: "checkbox", checked: checkboxProps.checked, disabled: checkboxProps.disabled, onChange: (event) => checkboxProps.onChange(event.target.checked) }),
+        nativeBox(),
         checkboxProps.label));
 }
 //# sourceMappingURL=Checkbox.js.map

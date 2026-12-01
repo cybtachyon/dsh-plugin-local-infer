@@ -13,7 +13,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { TOKEN_ACCENT, TOKEN_FILL_LAYER_1 } from '../00-global/tokens.ts'
 import type { GetProgressState } from '../../store/progress.ts'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The thin progress strip the 'getting' title-bar control renders: a 4px
@@ -22,7 +22,8 @@ import { react } from '../react.ts'
 // strip sits in the page with the card's own controls in both themes. The
 // primitives package exports no Progress component, so the strip is a custom
 // native control on these tokens (this atom's renderProgressStrip guards a
-// future seed Progress member against it).
+// future seed Progress member against it). Exported for the spec
+// (tests/primitives.spec.ts) that pins the track.
 export const PROGRESS_STRIP_TRACK: CSSProperties = {
   flex: 1,
   minWidth: 80,
@@ -34,14 +35,16 @@ export const PROGRESS_STRIP_TRACK: CSSProperties = {
 
 // clampPercent clamps a percent value to the 0-100 range the progress strip
 // spans, so an out-of-range bar update (a parser edge) never overflows the
-// track. The strip's fill width and its aria-valuenow share it.
+// track. The strip's fill width and its aria-valuenow share it. Exported for
+// the spec (tests/styles.spec.ts) that pins the clamp.
 export function clampPercent(percent: number): number {
   return Math.max(0, Math.min(100, percent))
 }
 
 // progressStripFillStyle renders the strip's fill: the accent bar whose width
 // is the percent complete, clamped to the 0-100 range the track spans.
-export function progressStripFillStyle(percent: number): CSSProperties {
+// Module-private: only this atom's strip draws it.
+function progressStripFillStyle(percent: number): CSSProperties {
   return {
     height: '100%',
     width: clampPercent(percent) + '%',
@@ -58,9 +61,9 @@ export function renderProgressStrip(progress: GetProgressState | null | undefine
   if (progress === null || progress === undefined) {
     return null
   }
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.Progress === 'function') {
-    return react.createElement(primitives.Progress, { value: progress.percent }) as ReactNode
+  const seed = getPrimitivesComponent('Progress')
+  if (seed !== null) {
+    return react.createElement(seed, { value: progress.percent }) as ReactNode
   }
   return (
     <div

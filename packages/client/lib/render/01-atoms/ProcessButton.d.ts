@@ -13,12 +13,12 @@
 import type { ReactNode } from 'react';
 import { type ButtonVariant } from './Button.tsx';
 export interface ProcessButtonProps {
-    busy?: boolean;
+    busy?: boolean | undefined;
     label: string;
     busyLabel: string;
-    variant?: ButtonVariant;
-    onClick?: () => void;
-    disabled?: boolean;
+    variant?: ButtonVariant | undefined;
+    onClick?: (() => void) | undefined;
+    disabled?: boolean | undefined;
 }
 /**
  * ProcessButton renders one process control: while busy, the disabled

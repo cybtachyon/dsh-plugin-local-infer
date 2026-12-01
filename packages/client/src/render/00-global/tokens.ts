@@ -77,6 +77,13 @@ export const TOKEN_RADIUS_MD = 'var(--dsw-radius-md, 8px)'
 /** The card radius: the frame a card and its panels round to. */
 export const TOKEN_RADIUS_XL = 'var(--dsw-radius-xl, 12px)'
 
+/**
+ * The dim level the card's dirty gate puts on a disabled control. Read by
+ * two or more renderers (the Checkbox, NumberField, and TextInput atoms),
+ * so it sits in the shared vocabulary.
+ */
+export const DISABLED_OPACITY = 0.5
+
 // The broadly-applied styles. Each is read by two or more renderers; a style
 // one renderer alone reads is declared inside that renderer instead.
 

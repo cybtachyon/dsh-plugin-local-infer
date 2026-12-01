@@ -10,7 +10,7 @@
  * @module dsh-plugin-local-infer/client/render/01-atoms/ProgressStrip
  */
 import { TOKEN_ACCENT, TOKEN_FILL_LAYER_1 } from "../00-global/tokens.js";
-import { getPrimitivesModule } from "../primitives-seam.js";
+import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The thin progress strip the 'getting' title-bar control renders: a 4px
 // rounded track the download fill grows through. The track reads the layer-1
@@ -18,7 +18,8 @@ import { react } from "../react.js";
 // strip sits in the page with the card's own controls in both themes. The
 // primitives package exports no Progress component, so the strip is a custom
 // native control on these tokens (this atom's renderProgressStrip guards a
-// future seed Progress member against it).
+// future seed Progress member against it). Exported for the spec
+// (tests/primitives.spec.ts) that pins the track.
 export const PROGRESS_STRIP_TRACK = {
     flex: 1,
     minWidth: 80,
@@ -29,13 +30,15 @@ export const PROGRESS_STRIP_TRACK = {
 };
 // clampPercent clamps a percent value to the 0-100 range the progress strip
 // spans, so an out-of-range bar update (a parser edge) never overflows the
-// track. The strip's fill width and its aria-valuenow share it.
+// track. The strip's fill width and its aria-valuenow share it. Exported for
+// the spec (tests/styles.spec.ts) that pins the clamp.
 export function clampPercent(percent) {
     return Math.max(0, Math.min(100, percent));
 }
 // progressStripFillStyle renders the strip's fill: the accent bar whose width
 // is the percent complete, clamped to the 0-100 range the track spans.
-export function progressStripFillStyle(percent) {
+// Module-private: only this atom's strip draws it.
+function progressStripFillStyle(percent) {
     return {
         height: '100%',
         width: clampPercent(percent) + '%',
@@ -51,9 +54,9 @@ export function renderProgressStrip(progress) {
     if (progress === null || progress === undefined) {
         return null;
     }
-    const primitives = getPrimitivesModule();
-    if (primitives && typeof primitives.Progress === 'function') {
-        return react.createElement(primitives.Progress, { value: progress.percent });
+    const seed = getPrimitivesComponent('Progress');
+    if (seed !== null) {
+        return react.createElement(seed, { value: progress.percent });
     }
     return (react.createElement("div", { style: PROGRESS_STRIP_TRACK, role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": clampPercent(progress.percent) },
         react.createElement("div", { style: progressStripFillStyle(progress.percent) })));

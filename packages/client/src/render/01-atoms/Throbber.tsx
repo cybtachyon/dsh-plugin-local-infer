@@ -11,16 +11,16 @@
  */
 
 import type { ReactNode } from 'react'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The DSH loading indicator the per-entry Launch button shows while a launch
 // is in flight: the StateDot ongoing spinner (the primitives' shared loader)
 // with a CSS border-spin as the fallback a host without the seed keeps.
 export function renderThrobber(): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.StateDot === 'function') {
-    return react.createElement(primitives.StateDot, { state: 'ongoing', size: 12 }) as ReactNode
+  const seed = getPrimitivesComponent('StateDot')
+  if (seed !== null) {
+    return react.createElement(seed, { state: 'ongoing', size: 12 }) as ReactNode
   }
   return (
     <span

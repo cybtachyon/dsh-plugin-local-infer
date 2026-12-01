@@ -11,7 +11,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { INPUT_STYLE } from '../00-global/tokens.ts'
+import { DISABLED_OPACITY, INPUT_STYLE } from '../00-global/tokens.ts'
 import { react } from '../react.ts'
 
 // The field the NumberField edits: its key, its current draft value, and the
@@ -19,14 +19,14 @@ import { react } from '../react.ts'
 export interface NumberFieldField {
   key: string
   value: number | undefined
-  disabled?: boolean
+  disabled?: boolean | undefined
 }
 
 // The control bounds the commit clamps and snaps to.
 export interface NumberFieldControl {
-  min?: number
-  max?: number
-  step?: number
+  min?: number | undefined
+  max?: number | undefined
+  step?: number | undefined
 }
 
 export interface NumberFieldProps {
@@ -35,7 +35,7 @@ export interface NumberFieldProps {
   onValue: (key: string, value: number | undefined) => void
   // The input's element id: the row's label (drawn by the card) associates
   // through it with htmlFor, so a screen reader names the control.
-  id?: string
+  id?: string | undefined
 }
 
 /**
@@ -104,7 +104,7 @@ export function NumberField(props: NumberFieldProps): ReactNode {
         ...INPUT_STYLE,
         width: 88,
         flex: 'none',
-        opacity: field.disabled ? 0.5 : 1,
+        opacity: field.disabled ? DISABLED_OPACITY : 1,
       }}
       onChange={(event: { target: { value: string } }) => {
         const raw = event.target.value

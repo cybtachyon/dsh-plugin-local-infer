@@ -11,7 +11,15 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { StepTone } from '../../store/progress.ts'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import {
+  TOKEN_ACCENT,
+  TOKEN_FILL_ERROR,
+  TOKEN_FILL_SUCCESS,
+  TOKEN_LABEL_ERROR,
+  TOKEN_LABEL_SUCCESS,
+  TOKEN_LABEL_TERTIARY,
+} from '../00-global/tokens.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The native Tag fallback's base chrome: a compact rounded pill the step
@@ -30,22 +38,26 @@ const TAG_BASE_STYLE: CSSProperties = {
 
 // The native Tag fallback's tone layer: the semantic fill and label the four
 // step tones read as, on the --dsw token families with a legacy fallback.
+// The colors and two fills are the shared token vocabulary; the info fill
+// (--dsw-alias-fill-accent, no tokens.ts member yet) and the quiet fill (the
+// direct background-tertiary read with the 0.08 fallback) keep their literal
+// spellings until TASK-022 decides those token families.
 const TAG_TONE_STYLES: Record<StepTone, CSSProperties> = {
   success: {
-    color: 'var(--dsw-alias-label-success, #34c38f)',
-    background: 'var(--dsw-alias-fill-success, rgba(52,195,143,0.12))',
+    color: TOKEN_LABEL_SUCCESS,
+    background: TOKEN_FILL_SUCCESS,
   },
   info: {
-    color: 'var(--dsw-alias-accent, #0a84ff)',
+    color: TOKEN_ACCENT,
     background: 'var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))',
   },
   quiet: {
-    color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+    color: TOKEN_LABEL_TERTIARY,
     background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
   },
   danger: {
-    color: 'var(--dsw-alias-label-error, #ff3b30)',
-    background: 'var(--dsw-alias-fill-error, rgba(255,59,48,0.12))',
+    color: TOKEN_LABEL_ERROR,
+    background: TOKEN_FILL_ERROR,
   },
 }
 
@@ -53,9 +65,9 @@ const TAG_TONE_STYLES: Record<StepTone, CSSProperties> = {
 // the fallback a host without the seed keeps. The tone drives the semantic
 // color; the seed's Tag takes the same tone contract.
 export function renderTag(tone: StepTone, children: ReactNode): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.Tag === 'function') {
-    return react.createElement(primitives.Tag, { tone }, children) as ReactNode
+  const seed = getPrimitivesComponent('Tag')
+  if (seed !== null) {
+    return react.createElement(seed, { tone }, children) as ReactNode
   }
   return <span style={{ ...TAG_BASE_STYLE, ...TAG_TONE_STYLES[tone] }}>{children}</span>
 }

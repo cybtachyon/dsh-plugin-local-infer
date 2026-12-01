@@ -18,8 +18,8 @@
 import type { ReactNode } from 'react';
 export interface CheckboxProps {
     checked: boolean;
-    disabled?: boolean;
-    label?: string;
+    disabled?: boolean | undefined;
+    label?: string | undefined;
     onChange: (checked: boolean) => void;
 }
 export declare function renderCheckbox(checkboxProps: CheckboxProps): ReactNode;

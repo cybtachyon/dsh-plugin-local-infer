@@ -5,9 +5,10 @@ written with different legacy fallbacks in different files, so a value depends o
 it (Multiple Sources of Truth). Decide each case deliberately, then express it through the named
 token constant in `render/00-global/tokens.ts`.
 
-- `render/Throbber.tsx` (was `render/primitives.tsx:188`) and `TextShimmer.tsx` (:264) use
-  `--dsw-alias-label-primary` with `#1d1d1f`; `03-layouts/Card.tsx` (was `Card.tsx:685`) uses
-  `rgba(0,0,0,0.8)`; `tokens.ts` declares `rgba(0,0,0,0.85)`.
+- `01-atoms/Throbber.tsx` `borderTopColor` and `01-atoms/TextShimmer.tsx` `SHIMMER_TEXT_STYLE`
+  gradient (were `render/primitives.tsx:188` and `:264`) use `--dsw-alias-label-primary` with
+  `#1d1d1f`; `03-layouts/Card.tsx` (was `Card.tsx:685`) uses `rgba(0,0,0,0.8)`; `tokens.ts` declares
+  `rgba(0,0,0,0.85)`.
 - `02-components/ProviderList.tsx` (was `render/ProviderList.tsx:160`) pairs
   `--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`: either the token
   name or the fallback is wrong.
@@ -21,7 +22,7 @@ token constant in `render/00-global/tokens.ts`.
   `TOKEN_FILL_LAYER_1`, `01-atoms/NumberField.tsx` was `:106`, `03-layouts/OrchestratorCard.tsx` was
   `:56`, `01-atoms/SelectPill.tsx` was `:51`), while the direct reads use `rgba(128,128,128,0.08)`
   (`02-components/DepsPanel.tsx` carrying `INSTALL_BLOCK_STYLE`, was `styles.ts:145`, and the
-  `01-atoms` status pill, was `render/primitives.tsx:208`).
+  `01-atoms/Tag.tsx` `TAG_TONE_STYLES.quiet` fill, was `render/primitives.tsx:208`).
 - The hand-duplicated `var(--dsw-alias-label-error, #ff3b30)` (was `Card.tsx:382` and
   `render/ProviderList.tsx:343`) becomes the named token.
 - Where a divergence turns out to be intentional, keep it and say why in a one-line comment at the
@@ -35,3 +36,14 @@ token constant in `render/00-global/tokens.ts`.
 `--dsw-alias-bg-module-platform` with the `--dsw-alias-background-tertiary` 0.12 inner fallback, a
 different spelling from `TOKEN_FILL_LAYER_1`. Decide here whether an injected CSS text string joins
 the token vocabulary (a small string helper) or stays a literal with a comment.
+
+**Added by the TASK-008 review:** the two `#1d1d1f` reads confirmed at their atoms
+(`01-atoms/Throbber.tsx` `borderTopColor`; `01-atoms/TextShimmer.tsx` `SHIMMER_TEXT_STYLE` gradient);
+the atom tier left both values verbatim. TASK-008 renamed the remaining atom fallback reads into the
+identical-string `tokens.ts` constants (zero DOM change), so three atom literals are left for this
+task to decide: `Tag.tsx` `TAG_TONE_STYLES.info` background `--dsw-alias-fill-accent` (no `tokens.ts`
+member exists yet), the quiet 0.08 fill already listed above, and `StateDot.tsx`'s `done` glyph
+painted with the bare `#34c38f` (no `--dsw` read at all, while `TOKEN_LABEL_SUCCESS` and Tag's
+success tone read `--dsw-alias-label-success`). `SelectPill.tsx`'s injected CSS also spells the
+`--dsw-alias-label-primary` read as `rgba(0,0,0,0.85)` and the disabled opacity as `0.5` in string
+form; the atoms' numeric dim constant is now `DISABLED_OPACITY`.

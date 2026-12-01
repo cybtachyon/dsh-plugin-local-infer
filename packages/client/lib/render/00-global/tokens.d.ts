@@ -49,6 +49,12 @@ export declare const TOKEN_FONT_MONO = "var(--dsw-alias-font-mono, ui-monospace,
 export declare const TOKEN_RADIUS_MD = "var(--dsw-radius-md, 8px)";
 /** The card radius: the frame a card and its panels round to. */
 export declare const TOKEN_RADIUS_XL = "var(--dsw-radius-xl, 12px)";
+/**
+ * The dim level the card's dirty gate puts on a disabled control. Read by
+ * two or more renderers (the Checkbox, NumberField, and TextInput atoms),
+ * so it sits in the shared vocabulary.
+ */
+export declare const DISABLED_OPACITY = 0.5;
 export declare const ROW_STYLE: CSSProperties;
 export declare const LABEL_STYLE: CSSProperties;
 export declare const INPUT_STYLE: CSSProperties;

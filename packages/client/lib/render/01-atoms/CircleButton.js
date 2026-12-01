@@ -31,6 +31,6 @@ export function HELP_BUTTON_STYLE(active) {
 /** CircleButton renders one 20px round header button carrying its glyph. */
 export function CircleButton(props) {
     const { active, title, ariaLabel, pressed, onClick } = props;
-    return (react.createElement("button", { type: "button", style: HELP_BUTTON_STYLE(active), title: title, "aria-label": ariaLabel, ...(pressed !== undefined ? { 'aria-pressed': pressed } : {}), onClick: onClick }, props.children));
+    return (react.createElement("button", { type: "button", style: HELP_BUTTON_STYLE(active), title: title, "aria-label": ariaLabel ?? title, ...(pressed !== undefined ? { 'aria-pressed': pressed } : {}), onClick: onClick }, props.children));
 }
 //# sourceMappingURL=CircleButton.js.map

@@ -15,8 +15,8 @@ export interface SelectOpts {
     items: SelectItem[];
     value: string;
     onSelect: (id: string) => void;
-    disabled?: boolean;
-    id?: string;
+    disabled?: boolean | undefined;
+    id?: string | undefined;
 }
 export declare function renderSelect(opts: SelectOpts): ReactNode;
 //# sourceMappingURL=Select.d.ts.map

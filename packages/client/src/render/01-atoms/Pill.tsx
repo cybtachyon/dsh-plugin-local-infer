@@ -10,7 +10,7 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The native Pill fallback's chrome: a compact rounded pill the Cancel
@@ -38,9 +38,9 @@ const PILL_BUTTON_STYLE: CSSProperties = {
 // takes the same label contract; the props (the click handler, the disabled
 // state) pass through to it.
 export function renderPill(label: string, pillProps: Record<string, unknown>): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.Pill === 'function') {
-    return react.createElement(primitives.Pill, { ...pillProps }, label) as ReactNode
+  const seed = getPrimitivesComponent('Pill')
+  if (seed !== null) {
+    return react.createElement(seed, { ...pillProps }, label) as ReactNode
   }
   return react.createElement(
     'button',

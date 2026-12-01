@@ -9,15 +9,15 @@
  * (../00-global/keyframes.ts) injects.
  * @module dsh-plugin-local-infer/client/render/01-atoms/Throbber
  */
-import { getPrimitivesModule } from "../primitives-seam.js";
+import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The DSH loading indicator the per-entry Launch button shows while a launch
 // is in flight: the StateDot ongoing spinner (the primitives' shared loader)
 // with a CSS border-spin as the fallback a host without the seed keeps.
 export function renderThrobber() {
-    const primitives = getPrimitivesModule();
-    if (primitives && typeof primitives.StateDot === 'function') {
-        return react.createElement(primitives.StateDot, { state: 'ongoing', size: 12 });
+    const seed = getPrimitivesComponent('StateDot');
+    if (seed !== null) {
+        return react.createElement(seed, { state: 'ongoing', size: 12 });
     }
     return (react.createElement("span", { style: {
             display: 'inline-block',

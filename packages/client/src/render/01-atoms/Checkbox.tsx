@@ -16,18 +16,18 @@
  * @module dsh-plugin-local-infer/client/render/01-atoms/Checkbox
  */
 
-import type { ReactNode } from 'react'
-import { TOKEN_ACCENT } from '../00-global/tokens.ts'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import type { CSSProperties, ReactNode } from 'react'
+import { DISABLED_OPACITY, TOKEN_ACCENT } from '../00-global/tokens.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 export interface CheckboxProps {
   checked: boolean
-  disabled?: boolean
+  disabled?: boolean | undefined
   // The visible label. Given, the checkbox reads as a labelled control (the
   // seed Checkbox when present, the label-nested fallback otherwise).
   // Omitted, it reads as the field-level bare box described above.
-  label?: string
+  label?: string | undefined
   onChange: (checked: boolean) => void
 }
 
@@ -35,26 +35,30 @@ export interface CheckboxProps {
 // card's inline label as the fallback; without a label, the field-level
 // native box the 32px input style would stretch.
 export function renderCheckbox(checkboxProps: CheckboxProps): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (checkboxProps.label !== undefined && primitives && typeof primitives.Checkbox === 'function') {
-    return react.createElement(primitives.Checkbox, checkboxProps) as ReactNode
+  const seed = getPrimitivesComponent('Checkbox')
+  if (checkboxProps.label !== undefined && seed !== null) {
+    return react.createElement(seed, checkboxProps) as ReactNode
   }
+  // The native box both fallbacks draw. Given a style it is the field-level
+  // accent box; without one it is the unstyled input inside the labelled
+  // fallback, where the label element paints.
+  const nativeBox = (style?: CSSProperties) => (
+    <input
+      type="checkbox"
+      checked={checkboxProps.checked}
+      disabled={checkboxProps.disabled}
+      {...(style !== undefined ? { style } : {})}
+      onChange={(event: { target: { checked: boolean } }) =>
+        checkboxProps.onChange(event.target.checked)
+      }
+    />
+  )
   if (checkboxProps.label === undefined) {
-    return (
-      <input
-        type="checkbox"
-        checked={checkboxProps.checked}
-        disabled={checkboxProps.disabled}
-        style={{
-          accentColor: TOKEN_ACCENT,
-          colorScheme: 'light dark',
-          opacity: checkboxProps.disabled ? 0.5 : 1,
-        }}
-        onChange={(event: { target: { checked: boolean } }) =>
-          checkboxProps.onChange(event.target.checked)
-        }
-      />
-    )
+    return nativeBox({
+      accentColor: TOKEN_ACCENT,
+      colorScheme: 'light dark',
+      opacity: checkboxProps.disabled ? DISABLED_OPACITY : 1,
+    })
   }
   return (
     <label
@@ -66,12 +70,7 @@ export function renderCheckbox(checkboxProps: CheckboxProps): ReactNode {
         cursor: 'pointer',
       }}
     >
-      <input
-        type="checkbox"
-        checked={checkboxProps.checked}
-        disabled={checkboxProps.disabled}
-        onChange={(event) => checkboxProps.onChange(event.target.checked)}
-      />
+      {nativeBox()}
       {checkboxProps.label}
     </label>
   )

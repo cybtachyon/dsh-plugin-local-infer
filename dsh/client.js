@@ -39,14 +39,17 @@ var TOKEN_LABEL_SECONDARY = "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
 var TOKEN_LABEL_TERTIARY = "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))";
 var TOKEN_LABEL_ERROR = "var(--dsw-alias-label-error, #ff3b30)";
 var TOKEN_LABEL_WARNING = "var(--dsw-alias-label-warning, #ff9f0a)";
+var TOKEN_LABEL_SUCCESS = "var(--dsw-alias-label-success, #34c38f)";
 var TOKEN_FILL_ERROR = "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))";
 var TOKEN_FILL_WARNING = "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))";
+var TOKEN_FILL_SUCCESS = "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))";
 var TOKEN_STROKE = "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))";
 var TOKEN_STROKE_L4 = "var(--dsw-alias-border-l4, " + TOKEN_STROKE + ")";
 var TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))";
 var TOKEN_FONT_MONO = "var(--dsw-alias-font-mono, ui-monospace, monospace)";
 var TOKEN_RADIUS_MD = "var(--dsw-radius-md, 8px)";
 var TOKEN_RADIUS_XL = "var(--dsw-radius-xl, 12px)";
+var DISABLED_OPACITY = 0.5;
 var ROW_STYLE = {
   display: "flex",
   alignItems: "center",
@@ -916,13 +919,17 @@ function setPrimitivesModule(primitives) {
 function getPrimitivesModule() {
   return primitivesRef;
 }
+function getPrimitivesComponent(name) {
+  const member = primitivesRef?.[name];
+  return typeof member === "function" ? member : null;
+}
 
 // packages/client/src/render/01-atoms/Button.tsx
 function renderButton(variant, buttonProps, children) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Button === "function") {
+  const seed = getPrimitivesComponent("Button");
+  if (seed !== null) {
     return react.createElement(
-      primitives.Button,
+      seed,
       { variant, size: "sm", type: "button", ...buttonProps },
       children
     );
@@ -936,25 +943,26 @@ function renderButton(variant, buttonProps, children) {
 
 // packages/client/src/render/01-atoms/Checkbox.tsx
 function renderCheckbox(checkboxProps) {
-  const primitives = getPrimitivesModule();
-  if (checkboxProps.label !== void 0 && primitives && typeof primitives.Checkbox === "function") {
-    return react.createElement(primitives.Checkbox, checkboxProps);
+  const seed = getPrimitivesComponent("Checkbox");
+  if (checkboxProps.label !== void 0 && seed !== null) {
+    return react.createElement(seed, checkboxProps);
   }
+  const nativeBox = (style) => /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      type: "checkbox",
+      checked: checkboxProps.checked,
+      disabled: checkboxProps.disabled,
+      ...style !== void 0 ? { style } : {},
+      onChange: (event) => checkboxProps.onChange(event.target.checked)
+    }
+  );
   if (checkboxProps.label === void 0) {
-    return /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "checkbox",
-        checked: checkboxProps.checked,
-        disabled: checkboxProps.disabled,
-        style: {
-          accentColor: TOKEN_ACCENT,
-          colorScheme: "light dark",
-          opacity: checkboxProps.disabled ? 0.5 : 1
-        },
-        onChange: (event) => checkboxProps.onChange(event.target.checked)
-      }
-    );
+    return nativeBox({
+      accentColor: TOKEN_ACCENT,
+      colorScheme: "light dark",
+      opacity: checkboxProps.disabled ? DISABLED_OPACITY : 1
+    });
   }
   return /* @__PURE__ */ react.createElement(
     "label",
@@ -967,24 +975,16 @@ function renderCheckbox(checkboxProps) {
         cursor: "pointer"
       }
     },
-    /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "checkbox",
-        checked: checkboxProps.checked,
-        disabled: checkboxProps.disabled,
-        onChange: (event) => checkboxProps.onChange(event.target.checked)
-      }
-    ),
+    nativeBox(),
     checkboxProps.label
   );
 }
 
 // packages/client/src/render/01-atoms/StateDot.tsx
 function renderStateDot(state) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.StateDot === "function") {
-    return react.createElement(primitives.StateDot, { state });
+  const seed = getPrimitivesComponent("StateDot");
+  if (seed !== null) {
+    return react.createElement(seed, { state });
   }
   const glyph = {
     done: "\u2713",
@@ -995,19 +995,19 @@ function renderStateDot(state) {
   };
   const color = {
     done: "#34c38f",
-    warning: "var(--dsw-alias-label-warning, #ff9f0a)",
-    error: "var(--dsw-alias-label-error, #ff3b30)",
-    ongoing: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
-    idle: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+    warning: TOKEN_LABEL_WARNING,
+    error: TOKEN_LABEL_ERROR,
+    ongoing: TOKEN_LABEL_TERTIARY,
+    idle: TOKEN_LABEL_TERTIARY
   };
   return /* @__PURE__ */ react.createElement("span", { style: { color: color[state] || "inherit", width: 12, flex: "none" }, "aria-hidden": "true" }, glyph[state] || "\u25CB");
 }
 
 // packages/client/src/render/01-atoms/Throbber.tsx
 function renderThrobber() {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.StateDot === "function") {
-    return react.createElement(primitives.StateDot, { state: "ongoing", size: 12 });
+  const seed = getPrimitivesComponent("StateDot");
+  if (seed !== null) {
+    return react.createElement(seed, { state: "ongoing", size: 12 });
   }
   return /* @__PURE__ */ react.createElement(
     "span",
@@ -1049,9 +1049,9 @@ function renderProgressStrip(progress) {
   if (progress === null || progress === void 0) {
     return null;
   }
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Progress === "function") {
-    return react.createElement(primitives.Progress, { value: progress.percent });
+  const seed = getPrimitivesComponent("Progress");
+  if (seed !== null) {
+    return react.createElement(seed, { value: progress.percent });
   }
   return /* @__PURE__ */ react.createElement(
     "div",
@@ -1079,26 +1079,26 @@ var TAG_BASE_STYLE = {
 };
 var TAG_TONE_STYLES = {
   success: {
-    color: "var(--dsw-alias-label-success, #34c38f)",
-    background: "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))"
+    color: TOKEN_LABEL_SUCCESS,
+    background: TOKEN_FILL_SUCCESS
   },
   info: {
-    color: "var(--dsw-alias-accent, #0a84ff)",
+    color: TOKEN_ACCENT,
     background: "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))"
   },
   quiet: {
-    color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
+    color: TOKEN_LABEL_TERTIARY,
     background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))"
   },
   danger: {
-    color: "var(--dsw-alias-label-error, #ff3b30)",
-    background: "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))"
+    color: TOKEN_LABEL_ERROR,
+    background: TOKEN_FILL_ERROR
   }
 };
 function renderTag(tone, children) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Tag === "function") {
-    return react.createElement(primitives.Tag, { tone }, children);
+  const seed = getPrimitivesComponent("Tag");
+  if (seed !== null) {
+    return react.createElement(seed, { tone }, children);
   }
   return /* @__PURE__ */ react.createElement("span", { style: { ...TAG_BASE_STYLE, ...TAG_TONE_STYLES[tone] } }, children);
 }
@@ -1114,9 +1114,9 @@ var SHIMMER_TEXT_STYLE = {
   animation: "dsh-local-infer-shimmer 1.6s linear infinite"
 };
 function renderTextShimmer(children) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.TextShimmer === "function") {
-    return react.createElement(primitives.TextShimmer, null, children);
+  const seed = getPrimitivesComponent("TextShimmer");
+  if (seed !== null) {
+    return react.createElement(seed, null, children);
   }
   return /* @__PURE__ */ react.createElement("span", { style: SHIMMER_TEXT_STYLE }, children);
 }
@@ -1138,9 +1138,9 @@ var PILL_BUTTON_STYLE = {
   color: "inherit"
 };
 function renderPill(label, pillProps) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Pill === "function") {
-    return react.createElement(primitives.Pill, { ...pillProps }, label);
+  const seed = getPrimitivesComponent("Pill");
+  if (seed !== null) {
+    return react.createElement(seed, { ...pillProps }, label);
   }
   return react.createElement(
     "button",
@@ -1208,12 +1208,12 @@ function SelectPill(props) {
 
 // packages/client/src/render/01-atoms/Select.tsx
 function renderSelect(opts) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Menu === "function") {
+  const seed = getPrimitivesComponent("Menu");
+  if (seed !== null) {
     injectStyles();
     return react.createElement(SelectPill, {
-      Menu: primitives.Menu,
-      Chevron: primitives.IconChevronDownOutlineRegular,
+      Menu: seed,
+      Chevron: getPrimitivesComponent("IconChevronDownOutlineRegular") ?? void 0,
       label: opts.label,
       items: opts.items,
       selectedId: opts.value,
@@ -1229,7 +1229,6 @@ function renderSelect(opts) {
       value: opts.value,
       disabled: opts.disabled === true,
       onChange: (event) => opts.onSelect(event.target.value),
-      ...opts.disabled === true ? { opacity: 0.5 } : {},
       ...opts.id !== void 0 ? { id: opts.id } : {}
     },
     ...opts.items.map(
@@ -1280,7 +1279,7 @@ function CircleButton(props) {
       type: "button",
       style: HELP_BUTTON_STYLE(active2),
       title,
-      "aria-label": ariaLabel,
+      "aria-label": ariaLabel ?? title,
       ...pressed !== void 0 ? { "aria-pressed": pressed } : {},
       onClick
     },
@@ -1376,7 +1375,7 @@ function NumberField(props) {
         ...INPUT_STYLE,
         width: 88,
         flex: "none",
-        opacity: field.disabled ? 0.5 : 1
+        opacity: field.disabled ? DISABLED_OPACITY : 1
       },
       onChange: (event) => {
         const raw = event.target.value;
@@ -1462,7 +1461,7 @@ function TextInput(props) {
     "input",
     {
       type: "text",
-      style: { ...INPUT_STYLE, ...disabled ? { opacity: 0.5 } : {} },
+      style: { ...INPUT_STYLE, ...disabled ? { opacity: DISABLED_OPACITY } : {} },
       disabled,
       value,
       placeholder: placeholder ?? "",

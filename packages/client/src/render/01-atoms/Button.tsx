@@ -11,7 +11,7 @@
 
 import type { ReactNode } from 'react'
 import { GHOST_BUTTON, PRIMARY_BUTTON } from '../00-global/tokens.ts'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The card's compact button variants. size stays the sm control: the card is
@@ -25,10 +25,10 @@ export function renderButton(
   buttonProps: Record<string, unknown>,
   children: unknown,
 ): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.Button === 'function') {
+  const seed = getPrimitivesComponent('Button')
+  if (seed !== null) {
     return react.createElement(
-      primitives.Button,
+      seed,
       { variant, size: 'sm', type: 'button', ...buttonProps },
       children,
     ) as ReactNode

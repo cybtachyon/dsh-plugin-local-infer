@@ -36,12 +36,16 @@ export interface CircleButtonProps {
   // The accent-fill read: the help toggle passes its persisted flag, the
   // momentary refresh button draws inactive.
   active: boolean
-  // The hover tooltip and the accessible name the glyph alone cannot carry.
+  // The hover tooltip. It is also the accessible name the glyph alone cannot
+  // carry: ariaLabel defaults to it, so a caller that names the button one
+  // way says it once.
   title: string
-  ariaLabel: string
+  // The accessible name, for the rare button whose aria name differs from
+  // the tooltip.
+  ariaLabel?: string | undefined
   // The toggle read (aria-pressed). A momentary button (the refresh)
   // leaves it out.
-  pressed?: boolean
+  pressed?: boolean | undefined
   onClick: () => void
   children?: ReactNode
 }
@@ -54,7 +58,7 @@ export function CircleButton(props: CircleButtonProps): ReactNode {
       type="button"
       style={HELP_BUTTON_STYLE(active)}
       title={title}
-      aria-label={ariaLabel}
+      aria-label={ariaLabel ?? title}
       {...(pressed !== undefined ? { 'aria-pressed': pressed } : {})}
       onClick={onClick}
     >

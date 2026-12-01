@@ -8,14 +8,15 @@
  * whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/01-atoms/StateDot
  */
-import { getPrimitivesModule } from "../primitives-seam.js";
+import { TOKEN_LABEL_ERROR, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING } from "../00-global/tokens.js";
+import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The DSH StateDot semantics for the dep rows, with the card's colored glyphs
 // as the fallback.
 export function renderStateDot(state) {
-    const primitives = getPrimitivesModule();
-    if (primitives && typeof primitives.StateDot === 'function') {
-        return react.createElement(primitives.StateDot, { state });
+    const seed = getPrimitivesComponent('StateDot');
+    if (seed !== null) {
+        return react.createElement(seed, { state });
     }
     const glyph = {
         done: '✓',
@@ -24,12 +25,16 @@ export function renderStateDot(state) {
         ongoing: '…',
         idle: '○',
     };
+    // The fallback glyph colors. Three read the shared token vocabulary; the
+    // done glyph is the bare legacy green with no --dsw read of its own.
+    // TASK-022 owns deciding whether done joins the
+    // --dsw-alias-label-success read TOKEN_LABEL_SUCCESS and the Tag atom use.
     const color = {
         done: '#34c38f',
-        warning: 'var(--dsw-alias-label-warning, #ff9f0a)',
-        error: 'var(--dsw-alias-label-error, #ff3b30)',
-        ongoing: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-        idle: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+        warning: TOKEN_LABEL_WARNING,
+        error: TOKEN_LABEL_ERROR,
+        ongoing: TOKEN_LABEL_TERTIARY,
+        idle: TOKEN_LABEL_TERTIARY,
     };
     return (react.createElement("span", { style: { color: color[state] || 'inherit', width: 12, flex: 'none' }, "aria-hidden": "true" }, glyph[state] || '○'));
 }

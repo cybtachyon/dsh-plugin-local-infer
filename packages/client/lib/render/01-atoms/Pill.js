@@ -8,7 +8,7 @@
  * whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/01-atoms/Pill
  */
-import { getPrimitivesModule } from "../primitives-seam.js";
+import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The native Pill fallback's chrome: a compact rounded pill the Cancel
 // affordance reads as on a host without the seed. It is a button, not a
@@ -34,9 +34,9 @@ const PILL_BUTTON_STYLE = {
 // takes the same label contract; the props (the click handler, the disabled
 // state) pass through to it.
 export function renderPill(label, pillProps) {
-    const primitives = getPrimitivesModule();
-    if (primitives && typeof primitives.Pill === 'function') {
-        return react.createElement(primitives.Pill, { ...pillProps }, label);
+    const seed = getPrimitivesComponent('Pill');
+    if (seed !== null) {
+        return react.createElement(seed, { ...pillProps }, label);
     }
     return react.createElement('button', { type: 'button', style: PILL_BUTTON_STYLE, ...pillProps }, label);
 }

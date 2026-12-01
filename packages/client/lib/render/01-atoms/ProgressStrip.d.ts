@@ -13,6 +13,5 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { GetProgressState } from '../../store/progress.ts';
 export declare const PROGRESS_STRIP_TRACK: CSSProperties;
 export declare function clampPercent(percent: number): number;
-export declare function progressStripFillStyle(percent: number): CSSProperties;
 export declare function renderProgressStrip(progress: GetProgressState | null | undefined): ReactNode;
 //# sourceMappingURL=ProgressStrip.d.ts.map

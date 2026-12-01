@@ -17,13 +17,13 @@ export interface SelectItem {
 }
 export interface SelectPillProps {
     Menu: ComponentLike;
-    Chevron?: ComponentLike;
+    Chevron?: ComponentLike | undefined;
     label: string;
     items: SelectItem[];
     selectedId: string;
     onSelect: (id: string) => void;
-    disabled?: boolean;
-    id?: string;
+    disabled?: boolean | undefined;
+    id?: string | undefined;
 }
 /**
  * injectStyles writes the selector pill's CSS once per document. A host

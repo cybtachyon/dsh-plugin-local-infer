@@ -10,7 +10,7 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The native TextShimmer fallback: a background-clip text gradient that
@@ -32,9 +32,9 @@ const SHIMMER_TEXT_STYLE: CSSProperties = {
 // card's CSS shimmer span as the fallback a host without the seed keeps. The
 // running step chip wraps its label in it, so the live step reads as moving.
 export function renderTextShimmer(children: ReactNode): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.TextShimmer === 'function') {
-    return react.createElement(primitives.TextShimmer, null, children) as ReactNode
+  const seed = getPrimitivesComponent('TextShimmer')
+  if (seed !== null) {
+    return react.createElement(seed, null, children) as ReactNode
   }
   return <span style={SHIMMER_TEXT_STYLE}>{children}</span>
 }

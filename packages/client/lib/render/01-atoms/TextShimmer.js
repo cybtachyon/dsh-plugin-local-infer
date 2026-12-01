@@ -8,7 +8,7 @@
  * whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/01-atoms/TextShimmer
  */
-import { getPrimitivesModule } from "../primitives-seam.js";
+import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The native TextShimmer fallback: a background-clip text gradient that
 // sweeps across the label, the running step chip's live read. The keyframe
@@ -27,9 +27,9 @@ const SHIMMER_TEXT_STYLE = {
 // card's CSS shimmer span as the fallback a host without the seed keeps. The
 // running step chip wraps its label in it, so the live step reads as moving.
 export function renderTextShimmer(children) {
-    const primitives = getPrimitivesModule();
-    if (primitives && typeof primitives.TextShimmer === 'function') {
-        return react.createElement(primitives.TextShimmer, null, children);
+    const seed = getPrimitivesComponent('TextShimmer');
+    if (seed !== null) {
+        return react.createElement(seed, null, children);
     }
     return react.createElement("span", { style: SHIMMER_TEXT_STYLE }, children);
 }

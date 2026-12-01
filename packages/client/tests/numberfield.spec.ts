@@ -90,7 +90,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the number input (render/NumberField.tsx)', () => {
+describe('the number input (render/01-atoms/NumberField.tsx)', () => {
   it('renders a number input with the field value as text and the control bounds', () => {
     const { dispatcher } = makeDispatcher()
     const e = render(

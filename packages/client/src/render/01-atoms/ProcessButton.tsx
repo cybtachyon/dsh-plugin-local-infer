@@ -18,12 +18,12 @@ import { renderButton, type ButtonVariant } from './Button.tsx'
 import { renderThrobber } from './Throbber.tsx'
 
 export interface ProcessButtonProps {
-  busy?: boolean
+  busy?: boolean | undefined
   label: string
   busyLabel: string
-  variant?: ButtonVariant
-  onClick?: () => void
-  disabled?: boolean
+  variant?: ButtonVariant | undefined
+  onClick?: (() => void) | undefined
+  disabled?: boolean | undefined
 }
 
 /**

@@ -9,7 +9,7 @@
  * hook state per field instead of remounting on every render.
  * @module dsh-plugin-local-infer/client/render/01-atoms/NumberField
  */
-import { INPUT_STYLE } from "../00-global/tokens.js";
+import { DISABLED_OPACITY, INPUT_STYLE } from "../00-global/tokens.js";
 import { react } from "../react.js";
 /**
  * NumberField renders the number input for a slider field. Typing commits
@@ -68,7 +68,7 @@ export function NumberField(props) {
             ...INPUT_STYLE,
             width: 88,
             flex: 'none',
-            opacity: field.disabled ? 0.5 : 1,
+            opacity: field.disabled ? DISABLED_OPACITY : 1,
         }, onChange: (event) => {
             const raw = event.target.value;
             setText(raw);

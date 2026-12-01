@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react'
-import { INPUT_STYLE } from '../00-global/tokens.ts'
+import { DISABLED_OPACITY, INPUT_STYLE } from '../00-global/tokens.ts'
 import { react } from '../react.ts'
 
 export interface TextInputProps {
@@ -27,7 +27,7 @@ export function TextInput(props: TextInputProps): ReactNode {
       type="text"
       // The disabled opacity sits on top of INPUT_STYLE (the card's dirty
       // gate greys the field out without dropping its field tokens).
-      style={{ ...INPUT_STYLE, ...(disabled ? { opacity: 0.5 } : {}) }}
+      style={{ ...INPUT_STYLE, ...(disabled ? { opacity: DISABLED_OPACITY } : {}) }}
       disabled={disabled}
       value={value}
       placeholder={placeholder ?? ''}

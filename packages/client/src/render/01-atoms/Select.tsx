@@ -11,7 +11,7 @@
 
 import type { ReactNode } from 'react'
 import { INPUT_STYLE } from '../00-global/tokens.ts'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 import { injectStyles, SelectPill, type SelectItem } from './SelectPill.tsx'
 
@@ -26,17 +26,17 @@ export interface SelectOpts {
   items: SelectItem[]
   value: string
   onSelect: (id: string) => void
-  disabled?: boolean
-  id?: string
+  disabled?: boolean | undefined
+  id?: string | undefined
 }
 
 export function renderSelect(opts: SelectOpts): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.Menu === 'function') {
+  const seed = getPrimitivesComponent('Menu')
+  if (seed !== null) {
     injectStyles()
     return react.createElement(SelectPill, {
-      Menu: primitives.Menu,
-      Chevron: primitives.IconChevronDownOutlineRegular,
+      Menu: seed,
+      Chevron: getPrimitivesComponent('IconChevronDownOutlineRegular') ?? undefined,
       label: opts.label,
       items: opts.items,
       selectedId: opts.value,
@@ -45,6 +45,10 @@ export function renderSelect(opts: SelectOpts): ReactNode {
       id: opts.id,
     }) as ReactNode
   }
+  // The disabled native select reads through the browser's own disabled
+  // styling. The card-era code also carried a top-level opacity prop here:
+  // React drew it as an `opacity` HTML attribute, which CSS ignores (opacity
+  // is not a content attribute), so it is not carried over.
   return react.createElement(
     'select',
     {
@@ -52,7 +56,6 @@ export function renderSelect(opts: SelectOpts): ReactNode {
       value: opts.value,
       disabled: opts.disabled === true,
       onChange: (event: { target: { value: string } }) => opts.onSelect(event.target.value),
-      ...(opts.disabled === true ? { opacity: 0.5 } : {}),
       ...(opts.id !== undefined ? { id: opts.id } : {}),
     },
     ...opts.items.map((item) =>

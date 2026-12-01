@@ -23,15 +23,15 @@ export interface SelectItem {
 
 export interface SelectPillProps {
   Menu: ComponentLike
-  Chevron?: ComponentLike
+  Chevron?: ComponentLike | undefined
   label: string
   items: SelectItem[]
   selectedId: string
   onSelect: (id: string) => void
-  disabled?: boolean
+  disabled?: boolean | undefined
   // The pill button's element id: the row's label associates through it with
   // htmlFor, the way the native select fallback does.
-  id?: string
+  id?: string | undefined
 }
 
 const STYLE_ELEMENT_ID = 'dsh-local-infer-styles'

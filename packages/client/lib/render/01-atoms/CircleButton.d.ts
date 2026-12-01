@@ -9,8 +9,8 @@ export declare function HELP_BUTTON_STYLE(active: boolean): CSSProperties;
 export interface CircleButtonProps {
     active: boolean;
     title: string;
-    ariaLabel: string;
-    pressed?: boolean;
+    ariaLabel?: string | undefined;
+    pressed?: boolean | undefined;
     onClick: () => void;
     children?: ReactNode;
 }

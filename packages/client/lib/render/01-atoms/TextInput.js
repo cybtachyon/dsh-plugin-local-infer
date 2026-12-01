@@ -4,7 +4,7 @@
  * has no native directory picker, so the picker path is typed too.
  * @module dsh-plugin-local-infer/client/render/01-atoms/TextInput
  */
-import { INPUT_STYLE } from "../00-global/tokens.js";
+import { DISABLED_OPACITY, INPUT_STYLE } from "../00-global/tokens.js";
 import { react } from "../react.js";
 /** TextInput renders one free-text input and commits every keystroke. */
 export function TextInput(props) {
@@ -12,6 +12,6 @@ export function TextInput(props) {
     return (react.createElement("input", { type: "text",
         // The disabled opacity sits on top of INPUT_STYLE (the card's dirty
         // gate greys the field out without dropping its field tokens).
-        style: { ...INPUT_STYLE, ...(disabled ? { opacity: 0.5 } : {}) }, disabled: disabled, value: value, placeholder: placeholder ?? '', onChange: (event) => onChange(event.target.value) }));
+        style: { ...INPUT_STYLE, ...(disabled ? { opacity: DISABLED_OPACITY } : {}) }, disabled: disabled, value: value, placeholder: placeholder ?? '', onChange: (event) => onChange(event.target.value) }));
 }
 //# sourceMappingURL=TextInput.js.map

@@ -10,6 +10,8 @@
  * @module dsh-plugin-local-infer/client/render/primitives-seam
  */
 
+import type { ComponentType } from 'react'
+
 // The primitives seed surface the card draws from. A member that is not a
 // function (or a missing seed) falls back to the native control.
 export interface PrimitivesModule {
@@ -32,8 +34,13 @@ export interface PrimitivesModule {
   // native fallback keeps a host without the seed rendering.
   Pill?: unknown
   IconChevronDownOutlineRegular?: unknown
-  IconRefreshOutlineRegular?: unknown
 }
+
+// The seed surface the card draws with react.createElement. The host module
+// is required at runtime and never statically imported, so each member is
+// unknown on the interface and getPrimitivesComponent is the single place a
+// member is proven callable.
+type SeedComponent = ComponentType<Record<string, unknown>>
 
 // The seed the bootstrap resolved. It stays null until setPrimitivesModule
 // runs, so a render before the bootstrap wired it draws the native controls.
@@ -51,4 +58,18 @@ export function setPrimitivesModule(primitives: PrimitivesModule | null): void {
 /** getPrimitivesModule returns the resolved seed, or null for the fallback. */
 export function getPrimitivesModule(): PrimitivesModule | null {
   return primitivesRef
+}
+
+/**
+ * getPrimitivesComponent returns one seed member proven callable, or null
+ * when the seed is absent or the member is not a function. Every guarded
+ * renderer asks through it, so the typeof guard (a missing seed is a
+ * fallback, not an error) lives here once; the renderer draws its native
+ * control on null.
+ */
+export function getPrimitivesComponent(
+  name: keyof PrimitivesModule,
+): SeedComponent | null {
+  const member = primitivesRef?.[name]
+  return typeof member === 'function' ? (member as SeedComponent) : null
 }

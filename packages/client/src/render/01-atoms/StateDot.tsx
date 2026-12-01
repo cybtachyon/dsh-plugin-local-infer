@@ -10,7 +10,8 @@
  */
 
 import type { ReactNode } from 'react'
-import { getPrimitivesModule } from '../primitives-seam.ts'
+import { TOKEN_LABEL_ERROR, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING } from '../00-global/tokens.ts'
+import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The state dot's semantic states (the DSH StateDot contract): green done,
@@ -20,9 +21,9 @@ export type StateDotState = 'done' | 'warning' | 'error' | 'ongoing' | 'idle'
 // The DSH StateDot semantics for the dep rows, with the card's colored glyphs
 // as the fallback.
 export function renderStateDot(state: StateDotState): ReactNode {
-  const primitives = getPrimitivesModule()
-  if (primitives && typeof primitives.StateDot === 'function') {
-    return react.createElement(primitives.StateDot, { state }) as ReactNode
+  const seed = getPrimitivesComponent('StateDot')
+  if (seed !== null) {
+    return react.createElement(seed, { state }) as ReactNode
   }
   const glyph: Record<StateDotState, string> = {
     done: '✓',
@@ -31,12 +32,16 @@ export function renderStateDot(state: StateDotState): ReactNode {
     ongoing: '…',
     idle: '○',
   }
+  // The fallback glyph colors. Three read the shared token vocabulary; the
+  // done glyph is the bare legacy green with no --dsw read of its own.
+  // TASK-022 owns deciding whether done joins the
+  // --dsw-alias-label-success read TOKEN_LABEL_SUCCESS and the Tag atom use.
   const color: Record<StateDotState, string> = {
     done: '#34c38f',
-    warning: 'var(--dsw-alias-label-warning, #ff9f0a)',
-    error: 'var(--dsw-alias-label-error, #ff3b30)',
-    ongoing: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-    idle: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+    warning: TOKEN_LABEL_WARNING,
+    error: TOKEN_LABEL_ERROR,
+    ongoing: TOKEN_LABEL_TERTIARY,
+    idle: TOKEN_LABEL_TERTIARY,
   }
   return (
     <span style={{ color: color[state] || 'inherit', width: 12, flex: 'none' }} aria-hidden="true">

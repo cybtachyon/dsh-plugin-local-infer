@@ -64,7 +64,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the selector pill (render/SelectPill.tsx)', () => {
+describe('the selector pill (render/01-atoms/SelectPill.tsx)', () => {
   it('hands the pill anchor to the host Menu with the list and selection', () => {
     const { dispatcher } = makeOpenDispatcher()
     const onSelect = vi.fn()
@@ -248,7 +248,7 @@ describe('the selector pill (render/SelectPill.tsx)', () => {
   })
 })
 
-describe('the selector pill style injection (render/SelectPill.tsx injectStyles)', () => {
+describe('the selector pill style injection (render/01-atoms/SelectPill.tsx injectStyles)', () => {
   it('is a no-op on a host without a document', () => {
     // Node has no document global; the guard returns before touching it.
     expect(typeof (globalThis as Record<string, unknown>).document).toBe('undefined')
