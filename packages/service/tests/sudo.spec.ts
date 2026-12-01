@@ -94,7 +94,7 @@ function sudoDep(id: string, command: string, detect?: () => Promise<boolean>): 
 }
 
 function depPlan(dep: SystemDep): EngineDepPlan {
-  return { docker: [], local: { linux: [dep] } }
+  return { docker: {}, local: { linux: [dep] } }
 }
 
 /** Loads the service into a fresh Context through the published seam. */

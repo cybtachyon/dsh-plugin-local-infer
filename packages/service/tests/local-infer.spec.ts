@@ -401,7 +401,7 @@ describe('ctx.localInfer dep provisioning', () => {
       requiresSudo: true,
       install: { apt: { commands: [`sudo apt install ${id}`] } },
     }
-    return { docker: [dep], local: { linux: [dep] } }
+    return { docker: { linux: [dep] }, local: { linux: [dep] } }
   }
 
   it('registers a dep plan keyed by engine id and rejects duplicates and empty ids', async () => {
@@ -427,7 +427,7 @@ describe('ctx.localInfer dep provisioning', () => {
     expect(await ctx.localInfer.deps('unknown', 'local', HW)).toEqual([])
   })
 
-  it('resolves the per-platform local list for the host OS', async () => {
+  it('resolves the per-platform list for the host OS in every build mode', async () => {
     const ctx = await seam()
     const linuxDep: SystemDep = {
       id: 'cmake',
@@ -441,8 +441,20 @@ describe('ctx.localInfer dep provisioning', () => {
       requiresSudo: false,
       install: { winget: { commands: ['winget install --id Microsoft.VisualStudio.Community'] } },
     }
+    const linuxDockerDep: SystemDep = {
+      id: 'docker',
+      purpose: 'the linux container runtime',
+      requiresSudo: true,
+      install: { apt: { commands: ['sudo apt install docker'] } },
+    }
+    const windowsDockerDep: SystemDep = {
+      id: 'docker-desktop',
+      purpose: 'the windows container runtime',
+      requiresSudo: false,
+      install: { winget: { commands: ['winget install Docker.DockerDesktop'] } },
+    }
     ctx.localInfer.registerDepPlan('ninfer', {
-      docker: [],
+      docker: { linux: [linuxDockerDep], windows: [windowsDockerDep] },
       local: { linux: [linuxDep], windows: [windowsDep] },
     })
     // A Windows host reads the plan's windows entry (the winget toolchain).
@@ -454,6 +466,15 @@ describe('ctx.localInfer dep provisioning', () => {
     // A macOS host falls back to the linux entry.
     expect((await ctx.localInfer.deps('ninfer', 'local', { ...HW, os: 'macos' })).map((dep) => dep.id)).toEqual([
       'cmake',
+    ])
+    // The docker mode resolves per-OS by the same rule: own entry, then the
+    // linux fallback.
+    expect((await ctx.localInfer.deps('ninfer', 'docker', { ...HW, os: 'windows' })).map((dep) => dep.id)).toEqual([
+      'docker-desktop',
+    ])
+    expect((await ctx.localInfer.deps('ninfer', 'docker', HW)).map((dep) => dep.id)).toEqual(['docker'])
+    expect((await ctx.localInfer.deps('ninfer', 'docker', { ...HW, os: 'macos' })).map((dep) => dep.id)).toEqual([
+      'docker',
     ])
   })
 
@@ -511,7 +532,7 @@ describe('ctx.localInfer dep provisioning', () => {
     const noopCommand = process.platform === 'win32' ? 'echo ok' : 'true'
     const brokenCommand = process.platform === 'win32' ? 'exit 1' : 'false'
     const plan: EngineDepPlan = {
-      docker: [],
+      docker: {},
       local: {
         linux: [
           {
@@ -549,7 +570,7 @@ describe('ctx.localInfer dep provisioning', () => {
   it('writes each install command to the log sink before the runner spawns it', async () => {
     const ctx = await seam()
     const plan: EngineDepPlan = {
-      docker: [],
+      docker: {},
       local: {
         linux: [
           {

@@ -55,18 +55,17 @@ export interface SystemDep {
 }
 /**
  * EngineDepPlan is the per-engine answer to "which host deps does this engine
- * need": the docker list, the optional binary list, and the per-OS local
- * lists. A docker build skips the compile toolchain entirely; a local build
- * needs it. The providers ship the plans as data, so adding an engine is a
- * data edit. The local lists are per-OS, sourced from the engine OS profile's
- * deps by the providers (the Windows profile carries the winget toolchain,
- * the shared Linux profile the apt/dnf/pacman/brew toolchain); a host OS
- * reads its own list, and an OS with no dedicated list (macOS) reads the
- * Linux list.
+ * need": one per-OS record per build mode (docker, the optional binary, and
+ * local). A docker build skips the compile toolchain entirely; a local build
+ * needs it. The providers derive the plans from the engine OS profiles, so
+ * adding an engine is a data edit in the engine's profile files. Every mode's
+ * list is per-OS: a host reads its own entry (the Windows profile carries the
+ * winget toolchain, the shared Linux profile the apt/dnf/pacman/brew
+ * toolchain), and an OS with no entry (macOS) reads the linux entry.
  */
 export interface EngineDepPlan {
-    docker: readonly SystemDep[];
-    binary?: readonly SystemDep[];
+    docker: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
+    binary?: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
     local?: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
 }
 /**

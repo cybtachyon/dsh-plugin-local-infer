@@ -1,18 +1,32 @@
 /**
- * The per-engine dep plans, keyed by engine id. The local build-mode lists are
- * sourced from the engine OS profile's deps (the Windows profile carries the
- * winget/MSVC toolchain, the shared Linux profile the apt/dnf/pacman/brew
- * toolchain), so the per-platform local lists have one home in the profiles.
- * The docker and binary lists stay central here: they are build modes, not
- * platform-specific, so they do not ride the OS profiles.
+ * The per-engine dep plans, keyed by engine id. Every per-mode dep selection
+ * has one home in the engine's own OS profile files under engines/: the local
+ * source build in `deps`, the docker deploy in `dockerDeps`, the prebuilt
+ * binary install in `binaryDeps`. This module only derives the plan shape the
+ * service resolves from those profiles, so adding an engine is a data edit in
+ * its profile files and never an edit here.
  *
  * The shared SystemDep install command catalog (the named host deps every
- * list composes) lives in systemDeps.ts; it is re-exported here so the
+ * profile composes) lives in systemDeps.ts; it is re-exported here so the
  * catalog keeps its public home in this module.
  * @module dsh-plugin-local-infer/providers/deps
  */
 import type { EngineDepPlan, SystemDep } from 'dsh-plugin-local-infer/core';
 export { SYSTEM_DEPS } from './systemDeps.ts';
+/**
+ * DepMode is one build mode whose host deps an engine OS profile can declare:
+ * the local source build, the docker deploy, or the prebuilt-binary install.
+ */
+export type DepMode = 'local' | 'docker' | 'binary';
+/**
+ * engineModeDeps reads the host deps one build mode needs on an OS, from the
+ * engine OS profile's field for that mode. A Windows host reads the engine's
+ * Windows profile (the winget route); every other host reads the shared Linux
+ * profile, so a macOS host gets the Linux list. A profile that declares no
+ * list for the mode reads as the empty list: registration accepts an engine
+ * that names its deps nowhere.
+ */
+export declare function engineModeDeps(engineId: string, mode: DepMode, os: 'linux' | 'windows' | 'macos'): readonly SystemDep[];
 /**
  * engineLocalDeps reads the host build deps an engine's local build needs on
  * an OS, from the engine OS profile's deps (the single home for the
@@ -22,24 +36,11 @@ export { SYSTEM_DEPS } from './systemDeps.ts';
  */
 export declare function engineLocalDeps(engineId: string, os: 'linux' | 'windows' | 'macos'): readonly SystemDep[];
 /**
- * The per-engine dep plans, keyed by engine id. The local NInfer list is the
- * qwen-ninfer header's toolchain plus the CUDA toolkit and the hf CLI; the
- * docker lists are the container runtime plus the GPU toolkit plus the hf
- * CLI. Infernix builds through the engine's own cmake preset, so its local
- * list is the same toolchain as NInfer's, and its docker list stays empty
- * because the engine ships no container image. llama.cpp carries a thin
- * cmake-plus-hf list. Strata carries one list per build mode: the source
- * build needs git and curl, the binary install needs curl, and the docker
- * mode needs the container runtime plus the GPU toolkit.
- *
- * The local lists ride the plan as a per-OS record (the linux and windows
- * entries), read from the engine OS profile's deps through engineLocalDeps,
- * so the per-platform toolchain (the apt/dnf/pacman/brew route on Linux, the
- * winget/MSVC route on Windows) has one home in the profiles. An engine with
- * no dedicated Windows toolchain (hyperqwen, llamacpp, strata) reads the same
- * list for both entries: its Windows profile reuses the shared Linux profile
- * (hyperqwen, empty for the compose engine) or declares the identical list
- * (llamacpp, strata).
+ * The per-engine dep plans, keyed by engine id. The map names engines, not
+ * deps: every list is derived from the engine's OS profiles by engineDepPlan,
+ * so the apt/dnf/pacman/brew route, the winget/MSVC route, the container
+ * runtime list, and the binary install list each have their single home in the
+ * engine's profile files.
  */
 export declare const ENGINE_DEP_PLANS: Record<string, EngineDepPlan>;
 //# sourceMappingURL=deps.d.ts.map

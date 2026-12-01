@@ -3,7 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { renderInstallString } from 'dsh-plugin-local-infer/core'
 import type { HardwareProfile } from 'dsh-plugin-local-infer/core'
 import LocalInfer from 'dsh-plugin-local-infer/service'
-import { ENGINE_DEP_PLANS, SYSTEM_DEPS } from '../src/deps.ts'
+import { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineLocalDeps, engineModeDeps } from '../src/deps.ts'
 import { BASALT_PYTHON } from '../src/engines/basalt/basaltPython.ts'
 
 const APT: HardwareProfile = {
@@ -161,12 +161,18 @@ describe('engine dep plans', () => {
   })
 
   it('plans the docker runtime plus the GPU toolkit plus the hf CLI for the docker engines', () => {
-    expect(ENGINE_DEP_PLANS.ninfer.docker.map((dep) => dep.id)).toEqual([
+    expect(ENGINE_DEP_PLANS.ninfer.docker.linux?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
       'hf-cli',
     ])
-    expect(ENGINE_DEP_PLANS.hyperqwen.docker.map((dep) => dep.id)).toEqual([
+    // The Windows profile declares the same container route on its own object.
+    expect(ENGINE_DEP_PLANS.ninfer.docker.windows?.map((dep) => dep.id)).toEqual([
+      'docker',
+      'nvidia-container-toolkit',
+      'hf-cli',
+    ])
+    expect(ENGINE_DEP_PLANS.hyperqwen.docker.linux?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
       'hf-cli',
@@ -204,11 +210,38 @@ describe('engine dep plans', () => {
       'git',
       'curl',
     ])
-    expect(ENGINE_DEP_PLANS.strata.binary?.map((dep) => dep.id)).toEqual(['curl'])
-    expect(ENGINE_DEP_PLANS.strata.docker.map((dep) => dep.id)).toEqual([
+    expect(ENGINE_DEP_PLANS.strata.binary?.linux?.map((dep) => dep.id)).toEqual(['curl'])
+    expect(ENGINE_DEP_PLANS.strata.binary?.windows?.map((dep) => dep.id)).toEqual(['curl'])
+    expect(ENGINE_DEP_PLANS.strata.docker.linux?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
     ])
+    expect(ENGINE_DEP_PLANS.strata.docker.windows?.map((dep) => dep.id)).toEqual([
+      'docker',
+      'nvidia-container-toolkit',
+    ])
+  })
+
+  it('derives every plan entry from the engine OS profiles', () => {
+    // An engine that ships no container image carries empty docker entries on
+    // both OS profiles instead of a missing key.
+    expect(ENGINE_DEP_PLANS.infernix.docker).toEqual({ linux: [], windows: [] })
+    expect(ENGINE_DEP_PLANS.basalt.docker).toEqual({ linux: [], windows: [] })
+    // The binary key rides only the engine whose profiles declare it.
+    expect(ENGINE_DEP_PLANS.ninfer.binary).toBeUndefined()
+    expect(ENGINE_DEP_PLANS.infernix.binary).toBeUndefined()
+    expect(ENGINE_DEP_PLANS.basalt.binary).toBeUndefined()
+    // The seam reads the same profile field the derivation composes.
+    expect(engineLocalDeps('llamacpp', 'windows').map((dep) => dep.id)).toEqual([
+      'cmake',
+      'ninja',
+      'visual-studio',
+      'hf-cli',
+      'git',
+    ])
+    expect(engineModeDeps('strata', 'binary', 'linux').map((dep) => dep.id)).toEqual(['curl'])
+    // A mode no profile declares reads as the empty list, never undefined.
+    expect(engineModeDeps('infernix', 'docker', 'macos')).toEqual([])
   })
 
   it('renders the NInfer local apt block over the qwen-ninfer package set', () => {
@@ -240,7 +273,7 @@ describe('engine dep plans', () => {
   })
 
   it('names the by-hand note for the GPU toolkit on brew, where no command set exists', () => {
-    const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.docker, {
+    const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.docker.linux ?? [], {
       ...APT,
       packageManager: 'brew',
     })
@@ -329,5 +362,17 @@ describe('dep plan registration', () => {
       'hf-cli',
       'git',
     ])
+    // The docker mode resolves per-OS off the profiles the same way; macOS
+    // falls back to the Linux profile's dockerDeps.
+    for (const hw of [LINUX, WINDOWS, MACOS]) {
+      expect((await ctx.localInfer.deps('ninfer', 'docker', hw)).map((dep) => dep.id)).toEqual([
+        'docker',
+        'nvidia-container-toolkit',
+        'hf-cli',
+      ])
+    }
+    // The binary mode reads the engine's binaryDeps (Strata's curl script).
+    expect((await ctx.localInfer.deps('strata', 'binary', LINUX)).map((dep) => dep.id)).toEqual(['curl'])
+    expect((await ctx.localInfer.deps('strata', 'binary', WINDOWS)).map((dep) => dep.id)).toEqual(['curl'])
   })
 })

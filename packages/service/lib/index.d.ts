@@ -71,10 +71,11 @@ export declare class LocalInfer extends Service implements LocalInferService {
     registeredGuidelines(): readonly Guideline[];
     registeredVramModels(): readonly VramModel[];
     /**
-     * registerDepPlan reserves the per-engine dep plan (the docker and local
-     * SystemDep lists the providers ship as data). The deps entry point asks a
-     * registered adapter's systemDeps first and falls back to this plan for the
-     * engine id, so an adapter that declares its own toolchain wins.
+     * registerDepPlan reserves the per-engine dep plan (the per-OS SystemDep
+     * records the providers derive from the engine OS profiles). The deps entry
+     * point asks a registered adapter's systemDeps first and falls back to this
+     * plan for the engine id, so an adapter that declares its own toolchain
+     * wins.
      */
     registerDepPlan(engineId: string, plan: EngineDepPlan): () => void;
     registeredDepPlans(): ReadonlyMap<string, EngineDepPlan>;
@@ -175,11 +176,11 @@ export declare class LocalInfer extends Service implements LocalInferService {
      * deps resolves the host deps an engine's deploy step needs for a build
      * mode. A registered adapter that declares systemDeps wins; the provider-
      * registered plan for the engine id is the fallback, and an engine with
-     * neither plans an empty list (nothing to install, the gate passes). The
-     * local list is per-OS: a Windows host reads the plan's windows entry (the
-     * winget toolchain the providers sourced from the Windows profile), every
-     * other host reads the linux entry, so the System dependencies section
-     * shows the right toolchain for the host.
+     * neither plans an empty list (nothing to install, the gate passes). Every
+     * mode's plan entry is per-OS: a host reads its own OS entry (a Windows
+     * host the winget route the engine's Windows profile declares), and an OS
+     * with no entry (macOS) reads the linux entry, so the System dependencies
+     * section shows the right commands for the host.
      */
     deps(engineId: string, buildMode: BuildMode, hw: HardwareProfile): Promise<readonly SystemDep[]>;
     /**
