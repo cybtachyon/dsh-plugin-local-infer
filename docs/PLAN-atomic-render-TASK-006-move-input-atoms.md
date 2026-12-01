@@ -17,3 +17,7 @@ packages/client/tests/card.spec.ts` green; `pnpm build` output committed.
 **Follow-up (from TASK-001 review):** `NumberField.tsx` (about lines 100-107) re-declares the
 `INPUT_STYLE` field-token composite inline. Decide in this task whether it folds into the
 `00-global/tokens.ts` constant; a deliberate difference stays and gains a comment.
+
+**Follow-up (from TASK-005 review):** `01-atoms/Select.tsx` currently imports `../SelectPill.tsx`
+from the render root. Moving `SelectPill.tsx` into `01-atoms` repoints it to `./SelectPill.tsx`; it is
+the only atom import that is not `00-global` or a seam, so the tier check clears once this is done.

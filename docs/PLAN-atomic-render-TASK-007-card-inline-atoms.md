@@ -23,3 +23,9 @@ each control's composed state (Questionnaire Q5).
 
 **Definition of Done:** `pnpm typecheck` green; `npx vitest run packages/client/tests` green; every
 extracted atom carries the explanatory comment that travelled with it; `pnpm build` output committed.
+
+**Follow-up (from TASK-005 review):** `renderProcessButton` and `ProcessButtonOpts` had no owning
+task, so this task adopts them as `01-atoms/ProcessButton.tsx` (it composes Button and Throbber). Its
+call sites are `Card.tsx`, `02-components`-bound `ChatTemplateField.tsx`, `DepsPanel.tsx`, and
+`ProviderList.tsx`; repoint them at the atom. TASK-018 cannot delete the `render/primitives.tsx`
+shim until both `renderHelpRow` and `renderProcessButton` have homes.
