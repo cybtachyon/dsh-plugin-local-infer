@@ -60,6 +60,15 @@ export interface SystemDep {
 }
 
 /**
+ * PerOsDeps is one build mode's dep lists keyed by the host OS they apply to.
+ * A host reads its own OS's entry; an OS with no entry (macOS) reads the linux
+ * entry through the service's `?? linux` fallback, so a derived plan never
+ * writes a macos entry. This is the one spelling of that record: the plan
+ * fields and the providers' derivation both name this type.
+ */
+export type PerOsDeps = Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>
+
+/**
  * EngineDepPlan is the per-engine answer to "which host deps does this engine
  * need": one per-OS record per build mode (docker, the optional binary, and
  * local). A docker build skips the compile toolchain entirely; a local build
@@ -72,13 +81,13 @@ export interface SystemDep {
 export interface EngineDepPlan {
   // The docker deploy lists, per OS: the container runtime plus the GPU
   // toolkit. An engine that ships no container image carries empty entries.
-  docker: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>
+  docker: PerOsDeps
   // The per-OS prebuilt-binary install lists (the Strata Terminal). Absent for
   // engines that ship no binary install path.
-  binary?: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>
+  binary?: PerOsDeps
   // The per-OS local build-mode lists. Absent for engines that declare their
   // local deps through the adapter's systemDeps instead.
-  local?: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>
+  local?: PerOsDeps
 }
 
 /**

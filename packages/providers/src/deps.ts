@@ -12,7 +12,7 @@
  * @module dsh-plugin-local-infer/providers/deps
  */
 
-import type { EngineDepPlan, SystemDep } from 'dsh-plugin-local-infer/core'
+import type { EngineDepPlan, PerOsDeps, SystemDep } from 'dsh-plugin-local-infer/core'
 import type { EngineOsProfile } from './engines/engineOs.ts'
 import { engineOsProfile } from './acquire.ts'
 
@@ -23,13 +23,6 @@ export { SYSTEM_DEPS } from './systemDeps.ts'
  * the local source build, the docker deploy, or the prebuilt-binary install.
  */
 export type DepMode = 'local' | 'docker' | 'binary'
-
-/**
- * PerOsDeps is one build mode's dep lists keyed by the host OS they apply to.
- * A host reads its own entry; the service falls back to `linux` for an OS with
- * no entry (macOS).
- */
-type PerOsDeps = Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>
 
 /**
  * MODE_DEP_FIELDS selects the OS profile field that carries each mode's dep

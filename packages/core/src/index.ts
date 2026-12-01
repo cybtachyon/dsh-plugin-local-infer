@@ -228,6 +228,7 @@ export type {
   InstallResult,
   PackageManager,
   PackageManagerProbes,
+  PerOsDeps,
   SystemDep,
   SystemDepProvisioner,
 } from './deps.ts'

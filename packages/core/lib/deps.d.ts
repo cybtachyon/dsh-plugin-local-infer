@@ -54,6 +54,14 @@ export interface SystemDep {
     install: Record<string, InstallCommands>;
 }
 /**
+ * PerOsDeps is one build mode's dep lists keyed by the host OS they apply to.
+ * A host reads its own OS's entry; an OS with no entry (macOS) reads the linux
+ * entry through the service's `?? linux` fallback, so a derived plan never
+ * writes a macos entry. This is the one spelling of that record: the plan
+ * fields and the providers' derivation both name this type.
+ */
+export type PerOsDeps = Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
+/**
  * EngineDepPlan is the per-engine answer to "which host deps does this engine
  * need": one per-OS record per build mode (docker, the optional binary, and
  * local). A docker build skips the compile toolchain entirely; a local build
@@ -64,9 +72,9 @@ export interface SystemDep {
  * toolchain), and an OS with no entry (macOS) reads the linux entry.
  */
 export interface EngineDepPlan {
-    docker: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
-    binary?: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
-    local?: Partial<Record<'linux' | 'windows' | 'macos', readonly SystemDep[]>>;
+    docker: PerOsDeps;
+    binary?: PerOsDeps;
+    local?: PerOsDeps;
 }
 /**
  * osLabel is the friendly OS name the install string's header and the card's
