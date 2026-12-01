@@ -69,7 +69,10 @@ Rules this refactor adds to the AGENTS.md baseline:
   consume the atoms extracted from `Card.tsx`); 009 … 014 → 015.
 - 015 → 016 → 017 → 018 → 019 (the layouts import the component tier; the legacy shims may only go
   once no tier imports them).
-- 019 → 020 → 021 (the full gate proves the tree, then the docs describe it).
+- 019 → 022 → 020 → 021 (the full gate proves the tree, then the docs describe it).
+- TASK-022 was inserted after TASK-019 from the TASK-001 review: divergent `--dsw-*` fallback
+  spellings that no single-owner move could fold. TASK-006, 008, 009, 015, 017, and 019 each carry a
+  follow-up line naming the site they hand to it.
 
 ## Tasks
 
@@ -103,6 +106,7 @@ Rules this refactor adds to the AGENTS.md baseline:
 - [ ] [TASK-017-orchestrator-layout](docs/PLAN-atomic-render-TASK-017-orchestrator-layout.md)
 - [ ] [TASK-018-retire-legacy-styles](docs/PLAN-atomic-render-TASK-018-retire-legacy-styles.md)
 - [ ] [TASK-019-refactor-layout-tier](docs/PLAN-atomic-render-TASK-019-refactor-layout-tier.md)
+- [ ] [TASK-022-reconcile-token-fallbacks](docs/PLAN-atomic-render-TASK-022-reconcile-token-fallbacks.md)
 
 ### Phase 5 - Verification and docs
 

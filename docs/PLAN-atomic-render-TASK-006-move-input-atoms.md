@@ -13,3 +13,7 @@ files flat.
 **Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green;
 `npx vitest run packages/client/tests/numberfield.spec.ts packages/client/tests/selectpill.spec.ts
 packages/client/tests/card.spec.ts` green; `pnpm build` output committed.
+
+**Follow-up (from TASK-001 review):** `NumberField.tsx` (about lines 100-107) re-declares the
+`INPUT_STYLE` field-token composite inline. Decide in this task whether it folds into the
+`00-global/tokens.ts` constant; a deliberate difference stays and gains a comment.

@@ -18,3 +18,8 @@ going through `00-global/primitives-seam.ts` so no atom requires the seed direct
 **Definition of Done:** the risks above are either fixed or recorded as a follow-up line in this
 file with a reason; `pnpm typecheck` and `npx vitest run packages/client/tests` green; build output
 committed.
+
+**Follow-up (from TASK-001 review):** `render/primitives.tsx:188` and `:264` read
+`--dsw-alias-label-primary` with the `#1d1d1f` fallback where `tokens.ts` declares
+`rgba(0,0,0,0.85)`. Do not fold them here: record them for TASK-022 and note the atom that now owns
+each read.

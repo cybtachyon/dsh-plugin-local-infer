@@ -18,3 +18,7 @@ that imports a layout. A layout that derives a value a component already derives
 **Definition of Done:** the risks above are either fixed or recorded as a follow-up line in this file
 with a reason; `pnpm typecheck` and `npx vitest run packages/client/tests` green; build output
 committed.
+
+**Follow-up (from TASK-001 review):** `Card.tsx:382`, `:685`, and `:700` diverge from `tokens.ts`
+(label-error duplicated by hand, label-primary `rgba(0,0,0,0.8)`, font-mono bare `monospace`).
+Hand them to TASK-022, which runs next.

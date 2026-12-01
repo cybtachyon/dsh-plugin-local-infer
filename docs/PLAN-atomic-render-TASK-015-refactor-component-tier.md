@@ -19,3 +19,8 @@ the call in this file.
 **Definition of Done:** the risks above are either fixed or recorded as a follow-up line in this file
 with a reason; `pnpm typecheck` and `npx vitest run packages/client/tests` green; build output
 committed.
+
+**Follow-up (from TASK-001 review):** `render/ProviderList.tsx:160` pairs
+`--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`, and `:343`
+hand-duplicates `var(--dsw-alias-label-error, #ff3b30)`. Both go to TASK-022; note them here so the
+reconciliation has an owner.

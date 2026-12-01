@@ -1,0 +1,26 @@
+# TASK-022 - Reconcile the divergent token fallbacks
+
+TASK-001 found token spellings that a later fold cannot absorb silently: the same `--dsw-*` token is
+written with different legacy fallbacks in different files, so a value depends on which file renders
+it (Multiple Sources of Truth). Decide each case deliberately, then express it through the named
+token constant in `render/00-global/tokens.ts`.
+
+- `render/Throbber.tsx` (was `render/primitives.tsx:188`) and `TextShimmer.tsx` (:264) use
+  `--dsw-alias-label-primary` with `#1d1d1f`; `03-layouts/Card.tsx` (was `Card.tsx:685`) uses
+  `rgba(0,0,0,0.8)`; `tokens.ts` declares `rgba(0,0,0,0.85)`.
+- `02-components/ProviderList.tsx` (was `render/ProviderList.tsx:160`) pairs
+  `--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`: either the token
+  name or the fallback is wrong.
+- `02-components/Meter.tsx` (was `render/Meter.tsx:133` and `:135`) uses `fill-warning`
+  `rgba(255,199,0,0.12)` and `label-warning` `#b45309` where `tokens.ts` declares
+  `rgba(255,159,10,0.12)` and `#ff9f0a`.
+- `03-layouts/Card.tsx` (was `Card.tsx:700`) uses `font-mono` with the bare `monospace` fallback;
+  `:837` matches `TOKEN_FONT_MONO`.
+- The hand-duplicated `var(--dsw-alias-label-error, #ff3b30)` (was `Card.tsx:382` and
+  `render/ProviderList.tsx:343`) becomes the named token.
+- Where a divergence turns out to be intentional, keep it and say why in a one-line comment at the
+  site; the point is that no divergence is left unexplained.
+
+**Definition of Done:** every `--dsw-*` read in `packages/client/src` either goes through a
+`tokens.ts` constant or carries a comment naming the reason it does not; `pnpm typecheck` and
+`npx vitest run packages/client/tests` green; `pnpm build` output committed.

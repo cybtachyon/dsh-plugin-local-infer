@@ -12,3 +12,8 @@ Move `packages/client/src/OrchestratorCard.tsx` to
 
 **Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
 packages/client/tests` green; `pnpm build` output committed.
+
+**Follow-up (from TASK-001 review):** `OrchestratorCard.tsx` (about lines 50-58) re-declares the
+`INPUT_STYLE` field-token composite inline. Decide in this task whether the textarea keeps its own
+composite (it differs by font and size) or derives from the token constants; a deliberate difference
+gains a comment.

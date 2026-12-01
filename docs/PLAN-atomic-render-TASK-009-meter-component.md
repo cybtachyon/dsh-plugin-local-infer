@@ -12,3 +12,8 @@ Move `packages/client/src/render/Meter.tsx` to `packages/client/src/render/02-co
 **Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
 packages/client/tests/meter.spec.ts packages/client/tests/styles.spec.ts` green; `pnpm build` output
 committed.
+
+**Follow-up (from TASK-001 review):** the `SegmentKey` type alias still exported from `styles.ts` is
+read only by `SEGMENT_COLORS`, so this task takes it to `Meter.tsx` too. The meter's
+`fill-warning rgba(255,199,0,0.12)` and `label-warning #b45309` diverge from `tokens.ts`: leave the
+values as they render and hand the divergence to TASK-022.
