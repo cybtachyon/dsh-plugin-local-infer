@@ -198,6 +198,15 @@ mapping binds those tasks.
 5. Coverage reports 0% rows for type-only modules (`core/src/config.ts`,
    `core/src/parameter.ts`, `providers/src/engines/engineOs.ts`,
    `service/src/types.ts`) and barrels. No action; the thresholds pass.
+6. (TASK-002) Hyper-Qwen's `stop` ignores `plan.kind`: any plan gets
+   `docker compose ... down` and no pid tail. Its drift block sits in
+   `packages/providers/tests/adapter-parity.spec.ts`; TASK-009's base stop
+   plus TASK-013's compose move un-skip it, so a compose plan that carries a
+   pid gets the `down` and the signal.
+7. (TASK-002) For the docker-capable engines an untracked docker plan already
+   falls through to the pid tail. TASK-009's base stop must keep that order
+   (container stop, engine stop commands, handle kill, then pid tail) instead
+   of returning after the container stop.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
