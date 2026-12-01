@@ -130,3 +130,20 @@ files cite these numbers.
   `adapters.spec.ts` `['download', 'build', 'download', 'download']` and
   `['download', 'download', 'download']`; neither plan argv carries a
   `--chat-template` flag, so the last beat is the phantom (TASK-001).
+
+## Follow-up findings (out of this plan's scope)
+
+Reported by task reviews, deliberately not scheduled here. TASK-017 may confirm
+they are still open; the final report carries them to the user.
+
+1. `packages/ui/tests/summary.spec.ts` (1223 lines) carries two full
+   route-handler download describes inside its view-model describes (TASK-005,
+   TASK-012 reviews).
+2. The minimal `fakeRes` fixture is byte-identical in
+   `packages/ui/tests/handlers.spec.ts` and `summary.spec.ts`; hoist it to
+   `packages/ui/tests/fixtures.ts` or share one typed `FakeRes` (TASK-012).
+3. `NInferAdapter.resolveChatTemplate` rewrites `plan.argv` in place, so a chat
+   template rewrite reaches whatever the caller stores from the plan
+   (TASK-001, TASK-006, TASK-007).
+4. `pnpm clean` cannot reach the eight tests projects by design, so
+   `.typecheck-tests/` needs manual deletion before a forced rebuild (TASK-008).
