@@ -34,3 +34,7 @@ make it module-private here, or record why the export stays.
 **Wording note:** the scope note above says the seam lives at `00-global/primitives-seam.ts`. It does
 not: per Questionnaire Q6 the seam is `render/primitives-seam.ts`. Read it as that path and create no
 second seam.
+
+**Follow-up (from the TASK-006 move):** `packages/client/tests/numberfield.spec.ts` and
+`selectpill.spec.ts` still open with `describe('... (render/NumberField.tsx)')` style labels naming
+paths that no longer exist. Fix the labels here (labels only, no assertion change).

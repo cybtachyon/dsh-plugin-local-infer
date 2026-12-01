@@ -30,3 +30,8 @@ token constant in `render/00-global/tokens.ts`.
 **Definition of Done:** every `--dsw-*` read in `packages/client/src` either goes through a
 `tokens.ts` constant or carries a comment naming the reason it does not; `pnpm typecheck` and
 `npx vitest run packages/client/tests` green; `pnpm build` output committed.
+
+**Added by the TASK-006 review:** `01-atoms/SelectPill.tsx` injects a CSS string that reads
+`--dsw-alias-bg-module-platform` with the `--dsw-alias-background-tertiary` 0.12 inner fallback, a
+different spelling from `TOKEN_FILL_LAYER_1`. Decide here whether an injected CSS text string joins
+the token vocabulary (a small string helper) or stays a literal with a comment.
