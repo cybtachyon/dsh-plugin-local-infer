@@ -21,6 +21,19 @@ each one is a possible live drift the gate was supposed to catch.
   `TS2345`, one `TS4114` missing `override`, one `TS2379`
   `exactOptionalPropertyTypes` literal, one `TS7022`.
 
+## Notes from the TASK-005 review
+
+- `packages/ui/tests/fixtures.ts` `fakeAdapter` takes an optional scan parameter
+  and `stubService` takes `modelCacheEntries`. Since TASK-005 a model scan
+  resolves the adapter from `registeredEngines()`, so a ui test that asserts a
+  model list must register a fake adapter carrying that engine's declarations;
+  an unregistered engine id now scans empty. Keep that invariant when fixing
+  fixtures here.
+- `packages/ui/tests/summary.spec.ts` mixes route-handler tests (download
+  run-log assertions) inside view-model describes. Splitting it is optional
+  scope for this task; record the split as a follow-up instead of doing it
+  inside a type-fix commit.
+
 ## Rules
 
 - Task-009 rules apply: fixtures and stubs get fixed, assertions and the test
