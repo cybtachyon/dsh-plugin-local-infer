@@ -1,11 +1,19 @@
 # TASK-012: Fix the ui test type errors
 
-Finding C5, `packages/ui/tests`. Baseline: 23 errors under
-`packages/ui/tsconfig.tests.json` (TASK-008). This package's errors are the
+Finding C5, `packages/ui/tests`. Baseline: 31 errors under
+`packages/ui/tsconfig.tests.json` (TASK-008). The plan's `609bae2` table said
+23; the eight-error rise is the new group below. This package's errors are the
 interesting kind: several name render-model fields the fixtures still assert, so
 each one is a possible live drift the gate was supposed to catch.
 
 ## Baseline groups
+
+- Model-scan calls into the declaration `Pick` (TS2345, 8) in `summary.spec.ts`:
+  since TASK-004 and TASK-005 the scans take
+  `Pick<EngineAdapter, 'modelFileExtensions' | 'modelScanExtensions' |
+  'modelScanRepoDirectories'>`, so a fixture literal that passes a bare object
+  needs the declaration fields. Use the `fakeAdapter` scan parameter the TASK-005
+  review noted rather than a per-case literal.
 
 - `FormControl` has no `sliderMax` (TS2339, 5) in `form.spec.ts`: read
   `packages/ui/src/viewmodels/*` and decide which side is stale before editing.

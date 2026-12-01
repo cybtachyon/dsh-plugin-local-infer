@@ -96,6 +96,18 @@ files cite these numbers.
 - Tests typecheck per package: client 260, providers 57, service 36, core 27,
   ui 23, orchestrator 5, tool 0, bundle 0. Total 408, all inside
   `packages/*/tests/**`.
+- Current counts for the fix tasks, measured at `1800364` once the eight configs
+  landed: client 260, providers 57, service 36, core 28, ui 31, orchestrator 5,
+  tool 0, bundle 0, total 417, still zero `src` errors. The nine-error rise is
+  fixture material this plan added (eight `ui/tests/summary.spec.ts` calls into
+  the scan `Pick` from TASK-004 and TASK-005, one
+  `core/tests/launch-record.spec.ts` pid-less fixture from TASK-006), so
+  TASK-009 through TASK-014 cite these numbers rather than the table above.
+- An emitted directory under the repo root needs an ESLint `ignores` entry in
+  `eslint.config.mjs`: ESLint reads no `.gitignore`, so `.typecheck-tests/**` had
+  to join the new output directory. `pnpm clean` also cannot reach the eight
+  tests projects by design, so a forced rebuild means deleting
+  `.typecheck-tests/` by hand.
 - A `tsconfig.tests.json` that omits `references` (extends does not carry them)
   produces phantom errors instead of real ones: six `TS2379` `EngineAdapter`
   errors in `providers/src/index.ts`, six `TS6307`/`TS6059` in

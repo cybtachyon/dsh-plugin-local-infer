@@ -1,7 +1,8 @@
 # TASK-009: Fix the core test type errors
 
-Finding C5, `packages/core/tests`. Baseline: 27 errors under
-`packages/core/tsconfig.tests.json` (TASK-008).
+Finding C5, `packages/core/tests`. Baseline: 28 errors under
+`packages/core/tsconfig.tests.json` (TASK-008). The plan's `609bae2` table said
+27; the extra one is the TASK-006 fixture below.
 
 ## Baseline groups
 
@@ -14,7 +15,9 @@ Finding C5, `packages/core/tests`. Baseline: 27 errors under
   `readonly id: string = 'stub'`) rather than dropping the override.
 - `exactOptionalPropertyTypes` keys explicitly set to `undefined` (TS2379, 4,
   TS2375, 1): `deps.spec.ts` `HardwareProfile` with `packageManager: undefined`,
-  `launch-record.spec.ts` record and plan partials, a VRAM model literal.
+  `launch-record.spec.ts` record and plan partials, a VRAM model literal, and the
+  `{ pid: undefined; composeArgs: string }` fixture TASK-006 added at
+  `launch-record.spec.ts` (the count rise from 27 to 28).
 - `LifecycleHost` stub missing `spawn` (TS2741, 1): `deploy-steps.spec.ts:43`.
 - `ParameterSpec` / `HfProgress` literal shapes (TS2345, 4), one `unit` string
   literal, one `spec-render.spec.ts` argument, and a `TS2365` operator and a
