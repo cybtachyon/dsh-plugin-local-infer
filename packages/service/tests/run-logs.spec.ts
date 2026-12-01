@@ -105,8 +105,14 @@ describe('run-log hub (ctx.localInfer)', () => {
     ctx.localInfer.appendRunLog('k', 'a')
     disposeFirst()
     ctx.localInfer.appendRunLog('k', 'b')
-    expect(first.map((event) => event.text)).toEqual(['a'])
-    expect(second.map((event) => event.text)).toEqual(['a', 'b'])
+    // The text read needs the append member (only an append carries it); a
+    // non-append event maps to its kind, so an extra event still fails the
+    // array comparisons.
+    expect(first.map((event) => (event.kind === 'log' ? event.text : event.kind))).toEqual(['a'])
+    expect(second.map((event) => (event.kind === 'log' ? event.text : event.kind))).toEqual([
+      'a',
+      'b',
+    ])
   })
 
   it('isolates a throwing subscriber from the writer and the other subscribers', async () => {

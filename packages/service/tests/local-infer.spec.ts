@@ -79,7 +79,7 @@ class StubAdapter extends EngineAdapter {
   }
 
   renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-    return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+    return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
   }
 
   override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
@@ -188,7 +188,7 @@ describe('ctx.localInfer scaffold', () => {
   it('rejects an empty engine id without publishing anything', async () => {
     const ctx = await seam()
     expect(() => ctx.localInfer.registerEngine(new StubAdapter('  ')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_INVALID_ENGINE' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_INVALID_ENGINE' }))
     expect(ctx.localInfer.registeredEngines()).toEqual([])
   })
 
@@ -196,7 +196,7 @@ describe('ctx.localInfer scaffold', () => {
     const ctx = await seam()
     ctx.localInfer.registerEngine(new StubAdapter('ninfer'))
     expect(() => ctx.localInfer.registerEngine(new StubAdapter('ninfer')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_CONFLICT' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_CONFLICT' }))
   })
 
   it('registers a preset keyed by its exact triple and rejects a duplicate', async () => {
@@ -204,7 +204,7 @@ describe('ctx.localInfer scaffold', () => {
     ctx.localInfer.registerPreset(preset('ninfer', 'qwen3-27b', '24g-sm86'))
     expect(ctx.localInfer.registeredPresets()).toHaveLength(1)
     expect(() => ctx.localInfer.registerPreset(preset('ninfer', 'qwen3-27b', '24g-sm86')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_CONFLICT' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_CONFLICT' }))
     // A different model in the same triple slot is a distinct preset.
     ctx.localInfer.registerPreset(preset('ninfer', 'qwen3-35b', '24g-sm86'))
     expect(ctx.localInfer.registeredPresets()).toHaveLength(2)
@@ -215,7 +215,7 @@ describe('ctx.localInfer scaffold', () => {
     ctx.localInfer.registerGuideline(guideline('nvfp4-needs-sm89'))
     expect(ctx.localInfer.registeredGuidelines()).toHaveLength(1)
     expect(() => ctx.localInfer.registerGuideline(guideline('nvfp4-needs-sm89')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_CONFLICT' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_CONFLICT' }))
   })
 
   it('releases a reservation when its disposer runs', async () => {
@@ -237,7 +237,7 @@ describe('ctx.localInfer scaffold', () => {
       healthUrl: 'http://127.0.0.1:8080/health',
     }
     await expect(ctx.localInfer.launch(plan)).rejects.toThrow(
-      expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_INVALID_ENGINE' }),
+      expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_INVALID_ENGINE' }),
     )
   })
 
@@ -252,7 +252,7 @@ describe('ctx.localInfer scaffold', () => {
     await expect(
       ctx.localInfer.registerModel(plan, { id: 'm', name: 'm', contextWindow: 4096 }),
     ).rejects.toThrow(
-      expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_SETTINGS_UNAVAILABLE' }),
+      expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_SETTINGS_UNAVAILABLE' }),
     )
   })
 
@@ -261,9 +261,9 @@ describe('ctx.localInfer scaffold', () => {
     ctx.localInfer.registerVramModel(vramModel('qwen3-27b'))
     expect(ctx.localInfer.registeredVramModels().map(model => model.id)).toEqual(['qwen3-27b'])
     expect(() => ctx.localInfer.registerVramModel(vramModel('qwen3-27b')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_CONFLICT' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_CONFLICT' }))
     expect(() => ctx.localInfer.registerVramModel(vramModel('  ')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_INVALID_MODEL' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_INVALID_MODEL' }))
     // The disposer releases the id, proving the reservation was made.
     const dispose = ctx.localInfer.registerVramModel(vramModel('qwen3-35b'))
     dispose()
@@ -424,9 +424,9 @@ describe('ctx.localInfer dep provisioning', () => {
     ctx.localInfer.registerDepPlan('ninfer', depPlan('cmake'))
     expect(ctx.localInfer.registeredDepPlans().has('ninfer')).toBe(true)
     expect(() => ctx.localInfer.registerDepPlan('ninfer', depPlan('cmake')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_CONFLICT' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_CONFLICT' }))
     expect(() => ctx.localInfer.registerDepPlan('  ', depPlan('x')))
-      .toThrow(expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_INVALID_ENGINE' }))
+      .toThrow(expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_INVALID_ENGINE' }))
     // The disposer releases the id, proving the reservation was made.
     const dispose = ctx.localInfer.registerDepPlan('strata', depPlan('docker'))
     dispose()
@@ -827,7 +827,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
   it('rejects an empty platform config id', async () => {
     const ctx = await seam()
     expect(() => ctx.localInfer.registerEnginePlatformConfig({ engineId: '  ' })).toThrow(
-      expect.objectContaining<LocalInferError>({ code: 'LOCAL_INFER_INVALID_ENGINE' }),
+      expect.objectContaining<Partial<LocalInferError>>({ code: 'LOCAL_INFER_INVALID_ENGINE' }),
     )
   })
 })
@@ -861,23 +861,28 @@ describe('ctx.localInfer model registration (Phase 6)', () => {
       stored: { value: Record<string, unknown>; revision: number },
       op: { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] },
     ): void {
+      // Iterating the slice keeps each key a string (an indexed read would
+      // widen it to `string | undefined` under noUncheckedIndexedAccess).
       if (op.op === 'set') {
         let target: Record<string, unknown> = stored.value
-        for (let i = 0; i < op.path.length - 1; i++) {
-          const key = op.path[i]
+        for (const key of op.path.slice(0, -1)) {
           if (target[key] === null || typeof target[key] !== 'object') {
             target[key] = {}
           }
           target = target[key] as Record<string, unknown>
         }
-        target[op.path[op.path.length - 1]] = op.value
+        const leaf = op.path[op.path.length - 1]
+        if (leaf !== undefined) {
+          target[leaf] = op.value
+        }
       } else {
         let target: Record<string, unknown> | undefined = stored.value
-        for (let i = 0; i < op.path.length - 1; i++) {
-          target = target?.[op.path[i]] as Record<string, unknown> | undefined
+        for (const key of op.path.slice(0, -1)) {
+          target = target?.[key] as Record<string, unknown> | undefined
         }
-        if (target !== undefined) {
-          delete target[op.path[op.path.length - 1]]
+        const leaf = op.path[op.path.length - 1]
+        if (target !== undefined && leaf !== undefined) {
+          delete target[leaf]
         }
       }
     }
@@ -1115,18 +1120,21 @@ describe('ctx.localInfer model registration (Phase 6)', () => {
       return s
     }
     function applyOp(stored: { value: Record<string, unknown> }, op: { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] }) {
+      // Iterating the slice keeps each key a string (an indexed read would
+      // widen it to `string | undefined` under noUncheckedIndexedAccess).
       if (op.op === 'set') {
         let target: Record<string, unknown> = stored.value
-        for (let i = 0; i < op.path.length - 1; i++) {
-          const key = op.path[i]
+        for (const key of op.path.slice(0, -1)) {
           if (target[key] === null || typeof target[key] !== 'object') target[key] = {}
           target = target[key] as Record<string, unknown>
         }
-        target[op.path[op.path.length - 1]] = op.value
+        const leaf = op.path[op.path.length - 1]
+        if (leaf !== undefined) target[leaf] = op.value
       } else {
         let target: Record<string, unknown> | undefined = stored.value
-        for (let i = 0; i < op.path.length - 1; i++) target = target?.[op.path[i]] as Record<string, unknown> | undefined
-        if (target !== undefined) delete target[op.path[op.path.length - 1]]
+        for (const key of op.path.slice(0, -1)) target = target?.[key] as Record<string, unknown> | undefined
+        const leaf = op.path[op.path.length - 1]
+        if (target !== undefined && leaf !== undefined) delete target[leaf]
       }
     }
     const arraySettings = {
@@ -1211,7 +1219,7 @@ describe('ctx.localInfer OS reserve (Phase 10)', () => {
     ctx.localInfer.registerEngine(new SigningAdapter('ninfer', NINFER_SIG))
     const resolution = await ctx.localInfer.detectOsReserve(undefined, {
       gpuUsage: GPU_IDLE,
-      processes: [{ command: 'vim PLAN.md' }],
+      processes: [{ pid: 12345, command: 'vim PLAN.md' }],
     })
     expect(resolution).toEqual({ reserveMiB: 3072, source: 'default' })
   })
@@ -1222,7 +1230,7 @@ describe('ctx.localInfer OS reserve (Phase 10)', () => {
     const saturated: GpuUsageProbe = { usedMiB: 24576, totalMiB: 24576 }
     const resolution = await ctx.localInfer.detectOsReserve(undefined, {
       gpuUsage: saturated,
-      processes: [{ command: 'vim PLAN.md' }],
+      processes: [{ pid: 12345, command: 'vim PLAN.md' }],
     })
     expect(resolution).toEqual({ reserveMiB: 24576, source: 'gpu-usage' })
   })
@@ -1340,7 +1348,7 @@ describe('ctx.localInfer provider statuses', () => {
     ]
     const statuses = await ctx.localInfer.providerStatuses(providers, {
       gpuUsage: GPU_IDLE,
-      processes: [{ command: 'vim PLAN.md' }],
+      processes: [{ pid: 12345, command: 'vim PLAN.md' }],
     })
     expect(statuses).toEqual({ a: 'stopped', b: 'stopped' })
   })
@@ -1608,7 +1616,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
       return []
     }
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-      return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
     }
     override launchSignature(): EngineLaunchSignature {
       return this.signature

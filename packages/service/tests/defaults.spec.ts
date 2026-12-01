@@ -7,6 +7,7 @@ import { EngineAdapter } from 'dsh-plugin-local-infer/core'
 import type {
   Config,
   HardwareProfile,
+  LaunchPlan,
   LifecycleHost,
   ParameterSpec,
   Preset,
@@ -64,8 +65,8 @@ class SurfaceAdapter extends EngineAdapter {
     ]
   }
 
-  renderLaunch(_config: Config, _hw: HardwareProfile) {
-    return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+  renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
+    return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
   }
 
   override async healthCheck() {
