@@ -86,7 +86,8 @@
       `renderLaunch`, and `modelRef`, plus the declarations it needs:
       `dockerImage`, `modelArtifacts`, `configFileName`, `signatureBinary`,
       `signatureExtras`, `stopCommands`, `requiresEngineDirectory`,
-      `launchBinaryInCheckout`.
+      `launchBinaryInCheckout`, `modelFileExtensions`,
+      `modelScanExtensions`, and `modelScanRepoDirectories`.
   - Adding a model is a data edit (the model artifact maps).
 
 # Dev Environment Tips

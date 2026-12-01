@@ -23,7 +23,12 @@ import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBinary, engineBuildDir, syncEngineForDeploy } from "../../acquire.js";
 import { defaultModelFor, defaultModelsForEngine } from "../../model-defaults.js";
 import { BASALT_CONFIG_VERSION, BASALT_DEFAULT_MODEL_ID, BASALT_DEFAULT_PORT, BASALT_MODEL_FILE, BASALT_MODEL_REPO, BASALT_PARAMETERS, basaltModelKey, basaltServedName, } from "./basalt.js";
-/** The `.basalt` artifact extension, the local-file marker in the model rule. */
+/**
+ * The `.basalt` artifact extension, the local-file marker in the model rule.
+ * It is the initializer of the adapter's declared modelFileExtensions (the
+ * module-level model rule below reads it, staying one array with the
+ * declaration).
+ */
 const BASALT_ARTIFACT_EXTENSIONS = ['.basalt'];
 // The repo and file the deploy step downloads live in the leaf basalt.ts
 // module (the default model list imports them from there, so defining them
@@ -107,6 +112,14 @@ function basaltDownloadEntry(modelId, modelFile) {
 export class BasaltAdapter extends EngineAdapter {
     id = 'basalt';
     supports = { docker: false, local: true };
+    /**
+     * The `.basalt` artifact extension (the const also driving the module
+     * model rule): the hub-cache scan offers cached repos holding it, and the
+     * model rule reads a model key ending in it as a file the user owns. The
+     * flat model-directory scan lists nothing; the dropdown offers the
+     * defaults list and the hub cache.
+     */
+    modelFileExtensions = BASALT_ARTIFACT_EXTENSIONS;
     /**
      * The port a bare config launches on: the port the basalt serve CLI
      * binds by default.

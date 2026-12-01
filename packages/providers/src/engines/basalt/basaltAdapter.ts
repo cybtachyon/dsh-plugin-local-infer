@@ -59,7 +59,12 @@ import {
   basaltServedName,
 } from './basalt.ts'
 
-/** The `.basalt` artifact extension, the local-file marker in the model rule. */
+/**
+ * The `.basalt` artifact extension, the local-file marker in the model rule.
+ * It is the initializer of the adapter's declared modelFileExtensions (the
+ * module-level model rule below reads it, staying one array with the
+ * declaration).
+ */
 const BASALT_ARTIFACT_EXTENSIONS = ['.basalt']
 
 // The repo and file the deploy step downloads live in the leaf basalt.ts
@@ -171,6 +176,15 @@ function basaltDownloadEntry(
 export class BasaltAdapter extends EngineAdapter {
   readonly id = 'basalt'
   readonly supports = { docker: false, local: true }
+
+  /**
+   * The `.basalt` artifact extension (the const also driving the module
+   * model rule): the hub-cache scan offers cached repos holding it, and the
+   * model rule reads a model key ending in it as a file the user owns. The
+   * flat model-directory scan lists nothing; the dropdown offers the
+   * defaults list and the hub cache.
+   */
+  override readonly modelFileExtensions: readonly string[] = BASALT_ARTIFACT_EXTENSIONS
 
   /**
    * The port a bare config launches on: the port the basalt serve CLI

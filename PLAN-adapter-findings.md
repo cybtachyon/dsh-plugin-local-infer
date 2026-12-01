@@ -56,7 +56,7 @@ plan-specific details sit beside them:
 
 ### Phase 2: Data-model duplication
 
- - [ ] [TASK-004-declare-adapter-model-extensions](docs/PLAN-adapter-findings-TASK-004-declare-adapter-model-extensions.md)
+ - [x] [TASK-004-declare-adapter-model-extensions](docs/PLAN-adapter-findings-TASK-004-declare-adapter-model-extensions.md)
  - [ ] [TASK-005-consume-extensions-in-core-readers](docs/PLAN-adapter-findings-TASK-005-consume-extensions-in-core-readers.md)
  - [ ] [TASK-006-unify-compose-dockertag-stamp](docs/PLAN-adapter-findings-TASK-006-unify-compose-dockertag-stamp.md)
  - [ ] [TASK-007-refactor-phase1-2](docs/PLAN-adapter-findings-TASK-007-refactor-phase1-2.md)

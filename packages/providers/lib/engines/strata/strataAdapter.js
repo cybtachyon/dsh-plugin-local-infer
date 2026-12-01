@@ -128,6 +128,13 @@ export class StrataAdapter extends EngineAdapter {
     id = 'strata';
     supports = { docker: true, local: true, binary: true };
     /**
+     * The `.gguf` and `.safetensors` artifact extensions: the hub-cache scan
+     * offers cached repos holding either (the Terminal loads both forms). The
+     * flat model-directory scan lists nothing (the engine picks its own
+     * model), and the model rule never reads a local artifact name here.
+     */
+    modelFileExtensions = ['.gguf', '.safetensors'];
+    /**
      * The port a bare config launches on: 8080, the port the strata launch
      * CLI binds by default.
      */

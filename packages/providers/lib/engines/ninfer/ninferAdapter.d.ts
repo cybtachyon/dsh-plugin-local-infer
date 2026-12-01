@@ -56,6 +56,14 @@ export declare class NInferAdapter extends EngineAdapter {
         local: boolean;
     };
     /**
+     * The `.ninfer` artifact extension: the hub-cache scan offers cached
+     * repos holding it, and the model rule reads a model key ending in it as
+     * a file the user owns, not a registry key.
+     */
+    readonly modelFileExtensions: readonly string[];
+    /** The flat model-directory scan lists `.ninfer` files. */
+    readonly modelScanExtensions: readonly string[];
+    /**
      * The port a bare config launches on: 18020, the port the ninfer-serve
      * CLI binds by default.
      */

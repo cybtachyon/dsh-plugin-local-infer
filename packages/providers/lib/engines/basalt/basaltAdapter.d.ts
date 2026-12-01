@@ -46,6 +46,14 @@ export declare class BasaltAdapter extends EngineAdapter {
         local: boolean;
     };
     /**
+     * The `.basalt` artifact extension (the const also driving the module
+     * model rule): the hub-cache scan offers cached repos holding it, and the
+     * model rule reads a model key ending in it as a file the user owns. The
+     * flat model-directory scan lists nothing; the dropdown offers the
+     * defaults list and the hub cache.
+     */
+    readonly modelFileExtensions: readonly string[];
+    /**
      * The port a bare config launches on: the port the basalt serve CLI
      * binds by default.
      */

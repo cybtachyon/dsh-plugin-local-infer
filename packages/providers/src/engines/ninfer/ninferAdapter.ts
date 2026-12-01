@@ -46,12 +46,6 @@ import { nodeLifecycleHost } from '../../adapters.ts'
 import { engineBinary, engineBuildDir, syncEngineForDeploy } from '../../acquire.ts'
 import { NINFER_PARAMETERS } from './ninfer.ts'
 
-/**
- * The `.ninfer` artifact extension, the local-file marker in the model rule:
- * a model key ending in it is a file the user owns, not a registry key.
- */
-const NINFER_ARTIFACT_EXTENSIONS = ['.ninfer']
-
 /** The artifact-map key the unknown-key fallback resolves to (the 27B entry). */
 const DEFAULT_ARTIFACT_KEY = 'qwen3-27b'
 
@@ -129,6 +123,16 @@ export class NInferAdapter extends EngineAdapter {
   readonly supports = { docker: true, local: true }
 
   /**
+   * The `.ninfer` artifact extension: the hub-cache scan offers cached
+   * repos holding it, and the model rule reads a model key ending in it as
+   * a file the user owns, not a registry key.
+   */
+  override readonly modelFileExtensions: readonly string[] = ['.ninfer']
+
+  /** The flat model-directory scan lists `.ninfer` files. */
+  override readonly modelScanExtensions: readonly string[] = ['.ninfer']
+
+  /**
    * The port a bare config launches on: 18020, the port the ninfer-serve
    * CLI binds by default.
    */
@@ -172,7 +176,7 @@ export class NInferAdapter extends EngineAdapter {
     // A model key that names a local artifact file (a directory-scanned
     // model) overrides the artifact map's file, so a file the user has on
     // disk launches as-is.
-    const file = isLocalArtifactName(modelId, NINFER_ARTIFACT_EXTENSIONS) ? modelId : artifact.file
+    const file = isLocalArtifactName(modelId, this.modelFileExtensions) ? modelId : artifact.file
     const modelDirectory = typeof config.modelDirectory === 'string' ? config.modelDirectory : ''
     const flags = flagsFromSpecs(NINFER_PARAMETERS, config)
     if (this.buildMode(config) === 'docker') {

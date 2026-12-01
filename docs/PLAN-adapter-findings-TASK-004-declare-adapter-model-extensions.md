@@ -54,3 +54,22 @@ filters take the data, and no engine id stays in core):
 - Question 2 (data shape): answer A, the adapters declare the extension sets and
   the core scans take them as data; core keeps no engine id and keeps the
   engine-neutral filters (TASK-005).
+
+## Record (implemented at TASK-004)
+
+- The repo-directory form took the third-boolean option, not the
+  `modelFileExtensions` reuse: a boolean `modelScanRepoDirectories` (default
+  false) sits beside the two extension arrays on the base. Reuse would give
+  Hyper-Qwen `modelScanExtensions = ['.safetensors']` and force the TASK-005
+  filter to add a directory arm keyed on the literal `.safetensors`, and it
+  would also start listing a top-level `.safetensors` file the baseline flat
+  scan does not offer. The boolean reproduces all three baseline columns
+  from declarations alone: files match `modelScanExtensions`; directories
+  match the `ModelDirectoryEntry.hasSafetensors` marker only when the flag
+  is declared.
+- `BASALT_ARTIFACT_EXTENSIONS` stays as the declaration's initializer (the
+  DoD allows it): the module-level `basaltModelFileName` rule reads the same
+  array the adapter declares. The other three consts are gone; their
+  adapters call `isLocalArtifactName` with `this.modelFileExtensions`.
+- The providers pin is `packages/providers/tests/model-extensions.spec.ts`,
+  one case per engine against the baseline table.

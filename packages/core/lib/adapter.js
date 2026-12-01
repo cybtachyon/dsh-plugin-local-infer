@@ -25,7 +25,10 @@ export const LAUNCH_STEPS = ['prereqs', 'download', 'build', 'launch'];
  * (`defaultPort`, `defaultBuildMode`, `dockerImage`, `signatureBinary`,
  * `signatureExtras`, `modelArtifacts`, `configFileName`, `configFormat`,
  * `configFileContent`, `stopCommands`, `requiresEngineDirectory`,
- * `launchBinaryInCheckout`). An override of a template method is reserved for
+ * `launchBinaryInCheckout`) and through the public model-scan data
+ * (`modelFileExtensions`, `modelScanExtensions`,
+ * `modelScanRepoDirectories`) the Model dropdown scans read. An override
+ * of a template method is reserved for
  * a step the shared sequence cannot carry (Strata's binary-install deploy and
  * download-phase health, Basalt's start-phase health map). `deploy` takes the
  * platform config so it clones the fork into the engine directory;
@@ -33,6 +36,34 @@ export const LAUNCH_STEPS = ['prereqs', 'download', 'build', 'launch'];
  * config.
  */
 export class EngineAdapter {
+    /**
+     * modelFileExtensions are the model artifact file extensions this engine
+     * loads. The hub-cache model scan offers a cached repo whose snapshot
+     * holds one of them, and the local-artifact-name rule
+     * (isLocalArtifactName) reads a config model key ending in one as a file
+     * the user owns rather than a registry key. The default is empty: an
+     * engine that recognizes no artifact extension declares none, and the
+     * scans offer it nothing its declaration does not name.
+     */
+    modelFileExtensions = [];
+    /**
+     * modelScanExtensions are the extensions the flat model-directory scan
+     * lists in the Model dropdown: the top-level artifact files the engine
+     * serves straight out of the directory. The default is empty, the form
+     * for an engine whose models never come from a directory listing (its
+     * dropdown offers the defaults list and the hub cache only).
+     */
+    modelScanExtensions = [];
+    /**
+     * modelScanRepoDirectories declares the directory form of the flat
+     * model-directory scan: the listing offers the top-level Hugging Face
+     * repo directories that hold a `.safetensors` weight file (the
+     * ModelDirectoryEntry weight marker) instead of files matched against
+     * modelScanExtensions. An engine whose server consumes a repo directory
+     * (Hyper-Qwen's vLLM) declares true and leaves modelScanExtensions
+     * empty; the default false keeps the file form.
+     */
+    modelScanRepoDirectories = false;
     /**
      * The build mode the engine renders when the config names no mode the
      * engine supports: 'local' (the source build), except for an engine whose

@@ -39,6 +39,21 @@ export class HyperQwenAdapter extends EngineAdapter {
   readonly supports = { docker: true, local: false }
 
   /**
+   * The `.safetensors` weight extension: the hub-cache scan offers cached
+   * repos holding it. The engine loads no single artifact file a config
+   * model key could name, so the local-artifact-name rule never reads this.
+   */
+  override readonly modelFileExtensions: readonly string[] = ['.safetensors']
+
+  /**
+   * The flat model-directory scan lists the repo directories holding a
+   * `.safetensors` weight file: vLLM consumes a Hugging Face repo directory,
+   * not a top-level file, so the scan takes the directory form and lists no
+   * files.
+   */
+  override readonly modelScanRepoDirectories = true
+
+  /**
    * The port a bare config launches on: 18020, the same number the card's
    * port field seeds as its default.
    */

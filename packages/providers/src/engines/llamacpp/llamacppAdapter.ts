@@ -41,12 +41,6 @@ import {
 } from './llamacpp.ts'
 import type { LlamaCppModelArtifact } from './llamacpp.ts'
 
-/**
- * The GGUF artifact extension, the local-file marker in the model rule: a
- * model key ending in it is a file the user owns, not a registry key.
- */
-const GGUF_EXTENSIONS = ['.gguf']
-
 /** The artifact-map key the unknown-key fallback resolves to (the 27B entry). */
 const DEFAULT_ARTIFACT_KEY = 'qwen3-27b'
 
@@ -78,6 +72,16 @@ function llamaCppArtifact(modelKey: string | undefined): LlamaCppModelArtifact {
 export class LlamaCppAdapter extends EngineAdapter {
   readonly id = 'llamacpp'
   readonly supports = { docker: true, local: true }
+
+  /**
+   * The GGUF artifact extension: the hub-cache scan offers cached repos
+   * holding it, and the model rule reads a model key ending in it as a file
+   * the user owns, not a registry key.
+   */
+  override readonly modelFileExtensions: readonly string[] = ['.gguf']
+
+  /** The flat model-directory scan lists `.gguf` files. */
+  override readonly modelScanExtensions: readonly string[] = ['.gguf']
 
   /**
    * The port a bare config launches on: 8080, the port the llama-server
@@ -120,7 +124,7 @@ export class LlamaCppAdapter extends EngineAdapter {
     // A model key that names a local GGUF file (a directory-scanned model)
     // overrides the artifact map's file, so a file the user has on disk
     // launches as-is.
-    const file = isLocalArtifactName(modelId, GGUF_EXTENSIONS) ? modelId : artifact.file
+    const file = isLocalArtifactName(modelId, this.modelFileExtensions) ? modelId : artifact.file
     const modelDirectory = typeof config.modelDirectory === 'string' ? config.modelDirectory : ''
     const flags = flagsFromSpecs(LLAMACPP_PARAMETERS, config)
     if (this.buildMode(config) === 'docker') {

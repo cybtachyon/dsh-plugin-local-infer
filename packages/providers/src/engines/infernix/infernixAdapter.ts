@@ -44,13 +44,6 @@ import {
 } from './infernix.ts'
 
 /**
- * The Infernix artifact extensions, the local-file marker in the model rule:
- * a model key ending in one is a file the user owns (`.ninfer` shards or the
- * engine's own `.infernix` multi-file form), not a registry key.
- */
-const INFERNIX_ARTIFACT_EXTENSIONS = ['.ninfer', '.infernix']
-
-/**
  * InfernixAdapter is the local-only engine for Infernix, the C++/CUDA fork
  * of NInfer (https://github.com/wallawalla47/infernix) tuned for Qwen models
  * on a single RTX 50-series GPU. `renderLaunch` renders a local
@@ -68,6 +61,17 @@ const INFERNIX_ARTIFACT_EXTENSIONS = ['.ninfer', '.infernix']
 export class InfernixAdapter extends EngineAdapter {
   readonly id = 'infernix'
   readonly supports = { docker: false, local: true }
+
+  /**
+   * The Infernix artifact extensions (`.ninfer` shards plus the engine's
+   * own `.infernix` multi-file form): the hub-cache scan offers cached
+   * repos holding either, and the model rule reads a model key ending in
+   * one as a file the user owns, not a registry key.
+   */
+  override readonly modelFileExtensions: readonly string[] = ['.ninfer', '.infernix']
+
+  /** The flat model-directory scan lists `.ninfer` and `.infernix` files. */
+  override readonly modelScanExtensions: readonly string[] = ['.ninfer', '.infernix']
 
   /**
    * The port a bare config launches on: 8080, the infernix-serve CLI
@@ -106,7 +110,7 @@ export class InfernixAdapter extends EngineAdapter {
     // A model key that names a local artifact file (a directory-scanned
     // model, a .ninfer or .infernix name) overrides the artifact map's file,
     // so a file the user has on disk launches as-is.
-    const file = isLocalArtifactName(modelKey, INFERNIX_ARTIFACT_EXTENSIONS) ? modelKey : artifact.file
+    const file = isLocalArtifactName(modelKey, this.modelFileExtensions) ? modelKey : artifact.file
     const modelDirectory = typeof config.modelDirectory === 'string' ? config.modelDirectory : ''
     // The hub-cache layout (the model directory is the plugin default)
     // resolves the concrete snapshot file the engine reads; a user override
