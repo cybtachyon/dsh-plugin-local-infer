@@ -1,18 +1,20 @@
 import * as reactModule from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { renderButton } from '../src/render/01-atoms/Button.tsx'
+import { renderCheckbox } from '../src/render/01-atoms/Checkbox.tsx'
+import { renderPill } from '../src/render/01-atoms/Pill.tsx'
 import {
-  renderButton,
-  renderCheckbox,
-  renderHelpRow,
-  renderPill,
-  renderProcessButton,
+  PROGRESS_STRIP_TRACK,
   renderProgressStrip,
-  renderSelect,
-  renderTag,
-  renderTextShimmer,
-  renderStateDot,
-  renderThrobber,
-} from '../src/render/primitives.tsx'
+} from '../src/render/01-atoms/ProgressStrip.tsx'
+import { renderSelect } from '../src/render/01-atoms/Select.tsx'
+import { renderStateDot } from '../src/render/01-atoms/StateDot.tsx'
+import { renderTag } from '../src/render/01-atoms/Tag.tsx'
+import { renderTextShimmer } from '../src/render/01-atoms/TextShimmer.tsx'
+import { renderThrobber } from '../src/render/01-atoms/Throbber.tsx'
+// renderHelpRow and renderProcessButton still draw their markup in the shim:
+// TASK-007 moves the first, and the second is the shim's remaining resident.
+import { renderHelpRow, renderProcessButton } from '../src/render/primitives.tsx'
 import {
   getPrimitivesModule,
   setPrimitivesModule,
@@ -22,7 +24,6 @@ import { react as shim } from '../src/render/react.ts'
 import { SelectPill } from '../src/render/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import type { GetProgressState } from '../src/store/progress.ts'
-import { PROGRESS_STRIP_TRACK } from '../src/styles.ts'
 import { GHOST_BUTTON, PRIMARY_BUTTON } from '../src/render/00-global/tokens.ts'
 
 // A renderer returns a React element (a plain object) or null. The tests
@@ -78,7 +79,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('client primitive renderers (render/primitives.tsx)', () => {
+describe('client primitive renderers (render/01-atoms and the render/primitives.tsx shim)', () => {
   it('renderButton draws the seed Button when present', () => {
     setPrimitivesModule(seed)
     const e = el(renderButton('primary', { onClick: () => {} }, 'Save'))

@@ -85,7 +85,7 @@ Rules this refactor adds to the AGENTS.md baseline:
 
 ### Phase 2 - Atom tier (`render/01-atoms`)
 
-- [ ] [TASK-005-split-primitive-atoms](docs/PLAN-atomic-render-TASK-005-split-primitive-atoms.md)
+- [x] [TASK-005-split-primitive-atoms](docs/PLAN-atomic-render-TASK-005-split-primitive-atoms.md)
 - [ ] [TASK-006-move-input-atoms](docs/PLAN-atomic-render-TASK-006-move-input-atoms.md)
 - [ ] [TASK-007-card-inline-atoms](docs/PLAN-atomic-render-TASK-007-card-inline-atoms.md)
 - [ ] [TASK-008-refactor-atom-tier](docs/PLAN-atomic-render-TASK-008-refactor-atom-tier.md)

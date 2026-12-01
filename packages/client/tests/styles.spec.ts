@@ -5,8 +5,8 @@ import {
   INLINE_WARNING_STYLE,
   SEGMENT_COLORS,
   WARNING_BANNER_STYLE,
-  clampPercent,
 } from '../src/styles.ts'
+import { clampPercent } from '../src/render/01-atoms/ProgressStrip.tsx'
 import {
   BUTTON_BASE,
   GHOST_BUTTON,
@@ -14,7 +14,7 @@ import {
   SUDO_STATE_LABEL_COLOR,
 } from '../src/render/00-global/tokens.ts'
 
-describe('client styles (styles.ts and render/00-global/tokens.ts)', () => {
+describe('client styles (styles.ts, render/00-global/tokens.ts, and the atoms)', () => {
   it('pins the meter segment palette', () => {
     expect(SEGMENT_COLORS).toEqual({
       weights: '#4f8ff7',

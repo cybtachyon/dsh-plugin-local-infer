@@ -17,7 +17,6 @@ import type { MeterSegment, WarningTone } from 'dsh-plugin-local-infer/ui'
 import {
   TOKEN_ACCENT,
   TOKEN_FILL_ERROR,
-  TOKEN_FILL_LAYER_1,
   TOKEN_FILL_WARNING,
   TOKEN_FONT_MONO,
   TOKEN_LABEL_ERROR,
@@ -195,39 +194,6 @@ export function HELP_BUTTON_STYLE(active: boolean): CSSProperties {
     border: '1px solid ' + (active ? TOKEN_ACCENT : TOKEN_STROKE),
     background: active ? TOKEN_ACCENT : 'transparent',
     color: active ? '#fff' : TOKEN_LABEL_SECONDARY,
-  }
-}
-
-// The thin progress strip the 'getting' title-bar control renders: a 4px
-// rounded track the download fill grows through. The track reads the layer-1
-// background token the inputs read, the fill reads the accent token, so the
-// strip sits in the page with the card's own controls in both themes. The
-// primitives package exports no Progress component, so the strip is a custom
-// native control on these tokens (render/primitives.tsx guards a future seed
-// Progress member against it).
-export const PROGRESS_STRIP_TRACK: CSSProperties = {
-  flex: 1,
-  minWidth: 80,
-  height: 4,
-  borderRadius: 2,
-  overflow: 'hidden',
-  background: TOKEN_FILL_LAYER_1,
-}
-
-// clampPercent clamps a percent value to the 0-100 range the progress strip
-// spans, so an out-of-range bar update (a parser edge) never overflows the
-// track. The strip's fill width and its aria-valuenow share it.
-export function clampPercent(percent: number): number {
-  return Math.max(0, Math.min(100, percent))
-}
-
-// progressStripFillStyle renders the strip's fill: the accent bar whose width
-// is the percent complete, clamped to the 0-100 range the track spans.
-export function progressStripFillStyle(percent: number): CSSProperties {
-  return {
-    height: '100%',
-    width: clampPercent(percent) + '%',
-    background: TOKEN_ACCENT,
   }
 }
 

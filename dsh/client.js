@@ -207,24 +207,6 @@ function HELP_BUTTON_STYLE(active2) {
     color: active2 ? "#fff" : TOKEN_LABEL_SECONDARY
   };
 }
-var PROGRESS_STRIP_TRACK = {
-  flex: 1,
-  minWidth: 80,
-  height: 4,
-  borderRadius: 2,
-  overflow: "hidden",
-  background: TOKEN_FILL_LAYER_1
-};
-function clampPercent(percent) {
-  return Math.max(0, Math.min(100, percent));
-}
-function progressStripFillStyle(percent) {
-  return {
-    height: "100%",
-    width: clampPercent(percent) + "%",
-    background: TOKEN_ACCENT
-  };
-}
 var HELP_ROW_STYLE = {
   fontSize: 11,
   lineHeight: 1.4,
@@ -967,6 +949,222 @@ function getPrimitivesModule() {
   return primitivesRef;
 }
 
+// packages/client/src/render/01-atoms/Button.tsx
+function renderButton(variant, buttonProps, children) {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.Button === "function") {
+    return react.createElement(
+      primitives.Button,
+      { variant, size: "sm", type: "button", ...buttonProps },
+      children
+    );
+  }
+  return react.createElement(
+    "button",
+    { type: "button", style: variant === "primary" ? PRIMARY_BUTTON : GHOST_BUTTON, ...buttonProps },
+    children
+  );
+}
+
+// packages/client/src/render/01-atoms/Throbber.tsx
+function renderThrobber() {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.StateDot === "function") {
+    return react.createElement(primitives.StateDot, { state: "ongoing", size: 12 });
+  }
+  return /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        display: "inline-block",
+        width: 12,
+        height: 12,
+        border: "2px solid rgba(127,127,127,0.3)",
+        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
+        borderRadius: "50%",
+        animation: "dsh-local-infer-spin 0.8s linear infinite"
+      },
+      "aria-hidden": "true"
+    }
+  );
+}
+
+// packages/client/src/render/01-atoms/Checkbox.tsx
+function renderCheckbox(checkboxProps) {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.Checkbox === "function") {
+    return react.createElement(primitives.Checkbox, checkboxProps);
+  }
+  return /* @__PURE__ */ react.createElement(
+    "label",
+    {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 6,
+        fontSize: 12,
+        cursor: "pointer"
+      }
+    },
+    /* @__PURE__ */ react.createElement(
+      "input",
+      {
+        type: "checkbox",
+        checked: checkboxProps.checked,
+        disabled: checkboxProps.disabled,
+        onChange: (event) => checkboxProps.onChange(event.target.checked)
+      }
+    ),
+    checkboxProps.label
+  );
+}
+
+// packages/client/src/render/01-atoms/StateDot.tsx
+function renderStateDot(state) {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.StateDot === "function") {
+    return react.createElement(primitives.StateDot, { state });
+  }
+  const glyph = {
+    done: "\u2713",
+    warning: "\u25CB",
+    error: "\u2717",
+    ongoing: "\u2026",
+    idle: "\u25CB"
+  };
+  const color = {
+    done: "#34c38f",
+    warning: "var(--dsw-alias-label-warning, #ff9f0a)",
+    error: "var(--dsw-alias-label-error, #ff3b30)",
+    ongoing: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
+    idle: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  };
+  return /* @__PURE__ */ react.createElement("span", { style: { color: color[state] || "inherit", width: 12, flex: "none" }, "aria-hidden": "true" }, glyph[state] || "\u25CB");
+}
+
+// packages/client/src/render/01-atoms/ProgressStrip.tsx
+var PROGRESS_STRIP_TRACK = {
+  flex: 1,
+  minWidth: 80,
+  height: 4,
+  borderRadius: 2,
+  overflow: "hidden",
+  background: TOKEN_FILL_LAYER_1
+};
+function clampPercent(percent) {
+  return Math.max(0, Math.min(100, percent));
+}
+function progressStripFillStyle(percent) {
+  return {
+    height: "100%",
+    width: clampPercent(percent) + "%",
+    background: TOKEN_ACCENT
+  };
+}
+function renderProgressStrip(progress) {
+  if (progress === null || progress === void 0) {
+    return null;
+  }
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.Progress === "function") {
+    return react.createElement(primitives.Progress, { value: progress.percent });
+  }
+  return /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      style: PROGRESS_STRIP_TRACK,
+      role: "progressbar",
+      "aria-valuemin": 0,
+      "aria-valuemax": 100,
+      "aria-valuenow": clampPercent(progress.percent)
+    },
+    /* @__PURE__ */ react.createElement("div", { style: progressStripFillStyle(progress.percent) })
+  );
+}
+
+// packages/client/src/render/01-atoms/Tag.tsx
+var TAG_BASE_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  height: 20,
+  padding: "0 8px",
+  borderRadius: 10,
+  fontSize: 11,
+  lineHeight: 1,
+  whiteSpace: "nowrap"
+};
+var TAG_TONE_STYLES = {
+  success: {
+    color: "var(--dsw-alias-label-success, #34c38f)",
+    background: "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))"
+  },
+  info: {
+    color: "var(--dsw-alias-accent, #0a84ff)",
+    background: "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))"
+  },
+  quiet: {
+    color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
+    background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))"
+  },
+  danger: {
+    color: "var(--dsw-alias-label-error, #ff3b30)",
+    background: "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))"
+  }
+};
+function renderTag(tone, children) {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.Tag === "function") {
+    return react.createElement(primitives.Tag, { tone }, children);
+  }
+  return /* @__PURE__ */ react.createElement("span", { style: { ...TAG_BASE_STYLE, ...TAG_TONE_STYLES[tone] } }, children);
+}
+
+// packages/client/src/render/01-atoms/TextShimmer.tsx
+var SHIMMER_TEXT_STYLE = {
+  display: "inline-block",
+  background: "linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)",
+  backgroundSize: "200% 100%",
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  animation: "dsh-local-infer-shimmer 1.6s linear infinite"
+};
+function renderTextShimmer(children) {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.TextShimmer === "function") {
+    return react.createElement(primitives.TextShimmer, null, children);
+  }
+  return /* @__PURE__ */ react.createElement("span", { style: SHIMMER_TEXT_STYLE }, children);
+}
+
+// packages/client/src/render/01-atoms/Pill.tsx
+var PILL_BUTTON_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  height: 20,
+  padding: "0 8px",
+  borderRadius: 10,
+  whiteSpace: "nowrap",
+  font: "inherit",
+  fontSize: 11,
+  lineHeight: 1,
+  cursor: "pointer",
+  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))",
+  background: "transparent",
+  color: "inherit"
+};
+function renderPill(label, pillProps) {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.Pill === "function") {
+    return react.createElement(primitives.Pill, { ...pillProps }, label);
+  }
+  return react.createElement(
+    "button",
+    { type: "button", style: PILL_BUTTON_STYLE, ...pillProps },
+    label
+  );
+}
+
 // packages/client/src/render/SelectPill.tsx
 var STYLE_ELEMENT_ID = "dsh-local-infer-styles";
 function injectStyles() {
@@ -1024,215 +1222,7 @@ function SelectPill(props) {
   );
 }
 
-// packages/client/src/render/primitives.tsx
-function renderHelpRow(text) {
-  if (text === null || text === void 0 || text === "") {
-    return null;
-  }
-  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
-}
-function renderButton(variant, buttonProps, children) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Button === "function") {
-    return react.createElement(
-      primitives.Button,
-      { variant, size: "sm", type: "button", ...buttonProps },
-      children
-    );
-  }
-  return react.createElement(
-    "button",
-    { type: "button", style: variant === "primary" ? PRIMARY_BUTTON : GHOST_BUTTON, ...buttonProps },
-    children
-  );
-}
-function renderCheckbox(checkboxProps) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Checkbox === "function") {
-    return react.createElement(primitives.Checkbox, checkboxProps);
-  }
-  return /* @__PURE__ */ react.createElement(
-    "label",
-    {
-      style: {
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        fontSize: 12,
-        cursor: "pointer"
-      }
-    },
-    /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "checkbox",
-        checked: checkboxProps.checked,
-        disabled: checkboxProps.disabled,
-        onChange: (event) => checkboxProps.onChange(event.target.checked)
-      }
-    ),
-    checkboxProps.label
-  );
-}
-function renderStateDot(state) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.StateDot === "function") {
-    return react.createElement(primitives.StateDot, { state });
-  }
-  const glyph = {
-    done: "\u2713",
-    warning: "\u25CB",
-    error: "\u2717",
-    ongoing: "\u2026",
-    idle: "\u25CB"
-  };
-  const color = {
-    done: "#34c38f",
-    warning: "var(--dsw-alias-label-warning, #ff9f0a)",
-    error: "var(--dsw-alias-label-error, #ff3b30)",
-    ongoing: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
-    idle: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
-  };
-  return /* @__PURE__ */ react.createElement("span", { style: { color: color[state] || "inherit", width: 12, flex: "none" }, "aria-hidden": "true" }, glyph[state] || "\u25CB");
-}
-function renderThrobber() {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.StateDot === "function") {
-    return react.createElement(primitives.StateDot, { state: "ongoing", size: 12 });
-  }
-  return /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        display: "inline-block",
-        width: 12,
-        height: 12,
-        border: "2px solid rgba(127,127,127,0.3)",
-        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
-        borderRadius: "50%",
-        animation: "dsh-local-infer-spin 0.8s linear infinite"
-      },
-      "aria-hidden": "true"
-    }
-  );
-}
-function renderProgressStrip(progress) {
-  if (progress === null || progress === void 0) {
-    return null;
-  }
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Progress === "function") {
-    return react.createElement(primitives.Progress, { value: progress.percent });
-  }
-  return /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: PROGRESS_STRIP_TRACK,
-      role: "progressbar",
-      "aria-valuemin": 0,
-      "aria-valuemax": 100,
-      "aria-valuenow": clampPercent(progress.percent)
-    },
-    /* @__PURE__ */ react.createElement("div", { style: progressStripFillStyle(progress.percent) })
-  );
-}
-var TAG_BASE_STYLE = {
-  display: "inline-flex",
-  alignItems: "center",
-  height: 20,
-  padding: "0 8px",
-  borderRadius: 10,
-  fontSize: 11,
-  lineHeight: 1,
-  whiteSpace: "nowrap"
-};
-var TAG_TONE_STYLES = {
-  success: {
-    color: "var(--dsw-alias-label-success, #34c38f)",
-    background: "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))"
-  },
-  info: {
-    color: "var(--dsw-alias-accent, #0a84ff)",
-    background: "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))"
-  },
-  quiet: {
-    color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
-    background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))"
-  },
-  danger: {
-    color: "var(--dsw-alias-label-error, #ff3b30)",
-    background: "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))"
-  }
-};
-var SHIMMER_TEXT_STYLE = {
-  display: "inline-block",
-  background: "linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)",
-  backgroundSize: "200% 100%",
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  animation: "dsh-local-infer-shimmer 1.6s linear infinite"
-};
-function renderTag(tone, children) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Tag === "function") {
-    return react.createElement(primitives.Tag, { tone }, children);
-  }
-  return /* @__PURE__ */ react.createElement("span", { style: { ...TAG_BASE_STYLE, ...TAG_TONE_STYLES[tone] } }, children);
-}
-function renderTextShimmer(children) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.TextShimmer === "function") {
-    return react.createElement(primitives.TextShimmer, null, children);
-  }
-  return /* @__PURE__ */ react.createElement("span", { style: SHIMMER_TEXT_STYLE }, children);
-}
-var PILL_BUTTON_STYLE = {
-  display: "inline-flex",
-  alignItems: "center",
-  height: 20,
-  padding: "0 8px",
-  borderRadius: 10,
-  whiteSpace: "nowrap",
-  font: "inherit",
-  fontSize: 11,
-  lineHeight: 1,
-  cursor: "pointer",
-  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))",
-  background: "transparent",
-  color: "inherit"
-};
-function renderPill(label, pillProps) {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Pill === "function") {
-    return react.createElement(primitives.Pill, { ...pillProps }, label);
-  }
-  return react.createElement(
-    "button",
-    { type: "button", style: PILL_BUTTON_STYLE, ...pillProps },
-    label
-  );
-}
-function renderProcessButton(opts) {
-  if (opts.busy === true) {
-    return /* @__PURE__ */ react.createElement(
-      "button",
-      {
-        type: "button",
-        disabled: true,
-        style: { display: "inline-flex", alignItems: "center", gap: 4, opacity: 0.7, ...GHOST_BUTTON },
-        "aria-label": opts.busyLabel
-      },
-      renderThrobber(),
-      /* @__PURE__ */ react.createElement("span", null, opts.busyLabel)
-    );
-  }
-  return renderButton(
-    opts.variant,
-    { onClick: opts.onClick, disabled: opts.disabled === true },
-    opts.label
-  );
-}
+// packages/client/src/render/01-atoms/Select.tsx
 function renderSelect(opts) {
   const primitives = getPrimitivesModule();
   if (primitives && typeof primitives.Menu === "function") {
@@ -1261,6 +1251,34 @@ function renderSelect(opts) {
     ...opts.items.map(
       (item) => react.createElement("option", { key: item.id, value: item.id }, item.label)
     )
+  );
+}
+
+// packages/client/src/render/primitives.tsx
+function renderHelpRow(text) {
+  if (text === null || text === void 0 || text === "") {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
+}
+function renderProcessButton(opts) {
+  if (opts.busy === true) {
+    return /* @__PURE__ */ react.createElement(
+      "button",
+      {
+        type: "button",
+        disabled: true,
+        style: { display: "inline-flex", alignItems: "center", gap: 4, opacity: 0.7, ...GHOST_BUTTON },
+        "aria-label": opts.busyLabel
+      },
+      renderThrobber(),
+      /* @__PURE__ */ react.createElement("span", null, opts.busyLabel)
+    );
+  }
+  return renderButton(
+    opts.variant,
+    { onClick: opts.onClick, disabled: opts.disabled === true },
+    opts.label
   );
 }
 

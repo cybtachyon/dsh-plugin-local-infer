@@ -1,0 +1,1 @@
+{"version":3,"file":"Button.d.ts","sourceRoot":"","sources":["../../../src/render/01-atoms/Button.tsx"],"names":[],"mappings":"AAAA;;;;;;;;;GASG;AAEH,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,OAAO,CAAA;AAOtC,MAAM,MAAM,aAAa,GAAG,SAAS,GAAG,OAAO,CAAA;AAI/C,wBAAgB,YAAY,CAC1B,OAAO,EAAE,aAAa,GAAG,SAAS,EAClC,WAAW,EAAE,MAAM,CAAC,MAAM,EAAE,OAAO,CAAC,EACpC,QAAQ,EAAE,OAAO,GAChB,SAAS,CAcX"}
