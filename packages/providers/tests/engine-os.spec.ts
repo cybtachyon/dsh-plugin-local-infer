@@ -156,7 +156,13 @@ describe('engine OS local toolchain declarations', () => {
 
   it('declares the MSVC compiler on the Windows cmake routes', () => {
     expect(depIds(INFERNIX_WINDOWS.deps)).toContain('visual-studio')
-    expect(depIds(LLAMACPP_WINDOWS.deps)).toEqual(['cmake', 'ninja', 'visual-studio', 'hf-cli'])
+    expect(depIds(LLAMACPP_WINDOWS.deps)).toEqual([
+      'cmake',
+      'ninja',
+      'visual-studio',
+      'hf-cli',
+      'git',
+    ])
     expect(depIds(STRATA_WINDOWS.deps)).toEqual(['visual-studio', 'git', 'curl'])
   })
 

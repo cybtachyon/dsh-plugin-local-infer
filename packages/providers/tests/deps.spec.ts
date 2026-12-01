@@ -185,12 +185,14 @@ describe('engine dep plans', () => {
       'hf-cli',
       'git',
     ])
-    // Windows hosts build the same cmake route against MSVC.
+    // Windows hosts build the same cmake route against MSVC, plus git for
+    // the clone.
     expect(ENGINE_DEP_PLANS.llamacpp.local?.windows?.map((dep) => dep.id)).toEqual([
       'cmake',
       'ninja',
       'visual-studio',
       'hf-cli',
+      'git',
     ])
     // Strata carries one list per build mode: the source build needs git and
     // curl, the binary install needs curl, and the docker mode needs the

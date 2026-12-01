@@ -28,7 +28,8 @@ export const BASALT_WINDOWS = {
     // The Windows local build is the winget route: the CMake toolchain, Ninja
     // (the -G Ninja generator), the Visual Studio C++ workload (the MSVC C++20
     // compiler), the CUDA 13 toolkit (Blackwell-only), the serve/ server's pip
-    // requirements in the system Python, and the hf CLI to download the model.
+    // requirements in the system Python, the hf CLI to download the model, and
+    // git for the local-mode clone.
     deps: [
         SYSTEM_DEPS.cmake,
         SYSTEM_DEPS.ninja,
@@ -39,6 +40,7 @@ export const BASALT_WINDOWS = {
         // time out on a missing module import.
         BASALT_PYTHON,
         SYSTEM_DEPS.hfCli,
+        SYSTEM_DEPS.git,
     ],
 };
 /**
