@@ -75,7 +75,8 @@ function withFakeInject(
  */
 function fireForAll(scopes: Record<string, unknown>) {
   return (names: string[], cb: (scope: unknown) => void): void => {
-    const scope = scopes[names[0]]
+    const [name] = names
+    const scope = name === undefined ? undefined : scopes[name]
     if (scope !== undefined) {
       cb(scope)
     }
@@ -167,7 +168,7 @@ describe('systemPrompt seam', () => {
     // A provider, evaluated per assembly: before any save it resolves to
     // the shipped prompt.md default.
     expect(typeof section?.text).toBe('function')
-    expect(section?.text()).toBe(shippedPrompt)
+    expect(textFor(section)).toBe(shippedPrompt)
   })
 
   it('follows the holder after a setOrchestratorPrompt update', async () => {
@@ -175,9 +176,9 @@ describe('systemPrompt seam', () => {
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
     const [section] = sections
-    expect(section?.text()).toBe(shippedPrompt)
+    expect(textFor(section)).toBe(shippedPrompt)
     mod.setOrchestratorPrompt('edited orchestrator prompt')
-    expect(section?.text()).toBe('edited orchestrator prompt')
+    expect(textFor(section)).toBe('edited orchestrator prompt')
   })
 
   it('swallows a section-registration failure so the component still loads', async () => {

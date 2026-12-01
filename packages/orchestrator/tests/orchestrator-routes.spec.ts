@@ -31,11 +31,11 @@ function fakeRes() {
   const res = {
     status: 0,
     body: '',
-    writeHead(status: number): typeof res {
+    writeHead(status: number) {
       res.status = status
       return res
     },
-    end(body?: string): typeof res {
+    end(body?: string) {
       if (body !== undefined) {
         res.body = body
       }
