@@ -1,9 +1,11 @@
 /**
- * The shared SystemDep install command catalog. Every engine OS profile and
- * the per-engine dep plans compose their lists from these named deps, so the
- * install blocks (the copy/paste commands the user runs) and the which/version
- * probes have one home. The engine OS profiles import this catalog directly,
- * which keeps them free of a circular edge back through the per-engine plans.
+ * The shared SystemDep install command catalog, holding the cross-engine deps
+ * only. Every engine OS profile and the per-engine dep plans compose their
+ * lists from these named deps, so the install blocks (the copy/paste commands
+ * the user runs) and the which/version probes have one home. The engine OS
+ * profiles import this catalog directly, which keeps them free of a circular
+ * edge back through the per-engine plans. A dep that serves one engine's
+ * runtime lives in that engine's folder instead (basaltPython.ts).
  *
  * Each dep declares its purpose, the which/version probe that reads "already
  * installed", and its install block keyed by package manager, mirroring the
@@ -26,9 +28,11 @@ const PROBE_TIMEOUT_MS = 5000
 /**
  * probe builds a dep's detect function from a binary and its version args.
  * A missing binary, a non-zero exit, and a timeout all read as not installed,
- * which the checkDeps rule degrades to the missing status.
+ * which the checkDeps rule degrades to the missing status. Exported so an
+ * engine-owned dep module (basaltPython.ts) reuses this execFile wrapper
+ * instead of carrying a second copy.
  */
-function probe(binary: string, args: string[]): (hw: HardwareProfile) => Promise<boolean> {
+export function probe(binary: string, args: string[]): (hw: HardwareProfile) => Promise<boolean> {
   return async (_hw: HardwareProfile): Promise<boolean> => {
     try {
       await execFile(binary, args, { timeout: PROBE_TIMEOUT_MS })
@@ -252,36 +256,6 @@ export const SYSTEM_DEPS = {
       winget: {
         commands: ['powershell -ExecutionPolicy ByPass -c "irm https://hf.co/cli/install.ps1 | iex"'],
       },
-    },
-  },
-  // The Python packages the Basalt serve/ server imports (numpy, jinja2,
-  // regex, pyyaml, tqdm, pillow, psutil). The C++ basalt binary launches the
-  // Python server, which fails at import when a module is missing, so the
-  // launch reads as a 120-attempt health-poll timeout. The serve CLI resolves
-  // its python as <src_dir>/.venv/bin/python if present, else the system
-  // python3 (python_interpreter in src/platform/system.cpp), so the probe and
-  // install target the system python the CLI falls back to. The probe imports
-  // the modules the server needs; the install pulls them through pip. The
-  // install bootstraps pip through the package manager (python3-pip on
-  // apt/dnf, python-pip on pacman) first, because the system python3 may lack
-  // the pip module (Arch without python-pip).
-  basaltPip: {
-    id: 'basalt-pip',
-    purpose: 'installs the Basalt serve server Python requirements',
-    requiresSudo: true,
-    detect: probe('python3', ['-c', 'import regex, numpy, jinja2, yaml, tqdm, PIL, psutil']),
-    install: {
-      // PEP 668: on Arch / CachyOS, Debian 12+, and Ubuntu 23.04+ the system
-      // python3 is externally managed, so the pip install passes
-      // --break-system-packages. The brew and winget interpreters are not
-      // externally managed, so they run the plain install.
-      apt: { commands: ['sudo apt-get install -y python3-pip && sudo python3 -m pip install --break-system-packages numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'] },
-      dnf: { commands: ['sudo dnf install -y python3-pip && sudo python3 -m pip install --break-system-packages numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'] },
-      pacman: { commands: ['sudo pacman -S --noconfirm python-pip && sudo python3 -m pip install --break-system-packages numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'] },
-      brew: { commands: ['python3 -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'] },
-      // The Windows interpreter is python, not python3, so the winget host
-      // installs through the python alias the OS ships.
-      winget: { commands: ['python -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'] },
     },
   },
 } satisfies Record<string, SystemDep>

@@ -16,6 +16,7 @@
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltWindows
  */
 import { SYSTEM_DEPS } from "../../systemDeps.js";
+import { BASALT_PYTHON } from "./basaltPython.js";
 export const BASALT_WINDOWS = {
     buildSteps: [
         'cmd /c "call "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Auxiliary\\Build\\vcvars64.bat" && cmake -S {dir} -B {dir}/build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build {dir}/build -j"',
@@ -36,7 +37,7 @@ export const BASALT_WINDOWS = {
         // The serve/ server is Python; its pip requirements land in the system
         // Python the serve CLI falls back to, so the launch's health poll does not
         // time out on a missing module import.
-        SYSTEM_DEPS.basaltPip,
+        BASALT_PYTHON,
         SYSTEM_DEPS.hfCli,
     ],
 };

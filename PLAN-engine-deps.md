@@ -49,7 +49,7 @@ the mechanical derivation of `ENGINE_DEP_PLANS` from the profiles.
 
 ### Phase 1: Basalt-owned Python environment module
 
- - [ ] [TASK-001-basalt-python-module](docs/PLAN-engine-deps-TASK-001-basalt-python-module.md)
+ - [x] [TASK-001-basalt-python-module](docs/PLAN-engine-deps-TASK-001-basalt-python-module.md)
 
 ### Phase 2: Per-OS, per-mode dep ownership on the engine profiles
 

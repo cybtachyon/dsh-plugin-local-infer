@@ -18,6 +18,7 @@
 
 import type { EngineOsProfile } from '../engineOs.ts'
 import { SYSTEM_DEPS } from '../../systemDeps.ts'
+import { BASALT_PYTHON } from './basaltPython.ts'
 
 export const BASALT_WINDOWS: EngineOsProfile = {
   buildSteps: [
@@ -39,7 +40,7 @@ export const BASALT_WINDOWS: EngineOsProfile = {
     // The serve/ server is Python; its pip requirements land in the system
     // Python the serve CLI falls back to, so the launch's health poll does not
     // time out on a missing module import.
-    SYSTEM_DEPS.basaltPip,
+    BASALT_PYTHON,
     SYSTEM_DEPS.hfCli,
   ],
 }

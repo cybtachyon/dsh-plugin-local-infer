@@ -1,9 +1,11 @@
 /**
- * The shared SystemDep install command catalog. Every engine OS profile and
- * the per-engine dep plans compose their lists from these named deps, so the
- * install blocks (the copy/paste commands the user runs) and the which/version
- * probes have one home. The engine OS profiles import this catalog directly,
- * which keeps them free of a circular edge back through the per-engine plans.
+ * The shared SystemDep install command catalog, holding the cross-engine deps
+ * only. Every engine OS profile and the per-engine dep plans compose their
+ * lists from these named deps, so the install blocks (the copy/paste commands
+ * the user runs) and the which/version probes have one home. The engine OS
+ * profiles import this catalog directly, which keeps them free of a circular
+ * edge back through the per-engine plans. A dep that serves one engine's
+ * runtime lives in that engine's folder instead (basaltPython.ts).
  *
  * Each dep declares its purpose, the which/version probe that reads "already
  * installed", and its install block keyed by package manager, mirroring the
@@ -14,6 +16,14 @@
  * @module dsh-plugin-local-infer/providers/systemDeps
  */
 import type { HardwareProfile } from 'dsh-plugin-local-infer/core';
+/**
+ * probe builds a dep's detect function from a binary and its version args.
+ * A missing binary, a non-zero exit, and a timeout all read as not installed,
+ * which the checkDeps rule degrades to the missing status. Exported so an
+ * engine-owned dep module (basaltPython.ts) reuses this execFile wrapper
+ * instead of carrying a second copy.
+ */
+export declare function probe(binary: string, args: string[]): (hw: HardwareProfile) => Promise<boolean>;
 /**
  * The named host deps every engine plan composes. The install blocks are the
  * copy/paste commands the user runs; envAfter carries the per-manager export
@@ -267,29 +277,6 @@ export declare const SYSTEM_DEPS: {
         id: string;
         purpose: string;
         requiresSudo: false;
-        detect: (hw: HardwareProfile) => Promise<boolean>;
-        install: {
-            apt: {
-                commands: string[];
-            };
-            dnf: {
-                commands: string[];
-            };
-            pacman: {
-                commands: string[];
-            };
-            brew: {
-                commands: string[];
-            };
-            winget: {
-                commands: string[];
-            };
-        };
-    };
-    basaltPip: {
-        id: string;
-        purpose: string;
-        requiresSudo: true;
         detect: (hw: HardwareProfile) => Promise<boolean>;
         install: {
             apt: {

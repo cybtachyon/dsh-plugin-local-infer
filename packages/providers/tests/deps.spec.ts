@@ -4,6 +4,7 @@ import { renderInstallString } from 'dsh-plugin-local-infer/core'
 import type { HardwareProfile } from 'dsh-plugin-local-infer/core'
 import LocalInfer from 'dsh-plugin-local-infer/service'
 import { ENGINE_DEP_PLANS, SYSTEM_DEPS } from '../src/deps.ts'
+import { BASALT_PYTHON } from '../src/engines/basalt/basaltPython.ts'
 
 const APT: HardwareProfile = {
   os: 'linux',
@@ -49,7 +50,7 @@ describe('SystemDep install data', () => {
     // present, else the system python3 (python_interpreter in basalt's
     // src/platform/system.cpp), so the probe and the install target the system
     // python the CLI falls back to, not a uv environment.
-    const dep = SYSTEM_DEPS.basaltPip
+    const dep = BASALT_PYTHON
     expect(dep.id).toBe('basalt-pip')
     expect(dep.requiresSudo).toBe(true)
     // The probe shells out to the host python3, so the answer is
