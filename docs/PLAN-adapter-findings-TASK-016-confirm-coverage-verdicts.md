@@ -1,8 +1,8 @@
 # TASK-016: Close the recorded coverage verdicts with tests
 
 Finding C6. Seven branch or statement partials were recorded as unreachable or
-defensive while the thresholds passed, and the TASK-001 review added two more in
-the NInfer adapter: nine sites in the table below.
+defensive while the thresholds passed, and the TASK-001 and TASK-006 reviews
+added two and one more: ten sites in the table below.
 
 ## Decision (Question 6)
 
@@ -23,6 +23,7 @@ attempted route and why it cannot reach the arm) lands in the commit body.
 | `packages/core/src/spec-render.ts:199` | `configFileFromSpecs` `spec.toConfig(value) ?? value`. Check whether any shipped spec's `toConfig` can return `undefined`; if none can, cover with a synthetic spec that does, which is what the fallback exists for. |
 | `packages/providers/src/engines/ninfer/ninferAdapter.ts:325` | Added by the TASK-001 review: the `chat template download failed: …` return. Reachable with a host whose run answers `{ ok: false }` for the template hf command. |
 | `packages/providers/src/engines/ninfer/ninferAdapter.ts:332` | Added by the TASK-001 review: the post-download re-resolution returning null. Reachable with a run that reports success without creating the file. |
+| `packages/service/src/index.ts` `watchAdoptedEngine` | Added by the TASK-006 review: the `record.pid === undefined` guard is unreachable through the public path, because `reLinkRecord` answers 'foreign' for a pid-less record first, so only pid-bearing records reach the watcher. Defense in depth: the expected verdict is an ignore annotation naming that ordering. |
 
 ## Rules
 
@@ -38,7 +39,7 @@ attempted route and why it cannot reach the arm) lands in the commit body.
 
 - `pnpm test:coverage` clears the `vitest.config.ts` thresholds
   (lines 90 / functions 93 / branches 78 / statements 90).
-- A fresh coverage run shows each of the nine sites closed (covered) or
+- A fresh coverage run shows each of the ten sites closed (covered) or
   annotated, and the commit body carries the per-site outcome.
 - `pnpm build`, `pnpm test`, `pnpm lint`, `pnpm typecheck:tests` green.
 

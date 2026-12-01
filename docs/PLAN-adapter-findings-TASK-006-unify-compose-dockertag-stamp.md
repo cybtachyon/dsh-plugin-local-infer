@@ -82,6 +82,21 @@ the record.
   body exists once.
 - The new pins are green and `pnpm build`, `pnpm test`, `pnpm lint` pass.
 
+## Posture accepted at review
+
+A compose launch persists its record whatever the health verdict says, so a
+failed `compose up` also leaves one. Reviewed and kept: the record's only
+consumers are `stopEngine` (a `compose down` over a never-started stack is a
+no-op) and `reLinkProviders` (a pid-less record answers 'foreign', so relink
+never clears or adopts it). Provider status comes from
+`localInfer.providerStatuses`, which the detector prices from ports and launch
+signatures rather than from records, so a lingering record changes no readout;
+and a pid-less engine was never adopted before this change either, because a
+compose launch persisted nothing. The persist is not gated on deploy success
+because `LaunchResult` does not distinguish a deploy failure from a health
+timeout, and the detail string is not a contract to parse. Cost: a record for a
+failed compose launch sits in stored config until the next stop clears it.
+
 ## Question answer
 
 - Question 3 (stamp shape): carry `composeArgs` on the stored launch record.
