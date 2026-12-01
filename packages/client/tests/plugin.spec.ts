@@ -38,6 +38,14 @@ interface Scope {
 
 type ApplyCtx = Parameters<typeof apply>[0]
 
+// The bootstrap reads only ctx.inject, while Context is the whole proxied
+// cordis container (its root, events, logger, reflect, and registry members
+// have no fixture-side meaning). The inject-only fixture crosses to it at this
+// one seam, the way ui/tests/bootstrap.spec.ts hands over its own stub.
+function applyCtx(ctx: { inject: (names: string[], fn: (s: Scope) => void) => void }): ApplyCtx {
+  return ctx as unknown as ApplyCtx
+}
+
 // A slots scope that runs each injected body so register is captured.
 function makeScope(registrations: unknown[], withEffect = true): Scope {
   return {
@@ -112,7 +120,7 @@ describe('client bootstrap source (plugin.ts)', () => {
       },
     }
     stubFetch(404)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     expect(injected).toEqual([
       ['locale'],
       ['slots'],
@@ -124,7 +132,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations, false)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubFetch(200)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
@@ -138,7 +146,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubFetch(404)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(registrations).toEqual([])
   })
@@ -148,7 +156,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 404)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     // The mount runs in a microtask after the probe resolves.
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual([
@@ -162,7 +170,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 200)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
     // The main card mounts first (its probe is issued first), then the
     // orchestrator card into its own slot; the two cards never share a cell.
@@ -182,7 +190,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 404)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
@@ -195,7 +203,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 0)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
@@ -208,7 +216,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(404, 200)
-    apply(ctx as ApplyCtx)
+    apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual(['plugins.row.config'])
   })

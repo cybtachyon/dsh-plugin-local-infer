@@ -8,6 +8,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { TEXT } from '../src/text.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
+import { nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
@@ -48,6 +49,12 @@ function buttons(node: unknown): El[] {
   const e = node as El
   const own = e.type === 'button' ? [e] : []
   return [...own, ...children(e).flatMap(buttons)]
+}
+// cell returns the element's i-th child. The panel tests read fixed positions
+// (the control row's checkbox, Run, and Get controls), so a tree that comes
+// out shorter fails naming the position instead of feeding undefined onward.
+function cell(e: El, index: number): El {
+  return nth(children(e), index)
 }
 
 // makeStore builds a test store over the real reducer, the way the card's
@@ -99,11 +106,15 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     store.dispatch({ type: 'deps/ack', deps: depsWith() })
     const root = el(DepsPanel({ store, t }))
     expect(root.type).toBe('div')
-    const [titleRow, rows, installBlock, controlRow] = children(root)
+    const titleRow = cell(root, 0)
+    const rows = cell(root, 1)
+    const installBlock = cell(root, 2)
+    const controlRow = cell(root, 3)
     expect(text(titleRow)).toContain(t.depsTitle)
     // The dep rows read their status from a dot, the id, and the purpose
     // with the sudo hint (a non-winget package manager keeps it).
-    const [gitRow, cudaRow] = children(rows)
+    const gitRow = cell(rows, 0)
+    const cudaRow = cell(rows, 1)
     expect(text(gitRow)).toContain('git')
     expect(text(gitRow)).toContain('source sync')
     expect(text(cudaRow)).toContain('cuda')
@@ -111,15 +122,15 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     // The install block carries the string and the copy button.
     expect(text(installBlock)).toContain('apt install -y cuda-toolkit')
     expect(buttons(installBlock)).toHaveLength(1)
-    expect(text(buttons(installBlock)[0])).toBe(t.copy)
+    expect(text(nth(buttons(installBlock), 0))).toBe(t.copy)
     // The control row carries the allow-run checkbox, the Run arrow (the
     // trust gate is on and a dep is unsatisfied), and the disabled Get gate.
     const controls = children(controlRow)
     expect(controls).toHaveLength(3)
-    expect(text(controls[0])).toContain(t.allowRun)
-    expect(text(controls[1])).toBe('▶ ' + t.run)
-    expect(el(controls[2]).props.disabled).toBe(true)
-    expect(text(controls[2])).toBe(t.get)
+    expect(text(nth(controls, 0))).toContain(t.allowRun)
+    expect(text(nth(controls, 1))).toBe('▶ ' + t.run)
+    expect(el(nth(controls, 2)).props.disabled).toBe(true)
+    expect(text(nth(controls, 2))).toBe(t.get)
   })
 
   it('shows the package-manager-unknown hint and the no-deps line', () => {
@@ -129,7 +140,8 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
       deps: depsWith({ packageManager: null, deps: [], installString: '' }),
     })
     const root = el(DepsPanel({ store, t }))
-    const [titleRow, noDeps] = children(root)
+    const titleRow = cell(root, 0)
+    const noDeps = cell(root, 1)
     expect(text(titleRow)).toContain(t.pmUnknown)
     expect(text(noDeps)).toBe(t.depsNone)
   })
@@ -157,7 +169,7 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     const { store } = makeStore()
     store.dispatch({ type: 'deps/ack', deps: depsWith({ runAllowed: false }) })
     const root = el(DepsPanel({ store, t }))
-    const controlRow = children(root)[3]
+    const controlRow = cell(root, 3)
     // Only the checkbox and the Get gate remain.
     expect(children(controlRow)).toHaveLength(2)
   })
@@ -166,8 +178,8 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     const { store } = makeStore()
     store.dispatch({ type: 'deps/ack', deps: depsWith({ allSatisfied: true }) })
     const root = el(DepsPanel({ store, t }))
-    const controlRow = children(root)[3]
-    const get = children(controlRow)[1]
+    const controlRow = cell(root, 3)
+    const get = cell(controlRow, 1)
     expect(el(get).props.disabled).toBe(false)
     // Every dep satisfied: the Run arrow has nothing left to install.
     expect(children(controlRow)).toHaveLength(2)
@@ -178,8 +190,8 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     store.dispatch({ type: 'deps/ack', deps: depsWith() })
     store.dispatch({ type: 'note/set', key: 'copy', note: t.copied })
     const root = el(DepsPanel({ store, t }))
-    const installBlock = children(root)[2]
-    expect(text(buttons(installBlock)[0])).toBe(t.copied)
+    const installBlock = cell(root, 2)
+    expect(text(nth(buttons(installBlock), 0))).toBe(t.copied)
   })
 
   it('renders the install result note and the install error detail', () => {
@@ -202,10 +214,11 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     store.dispatch({ type: 'action/start', key: 'install' })
     store.dispatch({ type: 'action/start', key: 'get' })
     const root = el(DepsPanel({ store, t }))
-    const controlRow = children(root)[3]
+    const controlRow = cell(root, 3)
     // The first control is the allow-run checkbox; the Run and Get buttons
     // follow it.
-    const [, run, get] = children(controlRow)
+    const run = cell(controlRow, 1)
+    const get = cell(controlRow, 2)
     // The install cell's busy label names the install process.
     expect(text(run)).toBe(t.installing)
     expect(el(run).props.disabled).toBe(true)
@@ -217,14 +230,14 @@ describe('the System dependencies panel (render/DepsPanel.tsx)', () => {
     const { store } = makeStore()
     store.dispatch({ type: 'deps/ack', deps: depsWith() })
     let root = el(DepsPanel({ store, t }))
-    let controlRow = children(root)[3]
+    let controlRow = cell(root, 3)
     // No run in flight: the row carries the Run and Get buttons, no Cancel.
     expect(buttons(controlRow).map((b) => text(b))).toEqual(['▶ ' + t.run, t.get])
     // A Get run in flight (the get cell pending): the Cancel button shows,
     // and the Get gate reads as its busy label.
     store.dispatch({ type: 'action/start', key: 'get' })
     root = el(DepsPanel({ store, t }))
-    controlRow = children(root)[3]
+    controlRow = cell(root, 3)
     expect(buttons(controlRow).map((b) => text(b))).toEqual([
       '▶ ' + t.run,
       t.getting,
@@ -242,7 +255,7 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
   // routeFetch stubs the global fetch with a per-route answer table.
   function routeFetch(routes: Record<string, () => Response>) {
     const fetchMock = vi.fn(async (url: string) => {
-      const path = url.split('?')[0]
+      const [path = url] = url.split('?')
       const factory = routes[path]
       if (factory === undefined) {
         return new Response(JSON.stringify({ error: 'no such route' }), { status: 404 })
@@ -306,8 +319,8 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
       vi.stubGlobal('navigator', { clipboard: { writeText } })
       const root = el(DepsPanel({ store, t }))
       // The copy button is the install block's only button.
-      const installBlock = children(root)[2]
-      const copyButton = buttons(installBlock)[0]
+      const installBlock = cell(root, 2)
+      const copyButton = nth(buttons(installBlock), 0)
       ;(copyButton.props.onClick as () => void)()
       expect(writeText).toHaveBeenCalledWith('apt install -y cuda-toolkit')
       // The clipboard write is async; let it settle before reading the note.
@@ -330,8 +343,8 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
     vi.stubGlobal('navigator', {})
     try {
       const root = el(DepsPanel({ store, t }))
-      const installBlock = children(root)[2]
-      const copyButton = buttons(installBlock)[0]
+      const installBlock = cell(root, 2)
+      const copyButton = nth(buttons(installBlock), 0)
       ;(copyButton.props.onClick as () => void)()
       expect(state().notes.copy).toBe(t.copyFailed)
     } finally {
@@ -349,11 +362,11 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
       })
       vi.stubGlobal('fetch', fetchMock)
       const root = el(DepsPanel({ store, t }))
-      const controlRow = children(root)[3]
+      const controlRow = cell(root, 3)
       // The allow-run checkbox is the control row's first control: a native
       // label wrapping the input, so the input is the label's first child.
-      const label = children(controlRow)[0]
-      const checkbox = children(label)[0]
+      const label = cell(controlRow, 0)
+      const checkbox = cell(label, 0)
       ;(checkbox.props.onChange as (ev: { target: { checked: boolean } }) => void)({
         target: { checked: false },
       })
@@ -379,9 +392,9 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
       })
       vi.stubGlobal('fetch', fetchMock)
       const root = el(DepsPanel({ store, t }))
-      const controlRow = children(root)[3]
+      const controlRow = cell(root, 3)
       // The Run button is the control row's second control (after the checkbox).
-      const runButton = children(controlRow)[1]
+      const runButton = cell(controlRow, 1)
       ;(runButton.props.onClick as () => void)()
       vi.advanceTimersByTime(0)
       await flush()
@@ -406,9 +419,9 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
       })
       vi.stubGlobal('fetch', fetchMock)
       const root = el(DepsPanel({ store, t }))
-      const controlRow = children(root)[3]
+      const controlRow = cell(root, 3)
       // The Get button is the control row's last control.
-      const getButton = children(controlRow)[2]
+      const getButton = cell(controlRow, 2)
       ;(getButton.props.onClick as () => void)()
       vi.advanceTimersByTime(0)
       stream.enqueue('{"progress":{"percent":40}}\n')
@@ -449,7 +462,7 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
     })
     store.dispatch({ type: 'action/start', key: 'get' })
     const root = el(DepsPanel({ store, t }))
-    const controlRow = children(root)[3]
+    const controlRow = cell(root, 3)
     const cancelButton = buttons(controlRow).find((b) => text(b) === t.cancel)
     expect(cancelButton).toBeDefined()
     ;(cancelButton!.props.onClick as () => void)()

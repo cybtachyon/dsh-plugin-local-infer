@@ -27,6 +27,7 @@ import {
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { TEXT } from '../src/text.ts'
+import { nth } from './nth.ts'
 
 const t = TEXT.en
 
@@ -80,7 +81,7 @@ function routeFetch(routes: Record<string, () => Response>) {
   const calls: Array<{ url: string; init?: RequestInit }> = []
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init: init ?? {} })
-    const path = url.split('?')[0]
+    const [path = url] = url.split('?')
     const factory = routes[path]
     if (factory === undefined) {
       return new Response(JSON.stringify({ error: 'no such route' }), { status: 404 })
@@ -524,7 +525,7 @@ describe('the provider list drivers (store/providers.ts)', () => {
       vi.stubGlobal('fetch', fetchMock)
       await deleteProvider(store, 'p1')
       const del = calls.find((call) => call.url === '/local-infer/provider-delete')
-      expect(JSON.parse(String(del?.init.body))).toEqual({ id: 'p1' })
+      expect(JSON.parse(String(del?.init?.body))).toEqual({ id: 'p1' })
       expect(state().summary?.providers).toEqual([])
       expect(state().ui.deletingProviderId).toBeNull()
     })
@@ -923,7 +924,7 @@ describe('the provider list drivers (store/providers.ts)', () => {
       await flush()
       // The key rule names the provider: the launch request carries its id.
       expect(logs.calls.map((call) => call.url)).toEqual(['/local-infer/logs?provider=p1'])
-      logs.streams[0].enqueue(
+      nth(logs.streams, 0).enqueue(
         '{"snapshot":"engine output streaming\\n","seq":1,"running":true}',
       )
       await flush()
@@ -935,7 +936,7 @@ describe('the provider list drivers (store/providers.ts)', () => {
       await flush(50)
       expect(state().launch['p1']?.status).toBe('running')
       // The run settled: the driver detached its stream.
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
     })
 
     it('settles a downloading result to downloading', async () => {

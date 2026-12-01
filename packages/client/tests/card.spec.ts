@@ -11,6 +11,7 @@ import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import type { CardDraft } from '../src/store/types.ts'
 import { PRIMARY_BUTTON, SUDO_STATE_LABEL_COLOR } from '../src/styles.ts'
 import { TEXT } from '../src/text.ts'
+import { nth } from './nth.ts'
 
 const t = TEXT.en
 
@@ -382,8 +383,11 @@ function renderCard(opts: {
   withDispatcher(dispatcher, () => {
     Component()
   })
-  const store = (getRef(0) as { current: CardStoreInstance | null }).current
-  expect(store).not.toBe(null)
+  const storeRef = getRef(0)
+  if (storeRef === undefined || storeRef.current === null) {
+    throw new Error('the card render left its store ref (useRef 0) empty')
+  }
+  const store = storeRef.current as CardStoreInstance
   if (opts.summary !== undefined) {
     store.dispatch({ type: 'summary/ack', summary: opts.summary })
   }
@@ -414,10 +418,10 @@ function renderCard(opts: {
 // routeFetch stubs the global fetch with a per-route answer table, recording
 // the request init too so a test can read the posted body.
 function routeFetch(routes: Record<string, () => Response>) {
-  const calls: Array<{ url: string; init?: RequestInit }> = []
+  const calls: Array<{ url: string; init?: RequestInit | undefined }> = []
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init })
-    const path = url.split('?')[0]
+    const [path = url] = url.split('?')
     const factory = routes[path]
     if (factory === undefined) {
       return new Response(JSON.stringify({ error: 'no such route' }), { status: 404 })
@@ -601,7 +605,7 @@ describe('the card composer (src/Card.tsx)', () => {
       // checkbox renders from the loaded draft.
       const editBtns = findAll(tree, (e) => e.type === 'button' && text(e) === t.edit)
       expect(editBtns).toHaveLength(2)
-      ;(editBtns[0].props?.onClick as () => void)()
+      ;(nth(editBtns, 0).props?.onClick as () => void)()
       await flush()
       expect(store.getSnapshot().ui.editingProviderId).toBe('p1')
       expect(store.getSnapshot().draft?.autoRebuild).toBe(true)
@@ -611,7 +615,7 @@ describe('the card composer (src/Card.tsx)', () => {
       // so its box draws unchecked.
       const p2Edit = findAll(rerender(), (e) => e.type === 'button' && text(e) === t.edit)
       expect(p2Edit).toHaveLength(1)
-      ;(p2Edit[0].props?.onClick as () => void)()
+      ;(nth(p2Edit, 0).props?.onClick as () => void)()
       await flush()
       expect(store.getSnapshot().ui.editingProviderId).toBe('p2')
       expect(store.getSnapshot().draft?.autoRebuild).toBe(false)
@@ -645,7 +649,13 @@ describe('the card composer (src/Card.tsx)', () => {
 
   it('auto-fills the model from the first default when a directory is typed', () => {
     const summary = fullSummary({
-      modelDefaults: [{ id: 'default-model', label: 'Default Model' }],
+      modelDefaults: [
+        {
+          id: 'default-model',
+          label: 'Default Model',
+          url: 'https://huggingface.co/org/default-model',
+        },
+      ],
     })
     const draft = fullDraft()
     delete (draft.config as Record<string, unknown>).model

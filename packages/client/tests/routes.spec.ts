@@ -67,7 +67,7 @@ function nonStreamJsonResponse(body: unknown): Response {
 // stubFetch installs a global fetch that records each call and answers with
 // the given factory, so a test asserts on the request the wrapper sent.
 function stubFetch(answer: (url: string, init?: RequestInit) => Response): void {
-  const calls: { url: string; init?: RequestInit }[] = []
+  const calls: { url: string; init?: RequestInit | undefined }[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -75,7 +75,7 @@ function stubFetch(answer: (url: string, init?: RequestInit) => Response): void 
       return answer(url, init)
     }),
   )
-  ;(stubFetch as { calls?: { url: string; init?: RequestInit }[] }).calls = calls
+  ;(stubFetch as { calls?: { url: string; init?: RequestInit | undefined }[] }).calls = calls
 }
 
 afterEach(() => {

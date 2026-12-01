@@ -24,6 +24,7 @@ import type { GetProgressState } from '../src/store/progress.ts'
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { TEXT } from '../src/text.ts'
+import { nth } from './nth.ts'
 
 const t = TEXT.en
 
@@ -99,7 +100,7 @@ function jsonFetch(routes: Record<string, { status: number; body: unknown }>) {
   const calls: Array<{ url: string; init: RequestInit }> = []
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init: init ?? {} })
-    const path = url.split('?')[0]
+    const [path = url] = url.split('?')
     const route = routes[path] ?? { status: 404, body: { error: 'no such route' } }
     return new Response(JSON.stringify(route.body), {
       status: route.status,
@@ -463,7 +464,7 @@ describe('the deps panel drivers (store/deps.ts)', () => {
       getStream.close()
       await vi.advanceTimersByTimeAsync(0)
       await promise
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
     })
 
     it('folds the structured progress events into getProgress (throttled) and clears it on the settle', async () => {

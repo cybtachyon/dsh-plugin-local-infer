@@ -2,6 +2,7 @@ import * as reactModule from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { injectStyles, SelectPill } from '../src/render/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
+import { nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
@@ -274,8 +275,8 @@ describe('the selector pill style injection (render/SelectPill.tsx injectStyles)
     try {
       injectStyles()
       expect(created).toHaveLength(1)
-      expect(created[0].id).toBe('dsh-local-infer-styles')
-      expect(created[0].textContent).toContain('.dsh-li-selector')
+      expect(nth(created, 0).id).toBe('dsh-local-infer-styles')
+      expect(nth(created, 0).textContent).toContain('.dsh-li-selector')
       // A second call finds the existing element and returns.
       injectStyles()
       expect(created).toHaveLength(1)

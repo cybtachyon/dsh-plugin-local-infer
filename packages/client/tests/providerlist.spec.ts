@@ -27,6 +27,7 @@ import { initialCardState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { SUDO_STATE_LABEL_COLOR } from '../src/styles.ts'
 import { TEXT } from '../src/text.ts'
+import { nth } from './nth.ts'
 
 const t = TEXT.en
 
@@ -83,6 +84,18 @@ function makeStore() {
   return { store, state: () => state }
 }
 
+// engineRow builds the summary's engine row the row's title reads.
+// defaultEngineDirectory is the checkout home the summary derives for an
+// engine with no stored Engine Directory: ~/.cache/dsh/infer/<engine-id>.
+function engineRow(): LocalInferSummary['engines'][number] {
+  return {
+    id: 'ninfer',
+    label: 'NInfer',
+    supports: { docker: true, local: true },
+    defaultEngineDirectory: '~/.cache/dsh/infer/ninfer',
+  }
+}
+
 function providerWith(patch: Partial<ProviderSummaryEntry> = {}): ProviderSummaryEntry {
   return {
     id: 'p1',
@@ -104,7 +117,7 @@ function summaryWith(
     config: { model: 'a-model' },
     providers,
     lastLogs,
-    engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+    engines: [engineRow()],
   } as unknown as LocalInferSummary
 }
 
@@ -202,7 +215,10 @@ describe('the provider list (render/ProviderList.tsx)', () => {
     })
     const root = el(ProviderList({ store, t }))
     expect(root.type).toBe('div')
-    const [firstRow, secondRow, newControl] = children(root)
+    const rootCells = children(root)
+    const firstRow = nth(rootCells, 0)
+    const secondRow = nth(rootCells, 1)
+    const newControl = nth(rootCells, 2)
     expect(firstRow.type).toBe(ProviderRow)
     expect(secondRow.type).toBe(ProviderRow)
     expect(newControl.type).toBe(NewProviderControl)
@@ -219,7 +235,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
           store,
           provider,
           t,
-          engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+          engines: [engineRow()],
           editingId: null,
           deletingId: null,
         }),
@@ -240,8 +256,8 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
     // The row's native buttons are Edit and Delete; the Launch control is a
     // sub-component (EntryLaunchButton), not a native button.
     expect(rowButtons).toHaveLength(2)
-    expect(text(rowButtons[0])).toBe(t.edit)
-    expect(text(rowButtons[1])).toBe(t.delete)
+    expect(text(nth(rowButtons, 0))).toBe(t.edit)
+    expect(text(nth(rowButtons, 1))).toBe(t.delete)
     // The title reads the engine label, the model, and the status.
     const title = children(row).find((c) => c.type === 'span' && c.props['aria-label'])
     expect(title?.props['aria-label']).toBe('NInfer: a-model (' + t.statusRunning + ')')
@@ -279,7 +295,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
             store,
             provider,
             t,
-            engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+            engines: [engineRow()],
             editingId: 'p1',
             deletingId: null,
           }),
@@ -291,7 +307,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
         'NInfer: a-model (' + t.gettingReadout + ') · Downloading… 42% · 43.2/102.4 GB · ETA 12:31',
       )
       // The status dot is the ongoing spinner, not the status-mapped dot.
-      const dot = children(row)[0]
+      const dot = nth(children(row), 0)
       expect(dot.type).toBe('span')
       expect(dot.props['aria-hidden']).toBe('true')
       expect(text(dot)).toBe('…')
@@ -314,7 +330,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
           store,
           provider,
           t,
-          engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+          engines: [engineRow()],
           editingId: 'p1',
           deletingId: null,
         }),
@@ -324,7 +340,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
     // status-mapped dot (stopped is the error glyph).
     const title = children(row).find((c) => c.type === 'span' && c.props['aria-label'])
     expect(title?.props['aria-label']).toBe('NInfer: a-model (' + t.statusStopped + ')')
-    const dot = children(row)[0]
+    const dot = nth(children(row), 0)
     expect(text(dot)).toBe('✗')
   })
 
@@ -349,14 +365,14 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
           store,
           provider,
           t,
-          engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+          engines: [engineRow()],
           editingId: 'p1',
           deletingId: null,
         }),
       ),
     )
     const rowButtons = buttons(row)
-    expect(text(rowButtons[0])).toBe(t.cancel)
+    expect(text(nth(rowButtons, 0))).toBe(t.cancel)
   })
 
   it('disables the Delete control while a delete is in flight', () => {
@@ -370,7 +386,7 @@ describe('the provider row (render/ProviderList.tsx ProviderRow)', () => {
           store,
           provider,
           t,
-          engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+          engines: [engineRow()],
           editingId: null,
           deletingId: 'p1',
         }),
@@ -568,7 +584,7 @@ describe('the provider list control handlers (render/ProviderList.tsx)', () => {
     const calls: Array<{ url: string; init?: RequestInit }> = []
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, init: init ?? {} })
-      const path = url.split('?')[0]
+      const [path = url] = url.split('?')
       const factory = routes[path]
       if (factory === undefined) {
         return new Response(JSON.stringify({ error: 'no such route' }), { status: 404 })
@@ -609,13 +625,13 @@ describe('the provider list control handlers (render/ProviderList.tsx)', () => {
             store,
             provider,
             t,
-            engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+            engines: [engineRow()],
             editingId: null,
             deletingId: null,
           }),
         ),
       )
-      const [editButton] = buttons(row)
+      const editButton = nth(buttons(row), 0)
       ;(editButton.props.onClick as () => void)()
       await flush()
       expect(state().ui.editingProviderId).toBe('p1')
@@ -653,13 +669,13 @@ describe('the provider list control handlers (render/ProviderList.tsx)', () => {
             store,
             provider,
             t,
-            engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+            engines: [engineRow()],
             editingId: 'p1',
             deletingId: null,
           }),
         ),
       )
-      const [cancelButton] = buttons(row)
+      const cancelButton = nth(buttons(row), 0)
       expect(text(cancelButton)).toBe(t.cancel)
       ;(cancelButton.props.onClick as () => void)()
       await flush()
@@ -689,13 +705,13 @@ describe('the provider list control handlers (render/ProviderList.tsx)', () => {
             store,
             provider,
             t,
-            engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+            engines: [engineRow()],
             editingId: null,
             deletingId: null,
           }),
         ),
       )
-      const [, deleteButton] = buttons(row)
+      const deleteButton = nth(buttons(row), 1)
       ;(deleteButton.props.onClick as () => void)()
       await flush()
       expect(calls.some((c) => c.url === '/local-infer/provider-delete')).toBe(true)
@@ -848,7 +864,7 @@ describe('the fork title short name (render/ProviderList.tsx repoShortName)', ()
           store,
           provider,
           t,
-          engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+          engines: [engineRow()],
           editingId: null,
           deletingId: null,
         }),
@@ -902,7 +918,7 @@ describe('the per-entry timer unmount cleanup (render/ProviderList.tsx ProviderR
             store,
             provider,
             t,
-            engines: [{ id: 'ninfer', label: 'NInfer', supports: { docker: true, local: true } }],
+            engines: [engineRow()],
             editingId: null,
             deletingId: null,
           }),

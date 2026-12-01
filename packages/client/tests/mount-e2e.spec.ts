@@ -219,13 +219,15 @@ async function flush(times = 8): Promise<void> {
 // card component the plugins.bundle.config slot registration carries. The
 // flush is a parameter because the fake-timer test cannot use the real
 // setTimeout the default one waits on.
-async function mountAndCapture(flushTurns: () => Promise<void>): Promise<() => unknown> {
+async function mountAndCapture(
+  flushTurns: () => Promise<void>,
+): Promise<reactModule.FunctionComponent> {
   const { ctx, registrations } = mockHost()
   apply(ctx as Parameters<typeof apply>[0])
   await flushTurns()
   const reg = registrations.find((entry) => entry.name === 'plugins.bundle.config')
   expect(reg?.component).toBeTypeOf('function')
-  return reg!.component as () => unknown
+  return reg!.component as reactModule.FunctionComponent
 }
 
 // renderCard mounts the captured card into a fresh jsdom document through
@@ -396,7 +398,7 @@ async function mountAndRenderOrchestrator(): Promise<{
   document.body.appendChild(container)
   const root = createRoot(container)
   await act(async () => {
-    root.render(reactModule.createElement(reg!.component as () => unknown))
+    root.render(reactModule.createElement(reg!.component as reactModule.FunctionComponent))
     await flush()
   })
   return { container, root }

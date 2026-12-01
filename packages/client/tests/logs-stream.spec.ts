@@ -17,6 +17,7 @@ import { deriveDisplayedLogs } from '../src/store/derive.ts'
 import { cardReducer } from '../src/store/reducer.ts'
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
+import { nth } from './nth.ts'
 
 // makeStore builds a test store over the real reducer: dispatch reduces into
 // the next snapshot, and getSnapshot reads it.
@@ -168,7 +169,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       attachRunLogStream(store, 'p1')
       await flush()
       expect(logs.calls.map((call) => call.url)).toEqual(['/local-infer/logs?provider=p1'])
-      logs.streams[0].enqueue('{"snapshot":"prior tail text\\n","seq":3,"running":true}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"prior tail text\\n","seq":3,"running":true}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('prior tail text\n')
     })
@@ -180,12 +181,12 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"first\\n","seq":1,"running":true}')
-      logs.streams[0].enqueue('{"log":"second\\n","seq":2}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"first\\n","seq":1,"running":true}')
+      nth(logs.streams, 0).enqueue('{"log":"second\\n","seq":2}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('first\nsecond\n')
-      logs.streams[0].enqueue('{"runBegin":"--- Launching...\\n","seq":0}')
-      logs.streams[0].enqueue('{"log":"building\\n","seq":1}')
+      nth(logs.streams, 0).enqueue('{"runBegin":"--- Launching...\\n","seq":0}')
+      nth(logs.streams, 0).enqueue('{"log":"building\\n","seq":1}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('--- Launching...\nbuilding\n')
     })
@@ -197,11 +198,11 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"run text\\n","seq":1,"running":true}')
-      logs.streams[0].enqueue('{"runEnd":true,"seq":1}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"run text\\n","seq":1,"running":true}')
+      nth(logs.streams, 0).enqueue('{"runEnd":true,"seq":1}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('run text\n')
-      logs.streams[0].fail('connection reset')
+      nth(logs.streams, 0).fail('connection reset')
       await vi.advanceTimersByTimeAsync(RECONNECT_BACKOFF_MS * 2)
       // The run settled: the break ends quietly, no reconnect re-opened it.
       expect(logs.calls).toHaveLength(1)
@@ -214,9 +215,9 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"full run text\\n","seq":9,"running":true}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"full run text\\n","seq":9,"running":true}')
       await flush()
-      logs.streams[0].close()
+      nth(logs.streams, 0).close()
       // A clean pass end during a run spends the single reconnect; the
       // buffer survives the gap.
       await vi.advanceTimersByTimeAsync(RECONNECT_BACKOFF_MS)
@@ -240,9 +241,9 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"","seq":0,"running":true}')
-      logs.streams[0].enqueue('{"log":"line one\\n","seq":1}')
-      logs.streams[0].enqueue('{"log":"line two\\n","seq":2}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"","seq":0,"running":true}')
+      nth(logs.streams, 0).enqueue('{"log":"line one\\n","seq":1}')
+      nth(logs.streams, 0).enqueue('{"log":"line two\\n","seq":2}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('line one\nline two\n')
       // A summary ack during the live run (the stop fast-poll, a debounced
@@ -259,7 +260,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       expect(state().ui.logs.liveLogs).toBe('line one\nline two\n')
       // After the runEnd the followed marker is gone: a later summary ack
       // hands the pane back to the summary's persisted lastLogs.
-      logs.streams[0].enqueue('{"runEnd":true,"seq":2}')
+      nth(logs.streams, 0).enqueue('{"runEnd":true,"seq":2}')
       await flush()
       store.dispatch({
         type: 'summary/ack',
@@ -283,9 +284,9 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"before the break\\n","seq":1,"running":true}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"before the break\\n","seq":1,"running":true}')
       await flush()
-      logs.streams[0].fail('connection reset')
+      nth(logs.streams, 0).fail('connection reset')
       await flush()
       // The retry waits the backoff.
       expect(logs.calls).toHaveLength(1)
@@ -296,11 +297,11 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
         '/local-infer/logs?provider=p1',
       ])
       // The retry's snapshot catch-up replaces the buffer.
-      logs.streams[1].enqueue('{"snapshot":"caught up\\n","seq":5,"running":true}')
+      nth(logs.streams, 1).enqueue('{"snapshot":"caught up\\n","seq":5,"running":true}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('caught up\n')
       // The retry is the single one: a second break ends quietly.
-      logs.streams[1].fail('connection reset again')
+      nth(logs.streams, 1).fail('connection reset again')
       await vi.advanceTimersByTimeAsync(RECONNECT_BACKOFF_MS * 2)
       expect(logs.calls).toHaveLength(2)
     })
@@ -315,9 +316,9 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"","seq":0,"running":false}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"","seq":0,"running":false}')
       await flush()
-      logs.streams[0].close()
+      nth(logs.streams, 0).close()
       await vi.advanceTimersByTimeAsync(RECONNECT_BACKOFF_MS)
       await flush()
       expect(logs.calls).toHaveLength(2)
@@ -329,7 +330,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       stubLogs(logs)
       attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].fail('connection reset')
+      nth(logs.streams, 0).fail('connection reset')
       await vi.advanceTimersByTimeAsync(RECONNECT_BACKOFF_MS * 2)
       expect(logs.calls).toHaveLength(1)
     })
@@ -374,12 +375,12 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       const handle = attachRunLogStream(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"base\\n","seq":1,"running":true}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"base\\n","seq":1,"running":true}')
       await flush()
       handle.detach()
       handle.detach() // idempotent
-      expect(logs.calls[0].signal?.aborted).toBe(true)
-      logs.streams[0].enqueue('{"log":"late line\\n","seq":2}')
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
+      nth(logs.streams, 0).enqueue('{"log":"late line\\n","seq":2}')
       await flush()
       expect(state().ui.logs.liveLogs).toBe('base\n')
     })
@@ -391,10 +392,10 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       setLogsPaneMounted(store, true)
       beginRun(store, 'p1')
       await flush()
-      logs.streams[0].enqueue('{"snapshot":"run\\n","seq":1,"running":true}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"run\\n","seq":1,"running":true}')
       await flush()
       endRun(store, 'p1')
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
       expect(state().ui.logs.liveLogs).toBe('run\n')
       // The pane target is gone with the run: a retarget attaches nothing.
       retargetRunLogs(store)
@@ -409,7 +410,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       await flush()
       setLogsPaneMounted(store, false)
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
     })
 
     it('endRun falls back to the edited provider target', async () => {
@@ -434,9 +435,9 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
         '/local-infer/logs?provider=p2',
         '/local-infer/logs?provider=p1',
       ])
-      logs.streams[1].enqueue('{"snapshot":"p1 run\\n","seq":1,"running":true}')
+      nth(logs.streams, 1).enqueue('{"snapshot":"p1 run\\n","seq":1,"running":true}')
       endRun(store, 'p1')
-      expect(logs.calls[1].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 1).signal?.aborted).toBe(true)
       await flush()
       // The settle hands the pane back to the edited provider (Q3).
       expect(logs.calls.map((call) => call.url)).toEqual([
@@ -461,7 +462,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       expect(second).toBeDefined()
       const third = attachRunLogStream(store, 'p2')
       await flush()
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
       expect(logs.calls.map((call) => call.url)).toEqual([
         '/local-infer/logs?provider=p1',
         '/local-infer/logs?provider=p2',
@@ -475,7 +476,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       stubLogs(logs)
       attachRunLogStream(store, 'my engine')
       await flush()
-      expect(logs.calls[0].url).toBe('/local-infer/logs?provider=my+engine')
+      expect(nth(logs.calls, 0).url).toBe('/local-infer/logs?provider=my+engine')
     })
 
     it('mounts the pane on the summary-reported running provider', async () => {
@@ -530,10 +531,10 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       await flush()
       // Nothing local names a run: the probe guesses the summary's engine key.
       expect(logs.calls.map((call) => call.url)).toEqual(['/local-infer/logs?provider=ninfer'])
-      logs.streams[0].enqueue('{"snapshot":"","seq":0,"running":false}')
+      nth(logs.streams, 0).enqueue('{"snapshot":"","seq":0,"running":false}')
       await flush()
       // The idle probe detached right away.
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
       expect(state().ui.logs.liveLogs).toBe('')
       // A re-render does not re-open the probed idle key.
       retargetRunLogs(store)
@@ -566,7 +567,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       retargetRunLogs(store)
       // The run's endRun already detached: the pane holds no stream.
       expect(logs.calls).toHaveLength(1)
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
     })
   })
 
@@ -579,7 +580,7 @@ describe('the live run-log stream (store/logs-stream.ts)', () => {
       beginRun(store, 'p1')
       await flush()
       clearRunLogStreams()
-      expect(logs.calls[0].signal?.aborted).toBe(true)
+      expect(nth(logs.calls, 0).signal?.aborted).toBe(true)
       // The slate is empty: the pane reads as unmounted again.
       beginRun(store, 'p1')
       await flush()

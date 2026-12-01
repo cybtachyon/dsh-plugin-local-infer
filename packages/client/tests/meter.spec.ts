@@ -5,6 +5,7 @@ import { Meter } from '../src/render/Meter.tsx'
 import { SEGMENT_COLORS } from '../src/styles.ts'
 import { TEXT } from '../src/text.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
+import { nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
@@ -75,20 +76,24 @@ describe('the VRAM meter (render/Meter.tsx)', () => {
   it('renders the section title, bar, legend, and readout', () => {
     const root = el(Meter({ meter: meterModel(), t }))
     expect(root.type).toBe('div')
-    const [title, bar, legend, readout] = children(root)
+    const rootCells = children(root)
+    const title = nth(rootCells, 0)
+    const bar = nth(rootCells, 1)
+    const legend = nth(rootCells, 2)
+    const readout = nth(rootCells, 3)
     expect(title.props.children).toBe(t.meterTitle)
     // The bar carries one segment per model segment, in bar order.
     const segments = children(bar)
     expect(segments).toHaveLength(6)
-    expect(style(segments[0]).width).toBe('50%')
-    expect(style(segments[0]).background).toBe(SEGMENT_COLORS.weights)
+    expect(style(nth(segments, 0)).width).toBe('50%')
+    expect(style(nth(segments, 0)).background).toBe(SEGMENT_COLORS.weights)
     // The reserve segment is hatched, not a flat fill.
-    expect(String(style(segments[5]).background)).toContain('repeating-linear-gradient')
+    expect(String(style(nth(segments, 5)).background)).toContain('repeating-linear-gradient')
     // The legend swatches read the segment palette.
     const legendItems = children(legend)
     expect(legendItems).toHaveLength(6)
-    expect(style(children(legendItems[0])[0]).background).toBe(SEGMENT_COLORS.weights)
-    expect(text(legendItems[0])).toBe('Weights')
+    expect(style(nth(children(nth(legendItems, 0)), 0)).background).toBe(SEGMENT_COLORS.weights)
+    expect(text(nth(legendItems, 0))).toBe('Weights')
     // The readout names the largest fitting context, the source, and the
     // reserve readout.
     expect(text(readout)).toContain(t.largestContext + ': 8192 ' + t.tokens)
@@ -100,11 +105,11 @@ describe('the VRAM meter (render/Meter.tsx)', () => {
 
   it('renders the unknown-engines banner when the model carries one', () => {
     const root = el(Meter({ meter: meterModel({ unknownEngines: { bytes: 4.5 * GIB } }), t }))
-    const [, , , , banner] = children(root)
-    const [bannerTitle, bannerBody] = children(banner)
-    expect(bannerTitle.props.children).toBe(t.unknownEnginesTitle)
-    expect(String(bannerBody.props.children)).toContain('4.50 GiB')
-    expect(String(bannerBody.props.children)).toContain(t.unknownEnginesBody)
+    const banner = nth(children(root), 4)
+    const bannerCells = children(banner)
+    expect(nth(bannerCells, 0).props.children).toBe(t.unknownEnginesTitle)
+    expect(String(nth(bannerCells, 1).props.children)).toContain('4.50 GiB')
+    expect(String(nth(bannerCells, 1).props.children)).toContain(t.unknownEnginesBody)
   })
 
   it('maps the source label for estimated and not-measured models', () => {
@@ -113,8 +118,7 @@ describe('the VRAM meter (render/Meter.tsx)', () => {
       ['not-measured', t.meterSourceNotMeasured],
     ] as const) {
       const root = el(Meter({ meter: meterModel({ source }), t }))
-      const readout = children(root)[3]
-      expect(text(readout)).toContain(label)
+      expect(text(nth(children(root), 3))).toContain(label)
     }
   })
 
@@ -125,21 +129,19 @@ describe('the VRAM meter (render/Meter.tsx)', () => {
       ['explicit', t.reserveExplicit],
     ] as const) {
       const root = el(Meter({ meter: meterModel({ reserveSource }), t }))
-      const readout = children(root)[3]
-      expect(text(readout)).toContain(t.reserveReadout + ': 3.00 GiB ' + label)
+      expect(text(nth(children(root), 3))).toContain(t.reserveReadout + ': 3.00 GiB ' + label)
     }
   })
 
   it('renders the em-dash placeholder when no context fits', () => {
     const root = el(Meter({ meter: meterModel({ largestFittingContext: null }), t }))
-    const readout = children(root)[3]
-    expect(text(readout)).toContain('—')
+    expect(text(nth(children(root), 3))).toContain('—')
   })
 
   it('seeds the segment tooltips with the segment label and GiB size', () => {
     const root = el(Meter({ meter: meterModel(), t }))
-    const segments = children(children(root)[1])
-    expect(segments[0].props.title).toBe('Weights: 6.00 GiB')
-    expect(segments[5].props.title).toBe('Reserved for the OS: 3.00 GiB')
+    const segments = children(nth(children(root), 1))
+    expect(nth(segments, 0).props.title).toBe('Weights: 6.00 GiB')
+    expect(nth(segments, 5).props.title).toBe('Reserved for the OS: 3.00 GiB')
   })
 })

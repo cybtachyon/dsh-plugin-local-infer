@@ -10,6 +10,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { TEXT } from '../src/text.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
+import { nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
@@ -182,10 +183,16 @@ function render(d: ReturnType<typeof makeDispatcher>, store: CardStore, t: typeo
 // sectionParts pulls the panel's parts out of the rendered tree: the textarea,
 // the chevron handle, and the log-location input.
 function sectionParts(root: El) {
-  const [label, relative, row] = children(root)
-  const [textarea, chevron] = children(relative)
-  const [, input] = children(row)
-  return { label, textarea, chevron, input }
+  const cells = children(root)
+  const relative = nth(cells, 1)
+  const row = nth(cells, 2)
+  const handles = children(relative)
+  return {
+    label: nth(cells, 0),
+    textarea: nth(handles, 0),
+    chevron: nth(handles, 1),
+    input: nth(children(row), 1),
+  }
 }
 
 // chipRow pulls the step chip row out of the rendered tree (the div whose
@@ -422,10 +429,10 @@ describe('the Logs section (render/LogsPanel.tsx)', () => {
       // The seed's icon wrapped in the -45 degree rotation span, not the
       // native glyph.
       expect(text(chevron)).toBe('')
-      const [span] = children(chevron)
+      const span = nth(children(chevron), 0)
       const spanStyle = span.props.style as Record<string, unknown>
       expect(spanStyle.transform).toBe('rotate(-45deg)')
-      expect(el(children(span)[0]).type).toBe(ChevronMarker)
+      expect(el(nth(children(span), 0)).type).toBe(ChevronMarker)
     } finally {
       setPrimitivesModule(null)
     }

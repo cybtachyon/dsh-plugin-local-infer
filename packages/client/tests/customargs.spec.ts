@@ -9,6 +9,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardAction, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { TEXT } from '../src/text.ts'
+import { nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
@@ -58,7 +59,8 @@ function stateWith(customArgs: unknown, help: boolean = true): CardState {
 function renderPanel(state: CardState) {
   const { store, dispatched } = makeStore(state)
   const root = el(CustomArgsPanel({ store, t: TEXT.en }))
-  const grid = children(root)[children(root).length - 1]
+  const rootChildren = children(root)
+  const grid = nth(rootChildren, rootChildren.length - 1)
   const headers = children(grid).slice(0, 3)
   const rows = children(grid).slice(3)
   return { root, grid, headers, rows, dispatched }
@@ -131,22 +133,22 @@ describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
       stateWith([{ key: '--kv-dtype', value: 'int8' }]),
     )
     expect(children(root)).toHaveLength(3) // title, help, grid
-    expect(headers[0].props.children).toBe(t.customArgKeyHeader)
-    expect(headers[1].props.children).toBe(t.customArgValueHeader)
-    expect(headers[2].props.children).toBe(t.customArgAddRemoveHeader)
+    expect(nth(headers, 0).props.children).toBe(t.customArgKeyHeader)
+    expect(nth(headers, 1).props.children).toBe(t.customArgValueHeader)
+    expect(nth(headers, 2).props.children).toBe(t.customArgAddRemoveHeader)
     expect(rows).toHaveLength(1)
-    const [keyInput, valueInput, buttons] = children(rows[0])
-    expect(keyInput.props.value).toBe('--kv-dtype')
-    expect(valueInput.props.value).toBe('int8')
-    expect(children(buttons)).toHaveLength(2)
+    const rowCells = children(nth(rows, 0))
+    expect(nth(rowCells, 0).props.value).toBe('--kv-dtype')
+    expect(nth(rowCells, 1).props.value).toBe('int8')
+    expect(children(nth(rowCells, 2))).toHaveLength(2)
   })
 
   it('renders a single blank row for an absent field', () => {
     const { rows, grid } = renderPanel(stateWith(undefined))
     expect(rows).toHaveLength(1)
-    const [keyInput, valueInput] = children(rows[0])
-    expect(keyInput.props.value).toBe('')
-    expect(valueInput.props.value).toBe('')
+    const rowCells = children(nth(rows, 0))
+    expect(nth(rowCells, 0).props.value).toBe('')
+    expect(nth(rowCells, 1).props.value).toBe('')
     expect(grid).toBeDefined()
   })
 
@@ -157,12 +159,12 @@ describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
 
   it('dispatches a draft/edit with the next rows on a key edit', () => {
     const { rows, dispatched } = renderPanel(stateWith([{ key: '--kv-dtype', value: 'int8' }]))
-    const [keyInput] = children(rows[0])
+    const keyInput = nth(children(nth(rows, 0)), 0)
     ;(keyInput.props.onChange as (ev: { target: { value: string } }) => void)({
       target: { value: 'q8_0' },
     })
     expect(dispatched).toHaveLength(1)
-    const action = dispatched[0]
+    const action = nth(dispatched, 0)
     expect(action.type).toBe('draft/edit')
     if (action.type !== 'draft/edit') {
       return
@@ -178,9 +180,9 @@ describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
       { key: '--ctx-size', value: '8192' },
     ])
     const { rows, dispatched } = renderPanel(two)
-    const buttonsOf = (row: El): El[] => children(children(row)[2])
-    const [firstMinus] = [buttonsOf(rows[0])[1]]
-    const [secondMinus] = [buttonsOf(rows[1])[1]]
+    const buttonsOf = (row: El): El[] => children(nth(children(row), 2))
+    const firstMinus = nth(buttonsOf(nth(rows, 0)), 1)
+    const secondMinus = nth(buttonsOf(nth(rows, 1)), 1)
     expect(firstMinus.props['aria-label']).toBe(t.customArgClear)
     expect(secondMinus.props['aria-label']).toBe(t.customArgRemove)
     ;(firstMinus.props.onClick as () => void)()
@@ -197,7 +199,8 @@ describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
 
   it('appends a blank row on the plus button', () => {
     const { rows, dispatched } = renderPanel(stateWith([{ key: 'a', value: 'b' }]))
-    const [plus] = [children(children(rows[0])[2])[0]]
+    const rowButtons = children(nth(children(nth(rows, 0)), 2))
+    const plus = nth(rowButtons, 0)
     ;(plus.props.onClick as () => void)()
     expect(dispatched[0]).toMatchObject({
       type: 'draft/edit',
@@ -207,7 +210,7 @@ describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
 
   it('edits the value input through the value action', () => {
     const { rows, dispatched } = renderPanel(stateWith([{ key: '--kv-dtype', value: 'int8' }]))
-    const [, valueInput] = children(rows[0])
+    const valueInput = nth(children(nth(rows, 0)), 1)
     ;(valueInput.props.onChange as (ev: { target: { value: string } }) => void)({
       target: { value: 'int4' },
     })
@@ -219,7 +222,7 @@ describe('the Custom Arguments panel (render/CustomArgsPanel.tsx)', () => {
 
   it('skips the dispatch when the draft is null', () => {
     const { rows, dispatched } = renderPanel({ ...initialCardState(), draft: null })
-    const [keyInput] = children(rows[0])
+    const keyInput = nth(children(nth(rows, 0)), 0)
     ;(keyInput.props.onChange as (ev: { target: { value: string } }) => void)({
       target: { value: 'x' },
     })

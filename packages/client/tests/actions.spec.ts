@@ -66,7 +66,7 @@ function routeFetch(routes: Record<string, () => Response>) {
   const calls: Array<{ url: string; init?: RequestInit }> = []
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init: init ?? {} })
-    const path = url.split('?')[0]
+    const [path = url] = url.split('?')
     const factory = routes[path]
     if (factory === undefined) {
       return new Response(JSON.stringify({ error: 'no such route' }), { status: 404 })

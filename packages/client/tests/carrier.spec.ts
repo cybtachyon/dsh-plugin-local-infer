@@ -114,8 +114,9 @@ function mountScope() {
 
 describe('dsh/client.js browser carrier', () => {
   it('loads as the lazy-CJS plugin the dsh client-module scan expects', async () => {
-    previousWindow = (globalThis as { window?: unknown }).window
-    globalThis.window = {
+    const windowView = globalThis as { window?: unknown }
+    previousWindow = windowView.window
+    windowView.window = {
       __ModuleLoader__: {
         load: (spec: ModuleLoaderSpec) => {
           loaded = spec

@@ -13,6 +13,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type ActionState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { TEXT } from '../src/text.ts'
+import { nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element's event handlers without a renderer, so no react-dom is needed.
@@ -155,7 +156,7 @@ function renderField(
 // The preset select a render draws (the native fallback; the tests wire no
 // primitives seed).
 function selectOf(outer: El): El {
-  const row = children(outer)[0]
+  const row = nth(children(outer), 0)
   return children(row).find((c) => c.type === 'select') as El
 }
 
@@ -209,7 +210,7 @@ describe('the chat-template field (render/ChatTemplateField.tsx)', () => {
     // The label association: the row's label carries the select's id through
     // htmlFor, so a screen reader names the control from the label.
     expect(select.props.id).toBe('dsh-li-chatTemplate')
-    expect(labelOf(children(outer)[0])?.props.htmlFor).toBe('dsh-li-chatTemplate')
+    expect(labelOf(nth(children(outer), 0))?.props.htmlFor).toBe('dsh-li-chatTemplate')
     // The items: the blank row, the presets (the note after a middle dot),
     // and the Custom entry.
     const items = children(select)
@@ -247,7 +248,7 @@ describe('the chat-template field (render/ChatTemplateField.tsx)', () => {
     expect(input?.props.value).toBe('my-repo/tpl')
     // The custom row's label associates with the text input the same way.
     expect(input?.props.id).toBe('dsh-li-chatTemplate-custom')
-    expect(labelOf(children(outer)[1])?.props.htmlFor).toBe('dsh-li-chatTemplate-custom')
+    expect(labelOf(nth(children(outer), 1))?.props.htmlFor).toBe('dsh-li-chatTemplate-custom')
   })
 
   it('selecting custom from a preset clears the value and opens the row', () => {
@@ -353,8 +354,8 @@ describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateSta
 
   it('names the command and offers the Download button with the hf CLI', () => {
     const outer = renderRow(STATUS, { status: 'idle', detail: '' }, () => {})
-    const row = children(outer as El)[0]
-    const span = children(row)[0]
+    const row = nth(children(outer as El), 0)
+    const span = nth(children(row), 0)
     expect(span.props.children).toBe('HF CLI detected: hf download a-repo')
     const button = children(row).find((c) => c.type === 'button')
     expect(button?.props.children).toBe('Download template')
@@ -365,7 +366,7 @@ describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateSta
 
   it('shows the busy button while the cell is pending', () => {
     const outer = renderRow(STATUS, { status: 'pending', detail: '' }, () => {})
-    const row = children(outer as El)[0]
+    const row = nth(children(outer as El), 0)
     const button = children(row).find((c) => c.type === 'button')
     expect(button?.props.disabled).toBe(true)
     expect(button?.props['aria-label']).toBe('downloading template...')
@@ -377,8 +378,8 @@ describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateSta
       { status: 'idle', detail: '' },
       () => {},
     )
-    const row = children(outer as El)[0]
-    const span = children(row)[0]
+    const row = nth(children(outer as El), 0)
+    const span = nth(children(row), 0)
     expect(span.props.children).toBe('No HF CLI detected, url: hf download a-repo')
     expect(children(row).find((c) => c.type === 'button')).toBeUndefined()
   })

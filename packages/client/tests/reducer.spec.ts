@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { LocalInferSummary } from 'dsh-plugin-local-infer/ui'
+import type { DepsModel, LocalInferSummary } from 'dsh-plugin-local-infer/ui'
 import {
   clearRunInFlight,
   clearStreamFollowed,
@@ -40,6 +40,21 @@ const BASE_SUMMARY = {
 
 function makeSummary(overrides: Partial<LocalInferSummary> = {}): LocalInferSummary {
   return { ...BASE_SUMMARY, ...overrides } as LocalInferSummary
+}
+
+// The deps model the two deps-cell cases store: the reducer only parks it on
+// an ack and drops it on a clear, so one small real model covers both.
+function makeDeps(overrides: Partial<DepsModel> = {}): DepsModel {
+  return {
+    engineId: 'ninfer',
+    buildMode: 'docker',
+    packageManager: 'apt',
+    deps: [],
+    allSatisfied: false,
+    installString: '',
+    runAllowed: true,
+    ...overrides,
+  }
 }
 
 function makeDraft(overrides: Partial<CardDraft> = {}): CardDraft {
@@ -305,7 +320,7 @@ describe('client store reducer (store/reducer.ts)', () => {
 
   describe('deps/ack and deps/fail', () => {
     it('stores the deps model and clears the deps note on ack', () => {
-      const deps = { runAllowed: true, items: [] }
+      const deps = makeDeps()
       const state = madeState({ notes: { deps: 'stale', copy: '' } })
       const next = cardReducer(state, { type: 'deps/ack', deps })
       expect(next.deps).toBe(deps)
@@ -322,7 +337,7 @@ describe('client store reducer (store/reducer.ts)', () => {
     })
 
     it('clears the deps model and the deps note on clear', () => {
-      const deps = { runAllowed: true, items: [] }
+      const deps = makeDeps()
       const state = madeState({ deps, notes: { deps: 'stale', copy: 'kept' } })
       const next = cardReducer(state, { type: 'deps/clear' })
       expect(next.deps).toBeNull()
