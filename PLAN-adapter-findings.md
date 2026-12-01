@@ -169,4 +169,10 @@ they are still open; the final report carries them to the user.
 9. `AGENTS.md` Architecture opens with the six-package brace list
    `packages/{core,service,providers,tool,ui,bundle}`; the workspace has eight, so
    `client` and `orchestrator` are missing from the list even though prose
-   elsewhere covers the client (TASK-015).
+   elsewhere covers the client (TASK-015). In TASK-017's scope.
+10. `packages/service/src/index.ts` branch coverage measured 79.13 percent against
+    the 78 threshold, the tightest margin in the repo, and these data-reachable
+    partials stay open beyond the ten scheduled sites: `models.ts:142` and `:311`
+    (an equal-mtime snapshot pair would close 311), `ninferAdapter.ts:232, 278,
+    306, 320`, and `watchAdoptedEngine`'s poll liveness arm at 1071 with its
+    `modelId` arm at 1075 (TASK-016).

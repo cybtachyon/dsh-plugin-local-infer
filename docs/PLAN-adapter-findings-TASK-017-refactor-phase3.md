@@ -18,6 +18,26 @@ The commits behind TASK-008 through TASK-016: the eight new
 `AGENTS.md`, `.github/workflows/ci.yml`, the fixtures in all eight
 `packages/*/tests`, and `packages/core/src/{adapter,models,spec-render}.ts`.
 
+"The previous 9 commits" means these nine task commits, in order: `1800364`
+(TASK-008), `1ed3712` (009), `b8f2871` (010), `d4f27e2` (011), `667168a` (012),
+`ef7b503` (013), `2e3951b` (014), `34f233e` (015), `6415a80` (016). The
+`docs(plan)` and `docs(agents)` commits interleaved between them are bookkeeping;
+read them only for the Shotgun Edits check.
+
+## Extra findings in scope here
+
+- Follow-up 8: fold the four latent client-spec idioms (`selectOf`'s
+  `children(row).find(...) as El`, `tagTone`'s `children(chip)[0]!`,
+  `cancelButton!.props.onClick`, `renderRow`'s `?.` on `.find()`) into the
+  `nth` / guard idiom that TASK-013 established.
+- Follow-up 9: correct the `AGENTS.md` Architecture brace list to the eight
+  packages while reading that file for the Shotgun Edits check.
+- TASK-016 errata to weigh, not to re-litigate: its site table's line numbers are
+  pre-`6415a80` (adapter 934 measured 971, NInfer 325/332 measured 338/345) and
+  the `spec-render.ts` rows describe the wrong arms (120/123 are the
+  `customArgEnv` guards, 148 is `envFromSpecs`'s value-undefined skip). No code
+  change follows from this; confirm the closed sites stay closed.
+
 ## Risks this pass must weigh
 
 - **Duplicate Code**: TASK-009 to TASK-014 repeat the same fixture corrections
