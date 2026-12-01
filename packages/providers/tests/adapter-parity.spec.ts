@@ -5,11 +5,16 @@
  * behavior fails here instead of shipping a silent drift (TASK-002).
  *
  * Reading rules for this file:
- * - Every enabled assertion holds at the TASK-001 baseline commit. Where an
- *   engine currently diverges, its case sits in a describe.skip
- *   ('<engine> drift: <what>') block whose comment cites the drift it pins and
- *   the task that owns the unification. That task
- *   un-skips the block deliberately once the engine joins the shared flow.
+ * - Every enabled assertion holds at the TASK-001 baseline commit. A new
+ *   drift goes into a describe.skip ('<engine> drift: <what>') block whose
+ *   comment cites the drift it pins and the task that owns the unification;
+ *   that task un-skips the block deliberately once the engine joins the
+ *   shared flow. Both original drift skips are closed: drift row 5 retired
+ *   with TASK-002 (its wrapper-join half lives in the shared RESOLVING_CASES
+ *   table and its gate premise is pinned by the strata engine-directory
+ *   block), and the one remaining describe.skip, 'hyperqwen drift: the health
+ *   poll never sees a tracked handle (drift row 8)', is a closed TASK-010
+ *   verdict (see its comment).
  * - Command assertions read the stub host's recorded run() strings, never a
  *   `$ <command>` log line: auditRun hands commandLogLine's `$ ` prefix only
  *   to the log sink, so what reaches host.run carries no prefix.
@@ -416,41 +421,30 @@ describe('infernix deploy: the spawn resolves the launch binary and stamps plan.
   })
 })
 
-describe.skip('strata drift: the source deploy gates the engine directory (drift row 5)', () => {
-  // Adapter drift row 5 (pre-existing finding 1). TASK-012
-  // verdict (2026-11-30): the first case below now holds (its argv pin moved
-  // into the shared RESOLVING_CASES table above: the wrapper join left the
-  // hand-inlined join for the base launchBinaryInCheckout rule, and the
-  // plan.argv stamp landed with the shared sequence). The second case's
-  // premise is rejected: Strata declares requiresEngineDirectory, the flag
-  // finding 1's owning design names. A source build's launch command is a
-  // bare wrapper name inside the checkout (setup.sh, START-HERE.bat on
-  // Windows: strataLinux.ts, strataWindows.ts), and spawn resolves a bare
-  // name against the PATH, never the cwd, so launching it as-is without a
-  // checkout can only ENOENT; the engine-directory failure is the honest
-  // result. The block stays skipped with that recorded verdict, the row 8
-  // precedent above.
-  it('strata: a relative wrapper spawns engine-directory-joined and plan.argv keeps the spawn argv', async () => {
-    const { host, state } = stubHost()
-    state.runOutput['rev-list'] = '0'
-    const adapter = STRATA.adapter(host)
-    const plan = STRATA.processPlan()
-    const result = await adapter.deploy(plan, {
-      engineId: 'strata',
-      engineDirectory: STRATA.engineDirectory,
-    })
-    expect(result.ok).toBe(true)
-    const joined = join(STRATA.engineDirectory, 'setup.sh')
-    expect(state.spawn[0]?.argv[0]).toBe(joined)
-    expect(plan.argv?.[0]).toBe(joined)
-  })
-
-  it('strata: a source build without an engineDirectory only gates the sync step', async () => {
+describe('strata deploy: the source build gates the engine directory (drift row 5)', () => {
+  // Drift row 5 closed. TASK-012's verdict: Strata declares
+  // requiresEngineDirectory, the flag finding 1's owning design names. A
+  // source build's launch command is a bare wrapper name inside the checkout
+  // (setup.sh, START-HERE.bat on Windows: strataLinux.ts, strataWindows.ts),
+  // and spawn resolves a bare name against the PATH, never the cwd, so a
+  // source plan without the platform's engine directory can only ENOENT; the
+  // engine-directory failure is the honest result. The base
+  // deployProcessPlan gate answers with that detail before any acquisition,
+  // command, or spawn, and TASK-002 pins it as behavior here. The retired
+  // block's wrapper-join half lives in the shared RESOLVING_CASES table
+  // above.
+  it('strata: a source build with no engine directory hard-fails with the base detail and runs nothing', async () => {
     const { host, state } = stubHost()
     const adapter = STRATA.adapter(host)
     const result = await adapter.deploy(STRATA.processPlan())
-    expect(result.ok).toBe(true)
-    expect(state.spawn).toHaveLength(1)
+    expect(result.ok).toBe(false)
+    expect(result.detail).toBe(
+      'the source build needs an engine directory (the Get step checkout) to run the OS wrapper',
+    )
+    // The gate precedes the git sync, the install, and the spawn: the stub
+    // host records no command and no child.
+    expect(state.run).toEqual([])
+    expect(state.spawn).toHaveLength(0)
   })
 })
 
