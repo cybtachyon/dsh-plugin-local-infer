@@ -103,6 +103,7 @@
   "scripts": {
     "build": "tsc -b --force && node scripts/build-client.mjs && node scripts/build-format.mjs && node scripts/verify-emit.mjs",
     "typecheck": "tsc -b",
+    "typecheck:tests": "tsc -b packages/core/tsconfig.tests.json packages/service/tsconfig.tests.json packages/providers/tsconfig.tests.json packages/tool/tsconfig.tests.json packages/ui/tsconfig.tests.json packages/orchestrator/tsconfig.tests.json packages/client/tsconfig.tests.json packages/bundle/tsconfig.tests.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",

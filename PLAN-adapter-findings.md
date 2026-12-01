@@ -63,7 +63,7 @@ plan-specific details sit beside them:
 
 ### Phase 3: Verification gaps
 
- - [ ] [TASK-008-add-tests-typecheck-configs](docs/PLAN-adapter-findings-TASK-008-add-tests-typecheck-configs.md)
+ - [x] [TASK-008-add-tests-typecheck-configs](docs/PLAN-adapter-findings-TASK-008-add-tests-typecheck-configs.md)
  - [ ] [TASK-009-fix-core-test-type-errors](docs/PLAN-adapter-findings-TASK-009-fix-core-test-type-errors.md)
  - [ ] [TASK-010-fix-service-test-type-errors](docs/PLAN-adapter-findings-TASK-010-fix-service-test-type-errors.md)
  - [ ] [TASK-011-fix-providers-test-type-errors](docs/PLAN-adapter-findings-TASK-011-fix-providers-test-type-errors.md)

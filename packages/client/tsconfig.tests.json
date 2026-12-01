@@ -1,0 +1,21 @@
+{
+  // Tests tier for `pnpm typecheck:tests`: this package's `src` program with
+  // its `tests` added, so the card's DOM and JSX settings carry over. The eight
+  // tests projects stay out of the root tsconfig.json references, so
+  // `pnpm build` and `pnpm typecheck` keep compiling `src` only.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // composite projects may not set noEmit (TS6304), so declarations land in
+    // gitignored `.typecheck-tests/`; emitDeclarationOnly is also what keeps
+    // `allowImportingTsExtensions` legal here.
+    "rootDir": ".",
+    "outDir": "../../.typecheck-tests/client",
+    "emitDeclarationOnly": true,
+    "declarationMap": false
+  },
+  "include": ["src", "tests"],
+  // `extends` does not carry `references`. Without the full list the
+  // project-reference redirect does not fire, `src` enters the program twice
+  // (source plus `lib/*.d.ts`), and the run reports phantom errors.
+  "references": [{ "path": "../ui" }]
+}

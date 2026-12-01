@@ -87,6 +87,55 @@ Reference lists: `core` none; `service` `../core`; `providers` `../core`,
   canonical bytes, and `node scripts/verify-emit.mjs` confirms the count. Never
   stage a raw-emitted carrier.
 
+## Landed
+
+The eight configs, the `typecheck:tests` script, and the `.typecheck-tests/`
+ignore entry follow the shape above with the reference lists as recorded. The
+script exits nonzero by design until TASK-009 to TASK-014 clear it.
+
+The counts at this head sit nine above the `609bae2` table, because Phase 1 and
+Phase 2 landed after that measurement:
+
+| package      | baseline | measured |
+| ------------ | -------- | -------- |
+| client       | 260      | 260      |
+| providers    | 57       | 57       |
+| service      | 36       | 36       |
+| core         | 27       | 28       |
+| ui           | 23       | 31       |
+| orchestrator | 5        | 5        |
+| tool         | 0        | 0        |
+| bundle       | 0        | 0        |
+| total        | 408      | 417      |
+
+All 417 land inside `packages/*/tests/**`; the run reports no `src` error and
+leaves no declaration under `packages/*/src`. The nine new ones trace to the
+later commits, confirmed by re-running these eight configs over a throwaway
+worktree at `609bae2`, which reproduced the table exactly: eight `TS2345` in
+`ui/tests/summary.spec.ts` where TASK-004 and TASK-005 added
+`modelScanRepoDirectories` to the `Pick<EngineAdapter, ...>` that spec calls,
+and one `TS2379` in `core/tests/launch-record.spec.ts` at the fixture TASK-006
+added.
+
+One change beyond the plan's list: `eslint.config.mjs` now ignores
+`.typecheck-tests/**`. ESLint reads no `.gitignore` and skips no dot-directory
+by default, so the new declaration output was linted and `pnpm lint` failed on
+`.typecheck-tests/client/src/text.d.ts`.
+
+Verified here: `pnpm build` (620 artifacts verified), `pnpm typecheck`,
+`pnpm test` (101 files, 1952 tests), and `pnpm lint` all green, and `git status`
+clean after a `pnpm build` followed by `pnpm typecheck:tests`.
+
+## Pre-existing issues discovered (for the parent agent)
+
+- The plan's baseline table is stale for the two fix tasks that follow: TASK-009
+  owns 28 core errors, not 27, and TASK-012 owns 31 ui errors, not 23. The
+  section stays as measured by design; this is the current count.
+- `pnpm clean` (`tsc -b --clean` over the root `tsconfig.json`) cannot reach the
+  eight tests projects, since the root references exclude them by design.
+  `.typecheck-tests/` is gitignored but never cleaned, so a forced rebuild of a
+  stale declaration output needs the directory deleted by hand.
+
 ## Question answer
 
 - Question 4 (scope): all eight packages, every error fixed.

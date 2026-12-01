@@ -1,0 +1,28 @@
+{
+  // Tests tier for `pnpm typecheck:tests`. The bundle package ships no source
+  // and has no tsconfig.json, so this extends the base config directly. The
+  // tests projects stay out of the root tsconfig.json references, so
+  // `pnpm build` and `pnpm typecheck` keep compiling `src` only.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // composite projects may not set noEmit (TS6304), so declarations land in
+    // gitignored `.typecheck-tests/`; emitDeclarationOnly is also what keeps
+    // `allowImportingTsExtensions` legal here.
+    "rootDir": ".",
+    "outDir": "../../.typecheck-tests/bundle",
+    "emitDeclarationOnly": true,
+    "declarationMap": false
+  },
+  "include": ["tests"],
+  // `extends` does not carry `references`, and the base config carries none.
+  // bundle.spec.ts imports five packages by bare specifier, so a missing entry
+  // reports TS6307/TS6059 rootDir complaints instead of type errors.
+  "references": [
+    { "path": "../core" },
+    { "path": "../service" },
+    { "path": "../providers" },
+    { "path": "../tool" },
+    { "path": "../ui" },
+    { "path": "../orchestrator" }
+  ]
+}

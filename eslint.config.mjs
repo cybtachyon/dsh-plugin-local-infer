@@ -65,8 +65,10 @@ export default defineConfig([
         // ships the entry points, but they are emit, not source: lint the
         // source, not the build. dsh/client.js is the same kind of emit:
         // scripts/build-client.mjs generates it from packages/client/src, so
-        // lint the source tree, not the artifact.
-        ignores: ['packages/*/lib/**', 'dsh/client.js'],
+        // lint the source tree, not the artifact. .typecheck-tests/ is the
+        // declaration output of the tests typecheck projects
+        // (packages/*/tsconfig.tests.json), emit of emit.
+        ignores: ['packages/*/lib/**', 'dsh/client.js', '.typecheck-tests/**'],
     },
     {
         files: ['**/*.{js,ts}'],
