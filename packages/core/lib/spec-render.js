@@ -13,9 +13,11 @@ import { createRequire } from 'node:module';
 /**
  * deployTargets normalizes a spec's `deploy` declaration into a target list: a
  * single target wraps in a one-element list, a list passes through, and an
- * absent `deploy` reads as an empty list (the un-migrated fallback). The
- * spec-to-spelling helpers key off this list, so a multi-target spec
- * (cli + env, the Strata shared specs) contributes to every matching helper.
+ * absent `deploy` reads as an empty list (the un-migrated fallback). It is the
+ * module's one read of the declaration: the spelling helpers gate through
+ * deploysToTarget and the config-file renderer through this list directly, so a
+ * multi-target spec (cli + env, the Strata shared specs) contributes to every
+ * matching helper.
  */
 export function deployTargets(spec) {
     const deploy = spec.deploy;
@@ -26,6 +28,25 @@ export function deployTargets(spec) {
     if (Array.isArray(deploy))
         return deploy;
     return [deploy];
+}
+/**
+ * deploysToTarget answers whether a spec's declared targets feed one spelling
+ * (the gate flagsFromSpecs and envFromSpecs share): a declared target list must
+ * carry the target, and an absent `deploy` (the un-migrated fallback) reads as
+ * feeding every spelling. The config-file renderer does not use it: there an
+ * absent `deploy` feeds nothing, so it reads deployTargets directly.
+ */
+function deploysToTarget(spec, target) {
+    const targets = deployTargets(spec);
+    return targets.length === 0 || targets.some((entry) => entry.target === target);
+}
+/**
+ * specConfigValue reads the value a spelling runs over: the config entry for
+ * the spec key, falling back to the spec default. An undefined result (both
+ * absent) means the spec contributes nothing to the spelling.
+ */
+function specConfigValue(spec, config) {
+    return config[spec.key] ?? spec.defaultValue;
 }
 /**
  * flagsFromSpecs turns a spec surface and a config into the CLI flag list: each
@@ -42,10 +63,9 @@ export function flagsFromSpecs(specs, config) {
     for (const spec of specs) {
         if (spec.toArgv === undefined)
             continue;
-        const targets = deployTargets(spec);
-        if (targets.length > 0 && !targets.some((target) => target.target === 'cli'))
+        if (!deploysToTarget(spec, 'cli'))
             continue;
-        const value = config[spec.key] ?? spec.defaultValue;
+        const value = specConfigValue(spec, config);
         if (value === undefined)
             continue;
         flags.push(...spec.toArgv(value));
@@ -119,10 +139,9 @@ export function envFromSpecs(specs, config) {
     for (const spec of specs) {
         if (spec.toEnv === undefined)
             continue;
-        const targets = deployTargets(spec);
-        if (targets.length > 0 && !targets.some((target) => target.target === 'env'))
+        if (!deploysToTarget(spec, 'env'))
             continue;
-        const value = config[spec.key] ?? spec.defaultValue;
+        const value = specConfigValue(spec, config);
         if (value === undefined)
             continue;
         const [key, valueString] = spec.toEnv(value);
@@ -164,7 +183,7 @@ export function configFileFromSpecs(specs, config, format) {
         // hand edits in it) untouched.
         if (targets.some((target) => target.target === 'cli'))
             continue;
-        const value = config[spec.key] ?? spec.defaultValue;
+        const value = specConfigValue(spec, config);
         if (value === undefined)
             continue;
         const resolved = spec.toConfig === undefined ? value : (spec.toConfig(value) ?? value);

@@ -1,37 +1,99 @@
 import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
-import {
-  HYPERQWEN_PARAMETERS,
-  INFERNIX_PARAMETERS,
-  LLAMACPP_PARAMETERS,
-  NINFER_PARAMETERS,
-  STRATA_PARAMETERS,
-} from 'dsh-plugin-local-infer/providers'
 import type { Config, ParameterSpec } from '../src/index.ts'
 import {
   configFileFromSpecs,
   customArgEnv,
   customArgFlags,
-  deployTargets,
   envFromSpecs,
   flagsFromSpecs,
 } from '../src/index.ts'
+// deployTargets is module-internal to spec-render (core/index.ts deliberately
+// does not re-export it), so its pin reaches it at the module.
+import { deployTargets } from '../src/spec-render.ts'
+
+// A synthetic CLI surface: a valued spec, a defaulted spec, and a boolean
+// spec whose false default must contribute nothing. The engine-surface pins
+// (real NInfer, Hyper-Qwen, llama.cpp, Infernix, and Strata data) live in
+// packages/providers/tests/spec-render-pins.spec.ts; core pins the helper
+// behavior on fixtures alone.
+const flagSurface: readonly ParameterSpec[] = [
+  {
+    key: 'kvDtype',
+    label: 'KV dtype',
+    description: 'Quantizes the KV cache.',
+    form: { kind: 'text' },
+    defaultValue: 'q8_0',
+    toArgv: (value) => (value ? ['--kv-dtype', String(value)] : []),
+  },
+  {
+    key: 'maxContext',
+    label: 'Max context',
+    description: 'The context window the engine allocates.',
+    form: { kind: 'number' },
+    defaultValue: 8192,
+    toArgv: (value) => (value ? ['--max-context', String(value)] : []),
+  },
+  {
+    key: 'vision',
+    label: 'Vision',
+    description: 'Turns the vision encoder on.',
+    form: { kind: 'boolean' },
+    defaultValue: false,
+    toArgv: (value) => (value ? ['--vision'] : []),
+  },
+]
+
+// A synthetic env surface mirroring the same shape: config value, spec value,
+// and a numeric default that must spell into the env map as a string.
+const envSurface: readonly ParameterSpec[] = [
+  {
+    key: 'spec',
+    label: 'Draft',
+    description: 'Selects the speculative draft model.',
+    form: { kind: 'text' },
+    defaultValue: 'default',
+    toEnv: (value) => ['SPEC', String(value)],
+  },
+  {
+    key: 'draftTokens',
+    label: 'Draft tokens',
+    description: 'The tokens the draft proposes per step.',
+    form: { kind: 'number' },
+    toEnv: (value) => ['DRAFT_TOKENS', String(value)],
+  },
+  {
+    key: 'gpuUtil',
+    label: 'GPU utilization',
+    description: 'The fraction of VRAM the engine may hold.',
+    form: { kind: 'number' },
+    defaultValue: 0.93,
+    toEnv: (value) => ['GPU_UTIL', String(value)],
+  },
+]
 
 describe('spec flag and env helpers', () => {
   it('flagsFromSpecs runs each toArgv over the config value or the spec default', () => {
-    const flags = flagsFromSpecs(NINFER_PARAMETERS, { kvDtype: 'int8', maxContext: 4096 })
+    const flags = flagsFromSpecs(flagSurface, { kvDtype: 'int8', maxContext: 4096 })
     expect(flags).toContain('--kv-dtype')
     expect(flags).toContain('int8')
     expect(flags).toContain('--max-context')
     expect(flags).toContain('4096')
     // A boolean default of false contributes no flag.
     expect(flags).not.toContain('--vision')
+    // A bare config falls back to each spec default.
+    expect(flagsFromSpecs(flagSurface, {})).toEqual([
+      '--kv-dtype',
+      'q8_0',
+      '--max-context',
+      '8192',
+    ])
   })
 
   it('envFromSpecs runs each toEnv over the config value or the spec default', () => {
-    const env = envFromSpecs(HYPERQWEN_PARAMETERS, { spec: 'dflash2', draftTokens: 7 })
+    const env = envFromSpecs(envSurface, { spec: 'dflash2', draftTokens: 7 })
     expect(env.SPEC).toBe('dflash2')
-    expect(env.DFLASH_TOKENS).toBe('7')
+    expect(env.DRAFT_TOKENS).toBe('7')
     // A numeric default (gpuUtil 0.93) is spelled into the env.
     expect(env.GPU_UTIL).toBe('0.93')
   })
@@ -80,17 +142,7 @@ describe('spec flag and env helpers', () => {
     expect(customArgEnv({ customArgs: 5 })).toEqual({})
   })
 
-  it('spells the spec surface into flags through the shared helper', () => {
-    const flags = flagsFromSpecs(LLAMACPP_PARAMETERS, { ctxSize: 8192, kvCacheType: 'q4_0' })
-    expect(flags).toContain('--ctx-size')
-    expect(flags).toContain('8192')
-    expect(flags).toContain('--cache-type-k')
-    expect(flags).toContain('q4_0')
-    // A boolean default of false contributes no flag.
-    expect(flags).not.toContain('--flash-attn')
-  })
-
-  it('spells the Infernix spec surface into flags through the shared helper', () => {
+  it('spells a path-form spec into flags through the shared helper', () => {
     const flags = flagsFromSpecs(
       [
         {
@@ -124,54 +176,6 @@ describe('spec flag and env helpers', () => {
 })
 
 describe('deploy target migration (TASK 005)', () => {
-  // The pre-migration helpers keyed off the toArgv / toEnv presence. These
-  // references capture that legacy behavior so the migration is proven
-  // output-preserving without hardcoding every spelling.
-  function legacyFlags(specs: readonly ParameterSpec[], config: Config): string[] {
-    const flags: string[] = []
-    for (const spec of specs) {
-      if (spec.toArgv === undefined) continue
-      const value = config[spec.key] ?? spec.defaultValue
-      if (value === undefined) continue
-      flags.push(...spec.toArgv(value))
-    }
-    return flags
-  }
-  function legacyEnv(specs: readonly ParameterSpec[], config: Config): Record<string, string> {
-    const env: Record<string, string> = {}
-    for (const spec of specs) {
-      if (spec.toEnv === undefined) continue
-      const value = config[spec.key] ?? spec.defaultValue
-      if (value === undefined) continue
-      const [key, valueString] = spec.toEnv(value)
-      env[key] = valueString
-    }
-    return env
-  }
-
-  it('flagsFromSpecs matches the legacy toArgv-presence output for a representative config of each CLI engine', () => {
-    const cases: Array<[string, readonly ParameterSpec[], Config]> = [
-      ['ninfer', NINFER_PARAMETERS, { kvDtype: 'int8', maxContext: 4096 }],
-      ['llamacpp', LLAMACPP_PARAMETERS, { ctxSize: 8192, kvCacheType: 'q4_0' }],
-      ['infernix', INFERNIX_PARAMETERS, { kvDtype: 'int8', maxContext: 4096 }],
-      // Strata's binary (cli) path is the preserved one: the dual specs deploy
-      // as cli, so the binary argv keeps every flag the legacy helper spelled.
-      ['strata', STRATA_PARAMETERS, { port: 8090, vision: 'gpu', parallel: 4 }],
-    ]
-    for (const [id, specs, config] of cases) {
-      expect(flagsFromSpecs(specs, config), id).toEqual(legacyFlags(specs, config))
-    }
-  })
-
-  it('envFromSpecs matches the legacy toEnv-presence output for the env engine', () => {
-    // Hyper-Qwen is the pure env engine: every spec deploys to the env, so the
-    // env map is unchanged by the migration.
-    const config: Config = { spec: 'dflash2', draftTokens: 7 }
-    expect(envFromSpecs(HYPERQWEN_PARAMETERS, config)).toEqual(
-      legacyEnv(HYPERQWEN_PARAMETERS, config),
-    )
-  })
-
   it('a deploy target gates the spelling: a non-matching target contributes nothing', () => {
     // A spec that spells a flag but deploys to the env contributes no flag, and
     // a spec that spells an env var but deploys to the cli contributes no var.

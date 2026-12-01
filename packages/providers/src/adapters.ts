@@ -178,6 +178,69 @@ function watchChildAbort(
 }
 
 /**
+ * watchProcessExit settles one exit contract for a spawned child: 'error'
+ * names a child that never ran (onSpawnError lets the caller fold the detail
+ * into its own log accumulator), 'exit' records the signal, and 'close'
+ * settles once the pipes drain. The first settled source wins, so the
+ * handle's onExit listener (crash, pkill, or clean stop) fires exactly once
+ * with the detail. The returned onExit fires a late listener immediately when
+ * the child already ended, and hasExited reads the settle state the health
+ * poll's early-exit check consumes.
+ */
+function watchProcessExit(
+  child: ChildProcess,
+  onSpawnError: (message: string) => void,
+): {
+  onExit: (listener: (exit: ProcessExitInfo) => void) => void
+  hasExited: () => boolean
+} {
+  const listeners = new Set<(exit: ProcessExitInfo) => void>()
+  let exitInfo: ProcessExitInfo | null = null
+  const settle = (info: ProcessExitInfo): void => {
+    if (exitInfo !== null) return
+    exitInfo = info
+    for (const listener of listeners) {
+      try {
+        listener(info)
+      } catch {
+        // A listener that throws must not re-raise into the child's event
+        // pipeline and take the host down the way an unlistened 'error' did.
+      }
+    }
+    listeners.clear()
+  }
+  let exitSignal: string | null = null
+  child.on('error', (error: Error) => {
+    onSpawnError(error.message)
+    // The error fires before the stdio drains; settle immediately so a
+    // launch of a missing binary reports rather than hangs the watcher.
+    settle({ code: null, signal: null, error: error.message })
+  })
+  child.on('exit', (_code, signal) => {
+    exitSignal = signal
+  })
+  child.on('close', (code, signal) => {
+    settle({ code, signal: signal ?? exitSignal })
+  })
+  return {
+    onExit: (listener: (exit: ProcessExitInfo) => void): void => {
+      // A listener registered after the child already ended fires
+      // immediately, so a late attach (the service wiring after deploy)
+      // never misses the crash that landed in between.
+      if (exitInfo !== null) {
+        listener(exitInfo)
+        return
+      }
+      listeners.add(listener)
+    },
+    // A state read of the settle state the onExit listener reads: a live
+    // child reports false, and a child that ended (a crash, a pkill, or
+    // a spawn failure) reports true.
+    hasExited: (): boolean => exitInfo !== null,
+  }
+}
+
+/**
  * createNodeLifecycleHost builds the node `LifecycleHost`: `run` through the
  * system shell (a 10-minute cap, so a hung CUDA build cannot hang the panel),
  * `spawn` a detached child the stop step can signal, `writeFile` the config
@@ -397,37 +460,11 @@ export function createNodeLifecycleHost(debug?: DebugLogger, sudo?: SudoHook): L
       child.stderr?.on('error', (error: Error) => {
         logs = (logs + `stderr error: ${error.message}\n`).slice(-LOG_TAIL_BYTES)
       })
-      // The one-shot exit contract: 'error' names a child that never ran,
-      // 'exit' carries the code or signal, and 'close' follows once the pipes
-      // drain. The first settled source wins, so the handle's onExit listener
-      // (crash, pkill, or clean stop) fires exactly once with the detail.
-      const listeners = new Set<(exit: ProcessExitInfo) => void>()
-      let exitInfo: ProcessExitInfo | null = null
-      const settle = (info: ProcessExitInfo): void => {
-        if (exitInfo !== null) return
-        exitInfo = info
-        for (const listener of listeners) {
-          try {
-            listener(info)
-          } catch {
-            // A listener that throws must not re-raise into the child's event
-            // pipeline and take the host down the way an unlistened 'error' did.
-          }
-        }
-        listeners.clear()
-      }
-      let exitSignal: string | null = null
-      child.on('error', (error: Error) => {
-        logs = (logs + `spawn error: ${error.message}\n`).slice(-LOG_TAIL_BYTES)
-        // The error fires before the stdio drains; settle immediately so a
-        // launch of a missing binary reports rather than hangs the watcher.
-        settle({ code: null, signal: null, error: error.message })
-      })
-      child.on('exit', (_code, signal) => {
-        exitSignal = signal
-      })
-      child.on('close', (code, signal) => {
-        settle({ code, signal: signal ?? exitSignal })
+      // The one-shot exit contract rides watchProcessExit; the spawn-error
+      // detail folds into this handle's log accumulator like every other
+      // child output.
+      const exit = watchProcessExit(child, (message) => {
+        logs = (logs + `spawn error: ${message}\n`).slice(-LOG_TAIL_BYTES)
       })
       return {
         pid: child.pid ?? -1,
@@ -437,20 +474,11 @@ export function createNodeLifecycleHost(debug?: DebugLogger, sudo?: SudoHook): L
         get logs(): string {
           return logs
         },
-        onExit: (listener: (exit: ProcessExitInfo) => void): void => {
-          // A listener registered after the child already ended fires
-          // immediately, so a late attach (the service wiring after deploy)
-          // never misses the crash that landed in between.
-          if (exitInfo !== null) {
-            listener(exitInfo)
-            return
-          }
-          listeners.add(listener)
-        },
+        onExit: exit.onExit,
         // A state read of the settle state the onExit listener reads: a live
         // child reports false, and a child that ended (a crash, a pkill, or
         // a spawn failure) reports true.
-        hasExited: (): boolean => exitInfo !== null,
+        hasExited: exit.hasExited,
       }
     },
     async writeFile(path: string, content: string): Promise<void> {

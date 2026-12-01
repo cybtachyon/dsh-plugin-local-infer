@@ -79,7 +79,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-003-move-spec-spelling](docs/PLAN-adapter-base-TASK-003-move-spec-spelling.md)
  - [x] [TASK-004-move-lifecycle-helpers](docs/PLAN-adapter-base-TASK-004-move-lifecycle-helpers.md)
  - [x] [TASK-005-move-config-file-helpers](docs/PLAN-adapter-base-TASK-005-move-config-file-helpers.md)
- - [ ] [TASK-006-refactor-phase2](docs/PLAN-adapter-base-TASK-006-refactor-phase2.md)
+ - [x] [TASK-006-refactor-phase2](docs/PLAN-adapter-base-TASK-006-refactor-phase2.md)
 
 ### Phase 3 - Base build-out and engine migration
 
@@ -238,6 +238,109 @@ snapshot triple with the local-file model-key rule go to TASK-012 and
 TASK-014; the health-URL spelling and the docker argv plus
 `${engineId}-${port}` container-name rule go to TASK-018 items 3, 4, and 6;
 the artifact fallback-for-unknown-key copies go to TASK-018 item 2.
+
+## Phase 2 refactor notes (TASK-006, 2026-11-30)
+
+Review scope: the three Phase 2 commits `d63a365`, `dba5b17`, `c9b9403`;
+the two new core modules, the trimmed `packages/providers/src/adapters.ts`,
+the two barrels, and the moved specs.
+
+- **Multiple Sources of Truth** - resolved. The target-gate rule and the
+  `config[spec.key] ?? spec.defaultValue` read existed as inline prose twice
+  and three times across `flagsFromSpecs`, `envFromSpecs`, and
+  `configFileFromSpecs`. They now have one home each in `spec-render.ts`: the
+  private `deploysToTarget` (flags/env gate, with the absent-`deploy`
+  fallback) and the private `specConfigValue`. `configFileFromSpecs` keeps
+  its own target handling because its gate differs (an absent `deploy` feeds
+  the file with nothing, and a co-declared `cli` target vetoes the write) and
+  it needs the matched target's `block`/`key`. `deployTargets` stays the
+  module's only read of the declaration. Observation kept as-is: the config
+  arm of `ParameterDeploy` carries a `format` field that nothing reads (the
+  renderer takes format as its own argument). Pre-existing at move time;
+  TASK-015 (base config-file support) should decide whether the declared
+  format wins or the field goes.
+- **Duplicate Code** - resolved with the same fix: flags and env now differ
+  only in their spelling accessor (`toArgv`/`toEnv`) and target name. The
+  `legacyFlags`/`legacyEnv` reference bodies in the spec are deliberate
+  migration witnesses, not production duplication, and moved to providers
+  with their tests. Strata's inline poll loop still duplicates `pollHealth`'s
+  fetch/200/delay/cap/hasExited rules: pre-existing drift row 8, already owned
+  by TASK-010; the move preserved it unchanged.
+- **Bloaters** - partially resolved. `createNodeLifecycleHost` was the only
+  bloater found. Its spawn exit-settle contract (once-only settle over
+  error/exit/close, late-listener immediate fire, the `hasExited` state read)
+  is a concept with a name: extracted to the module-private
+  `watchProcessExit(child, onSpawnError)`; `spawn` shrinks to its node wiring
+  and folds the spawn-error detail into its log accumulator through the
+  callback. The run/runStream sudo-guard prologue and epilogue (~12 lines
+  each: probe arm, `timedOut()` override, `finally` disarm) are kept: every
+  extraction shape only moves lines behind an inverted callback seam (the
+  command body must hand its child back for the deadline's kill) and the two
+  bodies differ where it matters (exec direct-signal versus detached group
+  spawn). TASK-007+ revisits this with real base state.
+- **Data Clumps** - premature, recorded. The `host` + `log` (+ `options` /
+  `plan` + `handle`) reads repeat across `auditRun`, `stopProcessPlan`, and
+  `pollHealth`, but the clump's natural home is the base deploy dispatcher's
+  adapter state that TASK-011 onward builds; a context type now would churn
+  six adapters' call sites to name a shape Phase 3 will reshape anyway.
+  Phase 3 shows the shape.
+- **Shotgun Edits** - none found. Each Phase 2 commit is one cohesive move
+  (module + import sites + the matching emit + the moved spec); no singular
+  change scattered across unrelated files.
+- **Feature Envy** - none found. `auditRun` and `logHealthPoll` exist to
+  bridge `LifecycleHost` and the log sink, so touching those collaborators
+  is their job; the engine adapters reading core's renderers is the intended
+  seam. No method manipulates a foreign object more than its own module's
+  data beyond the documented bridges.
+- **Magic Numbers** - verified, no change. `COMMAND_DETAIL_TAIL` (run and
+  runStream tails), `STREAM_OUTPUT_HIGH_WATER`/`STREAM_OUTPUT_TAIL`
+  (runStream trim), `SUDO_PROBE_TIMEOUT_MS` (`sudoProbeCached`),
+  `RUN_TIMEOUT_MS` (run), and `RUN_ABORT_GRACE_MS` (`signalChild`) each still
+  sit beside their only consumer in `adapters.ts`;
+  `HEALTH_POLL_DEFAULT_MS`/`HEALTH_POLL_MAX_ATTEMPTS` sit with `pollHealth`
+  in `deploy-steps.ts`, which is also where Strata reads them from.
+- **Overengineering** - resolved. The providers barrel's six pass-through
+  rows (`customArgEnv`, `customArgFlags`, `envFromSpecs`, `flagsFromSpecs`,
+  `pollHealth`, `resolveLaunchArgv` re-exported from core) had zero
+  importers repo-wide (every adapter imports the core names directly); they
+  were exactly the shims Questionnaire answer 4 rules out, so they are
+  deleted. `deployTargets` left the core barrel too: spec-render owns it
+  alone now (module export for its own spec pin, no barrel row). No exported
+  one-line helper exists only to be re-exported.
+
+**Finding 8 closed.** `packages/core/tests/spec-render.spec.ts` imports no
+engine data anymore: the NInfer and Hyper-Qwen spellings it pinned are
+re-covered on synthetic `flagSurface`/`envSurface` fixtures (config value,
+spec default, falsy-default and numeric-default rendering), and five
+engine-surface pins (NInfer flags, llama.cpp flags, Hyper-Qwen env, the
+legacy toArgv-presence comparison over ninfer/llamacpp/infernix/strata, and
+the legacy toEnv-presence comparison over hyperqwen) moved verbatim in intent
+to the new `packages/providers/tests/spec-render-pins.spec.ts`. Test
+reconciliation: core spec 25 to 22, new providers spec 5, suite 1818 to 1820
+passed (+2 because the two surface pins that the core rewrite keeps as
+fixtures also exist as engine-data pins in providers). The
+`dsh-plugin-local-infer/providers` test-time core-to-providers edge is gone.
+
+**Behavior-preservation proof.** The three renderers' bodies changed, so the
+plan's replay probe ran the pre-change compiled `spec-render.js` (git HEAD)
+against the new one over 298 cases (all seven engine surfaces plus a
+synthetic surface crossing every target combination, missing/default/null/
+false/zero values, toConfig null-vs-spelled, block/`[]`-block/no-block, all
+three formats): 0 diffs. The `spawn` extraction got its own probe over the
+pre-change compiled `adapters.js` versus new, 8 scenario groups of real child
+processes (clean exit 3 with early/late onExit reads, handle kill signal
+settle, missing-binary spawn error, empty argv, throwing listener, dual-pipe
+drain, plus run/runStream/debug-logger sanity samples): 0 diffs (2 runs),
+raw wall elapsed old 153.7 ms versus new 169.5 ms for the full scenario
+suite. All four probe files deleted before the commit; `git status
+--porcelain` is empty after the final `pnpm build`.
+
+**Gates at TASK-006 close** (`pnpm build` exit 0, verify-emit 616 artifacts;
+`pnpm test` 94 files, 1820 passed, 7 skipped; `pnpm test:coverage` clears the
+`vitest.config.ts` thresholds, all-files rollup statements 95.53 / branches
+85.64 / functions 95.43 / lines 96.15; `pnpm lint` clean). Note: the only
+package-public-surface change is the providers barrel shim deletion; no
+in-repo code imports those six names from providers.
 
 ## Dependencies
 

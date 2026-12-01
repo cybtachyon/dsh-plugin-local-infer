@@ -14,9 +14,11 @@ import type { ParameterDeploy, ParameterSpec } from './parameter.ts';
 /**
  * deployTargets normalizes a spec's `deploy` declaration into a target list: a
  * single target wraps in a one-element list, a list passes through, and an
- * absent `deploy` reads as an empty list (the un-migrated fallback). The
- * spec-to-spelling helpers key off this list, so a multi-target spec
- * (cli + env, the Strata shared specs) contributes to every matching helper.
+ * absent `deploy` reads as an empty list (the un-migrated fallback). It is the
+ * module's one read of the declaration: the spelling helpers gate through
+ * deploysToTarget and the config-file renderer through this list directly, so a
+ * multi-target spec (cli + env, the Strata shared specs) contributes to every
+ * matching helper.
  */
 export declare function deployTargets(spec: ParameterSpec): readonly ParameterDeploy[];
 /**

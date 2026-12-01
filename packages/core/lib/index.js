@@ -6,7 +6,9 @@
  * @module dsh-plugin-local-infer/core
  */
 export { detectHardware, parseNvidiaSmiGpu, } from "./hardware.js";
-export { configFileFromSpecs, customArgEnv, customArgFlags, deployTargets, envFromSpecs, flagsFromSpecs, } from "./spec-render.js";
+// deployTargets stays module-internal to spec-render (the gate its three
+// spelling helpers share); the barrel carries the spellings the adapters call.
+export { configFileFromSpecs, customArgEnv, customArgFlags, envFromSpecs, flagsFromSpecs, } from "./spec-render.js";
 export { DEFAULT_OS_RESERVE_MIB, estimateVram, KV_PAGE_TOKENS, pageRoundUp, TIGHT_HEADROOM_BYTES, } from "./estimator.js";
 export { GPU_USAGE_BUSY_THRESHOLD, matchLaunchSignature, parseNvidiaSmiGpuUsage, resolveOsReserve, } from "./reserve.js";
 export { commandMatchesArgv, launchRecordFromPlan, reLinkRecord, } from "./launch-record.js";

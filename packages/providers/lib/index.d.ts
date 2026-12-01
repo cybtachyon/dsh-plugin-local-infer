@@ -32,7 +32,6 @@ export type { EnginePlatformDefaults } from './platform.ts';
 export { BUILTIN_PRESETS, PRESET_SOURCES, extractJsonBlock } from './presets.ts';
 export { DEFAULT_MODELS, defaultModelFor, defaultModelsForEngine } from './model-defaults.ts';
 export { createNodeLifecycleHost, nodeLifecycleHost } from './adapters.ts';
-export { customArgEnv, customArgFlags, envFromSpecs, flagsFromSpecs, pollHealth, resolveLaunchArgv, } from '../../core/lib/index.js';
 export type { SudoHook } from './adapters.ts';
 export { HyperQwenAdapter } from './engines/hyperqwen/hyperqwenAdapter.ts';
 export { InfernixAdapter } from './engines/infernix/infernixAdapter.ts';

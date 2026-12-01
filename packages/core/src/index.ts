@@ -25,11 +25,12 @@ export type {
   ParameterForm,
   ParameterSpec,
 } from './parameter.ts'
+// deployTargets stays module-internal to spec-render (the gate its three
+// spelling helpers share); the barrel carries the spellings the adapters call.
 export {
   configFileFromSpecs,
   customArgEnv,
   customArgFlags,
-  deployTargets,
   envFromSpecs,
   flagsFromSpecs,
 } from './spec-render.ts'
