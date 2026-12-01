@@ -17,7 +17,7 @@
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { basename, join } from 'node:path';
-import { EngineAdapter, auditRun, autoRebuildEnabled, configFileFromSpecs, dshConfigCacheDirectory, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, resolveLaunchArgv, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
+import { EngineAdapter, auditRun, autoRebuildEnabled, configContentWithModelPath, configFileFromSpecs, engineConfigFilePath, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, resolveLaunchArgv, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBuildDir, syncEngineForDeploy } from "../../acquire.js";
 import { defaultModelFor, defaultModelsForEngine } from "../../model-defaults.js";
@@ -111,34 +111,6 @@ function basaltDownloadEntry(modelId, modelFile) {
     return { url: source.url, file: modelFile };
 }
 /**
- * configContentWithModelPath returns config file content with the v2
- * envelope's single models entry stamped with the concrete artifact path,
- * replacing the renderLaunch placeholder. Content that is not a JSON object
- * carrying a models array with at least one object entry (a hand-built plan,
- * a plan carrying an unrelated payload) returns as-is: deploy still writes
- * what the plan carries and never crashes.
- */
-function configContentWithModelPath(content, modelPath) {
-    let envelope;
-    try {
-        envelope = JSON.parse(content);
-    }
-    catch {
-        return content;
-    }
-    const models = envelope !== null && typeof envelope === 'object'
-        ? envelope.models
-        : undefined;
-    if (!Array.isArray(models) ||
-        models.length === 0 ||
-        models[0] === null ||
-        typeof models[0] !== 'object') {
-        return content;
-    }
-    models[0] = { ...models[0], model: modelPath };
-    return JSON.stringify(envelope, null, 2);
-}
-/**
  * BasaltAdapter is the Basalt engine. `renderLaunch` renders a
  * `basalt serve --config --engine-bin` process plan (the settings and the
  * served model ride the versioned config file; the argv carries the CLI-only
@@ -202,7 +174,7 @@ export class BasaltAdapter extends EngineAdapter {
         // per-engine subdirectory, never the model directory, the hub cache, or
         // the engine's git checkout: Basalt takes the path via --config, so it
         // carries no placement requirement of its own.
-        const configPath = join(dshConfigCacheDirectory(), this.id, BASALT_CONFIG_FILE);
+        const configPath = engineConfigFilePath(this.id, BASALT_CONFIG_FILE);
         // The model artifact placeholder still rides the download target base
         // directory (the hub-cache root for the default layout, the user model
         // directory for an override).

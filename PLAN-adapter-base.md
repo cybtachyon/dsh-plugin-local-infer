@@ -78,7 +78,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
 
  - [x] [TASK-003-move-spec-spelling](docs/PLAN-adapter-base-TASK-003-move-spec-spelling.md)
  - [x] [TASK-004-move-lifecycle-helpers](docs/PLAN-adapter-base-TASK-004-move-lifecycle-helpers.md)
- - [ ] [TASK-005-move-config-file-helpers](docs/PLAN-adapter-base-TASK-005-move-config-file-helpers.md)
+ - [x] [TASK-005-move-config-file-helpers](docs/PLAN-adapter-base-TASK-005-move-config-file-helpers.md)
  - [ ] [TASK-006-refactor-phase2](docs/PLAN-adapter-base-TASK-006-refactor-phase2.md)
 
 ### Phase 3 - Base build-out and engine migration

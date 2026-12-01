@@ -2,11 +2,13 @@
  * The deploy-step mechanics the engine adapters drive: the command audit
  * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
  * argv resolution (`resolveLaunchArgv`), the pid-tail stop (`stopProcessPlan`),
- * and the health poll with its URL logging and delay (`pollHealth`,
- * `logHealthPoll`, `delay`). They run through a `LifecycleHost` and touch no
- * child process: the node host implementation (`createNodeLifecycleHost`)
- * stays in `packages/providers/src/adapters.ts`, so the core base can inherit
- * these steps while providers keeps the child-process wiring.
+ * the health poll with its URL logging and delay (`pollHealth`,
+ * `logHealthPoll`, `delay`), and the config-file model-path stamp
+ * (`configContentWithModelPath`). They run through a `LifecycleHost` and
+ * touch no child process: the node host implementation
+ * (`createNodeLifecycleHost`) stays in `packages/providers/src/adapters.ts`,
+ * so the core base can inherit these steps while providers keeps the
+ * child-process wiring.
  * @module dsh-plugin-local-infer/core/deploy-steps
  */
 
@@ -219,4 +221,46 @@ export function delay(ms: number): Promise<void> {
   return new Promise(resolve => {
     setTimeout(resolve, ms)
   })
+}
+
+/**
+ * configContentWithModelPath returns config file content with the JSON
+ * payload's first model entry stamped with the concrete artifact path,
+ * replacing the renderLaunch placeholder (the deploy step calls it after the
+ * model download resolves the real file). `fields` names a non-default
+ * envelope: `arrayField` is the payload field holding the model entries and
+ * `entryKey` the entry field the path lands in; the default is the Basalt
+ * v2 shape (`models[0].model`), so a Basalt plan restamps unchanged. Content
+ * that is not a JSON object carrying an entries array with at least one
+ * object entry (a hand-built plan, a plan carrying an unrelated payload)
+ * returns as-is: deploy still writes what the plan carries and never
+ * crashes.
+ */
+export function configContentWithModelPath(
+  content: string,
+  modelPath: string,
+  fields?: { arrayField?: string; entryKey?: string },
+): string {
+  let envelope: unknown
+  try {
+    envelope = JSON.parse(content)
+  } catch {
+    return content
+  }
+  const arrayField = fields?.arrayField ?? 'models'
+  const entryKey = fields?.entryKey ?? 'model'
+  const entries =
+    envelope !== null && typeof envelope === 'object'
+      ? (envelope as Record<string, unknown>)[arrayField]
+      : undefined
+  if (
+    !Array.isArray(entries) ||
+    entries.length === 0 ||
+    entries[0] === null ||
+    typeof entries[0] !== 'object'
+  ) {
+    return content
+  }
+  entries[0] = { ...(entries[0] as Record<string, unknown>), [entryKey]: modelPath }
+  return JSON.stringify(envelope, null, 2)
 }

@@ -10,6 +10,7 @@ import type {
 } from '../src/index.ts'
 import {
   auditRun,
+  configContentWithModelPath,
   delay,
   logHealthPoll,
   pollHealth,
@@ -501,5 +502,89 @@ describe('delay', () => {
 
   it('resolves with undefined', async () => {
     await expect(delay(1)).resolves.toBeUndefined()
+  })
+})
+
+describe('configContentWithModelPath (the config model-path stamp)', () => {
+  // A rendered Basalt v2 envelope shape: the version stamp, the single
+  // models entry (with its alias and the placeholder model path), and the
+  // sibling blocks the stamp must carry through untouched.
+  const envelope = {
+    version: 2,
+    models: [
+      { model: '/placeholder/dir/model.basalt', alias: 'Qwen3.8-Flash-Next', max_len: 4096 },
+    ],
+    engine: { threads: 8 },
+    server: { port: 8080 },
+  }
+  const artifact = '/home/user/.cache/huggingface/hub/snapshots/abc/model.basalt'
+
+  it('stamps the concrete artifact path into the default models[0].model entry', () => {
+    const stamped = JSON.parse(
+      configContentWithModelPath(JSON.stringify(envelope, null, 2), artifact),
+    ) as typeof envelope
+    // The entry's other keys (the alias, max_len) and the sibling blocks
+    // carry through; the replaced key keeps its position in the entry.
+    expect(stamped).toEqual({
+      version: 2,
+      models: [{ model: artifact, alias: 'Qwen3.8-Flash-Next', max_len: 4096 }],
+      engine: { threads: 8 },
+      server: { port: 8080 },
+    })
+    expect(Object.keys(stamped.models[0] ?? {})).toEqual(['model', 'alias', 'max_len'])
+  })
+
+  it('reserializes the whole payload with the 2-space indent deploy writes', () => {
+    const stamped = configContentWithModelPath(JSON.stringify(envelope, null, 2), artifact)
+    expect(stamped).toBe(
+      JSON.stringify({ ...envelope, models: [{ ...envelope.models[0], model: artifact }] }, null, 2),
+    )
+  })
+
+  it('passes through a payload with no models array', () => {
+    const content = '{\n  "version": 2,\n  "engine": {}\n}'
+    expect(configContentWithModelPath(content, artifact)).toBe(content)
+  })
+
+  it('passes through an empty models array', () => {
+    const content = '{\n  "models": []\n}'
+    expect(configContentWithModelPath(content, artifact)).toBe(content)
+  })
+
+  it('passes through a non-object first entry (null or a scalar)', () => {
+    const nul = '{\n  "models": [null]\n}'
+    expect(configContentWithModelPath(nul, artifact)).toBe(nul)
+    const scalar = '{\n  "models": ["model.basalt"]\n}'
+    expect(configContentWithModelPath(scalar, artifact)).toBe(scalar)
+  })
+
+  it('passes through a payload whose root is not an object', () => {
+    const nul = 'null'
+    expect(configContentWithModelPath(nul, artifact)).toBe(nul)
+    const list = '[\n  "model.basalt"\n]'
+    expect(configContentWithModelPath(list, artifact)).toBe(list)
+    const text = '"just text"'
+    expect(configContentWithModelPath(text, artifact)).toBe(text)
+  })
+
+  it('passes through content that is not JSON (a hand-built plan)', () => {
+    const content = 'not json at all'
+    expect(configContentWithModelPath(content, artifact)).toBe(content)
+  })
+
+  it('stamps a non-default envelope named by fields (arrayField plus entryKey)', () => {
+    const content = JSON.stringify({ artifacts: [{ path: '/placeholder.gguf', quant: 'q8' }] }, null, 2)
+    const stamped = JSON.parse(
+      configContentWithModelPath(content, artifact, { arrayField: 'artifacts', entryKey: 'path' }),
+    ) as { artifacts: Record<string, unknown>[] }
+    expect(stamped.artifacts[0]).toEqual({ path: artifact, quant: 'q8' })
+  })
+
+  it('defaults the field the entry names when only arrayField is given', () => {
+    const content = JSON.stringify({ checkpoints: [{ model: '/old/path' }] }, null, 2)
+    const stamped = JSON.parse(
+      configContentWithModelPath(content, artifact, { arrayField: 'checkpoints' }),
+    ) as { checkpoints: Record<string, unknown>[] }
+    expect(stamped.checkpoints[0]).toEqual({ model: artifact })
   })
 })

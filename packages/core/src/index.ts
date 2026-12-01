@@ -128,6 +128,7 @@ export {
   HEALTH_POLL_DEFAULT_MS,
   HEALTH_POLL_MAX_ATTEMPTS,
   auditRun,
+  configContentWithModelPath,
   delay,
   logHealthPoll,
   pollHealth,
@@ -234,6 +235,7 @@ export {
   dshConfigCacheDirectory,
   dshEngineCacheDirectory,
   dshInferCacheDirectory,
+  engineConfigFilePath,
   hfDownloadResultDirectory,
 } from './infer-cache.ts'
 export { foldHfProgressChunk, parseHfProgressLine } from './progress.ts'

@@ -34,10 +34,20 @@ export function dshEngineCacheDirectory(engineId: string): string {
  * dshConfigCacheDirectory is the default home for engine config files the
  * plugin writes: `~/.cache/dsh/infer/config`. Engines that require a
  * specific placement are the exception; every other config file lands here
- * (in a per-engine subdirectory, which the caller composes).
+ * in a per-engine subdirectory (engineConfigFilePath composes it).
  */
 export function dshConfigCacheDirectory(): string {
   return join(dshInferCacheDirectory(), 'config')
+}
+
+/**
+ * engineConfigFilePath is the default landing path for one engine config
+ * file: `~/.cache/dsh/infer/config/{engineId}/{fileName}`, the per-engine
+ * subdirectory layout `LaunchPlan.configFile` documents. Engines that
+ * require a specific placement compose their own path instead.
+ */
+export function engineConfigFilePath(engineId: string, fileName: string): string {
+  return join(dshConfigCacheDirectory(), engineId, fileName)
 }
 
 /**

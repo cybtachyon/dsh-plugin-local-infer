@@ -6,6 +6,7 @@ import {
   dshConfigCacheDirectory,
   dshEngineCacheDirectory,
   dshInferCacheDirectory,
+  engineConfigFilePath,
   hfDownloadResultDirectory,
 } from '../src/infer-cache.ts'
 
@@ -48,6 +49,14 @@ describe('dshConfigCacheDirectory', () => {
   it('places engine config files in the config home under the cache root', () => {
     expect(dshConfigCacheDirectory()).toBe(
       join(HOME, '.cache', 'dsh', 'infer', 'config'),
+    )
+  })
+})
+
+describe('engineConfigFilePath', () => {
+  it('places one engine config file in its subdirectory of the config home', () => {
+    expect(engineConfigFilePath('basalt', 'basalt_config.json')).toBe(
+      join(HOME, '.cache', 'dsh', 'infer', 'config', 'basalt', 'basalt_config.json'),
     )
   })
 })

@@ -22,8 +22,9 @@ import {
   EngineAdapter,
   auditRun,
   autoRebuildEnabled,
+  configContentWithModelPath,
   configFileFromSpecs,
-  dshConfigCacheDirectory,
+  engineConfigFilePath,
   hfDownloadCommand,
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
@@ -183,37 +184,6 @@ function basaltDownloadEntry(
 }
 
 /**
- * configContentWithModelPath returns config file content with the v2
- * envelope's single models entry stamped with the concrete artifact path,
- * replacing the renderLaunch placeholder. Content that is not a JSON object
- * carrying a models array with at least one object entry (a hand-built plan,
- * a plan carrying an unrelated payload) returns as-is: deploy still writes
- * what the plan carries and never crashes.
- */
-function configContentWithModelPath(content: string, modelPath: string): string {
-  let envelope: unknown
-  try {
-    envelope = JSON.parse(content)
-  } catch {
-    return content
-  }
-  const models =
-    envelope !== null && typeof envelope === 'object'
-      ? (envelope as { models?: unknown }).models
-      : undefined
-  if (
-    !Array.isArray(models) ||
-    models.length === 0 ||
-    models[0] === null ||
-    typeof models[0] !== 'object'
-  ) {
-    return content
-  }
-  models[0] = { ...(models[0] as Record<string, unknown>), model: modelPath }
-  return JSON.stringify(envelope, null, 2)
-}
-
-/**
  * BasaltAdapter is the Basalt engine. `renderLaunch` renders a
  * `basalt serve --config --engine-bin` process plan (the settings and the
  * served model ride the versioned config file; the argv carries the CLI-only
@@ -283,7 +253,7 @@ export class BasaltAdapter extends EngineAdapter {
     // per-engine subdirectory, never the model directory, the hub cache, or
     // the engine's git checkout: Basalt takes the path via --config, so it
     // carries no placement requirement of its own.
-    const configPath = join(dshConfigCacheDirectory(), this.id, BASALT_CONFIG_FILE)
+    const configPath = engineConfigFilePath(this.id, BASALT_CONFIG_FILE)
     // The model artifact placeholder still rides the download target base
     // directory (the hub-cache root for the default layout, the user model
     // directory for an override).

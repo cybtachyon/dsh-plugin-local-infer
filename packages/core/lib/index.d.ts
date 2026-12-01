@@ -23,7 +23,7 @@ export type { ProviderRef, ProviderStatus, ProviderStatusInput, RunningEngineRef
 export { DEFAULT_LOG_PATH_TEMPLATE, LOG_FILE_NAME_TEMPLATE, LOG_TAIL_BYTES, LOG_TEMPLATE_ENGINE, LOG_TEMPLATE_HOME, LOG_TEMPLATE_MODEL, LOG_TEMPLATE_TIMESTAMP, formatLogTimestamp, resolveLogPath, slugifyModelName, } from './logs.ts';
 export { COMMAND_LOG_PREFIX, EngineAdapter, LAUNCH_STEPS, URL_LOG_PREFIX, autoRebuildEnabled, commandLogLine, urlLogLine, } from './adapter.ts';
 export type { BuildMode, CommandLogger, DeployOptions, DeployResult, EngineLaunchState, EnginePlatformConfig, FetchResult, HealthCheckOptions, HealthResult, LaunchPlan, LaunchProgress, LaunchStep, LifecycleHost, ProcessExitInfo, ProcessHandle, RunOptions, } from './adapter.ts';
-export { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, auditRun, delay, logHealthPoll, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from './deploy-steps.ts';
+export { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, auditRun, configContentWithModelPath, delay, logHealthPoll, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from './deploy-steps.ts';
 export { NOOP_DEBUG_LOGGER, createCommandDebugLogger, isHarnessLogDebug, } from './debug.ts';
 export type { CreateCommandDebugLoggerArgs, DebugLogger, } from './debug.ts';
 export { constraintId, evaluateGuidelines, modelGuidelines } from './guideline.ts';
@@ -39,7 +39,7 @@ export { CHAT_TEMPLATE_FILE, chatTemplateArtifactPath, chatTemplatePresent, hfCh
 export type { DefaultModel, ModelCacheEntry, ModelDirectoryEntry, ModelDownloadSource, } from './models.ts';
 export { hfDatasetsCacheDirectory, hfHubCacheDirectory, modelDownloadTarget, resolveModelDirectory, } from './hf-cache.ts';
 export type { ModelDirectoryResolution, ModelDownloadTarget } from './hf-cache.ts';
-export { dshConfigCacheDirectory, dshEngineCacheDirectory, dshInferCacheDirectory, hfDownloadResultDirectory, } from './infer-cache.ts';
+export { dshConfigCacheDirectory, dshEngineCacheDirectory, dshInferCacheDirectory, engineConfigFilePath, hfDownloadResultDirectory, } from './infer-cache.ts';
 export { foldHfProgressChunk, parseHfProgressLine } from './progress.ts';
 export type { HfProgress } from './progress.ts';
 export type { CommandOutcome, CommandRunner, DepCheck, DepStatus, EngineDepPlan, InstallCommands, InstallResult, PackageManager, PackageManagerProbes, PerOsDeps, SystemDep, SystemDepProvisioner, } from './deps.ts';
