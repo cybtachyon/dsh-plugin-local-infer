@@ -323,6 +323,27 @@ mapping binds those tasks.
     `tracked(plan)` is always undefined, so the observable behavior is
     identical, 0 diffs in the replay probe), and the parity block's comment now
     carries the verdict.
+22. (TASK-012) Dead-branch behavior moved on plan kinds an engine never
+    renders: a compose plan on a non-compose engine now fails
+    `'<id> renders no compose plan'` where the adapters returned an `ok: true`
+    no-op, and a docker plan on an imageless engine now fails
+    `'<id> ships no docker image'`. Two spec pins were updated to match. No
+    engine renders those kinds, and no production path constructs them. Owner:
+    TASK-013, which confirms the service launch path never builds an
+    unsupported plan kind and records the check.
+23. (TASK-012) `plan.argv` semantics unified to stamp-on-difference. HEAD
+    differed between always-stamp (NInfer, Basalt) and stamp-only-when-changed;
+    the base stamps when `resolveLaunchArgv` changes the token, which the
+    384-scenario probe showed value-identical for every engine. Accepted.
+24. (TASK-012) Strata's dead `?? 'setup.sh'` argv fallback was dropped with its
+    hand-inlined join: `renderLaunch` always names the OS wrapper (`setup.sh`
+    or `START-HERE.bat`), so the fallback could not run. Accepted.
+25. (TASK-012) `beforeSpawn` receives `BeforeSpawnOptions` (a `DeployOptions`
+    plus `onProgress`) rather than bare options, because the pinned
+    per-engine progress-phase sequences (NInfer's two download beats, Basalt's
+    conditional one) belong to the engine's own step and the base cannot
+    synthesize them. This is the threading shape TASK-014 reuses for
+    `ensureModelDownloads`.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
