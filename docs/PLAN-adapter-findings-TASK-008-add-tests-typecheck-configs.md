@@ -81,7 +81,11 @@ Reference lists: `core` none; `service` `../core`; `providers` `../core`,
   test. If they do, point `resolve.tsconfigPaths` at an explicit project in
   `vitest.config.ts` and record the change in the commit body.
 - `git status` is clean after `pnpm build` and `pnpm typecheck:tests`
-  (`.typecheck-tests/` ignored, `packages/*/src` free of stray `.d.ts`).
+  (`.typecheck-tests/` ignored, `packages/*/src` free of stray `.d.ts`). A probe
+  run whose file list reaches `src` can leave a tracked `packages/*/lib` carrier
+  rewritten in raw emit form; `node scripts/build-format.mjs` restores the
+  canonical bytes, and `node scripts/verify-emit.mjs` confirms the count. Never
+  stage a raw-emitted carrier.
 
 ## Question answer
 
