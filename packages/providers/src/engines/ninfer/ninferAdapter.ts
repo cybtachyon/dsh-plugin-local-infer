@@ -33,7 +33,6 @@ import {
 } from '../../../../core/lib/index.js'
 import type {
   BeforeSpawnOptions,
-  CommandLogger,
   Config,
   DeployResult,
   EngineAcquirer,
@@ -254,9 +253,9 @@ export class NInferAdapter extends EngineAdapter {
   /**
    * beforeSpawn runs the base model-artifact download and then the
    * chat-template rewrite, the order the deleted deploy body ran them; the
-   * base then resolves argv against the engine directory and spawns. The
-   * template rewrite announces its own download phase, the beat the base
-   * model rule does not carry.
+   * base then resolves argv against the engine directory and spawns. The hook
+   * options ride into both steps, so each reports its own 'download' phase
+   * only when its download actually runs.
    */
   protected override async beforeSpawn(
     plan: LaunchPlan,
@@ -264,12 +263,11 @@ export class NInferAdapter extends EngineAdapter {
   ): Promise<DeployResult> {
     const download = await this.ensureModelDownloads(plan, options)
     if (!download.ok) return download
-    options?.onProgress?.('download')
     // A chat template the user picked as an HF repo reference (the combo
     // control's known choices) is not a path the engine can read, so the
     // deploy step downloads it into the model directory and rewrites the
     // --chat-template flag to the local file before the spawn.
-    return this.resolveChatTemplate(plan, options?.onLog)
+    return this.resolveChatTemplate(plan, options)
   }
 
   /**
@@ -279,9 +277,14 @@ export class NInferAdapter extends EngineAdapter {
    * deploy step downloads into the model directory; an already-local path is
    * left as-is. The download is best-effort: a template that is already on
    * disk is used without a re-fetch, and a missing hf CLI leaves the flag
-   * untouched so the engine reports the missing template itself.
+   * untouched so the engine reports the missing template itself. The
+   * 'download' progress phase lands inside the branch that runs the command,
+   * the same placement rule the base `ensureModelDownloads` beat follows.
    */
-  private async resolveChatTemplate(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {
+  private async resolveChatTemplate(
+    plan: LaunchPlan,
+    options?: BeforeSpawnOptions,
+  ): Promise<DeployResult> {
     const argv = plan.argv
     if (argv === undefined) return { ok: true }
     const index = argv.indexOf('--chat-template')
@@ -310,10 +313,13 @@ export class NInferAdapter extends EngineAdapter {
     // A template already on disk skips the re-fetch; the hf CLI is optional,
     // so a download failure is reported but does not abort the launch.
     if (localPath === null) {
+      // The 'download' phase lands only when this branch runs the hf command,
+      // so a template already on disk announces no download.
+      options?.onProgress?.('download')
       const download = await auditRun(
         this.host,
         hfChatTemplateCommand(value, baseDir, useHubCache),
-        log,
+        options?.onLog,
       )
       if (!download.ok) {
         return {

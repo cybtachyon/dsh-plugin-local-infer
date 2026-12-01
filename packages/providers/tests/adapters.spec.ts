@@ -137,6 +137,36 @@ function symlinkHost() {
 }
 
 /**
+ * templatePhaseHost is a stub LifecycleHost that prices the NInfer
+ * chat-template download beat: the hf command that names the template file
+ * creates it on disk (so the rewrite's post-download re-resolution finds it),
+ * while the model-artifact download stays a bare success. That command is
+ * marked in the same `order` array the test's progress sink writes to, so one
+ * assertion reads the phase and the command it announces. `spawned` records the
+ * spawn argv for the rewrite's positive witness.
+ */
+function templatePhaseHost(modelDirectory: string, order: string[]) {
+  const spawned: string[][] = []
+  const host: LifecycleHost = {
+    async run(command: string): Promise<CommandOutcome> {
+      if (command.includes('chat_template.jinja')) {
+        order.push('template-download')
+        await writeFile(join(modelDirectory, 'chat_template.jinja'), 'template')
+      }
+      return { ok: true }
+    },
+    spawn(argv: readonly string[]): ProcessHandle {
+      spawned.push([...argv])
+      return { pid: 1, kill: () => {} }
+    },
+    async fetch(): Promise<FetchResult> {
+      return { status: 200, ok: true }
+    },
+  }
+  return { host, spawned }
+}
+
+/**
  * onceExit awaits the handle's one-shot exit report through the onExit seam,
  * the contract the live node host fulfills from the child's close/error events.
  */
@@ -591,8 +621,9 @@ describe('NInferAdapter.deploy', () => {
     )
     expect(result.ok).toBe(true)
     // The git sync and the model download read as download; the build steps
-    // read as build, in the order the deploy runs them.
-    expect(steps).toEqual(['download', 'build', 'download', 'download'])
+    // read as build, in the order the deploy runs them. The plan carries no
+    // --chat-template flag, so the template rewrite adds no download beat.
+    expect(steps).toEqual(['download', 'build', 'download'])
   })
 
   it('reports the build phase before the build command runs', async () => {
@@ -709,8 +740,9 @@ describe('NInferAdapter.deploy', () => {
       },
     )
     expect(result.ok).toBe(true)
-    // Only the download phases (the git sync and the model download); no build.
-    expect(steps).toEqual(['download', 'download', 'download'])
+    // Only the download phases (the git sync and the model download); no build
+    // and no template beat, because the plan carries no --chat-template flag.
+    expect(steps).toEqual(['download', 'download'])
   })
 
   it('reports the docker pull as the build phase', async () => {
@@ -872,6 +904,77 @@ describe('NInferAdapter.deploy', () => {
     expect(runLog).toContain(
       `hf download froggeric/Qwen-Fixed-Chat-Templates chat_template.jinja --local-dir ${modelDir} --format human`,
     )
+    await rm(modelDir, { recursive: true, force: true })
+  })
+
+  it('reports one download phase for an absent HF chat template', async () => {
+    // The template file is absent from the model directory, so the rewrite runs
+    // the hf template download and reports exactly one 'download' phase beyond
+    // the base model-artifact download.
+    const modelDir = await mkdtemp(join(tmpdir(), 'ninfer-template-beat-'))
+    // The progress phases and the template download command share one sequence,
+    // so the assertion reads the beat landing before its command starts.
+    const order: string[] = []
+    const { host } = templatePhaseHost(modelDir, order)
+    const adapter = new NInferAdapter(host)
+    const plan: LaunchPlan = {
+      engineId: 'ninfer',
+      kind: 'process',
+      argv: [
+        'ninfer-serve',
+        '/models/x.ninfer',
+        '--chat-template',
+        'froggeric/Qwen-Fixed-Chat-Templates',
+      ],
+      env: {},
+      modelId: 'qwen3-27b',
+      modelDirectory: modelDir,
+      port: 18020,
+      healthUrl: 'http://127.0.0.1:18020/health',
+    }
+    const result = await adapter.deploy(plan, undefined, (step) => {
+      order.push(step)
+    })
+    expect(result.ok).toBe(true)
+    // The model-artifact download, then the template download, each announced
+    // once ahead of the command it reports.
+    expect(order).toEqual(['download', 'download', 'template-download'])
+    await rm(modelDir, { recursive: true, force: true })
+  })
+
+  it('reports no download phase for a chat template already on disk', async () => {
+    // The template file is already in the model directory, so the rewrite runs
+    // no hf command and announces no download: only the base model-artifact
+    // download reports one.
+    const modelDir = await mkdtemp(join(tmpdir(), 'ninfer-template-present-'))
+    await writeFile(join(modelDir, 'chat_template.jinja'), 'template')
+    const order: string[] = []
+    const { host, spawned } = templatePhaseHost(modelDir, order)
+    const adapter = new NInferAdapter(host)
+    const plan: LaunchPlan = {
+      engineId: 'ninfer',
+      kind: 'process',
+      argv: [
+        'ninfer-serve',
+        '/models/x.ninfer',
+        '--chat-template',
+        'froggeric/Qwen-Fixed-Chat-Templates',
+      ],
+      env: {},
+      modelId: 'qwen3-27b',
+      modelDirectory: modelDir,
+      port: 18020,
+      healthUrl: 'http://127.0.0.1:18020/health',
+    }
+    const result = await adapter.deploy(plan, undefined, (step) => {
+      order.push(step)
+    })
+    expect(result.ok).toBe(true)
+    // The base model-artifact download is the only phase; the template branch
+    // ran and landed the local path (the witness in the spawn argv) without a
+    // download of its own.
+    expect(order).toEqual(['download'])
+    expect(spawned[0]).toContain(join(modelDir, 'chat_template.jinja'))
     await rm(modelDir, { recursive: true, force: true })
   })
 

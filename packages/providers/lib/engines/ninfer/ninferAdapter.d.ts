@@ -83,9 +83,9 @@ export declare class NInferAdapter extends EngineAdapter {
     /**
      * beforeSpawn runs the base model-artifact download and then the
      * chat-template rewrite, the order the deleted deploy body ran them; the
-     * base then resolves argv against the engine directory and spawns. The
-     * template rewrite announces its own download phase, the beat the base
-     * model rule does not carry.
+     * base then resolves argv against the engine directory and spawns. The hook
+     * options ride into both steps, so each reports its own 'download' phase
+     * only when its download actually runs.
      */
     protected beforeSpawn(plan: LaunchPlan, options?: BeforeSpawnOptions): Promise<DeployResult>;
     /**
@@ -95,7 +95,9 @@ export declare class NInferAdapter extends EngineAdapter {
      * deploy step downloads into the model directory; an already-local path is
      * left as-is. The download is best-effort: a template that is already on
      * disk is used without a re-fetch, and a missing hf CLI leaves the flag
-     * untouched so the engine reports the missing template itself.
+     * untouched so the engine reports the missing template itself. The
+     * 'download' progress phase lands inside the branch that runs the command,
+     * the same placement rule the base `ensureModelDownloads` beat follows.
      */
     private resolveChatTemplate;
 }
