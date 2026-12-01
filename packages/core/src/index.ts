@@ -77,6 +77,7 @@ export {
   dockerRunArgv,
   formatComposeDownCommand,
   formatLaunchCommand,
+  stampComposeArgs,
 } from './launch-command.ts'
 export type {
   ProviderLaunchRecord,

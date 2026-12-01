@@ -10,9 +10,13 @@ import type { LaunchPlan } from './adapter.ts';
  * launched it died, and the engine re-parented to init), not a live clone of
  * DSH on the same system. A stopped provider clears the whole record, so a
  * recycled pid cannot be re-linked to a config that stopped its engine.
+ * `pid` is absent for a deploy that started no tracked process (a compose
+ * up): the record then exists to carry `composeArgs`, the compose arguments
+ * the up command really used, so a later stop downs that same stack even
+ * after the card's docker-tag field changed.
  */
 export interface ProviderLaunchRecord {
-    pid: number;
+    pid?: number;
     startedAt: string;
     argv: string[];
     parentPid?: number;
@@ -20,6 +24,7 @@ export interface ProviderLaunchRecord {
     engineId: string;
     modelId?: string;
     port?: number;
+    composeArgs?: string;
 }
 /**
  * ReLinkOutcome is the answer to one record's re-link attempt: 'adopted' when
@@ -27,7 +32,9 @@ export interface ProviderLaunchRecord {
  * current DSH, or a previous DSH pid that is no longer running), 'dead' when
  * the engine process is gone (the caller clears the record), and 'foreign'
  * when the engine is alive but its parent is not a known-dead DSH (a user- or
- * clone-launched engine the detector must read as unsure, not adopt).
+ * clone-launched engine the detector must read as unsure, not adopt). A
+ * record with no pid (a compose launch) always reads as 'foreign': there is
+ * no process to adopt and nothing to clear.
  */
 export type ReLinkOutcome = 'adopted' | 'dead' | 'foreign';
 /**
@@ -59,6 +66,10 @@ export interface ReLinkInput {
  *    that is still running reads as a live DSH clone that owns the engine,
  *    and a parent pid no list names reads as a user-launched engine: both
  *    are 'foreign'.
+ * A record with no pid (a deploy that started no tracked process, a compose
+ * up) answers 'foreign' before any probe: there is no process to adopt and
+ * nothing to clear, so the record survives the re-link pass with the compose
+ * arguments the stop step later needs.
  */
 export declare function reLinkRecord(input: ReLinkInput): ReLinkOutcome;
 /**
@@ -73,11 +84,15 @@ export declare function commandMatchesArgv(command: string, argv: readonly strin
 /**
  * launchRecordFromPlan builds the launch record a successful launch persists
  * for a provider config entry: the deploy step's process pid, the current
- * time, the plan's argv, the DSH process pid that launched the engine (only
- * when the process identified as DSH, so a non-DSH host never writes a
+ * time, the plan's argv, the plan's compose arguments (only a stamped
+ * compose plan carries them), the DSH process pid that launched the engine
+ * (only when the process identified as DSH, so a non-DSH host never writes a
  * parent the re-link rule cannot price), and the previous-pid list capped at
  * the last eight entries (a long-lived config accumulates one pid per DSH
- * restart, and the cap keeps the record bounded).
+ * restart, and the cap keeps the record bounded). A deploy that started no
+ * tracked process (a compose up) passes no pid: the record carries the
+ * compose arguments the up command used, and the re-link rule reads such a
+ * record as nothing to adopt.
  */
-export declare function launchRecordFromPlan(plan: LaunchPlan, pid: number, parentPid: number | undefined, previousPids: readonly number[]): ProviderLaunchRecord;
+export declare function launchRecordFromPlan(plan: LaunchPlan, pid: number | undefined, parentPid: number | undefined, previousPids: readonly number[]): ProviderLaunchRecord;
 //# sourceMappingURL=launch-record.d.ts.map

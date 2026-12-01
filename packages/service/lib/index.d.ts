@@ -310,7 +310,10 @@ export declare class LocalInfer extends Service implements LocalInferService {
      * liveness probe stands in for the exit event. When the pid dies the watcher
      * stops itself and reports through observeEngineDeath, so the provider's
      * state settles without waiting for the next summary re-link to price the
-     * record dead.
+     * record dead. A record with no pid names no process to poll (a compose
+     * launch started no tracked child): such a record is already 'foreign' to
+     * the re-link rule, so it is never adopted here, and the compose stack's
+     * liveness stays priced by the health probe, not by a process poll.
      */
     private watchAdoptedEngine;
     /**

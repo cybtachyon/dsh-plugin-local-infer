@@ -26,6 +26,24 @@ function composeInvocation(plan) {
     };
 }
 /**
+ * stampComposeArgs stamps the platform config's docker-tag field onto a
+ * compose plan as its compose arguments: the card's docker-tag field spells
+ * the flags the up step selects (the profile), and the stamp makes the up
+ * line, the card's Logs note, and the launch record the stop step later
+ * downs from carry one selection. A non-compose plan is untouched, and a
+ * platform that declares no docker tag leaves the plan's own arguments in
+ * place (the engine default, or what renderLaunch stamped). The rule exists
+ * once here: the base compose deploy and the ui's pre-launch note both call
+ * it.
+ */
+export function stampComposeArgs(plan, platform) {
+    if (plan.kind !== 'compose')
+        return;
+    if (platform?.dockerTag !== undefined) {
+        plan.composeArgs = platform.dockerTag;
+    }
+}
+/**
  * DOCKER_SERVE_PORT is the container-side port the docker plans publish onto
  * the host: every shipped engine's image serves its OpenAI surface on 8080
  * inside the container, and the plan's host port (with the loopback-only

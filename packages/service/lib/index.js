@@ -835,9 +835,14 @@ export class LocalInfer extends Service {
      * liveness probe stands in for the exit event. When the pid dies the watcher
      * stops itself and reports through observeEngineDeath, so the provider's
      * state settles without waiting for the next summary re-link to price the
-     * record dead.
+     * record dead. A record with no pid names no process to poll (a compose
+     * launch started no tracked child): such a record is already 'foreign' to
+     * the re-link rule, so it is never adopted here, and the compose stack's
+     * liveness stays priced by the health probe, not by a process poll.
      */
     watchAdoptedEngine(record, processAlive) {
+        if (record.pid === undefined)
+            return;
         if (record.port === undefined)
             return;
         if (this.engineWatchers.has(record.port))
@@ -847,21 +852,24 @@ export class LocalInfer extends Service {
         if (this.handledPids.has(record.pid))
             return;
         const port = record.port;
+        // The poll's closure reads a local: the guard above already settled the
+        // record's optional pid, and a captured const keeps that fact typed.
+        const pid = record.pid;
         const timer = setInterval(() => {
-            if (processAlive(record.pid))
+            if (processAlive(pid))
                 return;
             this.observeEngineDeath({
                 engineId: record.engineId,
                 port,
                 ...(record.modelId !== undefined ? { modelId: record.modelId } : {}),
-                pid: record.pid,
+                pid,
                 code: null,
                 signal: null,
                 detail: 'the adopted engine process exited outside this DSH session',
             });
         }, PROCESS_WATCH_MS);
         timer.unref();
-        this.engineWatchers.set(port, { pid: record.pid, timer });
+        this.engineWatchers.set(port, { pid, timer });
     }
     /**
      * engineKey is the in-flight state machine's key for one engine: the engine

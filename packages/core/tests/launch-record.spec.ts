@@ -4,7 +4,7 @@ import {
   launchRecordFromPlan,
   reLinkRecord,
 } from '../src/index.ts'
-import type { ProviderLaunchRecord } from '../src/index.ts'
+import type { LaunchPlan, ProviderLaunchRecord } from '../src/index.ts'
 
 function record(overrides: Partial<ProviderLaunchRecord> = {}): ProviderLaunchRecord {
   const base: ProviderLaunchRecord = {
@@ -137,6 +137,29 @@ describe('reLinkRecord', () => {
       }),
     ).toBe('foreign')
   })
+
+  it('reads a pid-less compose record as foreign without pricing the process table', () => {
+    // A compose launch started no tracked process, so the record carries
+    // compose arguments instead of a pid: there is nothing to adopt and
+    // nothing to clear, and the probes must not run (a 'dead' answer would
+    // clear the record and lose the arguments the stop step needs).
+    const r = record({ pid: undefined, composeArgs: '--profile batch' })
+    let probeCalls = 0
+    const outcome = reLinkRecord({
+      record: r,
+      currentDshPid: 500,
+      processAlive: () => {
+        probeCalls += 1
+        return false
+      },
+      commandLine: () => {
+        probeCalls += 1
+        return undefined
+      },
+    })
+    expect(outcome).toBe('foreign')
+    expect(probeCalls).toBe(0)
+  })
 })
 
 describe('launchRecordFromPlan', () => {
@@ -185,5 +208,40 @@ describe('launchRecordFromPlan', () => {
     const r = launchRecordFromPlan(plan, 12345, 500, many)
     // The cap keeps the list bounded: the last eight of the eleven pids.
     expect(r.previousPids).toEqual([4, 5, 6, 7, 8, 9, 10, 500])
+  })
+
+  it('persists a compose launch with no pid and carries the stamped compose arguments', () => {
+    // The compose up starts no tracked child: the record's whole point is
+    // the profile the up command really used, so the later stop downs that
+    // same stack.
+    const plan: LaunchPlan = {
+      engineId: 'hyperqwen',
+      kind: 'compose',
+      composeFile: 'docker-compose.yml',
+      profile: 'single',
+      composeArgs: '--profile batch',
+      port: 18020,
+      healthUrl: 'http://127.0.0.1:18020/health',
+    }
+    const r = launchRecordFromPlan(plan, undefined, 500, [])
+    expect(r.pid).toBeUndefined()
+    expect('pid' in r).toBe(false)
+    expect(r.composeArgs).toBe('--profile batch')
+    expect(r.engineId).toBe('hyperqwen')
+    expect(r.port).toBe(18020)
+    expect(r.previousPids).toEqual([500])
+  })
+
+  it('records no compose arguments for a plan that carries none', () => {
+    const plan: LaunchPlan = {
+      engineId: 'ninfer',
+      kind: 'process',
+      argv: ['ninfer-serve'],
+      port: 18020,
+      healthUrl: 'http://127.0.0.1:18020/health',
+    }
+    const r = launchRecordFromPlan(plan, 12345, 500, [])
+    expect(r.composeArgs).toBeUndefined()
+    expect('composeArgs' in r).toBe(false)
   })
 })

@@ -146,8 +146,10 @@ export declare function handleEngineDeath(event: EngineDeathEvent, runLogs?: Run
 export declare function persistLaunchLogs(result: LaunchResult, engineId: string, config: Config, runText?: string): void;
 /**
  * stopEngine renders the same plan and runs the service's stop entry point, so
- * the stop step targets the exact container or process the launch started. The
- * stop then clears the target entry's launch record (the engine pid and the
+ * the stop step targets the exact container or process the launch started; a
+ * compose plan carries the compose arguments from the launch record, naming
+ * the stack the up command started. The stop then clears the target entry's
+ * launch record (the engine pid and the
  * previous-pid list with it), so a recycled pid cannot re-link an engine the
  * user just stopped. An engine a DSH restart re-adopted carries no tracked
  * child handle in the adapter, so the stop stamps the record's pid on the

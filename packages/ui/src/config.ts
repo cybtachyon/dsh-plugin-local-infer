@@ -184,17 +184,22 @@ function parseProviders(raw: unknown): StoredProviderConfig[] {
 
 /**
  * parseLaunchRecord reads one stored launch record, keeping only the fields
- * the re-link rule prices (the engine pid, the start time, the argv, the
- * parent and previous pids, and the engine/model/port the detector ties the
- * engine to). A record that is not an object, or that names no integer pid
- * or engine id, is dropped, so a by-hand edit never poisons the re-link.
+ * the re-link rule prices (the optional engine pid, the start time, the argv,
+ * the parent and previous pids, and the engine/model/port the detector ties
+ * the engine to) plus the compose arguments the stop step downs the launched
+ * stack with. A record that is not an object, or that names a non-integer
+ * pid (a pid-less record is a compose launch, which is valid) or no engine
+ * id, is dropped, so a by-hand edit never poisons the re-link.
  */
 function parseLaunchRecord(raw: unknown): ProviderLaunchRecord | undefined {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
     return undefined
   }
   const fields = raw as Record<string, unknown>
-  if (typeof fields.pid !== 'number' || !Number.isInteger(fields.pid)) {
+  if (
+    fields.pid !== undefined &&
+    (typeof fields.pid !== 'number' || !Number.isInteger(fields.pid))
+  ) {
     return undefined
   }
   if (typeof fields.startedAt !== 'string' || fields.startedAt === '') {
@@ -204,7 +209,7 @@ function parseLaunchRecord(raw: unknown): ProviderLaunchRecord | undefined {
     return undefined
   }
   const record: ProviderLaunchRecord = {
-    pid: fields.pid,
+    ...(typeof fields.pid === 'number' ? { pid: fields.pid } : {}),
     startedAt: fields.startedAt,
     argv: Array.isArray(fields.argv)
       ? fields.argv.filter((part): part is string => typeof part === 'string')
@@ -222,6 +227,9 @@ function parseLaunchRecord(raw: unknown): ProviderLaunchRecord | undefined {
   }
   if (typeof fields.port === 'number') {
     record.port = fields.port
+  }
+  if (typeof fields.composeArgs === 'string' && fields.composeArgs !== '') {
+    record.composeArgs = fields.composeArgs
   }
   return record
 }

@@ -4,6 +4,7 @@ import {
   dockerRunArgv,
   formatComposeDownCommand,
   formatLaunchCommand,
+  stampComposeArgs,
 } from '../src/index.ts'
 import type { LaunchPlan } from '../src/index.ts'
 
@@ -289,5 +290,31 @@ describe('dockerRunArgv', () => {
       'ghcr.io/example/strata:latest-cuda13',
       '--extra',
     ])
+  })
+})
+
+// The single stamp rule behind the compose selection: the base compose
+// deploy (deploy-compose.spec.ts) and the ui's pre-launch note both call it,
+// so the rule's arms are pinned here.
+describe('stampComposeArgs', () => {
+  it('stamps the platform docker tag onto a compose plan as its compose arguments', () => {
+    const compose = plan({ kind: 'compose', composeFile: 'docker-compose.yml', profile: 'single' })
+    stampComposeArgs(compose, { engineId: 'infernix', dockerTag: '--profile batch' })
+    expect(compose.composeArgs).toBe('--profile batch')
+  })
+
+  it('leaves a compose plan untouched when the platform declares no docker tag', () => {
+    // renderLaunch's own stamp (here: the engine default) survives: a
+    // platform that names no docker tag adds nothing.
+    const compose = plan({ kind: 'compose', composeArgs: '--profile keep' })
+    stampComposeArgs(compose, { engineId: 'infernix' })
+    stampComposeArgs(compose, undefined)
+    expect(compose.composeArgs).toBe('--profile keep')
+  })
+
+  it('never stamps a non-compose plan', () => {
+    const processPlan = plan({ argv: ['infernix-serve'] })
+    stampComposeArgs(processPlan, { engineId: 'infernix', dockerTag: '--profile batch' })
+    expect(processPlan.composeArgs).toBeUndefined()
   })
 })

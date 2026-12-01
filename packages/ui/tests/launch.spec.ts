@@ -703,6 +703,96 @@ describe('launch and stop route helpers', () => {
     expect(readConfig().lastLogs.endsWith(`[local-infer] launch: ${deployLine}\n`)).toBe(true)
   })
 
+  it('persists a compose launch record with no pid and the launched compose arguments', async () => {
+    writeConfig('hyperqwen', {}, false, {}, true, [
+      { id: 'p1', engine: 'hyperqwen', config: {}, platform: {} },
+    ])
+    const service = stubService([], { engines: [composeAdapter('hyperqwen')] })
+    service.enginePlatformConfig = (engineId: string) =>
+      engineId === 'hyperqwen' ? { engineId, dockerTag: '--profile batch' } : undefined
+    await launchEngine(
+      service,
+      { engine: 'hyperqwen', config: {}, providerId: 'p1' },
+      undefined,
+      stubGetHost().host,
+    )
+    // A compose up starts no tracked process, so this is the one launch that
+    // persists a pid-less record: it carries the compose arguments the up
+    // command ran (the stamped platform docker tag), which is how a later
+    // stop downs the profile that was really started.
+    const record = readConfig().providers[0]?.launch
+    expect(record).toBeDefined()
+    expect(record?.pid).toBeUndefined()
+    expect(record?.composeArgs).toBe('--profile batch')
+    expect(record?.engineId).toBe('hyperqwen')
+    expect(record?.port).toBe(18020)
+  })
+
+  it('downs the launched compose profile after the card docker tag changed', async () => {
+    writeConfig('hyperqwen', {}, false, {}, true, [
+      {
+        id: 'p1',
+        engine: 'hyperqwen',
+        config: {},
+        platform: {},
+        launch: {
+          startedAt: '2026-10-14T12:00:00.000Z',
+          argv: [],
+          previousPids: [],
+          engineId: 'hyperqwen',
+          port: 18020,
+          composeArgs: '--profile batch',
+        },
+      },
+    ])
+    let stoppedPlan: LaunchPlan | undefined
+    const service = stubService([], { engines: [composeAdapter('hyperqwen')] })
+    // The card's docker-tag field now names a different profile than the one
+    // the launch ran: the down must still select the launched profile.
+    service.enginePlatformConfig = (engineId: string) =>
+      engineId === 'hyperqwen' ? { engineId, dockerTag: '--profile changed' } : undefined
+    service.stop = async (plan: LaunchPlan) => {
+      stoppedPlan = plan
+    }
+    await stopEngine(service, { engine: 'hyperqwen', config: {}, providerId: 'p1' })
+    expect(stoppedPlan?.composeArgs).toBe('--profile batch')
+    // The pid-less record names no process to signal, and the stop still
+    // clears the record with the compose arguments on it.
+    expect(stoppedPlan?.pid).toBeUndefined()
+    expect(readConfig().providers[0]?.launch).toBeUndefined()
+  })
+
+  it('falls back to the platform lookup when the stored record carries no compose arguments', async () => {
+    // A record stored before the composeArgs field existed: the stop keeps
+    // today's platform lookup, so an older stored config still downs its
+    // stack with the current docker-tag field.
+    writeConfig('hyperqwen', {}, false, {}, true, [
+      {
+        id: 'p1',
+        engine: 'hyperqwen',
+        config: {},
+        platform: {},
+        launch: {
+          pid: 12345,
+          startedAt: '2026-10-14T12:00:00.000Z',
+          argv: [],
+          previousPids: [],
+          engineId: 'hyperqwen',
+          port: 18020,
+        },
+      },
+    ])
+    let stoppedPlan: LaunchPlan | undefined
+    const service = stubService([], { engines: [composeAdapter('hyperqwen')] })
+    service.enginePlatformConfig = (engineId: string) =>
+      engineId === 'hyperqwen' ? { engineId, dockerTag: '--profile current' } : undefined
+    service.stop = async (plan: LaunchPlan) => {
+      stoppedPlan = plan
+    }
+    await stopEngine(service, { engine: 'hyperqwen', config: {}, providerId: 'p1' })
+    expect(stoppedPlan?.composeArgs).toBe('--profile current')
+  })
+
   it('renders the plan and calls the service stop entry point with it', async () => {
     writeConfig('ninfer', {}, false) // Pinned: the trust gate is off, no platform, no providers.
     let stoppedPlan: LaunchPlan | undefined

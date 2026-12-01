@@ -1,5 +1,5 @@
 import { auditRun, autoRebuildEnabled, downloadModelArtifact, modelDownloadEntry, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from "./deploy-steps.js";
-import { formatComposeDownCommand, formatLaunchCommand } from "./launch-command.js";
+import { formatComposeDownCommand, formatLaunchCommand, stampComposeArgs, } from "./launch-command.js";
 import { engineConfigFilePath } from "./infer-cache.js";
 import { modelDownloadTarget } from "./hf-cache.js";
 import { modelArtifactPresent } from "./models.js";
@@ -287,21 +287,20 @@ export class EngineAdapter {
     }
     /**
      * deployComposePlan starts a compose plan through the shared up rule: the
-     * platform's docker-tag field carries the card's compose arguments (the
-     * profile the up step selects), stamped onto the plan so the up line and
-     * the card's Logs section agree; the core `formatLaunchCommand` is the
-     * single source of the up line, whose Auto Rebuild `--pull` rule starts the
-     * already-present image when the flag is off; the run reports the 'build'
-     * progress phase only when the rebuild is on, the rule the pull-guarded
-     * docker deploy follows; and auditRun logs the `$ <command>` line through
-     * the run's log sink before the child spawns. A compose up is a short-lived
+     * shared stampComposeArgs rule stamps the platform's docker-tag field onto
+     * the plan as the card's compose arguments (the profile the up step
+     * selects), so the up line and the card's Logs section agree; the core
+     * `formatLaunchCommand` is the single source of the up line, whose Auto
+     * Rebuild `--pull` rule starts the already-present image when the flag is
+     * off; the run reports the 'build' progress phase only when the rebuild is
+     * on, the rule the pull-guarded docker deploy follows; and auditRun logs
+     * the `$ <command>` line through the run's log sink before the child
+     * spawns. A compose up is a short-lived
      * command, so a successful result carries no tracked handle, and the
      * health poll polls the plan's URL with nothing to ride.
      */
     async deployComposePlan(plan, platform, onProgress, options) {
-        if (platform?.dockerTag !== undefined) {
-            plan.composeArgs = platform.dockerTag;
-        }
+        stampComposeArgs(plan, platform);
         const autoRebuild = autoRebuildEnabled(options?.autoRebuild);
         const command = formatLaunchCommand(plan, autoRebuild);
         if (command === undefined) {

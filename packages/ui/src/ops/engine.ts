@@ -29,6 +29,7 @@ import {
   SUDO_CLI_NOTE,
   formatLaunchCommand,
   launchRecordFromPlan,
+  stampComposeArgs,
 } from '../../../core/lib/index.js'
 import type {
   EngineDeathEvent,
@@ -97,26 +98,6 @@ function launchCommandNote(plan: LaunchPlan, autoRebuild?: boolean): string | un
   const command = formatLaunchCommand(plan, autoRebuild)
   if (command === undefined) return undefined
   return `[local-infer] launch: ${command}\n`
-}
-
-/**
- * applyComposeArgs seeds a compose plan's compose arguments from the stored
- * platform config (the card's docker-tag field for a compose engine, e.g.
- * `--profile single`), so the up line the deploy runs and the down line the
- * stop runs both select the profile the user named. A compose plan with no
- * stored docker-tag keeps the engine's default profile; a non-compose plan is
- * untouched.
- */
-function applyComposeArgs(
-  plan: LaunchPlan,
-  localInfer: LocalInferService,
-  engineId: string,
-): void {
-  if (plan.kind !== 'compose') return
-  const platform = localInfer.enginePlatformConfig(engineId)
-  if (platform?.dockerTag !== undefined) {
-    plan.composeArgs = platform.dockerTag
-  }
 }
 
 /**
@@ -394,7 +375,11 @@ export async function launchEngine(
         signal?.aborted === true,
       )
     }
-    applyComposeArgs(plan, localInfer, engineId)
+    // The compose selection: the core stamp rule seeds the plan's compose
+    // arguments from the stored platform's docker-tag field before the
+    // command note renders, so the printed line, the deploy's up command,
+    // and the persisted launch record carry one selection.
+    stampComposeArgs(plan, localInfer.enginePlatformConfig(engineId))
     // The effective auto-rebuild flag for the deploy step. A Get sync that
     // failed under the override threads autoRebuild: false into the deploy,
     // which skips its own git sync (it would hit the same rebase conflict)
@@ -553,11 +538,16 @@ function withoutLaunchRecord(entry: StoredProviderConfig): StoredProviderConfig 
 /**
  * persistLaunchRecord stores a launch's record on the target provider entry:
  * the engine pid the deploy step started, the start time, the plan's argv,
- * the DSH process pid the launch ran under (only when it identified as DSH),
- * and the previous-pid list the re-link rule prices (the entry's own list
- * plus the current DSH pid, capped by the core builder). A launch whose
- * deploy started no tracked process (a compose up) persists nothing, and a
- * launch with no resolvable entry persists nothing.
+ * the stamped compose arguments, the DSH process pid the launch ran under
+ * (only when it identified as DSH), and the previous-pid list the re-link
+ * rule prices (the entry's own list plus the current DSH pid, capped by the
+ * core builder). A compose up starts no tracked process, so its launch is
+ * the one deploy that persists a pid-less record: the record carries the
+ * compose arguments the up command really used, which is how a later stop
+ * downs the profile that was started even after the card's docker-tag field
+ * changed. A launch of another kind whose deploy started no tracked process
+ * names nothing to re-link or stop, so it persists nothing, and a launch
+ * with no resolvable entry persists nothing.
  */
 function persistLaunchRecord(
   result: LaunchResult,
@@ -565,7 +555,7 @@ function persistLaunchRecord(
   config: Config,
   providerId: string | undefined,
 ): void {
-  if (result.pid === undefined) return
+  if (result.pid === undefined && result.plan.kind !== 'compose') return
   const stored = readConfig()
   const target = findLaunchTarget(stored.providers, engineId, providerId, config)
   if (target === undefined) return
@@ -702,8 +692,10 @@ export function persistLaunchLogs(
 
 /**
  * stopEngine renders the same plan and runs the service's stop entry point, so
- * the stop step targets the exact container or process the launch started. The
- * stop then clears the target entry's launch record (the engine pid and the
+ * the stop step targets the exact container or process the launch started; a
+ * compose plan carries the compose arguments from the launch record, naming
+ * the stack the up command started. The stop then clears the target entry's
+ * launch record (the engine pid and the
  * previous-pid list with it), so a recycled pid cannot re-link an engine the
  * user just stopped. An engine a DSH restart re-adopted carries no tracked
  * child handle in the adapter, so the stop stamps the record's pid on the
@@ -721,11 +713,26 @@ export async function stopEngine(
   const adapter = resolveAdapter(localInfer, engineId)
   const hardware = await localInfer.detectHardware()
   const plan = adapter.renderLaunch(config, hardware)
-  applyComposeArgs(plan, localInfer, engineId)
+  const target = findLaunchTarget(stored.providers, engineId, request.providerId, config)
+  // The compose down names the stack the up started: the compose arguments
+  // come from the stored launch record, not from the card's current
+  // docker-tag field, so editing the field while the engine runs cannot make
+  // the down select a profile that was never up. A record that predates the
+  // composeArgs field (or no record at all) falls back to the core stamp
+  // rule over the current platform config, so an older stored config still
+  // downs its stack.
+  const launchedComposeArgs = target?.launch?.composeArgs
+  if (plan.kind === 'compose') {
+    if (launchedComposeArgs !== undefined) {
+      plan.composeArgs = launchedComposeArgs
+    } else {
+      stampComposeArgs(plan, localInfer.enginePlatformConfig(engineId))
+    }
+  }
   // The re-adopted engine's pid: without it the adapter's stop is a no-op for
   // a process it did not spawn, and the engine the user just clicked Stop on
-  // keeps running.
-  const target = findLaunchTarget(stored.providers, engineId, request.providerId, config)
+  // keeps running. A pid-less record (a compose launch) names no process to
+  // signal, so the plan carries no pid.
   if (target?.launch?.pid !== undefined) {
     plan.pid = target.launch.pid
   }

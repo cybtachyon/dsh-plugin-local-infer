@@ -15,9 +15,15 @@
  *    that is still running reads as a live DSH clone that owns the engine,
  *    and a parent pid no list names reads as a user-launched engine: both
  *    are 'foreign'.
+ * A record with no pid (a deploy that started no tracked process, a compose
+ * up) answers 'foreign' before any probe: there is no process to adopt and
+ * nothing to clear, so the record survives the re-link pass with the compose
+ * arguments the stop step later needs.
  */
 export function reLinkRecord(input) {
     const record = input.record;
+    if (record.pid === undefined)
+        return 'foreign';
     if (!input.processAlive(record.pid))
         return 'dead';
     const command = input.commandLine(record.pid);
@@ -49,18 +55,22 @@ export function commandMatchesArgv(command, argv) {
 /**
  * launchRecordFromPlan builds the launch record a successful launch persists
  * for a provider config entry: the deploy step's process pid, the current
- * time, the plan's argv, the DSH process pid that launched the engine (only
- * when the process identified as DSH, so a non-DSH host never writes a
+ * time, the plan's argv, the plan's compose arguments (only a stamped
+ * compose plan carries them), the DSH process pid that launched the engine
+ * (only when the process identified as DSH, so a non-DSH host never writes a
  * parent the re-link rule cannot price), and the previous-pid list capped at
  * the last eight entries (a long-lived config accumulates one pid per DSH
- * restart, and the cap keeps the record bounded).
+ * restart, and the cap keeps the record bounded). A deploy that started no
+ * tracked process (a compose up) passes no pid: the record carries the
+ * compose arguments the up command used, and the re-link rule reads such a
+ * record as nothing to adopt.
  */
 export function launchRecordFromPlan(plan, pid, parentPid, previousPids) {
     // A launch whose parent did not identify as DSH adds no pid to the list:
     // the re-link rule cannot price a parent it never saw, and the record
     // degrades to 'foreign' after a restart rather than a wrong adoption.
     const record = {
-        pid,
+        ...(pid === undefined ? {} : { pid }),
         startedAt: new Date().toISOString(),
         argv: plan.argv ?? [],
         previousPids: [...previousPids, ...(parentPid !== undefined ? [parentPid] : [])].slice(-8),
@@ -74,6 +84,9 @@ export function launchRecordFromPlan(plan, pid, parentPid, previousPids) {
     }
     if (plan.port !== undefined) {
         record.port = plan.port;
+    }
+    if (plan.composeArgs !== undefined) {
+        record.composeArgs = plan.composeArgs;
     }
     return record;
 }

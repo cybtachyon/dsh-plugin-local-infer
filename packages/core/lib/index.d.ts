@@ -22,7 +22,7 @@ export { DEFAULT_OS_RESERVE_MIB, estimateVram, KV_PAGE_TOKENS, pageRoundUp, TIGH
 export type { EstimateContext, EstimateOptions, SpeculationTerms, VramBreakdown, VramContribution, VramEstimate, VramModel, VramVerdict, } from './estimator.ts';
 export { GPU_USAGE_BUSY_THRESHOLD, matchLaunchSignature, parseNvidiaSmiGpuUsage, resolveOsReserve, } from './reserve.ts';
 export { commandMatchesArgv, launchRecordFromPlan, reLinkRecord, } from './launch-record.ts';
-export { COMPOSE_DEFAULT_FILE, COMPOSE_DEFAULT_PROFILE, DOCKER_SERVE_PORT, dockerRunArgv, formatComposeDownCommand, formatLaunchCommand, } from './launch-command.ts';
+export { COMPOSE_DEFAULT_FILE, COMPOSE_DEFAULT_PROFILE, DOCKER_SERVE_PORT, dockerRunArgv, formatComposeDownCommand, formatLaunchCommand, stampComposeArgs, } from './launch-command.ts';
 export type { ProviderLaunchRecord, ReLinkInput, ReLinkOutcome, } from './launch-record.ts';
 export type { EngineLaunchSignature, GpuUsageProbe, ProcessLine, ReserveResolution, ReserveSource, } from './reserve.ts';
 export { computeProviderStatuses, isGpuBusy, } from './status.ts';
