@@ -174,6 +174,37 @@ already lives in the core base; every row below is carried per adapter.
 | 17 | docker plan argv render + container-name rule (missed row) | ninfer:194-222, llamacpp:145-167, strata:250-275 | the `${engineId}-${port}` container name (ninfer:194, llamacpp:145, strata:250) plus shared `--gpus all` and `-p 127.0.0.1:<port>:8080`; ninfer and llamacpp run `--rm`, strata runs `-d` with `-e` env flags (rendering variants on one skeleton) |
 | 18 | artifact fallback for unknown model keys (missed row) | ninfer:123-126 `artifactFor`, llamacpp:82-85 `llamaCppArtifact` | two identical copies of the fall-back-to-`qwen3-27b`-artifact rule; Infernix's twin already sits in its data module (`infernixArtifactFor`, engines/infernix/infernix.ts) |
 
+## Pre-existing findings (TASK-001) and their owning tasks
+
+No new task is needed; each finding maps into an existing one, and that
+mapping binds those tasks.
+
+1. Strata spawns a third argv variant: it hand-inlines
+   `join(engineDir, argv[0] ?? 'setup.sh')` (drift row 5), never calls
+   `resolveLaunchArgv`, and never stamps `plan.argv`, so a source-build launch
+   record keeps the relative wrapper path (the re-link bug class). It also
+   hard-fails a source build with no `engineDirectory` where the others only
+   gate the sync step on it. Owner: TASK-012, through the shared argv rule and
+   the `requiresEngineDirectory` flag.
+2. Infernix tracks with a raw `children.set` (row 2), so an entry survives the
+   child's exit and a later `stop` can signal a recycled pid. Owner: TASK-007.
+3. llama.cpp and Infernix spawn raw `plan.argv` (row 5). Latent today, because
+   their OS binary functions return bare `.exe` names; it becomes the re-link
+   bug the moment those functions return build-tree paths the way NInfer's
+   already does. Owner: TASK-012.
+4. Strata `healthCheck` re-implements the poll loop inline and Basalt
+   post-maps poll results onto `EngineLaunchState` (row 8). Both are TASK-010
+   inputs; the migration preserves the Strata downloading-phase verdict.
+5. Coverage reports 0% rows for type-only modules (`core/src/config.ts`,
+   `core/src/parameter.ts`, `providers/src/engines/engineOs.ts`,
+   `service/src/types.ts`) and barrels. No action; the thresholds pass.
+
+Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
+snapshot triple with the local-file model-key rule go to TASK-012 and
+TASK-014; the health-URL spelling and the docker argv plus
+`${engineId}-${port}` container-name rule go to TASK-018 items 3, 4, and 6;
+the artifact fallback-for-unknown-key copies go to TASK-018 item 2.
+
 ## Dependencies
 
 - TASK-002 depends on TASK-001 (baseline recorded before new specs land).
