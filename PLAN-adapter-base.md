@@ -373,6 +373,30 @@ mapping binds those tasks.
     is the second edge the compose and docker base members add to the
     `adapter.ts` hub. Owner: TASK-017, whose remediation menu (move the log-line
     builders, or the formatters, to a leaf module) now has to cover both pairs.
+27. (TASK-013) The untyped-test debt of finding 18 now spans 20 fixture methods
+    that override a base member which has gone concrete without the `override`
+    keyword: `packages/core/tests/deps.spec.ts:128,162` and
+    `packages/service/tests/defaults.spec.ts:71,79` and
+    `packages/service/tests/local-infer.spec.ts:85,650,681,712,777,804,1233,1253,1368,1750`
+    (`healthCheck`) plus `packages/core/tests/deps.spec.ts:136,170`,
+    `packages/service/tests/defaults.spec.ts:79`, and
+    `packages/service/tests/local-infer.spec.ts:93,732,744,1638` (`stop`). They
+    run fine and no gate sees them; they are the first failures a test-tree
+    typecheck pass would produce. Owner: TASK-019, which adds the keywords
+    alongside the stale `core.spec.ts` `PLAN` fixture.
+28. (TASK-013) `packages/core/src/adapter.ts` branch partials at lines 785,
+    813, and 823 (inherited from TASK-012's `deployProcessPlan`): the
+    `platform !== undefined` false arm inside the acquire request, which is
+    unreachable because acquisition only runs when the platform supplied a
+    directory, and the `plan.argv ?? []` and `plan.env ?? {}` fallbacks on a
+    plan carrying neither. Owner: TASK-019, which adds a synthetic no-argv,
+    no-env plan for the last two and records the first as unreachable.
+29. (TASK-013) `packages/ui/src/ops/engine.ts:110` `applyComposeArgs` stamps
+    `plan.composeArgs` from `platform.dockerTag`, the same rule
+    `deployComposePlan` now holds, because the stop route receives no
+    `platform`. Accepted as load-bearing: removing it needs `composeArgs`
+    carried on the stored launch record, a ui-and-service change outside this
+    plan's adapter scope. No engine copies involved.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
