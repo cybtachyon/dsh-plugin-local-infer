@@ -40,12 +40,8 @@ import {
   type EntryTimerHandle,
 } from '../store/providers.ts'
 import type { CardStore } from '../store/sync.ts'
-import {
-  renderButton,
-  renderProcessButton,
-  renderStateDot,
-  type StateDotState,
-} from './primitives.tsx'
+import { renderButton, renderStateDot, type StateDotState } from './primitives.tsx'
+import { ProcessButton } from './01-atoms/ProcessButton.tsx'
 import { react } from './react.ts'
 
 // The provider status dot's semantic states (the DSH StateDot contract): a
@@ -313,13 +309,15 @@ export function EntryLaunchButton(props: EntryLaunchButtonProps): ReactNode {
   // keeps its own token colors).
   const phaseLabel = phaseLabelFor(status, t)
   if (phaseLabel !== undefined) {
-    const throbber = renderProcessButton({
-      busy: true,
-      label: phaseLabel,
-      busyLabel: phaseLabel,
-      variant: 'ghost',
-      onClick: () => {},
-    })
+    const throbber = (
+      <ProcessButton
+        busy
+        label={phaseLabel}
+        busyLabel={phaseLabel}
+        variant="ghost"
+        onClick={() => {}}
+      />
+    )
     return status === 'sudo' ? (
       <span style={{ color: SUDO_STATE_LABEL_COLOR }}>{throbber}</span>
     ) : (

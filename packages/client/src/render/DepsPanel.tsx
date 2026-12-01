@@ -26,10 +26,10 @@ import type { CardStore } from '../store/sync.ts'
 import {
   renderButton,
   renderCheckbox,
-  renderProcessButton,
   renderStateDot,
   type StateDotState,
 } from './primitives.tsx'
+import { ProcessButton } from './01-atoms/ProcessButton.tsx'
 import { react } from './react.ts'
 
 // stateForStatus maps a dep's status onto the DSH state-dot semantics the
@@ -142,27 +142,27 @@ export function DepsPanel(props: DepsPanelProps): ReactNode {
           },
           label: t.allowRun,
         })}
-        {deps.runAllowed && !deps.allSatisfied
-          ? renderProcessButton({
-              busy: installCell.status === 'pending',
-              label: '▶ ' + t.run,
-              busyLabel: t.installing,
-              variant: 'ghost',
-              onClick: () => {
-                void performInstall(store, t)
-              },
-            })
-          : null}
-        {renderProcessButton({
-          busy: getCell.status === 'pending',
-          label: t.get,
-          busyLabel: t.getting,
-          variant: 'primary',
-          onClick: () => {
+        {deps.runAllowed && !deps.allSatisfied ? (
+          <ProcessButton
+            busy={installCell.status === 'pending'}
+            label={'▶ ' + t.run}
+            busyLabel={t.installing}
+            variant="ghost"
+            onClick={() => {
+              void performInstall(store, t)
+            }}
+          />
+        ) : null}
+        <ProcessButton
+          busy={getCell.status === 'pending'}
+          label={t.get}
+          busyLabel={t.getting}
+          variant="primary"
+          onClick={() => {
             void performGet(store, t)
-          },
-          disabled: !deps.allSatisfied,
-        })}
+          }}
+          disabled={!deps.allSatisfied}
+        />
         {/* The ghost Cancel (the performGetCancel driver) shows only while a
             Get run is in flight (the isGettingInFlight detection the
             'getting' title-bar branch shares), so a settled run reads as the

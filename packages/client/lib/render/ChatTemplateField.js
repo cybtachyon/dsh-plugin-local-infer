@@ -21,7 +21,8 @@
  */
 import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "./00-global/tokens.js";
 import { react } from "./react.js";
-import { renderProcessButton, renderSelect } from "./primitives.js";
+import { renderSelect } from "./primitives.js";
+import { ProcessButton } from "./01-atoms/ProcessButton.js";
 import { downloadTemplate } from "../store/template.js";
 /**
  * ChatTemplateField renders the preset select and the custom text row. The
@@ -117,15 +118,7 @@ export function ChatTemplateStatusRow(props) {
                     wordBreak: 'break-all',
                     fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
                 } }, (status.hfCli ? t.hfCliDetected : t.noHfCli) + ' ' + status.downloadCommand),
-            status.hfCli
-                ? renderProcessButton({
-                    busy,
-                    label: t.templateDownload,
-                    busyLabel: t.templateDownloading,
-                    variant: 'ghost',
-                    onClick: onDownload,
-                })
-                : null),
+            status.hfCli ? (react.createElement(ProcessButton, { busy: busy, label: t.templateDownload, busyLabel: t.templateDownloading, variant: "ghost", onClick: onDownload })) : null),
         note !== '' ? react.createElement("div", { style: { fontSize: 12 } }, note) : null));
 }
 /**

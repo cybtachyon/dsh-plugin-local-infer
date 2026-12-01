@@ -15,13 +15,11 @@
 import type { CSSProperties } from 'react'
 import type { MeterSegment, WarningTone } from 'dsh-plugin-local-infer/ui'
 import {
-  TOKEN_ACCENT,
   TOKEN_FILL_ERROR,
   TOKEN_FILL_WARNING,
   TOKEN_FONT_MONO,
   TOKEN_LABEL_ERROR,
   TOKEN_LABEL_PRIMARY,
-  TOKEN_LABEL_SECONDARY,
   TOKEN_LABEL_TERTIARY,
   TOKEN_LABEL_WARNING,
   TOKEN_RADIUS_XL,
@@ -103,21 +101,6 @@ export function WARNING_BANNER_STYLE(tone: WarningTone): CSSProperties {
   }
 }
 
-// The per-field inline warning line, painted in the same tone contract
-// as the banner.
-export function INLINE_WARNING_STYLE(tone: WarningTone): CSSProperties {
-  return {
-    fontSize: 11,
-    marginTop: 2,
-    color:
-      tone === 'red'
-        ? TOKEN_LABEL_ERROR
-        : tone === 'amber'
-          ? TOKEN_LABEL_WARNING
-          : TOKEN_LABEL_TERTIARY,
-  }
-}
-
 export const FOOTER_STYLE: CSSProperties = {
   display: 'flex',
   justifyContent: 'flex-end',
@@ -172,38 +155,4 @@ export const CUSTOM_ARGS_BUTTONS_STYLE: CSSProperties = {
   display: 'flex',
   gap: 4,
   justifyContent: 'flex-end',
-}
-
-// The circular header buttons: the "?" help toggle and the refresh
-// action. The active state reads as the accent fill; the inactive state
-// as the muted outline. The help preference persists through the save
-// route, so it survives a reload.
-export function HELP_BUTTON_STYLE(active: boolean): CSSProperties {
-  return {
-    width: 20,
-    height: 20,
-    flex: 'none',
-    borderRadius: '50%',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 0,
-    fontSize: 12,
-    lineHeight: 1,
-    cursor: 'pointer',
-    border: '1px solid ' + (active ? TOKEN_ACCENT : TOKEN_STROKE),
-    background: active ? TOKEN_ACCENT : 'transparent',
-    color: active ? '#fff' : TOKEN_LABEL_SECONDARY,
-  }
-}
-
-// The per-field description line: it sits under the input column (the
-// 120px label plus the 8px row gap) in the tertiary label the disabled
-// reason reads, so a two-line description stays a quiet annotation.
-export const HELP_ROW_STYLE: CSSProperties = {
-  fontSize: 11,
-  lineHeight: 1.4,
-  marginTop: 2,
-  marginLeft: 128,
-  color: TOKEN_LABEL_TERTIARY,
 }

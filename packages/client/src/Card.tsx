@@ -22,14 +22,7 @@
 
 import type { ReactNode } from 'react'
 import type { FormFieldModel, WarningModel } from 'dsh-plugin-local-infer/ui'
-import {
-  BANNER_STYLE,
-  CARD_STYLE,
-  FOOTER_STYLE,
-  HELP_BUTTON_STYLE,
-  INLINE_WARNING_STYLE,
-  WARNING_BANNER_STYLE,
-} from './styles.ts'
+import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, WARNING_BANNER_STYLE } from './styles.ts'
 import {
   GHOST_BUTTON,
   INPUT_STYLE,
@@ -43,15 +36,19 @@ import { labels, type TextTable } from './text.ts'
 import {
   renderButton,
   renderCheckbox,
-  renderHelpRow,
-  renderProcessButton,
   renderProgressStrip,
   renderSelect,
 } from './render/primitives.tsx'
 import { type PrimitivesModule } from './render/primitives-seam.ts'
 import { localeStores, type LocaleRef } from './render/locale.ts'
 import { react } from './render/react.ts'
+import { CircleButton } from './render/01-atoms/CircleButton.tsx'
+import { HelpRow } from './render/01-atoms/HelpRow.tsx'
+import { InlineWarning } from './render/01-atoms/InlineWarning.tsx'
 import { NumberField } from './render/01-atoms/NumberField.tsx'
+import { ProcessButton } from './render/01-atoms/ProcessButton.tsx'
+import { RangeInput } from './render/01-atoms/RangeInput.tsx'
+import { TextInput } from './render/01-atoms/TextInput.tsx'
 import {
   ChatTemplateField,
   ChatTemplateStatusRow,
@@ -111,23 +108,15 @@ function renderField(props: FieldProps): ReactNode {
   let input: ReactNode
   let comboField = false
   if (control.kind === 'checkbox') {
-    // The checkbox is a bare native control, not a field: it keeps the
-    // browser's box size (the 32px input style would stretch it).
-    input = (
-      <input
-        type="checkbox"
-        checked={value === true}
-        disabled={field.disabled}
-        style={{
-          accentColor: 'var(--dsw-alias-accent, #0a84ff)',
-          colorScheme: 'light dark',
-          opacity: field.disabled ? 0.5 : 1,
-        }}
-        onChange={(event: { target: { checked: boolean } }) =>
-          onValue(field.key, event.target.checked)
-        }
-      />
-    )
+    // The field checkbox is the Checkbox atom's unlabelled path: the bare
+    // native control keeps the browser's box size (the 32px input style
+    // would stretch it), and the row's label element already names it (the
+    // atom's doc comment records the difference from the labelled boxes).
+    input = renderCheckbox({
+      checked: value === true,
+      disabled: field.disabled,
+      onChange: (checked: boolean) => onValue(field.key, checked),
+    })
   } else if (control.kind === 'dropdown') {
     // The enum options plus the '' row the native select cleared with: the
     // pill's first menu row, the one an empty value selects.
@@ -205,23 +194,13 @@ function renderField(props: FieldProps): ReactNode {
     } else {
       input = (
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-          <input
-            type="range"
-            style={{
-              flex: 1,
-              accentColor: 'var(--dsw-alias-accent, #0a84ff)',
-              colorScheme: 'light dark',
-            }}
-            disabled={field.disabled}
-            min={control.min !== undefined ? control.min : 0}
+          <RangeInput
+            min={control.min}
             max={sliderCap}
-            step={control.step !== undefined ? control.step : 1}
-            value={
-              numeric !== undefined ? numeric : control.min !== undefined ? control.min : 0
-            }
-            onChange={(event: { target: { value: string } }) =>
-              onValue(field.key, Number(event.target.value))
-            }
+            step={control.step}
+            value={numeric}
+            disabled={field.disabled}
+            onChange={(next) => onValue(field.key, next)}
           />
           {numberEntry}
           {unitLabel}
@@ -253,17 +232,15 @@ function renderField(props: FieldProps): ReactNode {
       />
     )
   } else {
-    // text and picker both render a free-text input; the browser has no
+    // text and picker both render the TextInput atom: the browser has no
     // native directory picker, so the path is typed.
     const placeholder = control.kind === 'text' ? control.placeholder : undefined
     input = (
-      <input
-        type="text"
-        style={{ ...INPUT_STYLE, ...(field.disabled ? { opacity: 0.5 } : {}) }}
-        disabled={field.disabled}
+      <TextInput
         value={value === undefined || value === null ? '' : String(value)}
-        placeholder={placeholder ?? ''}
-        onChange={(event: { target: { value: string } }) => onValue(field.key, event.target.value)}
+        placeholder={placeholder}
+        disabled={field.disabled}
+        onChange={(next) => onValue(field.key, next)}
       />
     )
   }
@@ -291,11 +268,9 @@ function renderField(props: FieldProps): ReactNode {
   return (
     <div style={{ marginTop: 6 }}>
       {body}
-      {help ? renderHelpRow(field.description) : null}
+      {help ? <HelpRow text={field.description} /> : null}
       {inlineWarnings.map((warning) => (
-        <div key={warning.id} style={INLINE_WARNING_STYLE(warning.tone)}>
-          {warning.message}
-        </div>
+        <InlineWarning key={warning.id} warning={warning} />
       ))}
     </div>
   )
@@ -319,13 +294,15 @@ function renderTitleBarControl(
   cancelLabel: string,
 ): ReactNode {
   if (control.kind === 'phase') {
-    const throbber = renderProcessButton({
-      busy: true,
-      label: control.label,
-      busyLabel: control.busyLabel,
-      variant: control.variant,
-      onClick: () => {},
-    })
+    const throbber = (
+      <ProcessButton
+        busy
+        label={control.label}
+        busyLabel={control.busyLabel}
+        variant={control.variant}
+        onClick={() => {}}
+      />
+    )
     return control.warn === true ? (
       <span style={{ color: SUDO_STATE_LABEL_COLOR }}>{throbber}</span>
     ) : (
@@ -350,27 +327,29 @@ function renderTitleBarControl(
   if (control.kind === 'getting') {
     return (
       <>
-        {renderProcessButton({
-          busy: control.busy,
-          label: control.label,
-          busyLabel: control.busyLabel,
-          variant: control.variant,
-          onClick: onControlClick,
-          disabled: control.disabled,
-        })}
+        <ProcessButton
+          busy={control.busy}
+          label={control.label}
+          busyLabel={control.busyLabel}
+          variant={control.variant}
+          onClick={onControlClick}
+          disabled={control.disabled}
+        />
         {renderProgressStrip(control.progress)}
         {renderButton('ghost', { onClick: onCancel }, cancelLabel)}
       </>
     )
   }
-  return renderProcessButton({
-    busy: control.busy,
-    label: control.label,
-    busyLabel: control.busyLabel,
-    variant: control.variant,
-    onClick: onControlClick,
-    disabled: control.disabled,
-  })
+  return (
+    <ProcessButton
+      busy={control.busy}
+      label={control.label}
+      busyLabel={control.busyLabel}
+      variant={control.variant}
+      onClick={onControlClick}
+      disabled={control.disabled}
+    />
+  )
 }
 
 /**
@@ -671,23 +650,21 @@ export function card(
         >
           <div style={{ fontWeight: 600, fontSize: 14 }}>{t.section}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <button
-              type="button"
-              style={HELP_BUTTON_STYLE(false)}
+            <CircleButton
+              active={false}
               title={t.refresh}
-              aria-label={t.refresh}
+              ariaLabel={t.refresh}
               onClick={() => {
                 void repriceAll(store)
               }}
             >
               {'↻'}
-            </button>
-            <button
-              type="button"
-              style={HELP_BUTTON_STYLE(state.ui.help)}
+            </CircleButton>
+            <CircleButton
+              active={state.ui.help}
+              pressed={state.ui.help}
               title={t.helpToggle}
-              aria-label={t.helpToggle}
-              aria-pressed={state.ui.help}
+              ariaLabel={t.helpToggle}
               onClick={() => {
                 store.dispatch({
                   type: 'ui/patch',
@@ -697,7 +674,7 @@ export function card(
               }}
             >
               {'?'}
-            </button>
+            </CircleButton>
           </div>
         </div>
         <ProviderList store={store} t={t} />
@@ -717,7 +694,7 @@ export function card(
                 onSelect: (id) => onEngine(id),
               })}
             </div>
-            {state.ui.help ? renderHelpRow(t.engineHelp) : null}
+            {state.ui.help ? <HelpRow text={t.engineHelp} /> : null}
             {(summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? (
               <div>
                 <div style={ROW_STYLE}>
@@ -730,7 +707,7 @@ export function card(
                     onSelect: (id) => onValue('model', id === '' ? undefined : id),
                   })}
                 </div>
-                {state.ui.help ? renderHelpRow(t.modelHelp) : null}
+                {state.ui.help ? <HelpRow text={t.modelHelp} /> : null}
               </div>
             ) : null}
             {buildModes.length > 0 ? (
@@ -750,7 +727,7 @@ export function card(
                     onSelect: (id) => onValue('buildMode', id),
                   })}
                 </div>
-                {state.ui.help ? renderHelpRow(t.buildHelp) : null}
+                {state.ui.help ? <HelpRow text={t.buildHelp} /> : null}
               </div>
             ) : null}
             <div>
@@ -779,7 +756,7 @@ export function card(
                   }
                 />
               </div>
-              {state.ui.help ? renderHelpRow(t.modelDirHelp) : null}
+              {state.ui.help ? <HelpRow text={t.modelDirHelp} /> : null}
             </div>
             {summary.modelStatus !== null && summary.modelStatus !== undefined && !summary.modelStatus.present
               ? summary.modelStatus.hfCli ? (
@@ -797,15 +774,15 @@ export function card(
                   >
                     {t.hfCliDetected + ' ' + summary.modelStatus.downloadCommand}
                   </span>
-                  {renderProcessButton({
-                    busy: downloadCell.status === 'pending',
-                    label: t.download,
-                    busyLabel: t.downloading,
-                    variant: 'ghost',
-                    onClick: () => {
+                  <ProcessButton
+                    busy={downloadCell.status === 'pending'}
+                    label={t.download}
+                    busyLabel={t.downloading}
+                    variant="ghost"
+                    onClick={() => {
                       void performDownload(store, t)
-                    },
-                  })}
+                    }}
+                  />
                 </div>
               ) : (
                 <div style={{ fontSize: 12, marginTop: 4 }}>
@@ -875,7 +852,7 @@ export function card(
                   }
                 />
               </div>
-              {state.ui.help ? renderHelpRow(t.engineDirHelp) : null}
+              {state.ui.help ? <HelpRow text={t.engineDirHelp} /> : null}
               <div style={ROW_STYLE}>
                 <label style={LABEL_STYLE}>{t.engineFork}</label>
                 <input
@@ -895,7 +872,7 @@ export function card(
                   }
                 />
               </div>
-              {state.ui.help ? renderHelpRow(t.engineForkHelp) : null}
+              {state.ui.help ? <HelpRow text={t.engineForkHelp} /> : null}
               {buildMode === 'local' ? (
                 <div>
                   <div style={ROW_STYLE}>
@@ -921,7 +898,7 @@ export function card(
                       }
                     />
                   </div>
-                  {state.ui.help ? renderHelpRow(t.buildCommandsHelp) : null}
+                  {state.ui.help ? <HelpRow text={t.buildCommandsHelp} /> : null}
                 </div>
               ) : null}
               {buildMode === 'docker' ? (
@@ -949,7 +926,7 @@ export function card(
                       }
                     />
                   </div>
-                  {state.ui.help ? renderHelpRow(t.dockerTagHelp) : null}
+                  {state.ui.help ? <HelpRow text={t.dockerTagHelp} /> : null}
                 </div>
               ) : null}
             </div>
@@ -1090,7 +1067,7 @@ export function card(
                   )
                 : null}
             </div>
-            {state.dirty && state.ui.help ? renderHelpRow(t.registerNeedsSave) : null}
+            {state.dirty && state.ui.help ? <HelpRow text={t.registerNeedsSave} /> : null}
             {registerCell.status !== 'idle' && registerCell.detail !== '' ? (
               <div style={{ fontSize: 12 }}>
                 {registerCell.status === 'ok'

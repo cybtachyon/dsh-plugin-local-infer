@@ -2,6 +2,8 @@ import * as reactModule from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderButton } from '../src/render/01-atoms/Button.tsx'
 import { renderCheckbox } from '../src/render/01-atoms/Checkbox.tsx'
+import { HelpRow } from '../src/render/01-atoms/HelpRow.tsx'
+import { ProcessButton } from '../src/render/01-atoms/ProcessButton.tsx'
 import { renderPill } from '../src/render/01-atoms/Pill.tsx'
 import {
   PROGRESS_STRIP_TRACK,
@@ -12,9 +14,6 @@ import { renderStateDot } from '../src/render/01-atoms/StateDot.tsx'
 import { renderTag } from '../src/render/01-atoms/Tag.tsx'
 import { renderTextShimmer } from '../src/render/01-atoms/TextShimmer.tsx'
 import { renderThrobber } from '../src/render/01-atoms/Throbber.tsx'
-// renderHelpRow and renderProcessButton still draw their markup in the shim:
-// TASK-007 moves the first, and the second is the shim's remaining resident.
-import { renderHelpRow, renderProcessButton } from '../src/render/primitives.tsx'
 import {
   getPrimitivesModule,
   setPrimitivesModule,
@@ -79,7 +78,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('client primitive renderers (render/01-atoms and the render/primitives.tsx shim)', () => {
+describe('client primitive renderers (render/01-atoms)', () => {
   it('renderButton draws the seed Button when present', () => {
     setPrimitivesModule(seed)
     const e = el(renderButton('primary', { onClick: () => {} }, 'Save'))
@@ -166,6 +165,22 @@ describe('client primitive renderers (render/01-atoms and the render/primitives.
     expect(e.type).toBe('label')
   })
 
+  it('an unlabelled checkbox draws the bare accent box even with the seed', () => {
+    // The field-level checkbox path: the seed Checkbox always paints a
+    // visible label, and the form row's own label element names the field,
+    // so the atom keeps the native accent box on every host.
+    setPrimitivesModule(seed)
+    const e = el(renderCheckbox({ checked: true, onChange: () => {} }))
+    expect(e.type).toBe('input')
+    expect(e.props.type).toBe('checkbox')
+    const style = e.props.style as Record<string, unknown>
+    expect(style.accentColor).toBe('var(--dsw-alias-accent, #0a84ff)')
+    expect(style.colorScheme).toBe('light dark')
+    expect(style.opacity).toBe(1)
+    const off = el(renderCheckbox({ checked: false, disabled: true, onChange: () => {} }))
+    expect((off.props.style as Record<string, unknown>).opacity).toBe(0.5)
+  })
+
   it('the native checkbox fallback reports the checked state through onChange', () => {
     setPrimitivesModule(null)
     const onChange = vi.fn()
@@ -207,10 +222,10 @@ describe('client primitive renderers (render/01-atoms and the render/primitives.
     expect(e.type).toBe('span')
   })
 
-  it('renderProcessButton shows a disabled throbber control while busy', () => {
+  it('ProcessButton shows a disabled throbber control while busy', () => {
     setPrimitivesModule(null)
     const e = el(
-      renderProcessButton({ busy: true, label: 'Get', busyLabel: 'getting', variant: 'ghost' }),
+      ProcessButton({ busy: true, label: 'Get', busyLabel: 'getting', variant: 'ghost' }),
     )
     expect(e.type).toBe('button')
     expect(e.props.disabled).toBe(true)
@@ -219,24 +234,24 @@ describe('client primitive renderers (render/01-atoms and the render/primitives.
     expect((e.props.children as unknown[]).length).toBe(2)
   })
 
-  it('renderProcessButton resets to the idle action button when not busy', () => {
+  it('ProcessButton resets to the idle action button when not busy', () => {
     setPrimitivesModule(null)
     const e = el(
-      renderProcessButton({ label: 'Get', busyLabel: 'getting', variant: 'ghost', onClick: () => {} }),
+      ProcessButton({ label: 'Get', busyLabel: 'getting', variant: 'ghost', onClick: () => {} }),
     )
     expect(e.type).toBe('button')
     expect(e.props.disabled).toBe(false)
     expect(e.props.children).toBe('Get')
   })
 
-  it('renderHelpRow renders nothing for an empty text', () => {
-    expect(renderHelpRow('')).toBe(null)
-    expect(renderHelpRow(null)).toBe(null)
-    expect(renderHelpRow(undefined)).toBe(null)
+  it('HelpRow renders nothing for an empty text', () => {
+    expect(HelpRow({ text: '' })).toBe(null)
+    expect(HelpRow({ text: null })).toBe(null)
+    expect(HelpRow({ text: undefined })).toBe(null)
   })
 
-  it('renderHelpRow renders a description div for a text', () => {
-    const e = el(renderHelpRow('The engine directory'))
+  it('HelpRow renders a description div for a text', () => {
+    const e = el(HelpRow({ text: 'The engine directory' }))
     expect(e.type).toBe('div')
     expect(e.props.children).toBe('The engine directory')
   })

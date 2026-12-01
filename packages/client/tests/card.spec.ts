@@ -351,12 +351,12 @@ function clickBox(box: El, next: boolean): void {
 }
 
 // fieldCheckbox locates a checkbox form field's input by its field label.
-// renderField draws the row as a label element plus the bare native input
-// (unlike renderCheckbox's label-nested control that autoRebuildBox walks),
-// so this walks from the row div holding the one label whose whole text is
-// the field label to the checkbox in that row. Same pin-travels-with-the-
-// control rule as autoRebuildBox: indexing the checkbox tree would shift
-// with any field change.
+// renderField draws the row as a label element plus the Checkbox atom's
+// unlabelled native box (unlike the label-nested labelled control that
+// autoRebuildBox walks), so this walks from the row div holding the one
+// label whose whole text is the field label to the checkbox in that row.
+// Same pin-travels-with-the-control rule as autoRebuildBox: indexing the
+// checkbox tree would shift with any field change.
 function fieldCheckbox(tree: unknown, fieldLabel: string): El {
   const row = find(
     tree,
@@ -1151,6 +1151,36 @@ describe('the card composer (src/Card.tsx)', () => {
     expect(text(tree)).toContain(t.over)
     expect(text(tree)).toContain('needs 16GB, has 8GB')
     expect(text(tree)).toContain('over budget')
+  })
+
+  it('renders the inline warnings anchored under their field', () => {
+    const summary = fullSummary({
+      warningsModel: {
+        banner: { visible: false, level: null, count: 0, warnings: [] },
+        inline: {
+          path: [
+            {
+              id: 'w1',
+              level: 'warn',
+              tone: 'amber',
+              message: 'path sits outside the model directory',
+              anchors: ['path'],
+            },
+          ],
+        },
+      },
+    } as unknown as LocalInferSummary)
+    const { tree } = renderCard({ summary, draft: fullDraft() })
+    // The InlineWarning atom draws the fired guideline under the field its
+    // rule anchored to, painted with the amber tone of the banner contract.
+    const line = find(
+      tree,
+      (e) => e.type === 'div' && text(e) === 'path sits outside the model directory',
+    )
+    expect(line).toBeDefined()
+    expect((line?.props?.style as Record<string, unknown> | undefined)?.color).toBe(
+      'var(--dsw-alias-label-warning, #ff9f0a)',
+    )
   })
 
   it('renders the launch and stop error notes', () => {

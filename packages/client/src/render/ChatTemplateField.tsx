@@ -25,7 +25,8 @@ import type { ChatTemplateStatusModel } from 'dsh-plugin-local-infer/ui'
 import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import { react } from './react.ts'
-import { renderProcessButton, renderSelect } from './primitives.tsx'
+import { renderSelect } from './primitives.tsx'
+import { ProcessButton } from './01-atoms/ProcessButton.tsx'
 import type { ActionState } from '../store/types.ts'
 import type { CardStore } from '../store/sync.ts'
 import { downloadTemplate } from '../store/template.ts'
@@ -195,15 +196,15 @@ export function ChatTemplateStatusRow(props: ChatTemplateStatusRowProps): ReactN
         >
           {(status.hfCli ? t.hfCliDetected : t.noHfCli) + ' ' + status.downloadCommand}
         </span>
-        {status.hfCli
-          ? renderProcessButton({
-              busy,
-              label: t.templateDownload,
-              busyLabel: t.templateDownloading,
-              variant: 'ghost',
-              onClick: onDownload,
-            })
-          : null}
+        {status.hfCli ? (
+          <ProcessButton
+            busy={busy}
+            label={t.templateDownload}
+            busyLabel={t.templateDownloading}
+            variant="ghost"
+            onClick={onDownload}
+          />
+        ) : null}
       </div>
       {note !== '' ? <div style={{ fontSize: 12 }}>{note}</div> : null}
     </div>

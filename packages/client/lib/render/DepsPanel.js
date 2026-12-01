@@ -13,7 +13,8 @@ import { DEPS_ROW_STYLE, INSTALL_BLOCK_STYLE } from "../styles.js";
 import { SECTION_STYLE } from "./00-global/tokens.js";
 import { copyInstallString, performAllowRun, performGet, performGetCancel, performInstall, } from "../store/deps.js";
 import { isGettingInFlight } from "../store/derive.js";
-import { renderButton, renderCheckbox, renderProcessButton, renderStateDot, } from "./primitives.js";
+import { renderButton, renderCheckbox, renderStateDot, } from "./primitives.js";
+import { ProcessButton } from "./01-atoms/ProcessButton.js";
 import { react } from "./react.js";
 // stateForStatus maps a dep's status onto the DSH state-dot semantics the
 // inventory cards use: a satisfied dep is done, a missing one asks
@@ -86,27 +87,12 @@ export function DepsPanel(props) {
                 },
                 label: t.allowRun,
             }),
-            deps.runAllowed && !deps.allSatisfied
-                ? renderProcessButton({
-                    busy: installCell.status === 'pending',
-                    label: '▶ ' + t.run,
-                    busyLabel: t.installing,
-                    variant: 'ghost',
-                    onClick: () => {
-                        void performInstall(store, t);
-                    },
-                })
-                : null,
-            renderProcessButton({
-                busy: getCell.status === 'pending',
-                label: t.get,
-                busyLabel: t.getting,
-                variant: 'primary',
-                onClick: () => {
+            deps.runAllowed && !deps.allSatisfied ? (react.createElement(ProcessButton, { busy: installCell.status === 'pending', label: '▶ ' + t.run, busyLabel: t.installing, variant: "ghost", onClick: () => {
+                    void performInstall(store, t);
+                } })) : null,
+            react.createElement(ProcessButton, { busy: getCell.status === 'pending', label: t.get, busyLabel: t.getting, variant: "primary", onClick: () => {
                     void performGet(store, t);
-                },
-                disabled: !deps.allSatisfied,
-            }),
+                }, disabled: !deps.allSatisfied }),
             isGettingInFlight(state)
                 ? renderButton('ghost', { onClick: () => performGetCancel(store) }, t.cancel)
                 : null),

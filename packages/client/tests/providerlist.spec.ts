@@ -26,6 +26,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { SUDO_STATE_LABEL_COLOR } from '../src/render/00-global/tokens.ts'
+import { ProcessButton, type ProcessButtonProps } from '../src/render/01-atoms/ProcessButton.tsx'
 import { TEXT } from '../src/text.ts'
 import { nth } from './nth.ts'
 
@@ -35,6 +36,14 @@ const t = TEXT.en
 // element tree without a renderer, so no react-dom is needed.
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
+// resolveProcess expands a ProcessButton atom element into the native
+// control it draws (the process buttons became atom elements in TASK-007),
+// so the throbber reads (disabled, aria-label, label text) keep reaching
+// buttons. Other component elements (the row's EntryLaunchButton) stay
+// unexpanded, the way the row tests expect.
+function resolveProcess(e: El): El {
+  return e.type === ProcessButton ? el(ProcessButton(e.props as unknown as ProcessButtonProps)) : e
+}
 // children flattens the element's children (a single child, an array, or a
 // nested JSX map array), dropping the null entries a conditional emits.
 function children(e: El): El[] {
@@ -47,10 +56,12 @@ function children(e: El): El[] {
     .flatMap((x): unknown => (x === null || x === undefined ? [] : Array.isArray(x) ? x : [x]))
     .filter((x): x is unknown => x !== null && x !== undefined)
     .map(el)
+    .map(resolveProcess)
 }
 // text reads the element tree's text content.
 function text(e: El): string {
-  const c = e.props.children
+  const r = resolveProcess(e)
+  const c = r.props.children
   if (c === undefined || c === null) {
     return ''
   }
@@ -60,12 +71,14 @@ function text(e: El): string {
     .join('')
 }
 // buttons collects every native button element in the tree, in render order.
-// A component element (a sub-component) is not a button, so it is skipped.
+// A component element (a sub-component like EntryLaunchButton) is not a
+// button, so it is skipped; a ProcessButton atom element is the process
+// control itself, so it is expanded to the button it draws.
 function buttons(node: unknown): El[] {
   if (node === null || node === undefined || typeof node !== 'object') {
     return []
   }
-  const e = node as El
+  const e = resolveProcess(node as El)
   const own = e.type === 'button' ? [e] : []
   return [...own, ...children(e).flatMap(buttons)]
 }
@@ -419,13 +432,17 @@ describe('the new-provider control (render/ProviderList.tsx NewProviderControl)'
 describe('the per-entry Launch control (render/ProviderList.tsx EntryLaunchButton)', () => {
   function renderEntry(store: CardStore, patch: Partial<ProviderSummaryEntry> = {}) {
     const provider = providerWith(patch)
-    return el(
-      EntryLaunchButton({
-        store,
-        provider,
-        t,
-        handleRef: { current: null },
-      }),
+    // resolveProcess: a phase read now returns a ProcessButton atom element
+    // (the sudo read stays the warning-painted span).
+    return resolveProcess(
+      el(
+        EntryLaunchButton({
+          store,
+          provider,
+          t,
+          handleRef: { current: null },
+        }),
+      ),
     )
   }
 

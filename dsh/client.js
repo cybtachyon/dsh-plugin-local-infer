@@ -140,13 +140,6 @@ function WARNING_BANNER_STYLE(tone) {
     color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : "inherit"
   };
 }
-function INLINE_WARNING_STYLE(tone) {
-  return {
-    fontSize: 11,
-    marginTop: 2,
-    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : TOKEN_LABEL_TERTIARY
-  };
-}
 var FOOTER_STYLE = {
   display: "flex",
   justifyContent: "flex-end",
@@ -188,31 +181,6 @@ var CUSTOM_ARGS_BUTTONS_STYLE = {
   display: "flex",
   gap: 4,
   justifyContent: "flex-end"
-};
-function HELP_BUTTON_STYLE(active2) {
-  return {
-    width: 20,
-    height: 20,
-    flex: "none",
-    borderRadius: "50%",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 0,
-    fontSize: 12,
-    lineHeight: 1,
-    cursor: "pointer",
-    border: "1px solid " + (active2 ? TOKEN_ACCENT : TOKEN_STROKE),
-    background: active2 ? TOKEN_ACCENT : "transparent",
-    color: active2 ? "#fff" : TOKEN_LABEL_SECONDARY
-  };
-}
-var HELP_ROW_STYLE = {
-  fontSize: 11,
-  lineHeight: 1.4,
-  marginTop: 2,
-  marginLeft: 128,
-  color: TOKEN_LABEL_TERTIARY
 };
 
 // packages/client/src/machine/launch.ts
@@ -966,34 +934,27 @@ function renderButton(variant, buttonProps, children) {
   );
 }
 
-// packages/client/src/render/01-atoms/Throbber.tsx
-function renderThrobber() {
-  const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.StateDot === "function") {
-    return react.createElement(primitives.StateDot, { state: "ongoing", size: 12 });
-  }
-  return /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        display: "inline-block",
-        width: 12,
-        height: 12,
-        border: "2px solid rgba(127,127,127,0.3)",
-        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
-        borderRadius: "50%",
-        animation: "dsh-local-infer-spin 0.8s linear infinite"
-      },
-      "aria-hidden": "true"
-    }
-  );
-}
-
 // packages/client/src/render/01-atoms/Checkbox.tsx
 function renderCheckbox(checkboxProps) {
   const primitives = getPrimitivesModule();
-  if (primitives && typeof primitives.Checkbox === "function") {
+  if (checkboxProps.label !== void 0 && primitives && typeof primitives.Checkbox === "function") {
     return react.createElement(primitives.Checkbox, checkboxProps);
+  }
+  if (checkboxProps.label === void 0) {
+    return /* @__PURE__ */ react.createElement(
+      "input",
+      {
+        type: "checkbox",
+        checked: checkboxProps.checked,
+        disabled: checkboxProps.disabled,
+        style: {
+          accentColor: TOKEN_ACCENT,
+          colorScheme: "light dark",
+          opacity: checkboxProps.disabled ? 0.5 : 1
+        },
+        onChange: (event) => checkboxProps.onChange(event.target.checked)
+      }
+    );
   }
   return /* @__PURE__ */ react.createElement(
     "label",
@@ -1040,6 +1001,29 @@ function renderStateDot(state) {
     idle: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
   };
   return /* @__PURE__ */ react.createElement("span", { style: { color: color[state] || "inherit", width: 12, flex: "none" }, "aria-hidden": "true" }, glyph[state] || "\u25CB");
+}
+
+// packages/client/src/render/01-atoms/Throbber.tsx
+function renderThrobber() {
+  const primitives = getPrimitivesModule();
+  if (primitives && typeof primitives.StateDot === "function") {
+    return react.createElement(primitives.StateDot, { state: "ongoing", size: 12 });
+  }
+  return /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        display: "inline-block",
+        width: 12,
+        height: 12,
+        border: "2px solid rgba(127,127,127,0.3)",
+        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
+        borderRadius: "50%",
+        animation: "dsh-local-infer-spin 0.8s linear infinite"
+      },
+      "aria-hidden": "true"
+    }
+  );
 }
 
 // packages/client/src/render/01-atoms/ProgressStrip.tsx
@@ -1254,34 +1238,6 @@ function renderSelect(opts) {
   );
 }
 
-// packages/client/src/render/primitives.tsx
-function renderHelpRow(text) {
-  if (text === null || text === void 0 || text === "") {
-    return null;
-  }
-  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
-}
-function renderProcessButton(opts) {
-  if (opts.busy === true) {
-    return /* @__PURE__ */ react.createElement(
-      "button",
-      {
-        type: "button",
-        disabled: true,
-        style: { display: "inline-flex", alignItems: "center", gap: 4, opacity: 0.7, ...GHOST_BUTTON },
-        "aria-label": opts.busyLabel
-      },
-      renderThrobber(),
-      /* @__PURE__ */ react.createElement("span", null, opts.busyLabel)
-    );
-  }
-  return renderButton(
-    opts.variant,
-    { onClick: opts.onClick, disabled: opts.disabled === true },
-    opts.label
-  );
-}
-
 // packages/client/src/render/locale.ts
 function localeStores(localeRef) {
   return {
@@ -1295,6 +1251,70 @@ function localeStores(localeRef) {
       return locale ? locale.getSnapshot().active : "";
     }
   };
+}
+
+// packages/client/src/render/01-atoms/CircleButton.tsx
+function HELP_BUTTON_STYLE(active2) {
+  return {
+    width: 20,
+    height: 20,
+    flex: "none",
+    borderRadius: "50%",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 0,
+    fontSize: 12,
+    lineHeight: 1,
+    cursor: "pointer",
+    border: "1px solid " + (active2 ? TOKEN_ACCENT : TOKEN_STROKE),
+    background: active2 ? TOKEN_ACCENT : "transparent",
+    color: active2 ? "#fff" : TOKEN_LABEL_SECONDARY
+  };
+}
+function CircleButton(props) {
+  const { active: active2, title, ariaLabel, pressed, onClick } = props;
+  return /* @__PURE__ */ react.createElement(
+    "button",
+    {
+      type: "button",
+      style: HELP_BUTTON_STYLE(active2),
+      title,
+      "aria-label": ariaLabel,
+      ...pressed !== void 0 ? { "aria-pressed": pressed } : {},
+      onClick
+    },
+    props.children
+  );
+}
+
+// packages/client/src/render/01-atoms/HelpRow.tsx
+var HELP_ROW_STYLE = {
+  fontSize: 11,
+  lineHeight: 1.4,
+  marginTop: 2,
+  marginLeft: 128,
+  color: TOKEN_LABEL_TERTIARY
+};
+function HelpRow(props) {
+  const { text } = props;
+  if (text === null || text === void 0 || text === "") {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
+}
+
+// packages/client/src/render/01-atoms/InlineWarning.tsx
+function INLINE_WARNING_STYLE(tone) {
+  return {
+    fontSize: 11,
+    marginTop: 2,
+    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : TOKEN_LABEL_TERTIARY
+  };
+}
+function InlineWarning(props) {
+  const { warning } = props;
+  return /* @__PURE__ */ react.createElement("div", { style: INLINE_WARNING_STYLE(warning.tone) }, warning.message);
 }
 
 // packages/client/src/render/01-atoms/NumberField.tsx
@@ -1385,6 +1405,68 @@ function NumberField(props) {
           commit();
         }
       }
+    }
+  );
+}
+
+// packages/client/src/render/01-atoms/ProcessButton.tsx
+function ProcessButton(props) {
+  if (props.busy === true) {
+    return /* @__PURE__ */ react.createElement(
+      "button",
+      {
+        type: "button",
+        disabled: true,
+        style: { display: "inline-flex", alignItems: "center", gap: 4, opacity: 0.7, ...GHOST_BUTTON },
+        "aria-label": props.busyLabel
+      },
+      renderThrobber(),
+      /* @__PURE__ */ react.createElement("span", null, props.busyLabel)
+    );
+  }
+  return renderButton(
+    props.variant,
+    { onClick: props.onClick, disabled: props.disabled === true },
+    props.label
+  );
+}
+
+// packages/client/src/render/01-atoms/RangeInput.tsx
+var RANGE_INPUT_STYLE = {
+  flex: 1,
+  accentColor: TOKEN_ACCENT,
+  colorScheme: "light dark"
+};
+function RangeInput(props) {
+  const { value, min, max, step, disabled, onChange } = props;
+  const floor = min ?? 0;
+  return /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      type: "range",
+      style: RANGE_INPUT_STYLE,
+      disabled,
+      min: floor,
+      max,
+      step: step ?? 1,
+      value: value ?? floor,
+      onChange: (event) => onChange(Number(event.target.value))
+    }
+  );
+}
+
+// packages/client/src/render/01-atoms/TextInput.tsx
+function TextInput(props) {
+  const { value, placeholder, disabled, onChange } = props;
+  return /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      type: "text",
+      style: { ...INPUT_STYLE, ...disabled ? { opacity: 0.5 } : {} },
+      disabled,
+      value,
+      placeholder: placeholder ?? "",
+      onChange: (event) => onChange(event.target.value)
     }
   );
 }
@@ -1965,13 +2047,16 @@ function ChatTemplateStatusRow(props) {
       }
     },
     (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand
-  ), status.hfCli ? renderProcessButton({
-    busy,
-    label: t.templateDownload,
-    busyLabel: t.templateDownloading,
-    variant: "ghost",
-    onClick: onDownload
-  }) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, note) : null);
+  ), status.hfCli ? /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy,
+      label: t.templateDownload,
+      busyLabel: t.templateDownloading,
+      variant: "ghost",
+      onClick: onDownload
+    }
+  ) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, note) : null);
 }
 function useChatTemplateAutoDownload(store) {
   const status = store.getSnapshot().summary?.chatTemplateStatus ?? null;
@@ -2149,7 +2234,7 @@ function CustomArgsPanel(props) {
       "-"
     )));
   });
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle), state.ui.help ? renderHelpRow(t.customArgHelp) : null, /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: "auto" } }, /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader), /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_HEADER_STYLE, textAlign: "right" } }, t.customArgAddRemoveHeader), body));
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.customArgHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: "auto" } }, /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader), /* @__PURE__ */ react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader), /* @__PURE__ */ react.createElement("div", { style: { ...CUSTOM_ARGS_HEADER_STYLE, textAlign: "right" } }, t.customArgAddRemoveHeader), body));
 }
 
 // packages/client/src/store/abort.ts
@@ -2660,24 +2745,30 @@ function DepsPanel(props) {
       void performAllowRun(store, checked);
     },
     label: t.allowRun
-  }), deps.runAllowed && !deps.allSatisfied ? renderProcessButton({
-    busy: installCell.status === "pending",
-    label: "\u25B6 " + t.run,
-    busyLabel: t.installing,
-    variant: "ghost",
-    onClick: () => {
-      void performInstall(store, t);
+  }), deps.runAllowed && !deps.allSatisfied ? /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: installCell.status === "pending",
+      label: "\u25B6 " + t.run,
+      busyLabel: t.installing,
+      variant: "ghost",
+      onClick: () => {
+        void performInstall(store, t);
+      }
     }
-  }) : null, renderProcessButton({
-    busy: getCell.status === "pending",
-    label: t.get,
-    busyLabel: t.getting,
-    variant: "primary",
-    onClick: () => {
-      void performGet(store, t);
-    },
-    disabled: !deps.allSatisfied
-  }), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
+  ) : null, /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy: getCell.status === "pending",
+      label: t.get,
+      busyLabel: t.getting,
+      variant: "primary",
+      onClick: () => {
+        void performGet(store, t);
+      },
+      disabled: !deps.allSatisfied
+    }
+  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
     "div",
     {
       style: {
@@ -3210,14 +3301,17 @@ function EntryLaunchButton(props) {
   const status = state.launch[provider.id]?.status ?? "idle";
   const phaseLabel = phaseLabelFor(status, t);
   if (phaseLabel !== void 0) {
-    const throbber = renderProcessButton({
-      busy: true,
-      label: phaseLabel,
-      busyLabel: phaseLabel,
-      variant: "ghost",
-      onClick: () => {
+    const throbber = /* @__PURE__ */ react.createElement(
+      ProcessButton,
+      {
+        busy: true,
+        label: phaseLabel,
+        busyLabel: phaseLabel,
+        variant: "ghost",
+        onClick: () => {
+        }
       }
-    });
+    );
     return status === "sudo" ? /* @__PURE__ */ react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber) : throbber;
   }
   if (status === "failed") {
@@ -3554,20 +3648,11 @@ function renderField(props) {
   let input;
   let comboField = false;
   if (control.kind === "checkbox") {
-    input = /* @__PURE__ */ react.createElement(
-      "input",
-      {
-        type: "checkbox",
-        checked: value === true,
-        disabled: field.disabled,
-        style: {
-          accentColor: "var(--dsw-alias-accent, #0a84ff)",
-          colorScheme: "light dark",
-          opacity: field.disabled ? 0.5 : 1
-        },
-        onChange: (event) => onValue(field.key, event.target.checked)
-      }
-    );
+    input = renderCheckbox({
+      checked: value === true,
+      disabled: field.disabled,
+      onChange: (checked) => onValue(field.key, checked)
+    });
   } else if (control.kind === "dropdown") {
     const dropdownItems = [
       { id: "", label: "\u2014" },
@@ -3622,20 +3707,14 @@ function renderField(props) {
       input = /* @__PURE__ */ react.createElement("span", { style: { display: "flex", alignItems: "center", gap: 8, flex: 1 } }, numberEntry, unitLabel);
     } else {
       input = /* @__PURE__ */ react.createElement("span", { style: { display: "flex", alignItems: "center", gap: 8, flex: 1 } }, /* @__PURE__ */ react.createElement(
-        "input",
+        RangeInput,
         {
-          type: "range",
-          style: {
-            flex: 1,
-            accentColor: "var(--dsw-alias-accent, #0a84ff)",
-            colorScheme: "light dark"
-          },
-          disabled: field.disabled,
-          min: control.min !== void 0 ? control.min : 0,
+          min: control.min,
           max: sliderCap,
-          step: control.step !== void 0 ? control.step : 1,
-          value: numeric !== void 0 ? numeric : control.min !== void 0 ? control.min : 0,
-          onChange: (event) => onValue(field.key, Number(event.target.value))
+          step: control.step,
+          value: numeric,
+          disabled: field.disabled,
+          onChange: (next) => onValue(field.key, next)
         }
       ), numberEntry, unitLabel);
     }
@@ -3663,14 +3742,12 @@ function renderField(props) {
   } else {
     const placeholder = control.kind === "text" ? control.placeholder : void 0;
     input = /* @__PURE__ */ react.createElement(
-      "input",
+      TextInput,
       {
-        type: "text",
-        style: { ...INPUT_STYLE, ...field.disabled ? { opacity: 0.5 } : {} },
-        disabled: field.disabled,
         value: value === void 0 || value === null ? "" : String(value),
-        placeholder: placeholder ?? "",
-        onChange: (event) => onValue(field.key, event.target.value)
+        placeholder,
+        disabled: field.disabled,
+        onChange: (next) => onValue(field.key, next)
       }
     );
   }
@@ -3684,18 +3761,21 @@ function renderField(props) {
     },
     field.disabledReason
   ) : null);
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 6 } }, body, help ? renderHelpRow(field.description) : null, inlineWarnings.map((warning) => /* @__PURE__ */ react.createElement("div", { key: warning.id, style: INLINE_WARNING_STYLE(warning.tone) }, warning.message)));
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 6 } }, body, help ? /* @__PURE__ */ react.createElement(HelpRow, { text: field.description }) : null, inlineWarnings.map((warning) => /* @__PURE__ */ react.createElement(InlineWarning, { key: warning.id, warning })));
 }
 function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
   if (control.kind === "phase") {
-    const throbber = renderProcessButton({
-      busy: true,
-      label: control.label,
-      busyLabel: control.busyLabel,
-      variant: control.variant,
-      onClick: () => {
+    const throbber = /* @__PURE__ */ react.createElement(
+      ProcessButton,
+      {
+        busy: true,
+        label: control.label,
+        busyLabel: control.busyLabel,
+        variant: control.variant,
+        onClick: () => {
+        }
       }
-    });
+    );
     return control.warn === true ? /* @__PURE__ */ react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber) : throbber;
   }
   if (control.kind === "stop") {
@@ -3714,23 +3794,29 @@ function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
     );
   }
   if (control.kind === "getting") {
-    return /* @__PURE__ */ react.createElement(react.Fragment, null, renderProcessButton({
+    return /* @__PURE__ */ react.createElement(react.Fragment, null, /* @__PURE__ */ react.createElement(
+      ProcessButton,
+      {
+        busy: control.busy,
+        label: control.label,
+        busyLabel: control.busyLabel,
+        variant: control.variant,
+        onClick: onControlClick,
+        disabled: control.disabled
+      }
+    ), renderProgressStrip(control.progress), renderButton("ghost", { onClick: onCancel }, cancelLabel));
+  }
+  return /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
       busy: control.busy,
       label: control.label,
       busyLabel: control.busyLabel,
       variant: control.variant,
       onClick: onControlClick,
       disabled: control.disabled
-    }), renderProgressStrip(control.progress), renderButton("ghost", { onClick: onCancel }, cancelLabel));
-  }
-  return renderProcessButton({
-    busy: control.busy,
-    label: control.label,
-    busyLabel: control.busyLabel,
-    variant: control.variant,
-    onClick: onControlClick,
-    disabled: control.disabled
-  });
+    }
+  );
 }
 function card(_react, localeRef, _primitives) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
@@ -3946,25 +4032,23 @@ function card(_react, localeRef, _primitives) {
       },
       /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t.section),
       /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8 } }, /* @__PURE__ */ react.createElement(
-        "button",
+        CircleButton,
         {
-          type: "button",
-          style: HELP_BUTTON_STYLE(false),
+          active: false,
           title: t.refresh,
-          "aria-label": t.refresh,
+          ariaLabel: t.refresh,
           onClick: () => {
             void repriceAll(store);
           }
         },
         "\u21BB"
       ), /* @__PURE__ */ react.createElement(
-        "button",
+        CircleButton,
         {
-          type: "button",
-          style: HELP_BUTTON_STYLE(state.ui.help),
+          active: state.ui.help,
+          pressed: state.ui.help,
           title: t.helpToggle,
-          "aria-label": t.helpToggle,
-          "aria-pressed": state.ui.help,
+          ariaLabel: t.helpToggle,
           onClick: () => {
             store.dispatch({
               type: "ui/patch",
@@ -3983,12 +4067,12 @@ function card(_react, localeRef, _primitives) {
         label: engine.label
       })),
       onSelect: (id) => onEngine(id)
-    })), state.ui.help ? renderHelpRow(t.engineHelp) : null, (summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.model), renderSelect({
+    })), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineHelp }) : null, (summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.model), renderSelect({
       value: modelValue,
       label: modelItems.find((item) => item.id === modelValue)?.label ?? t.modelAuto,
       items: modelItems,
       onSelect: (id) => onValue("model", id === "" ? void 0 : id)
-    })), state.ui.help ? renderHelpRow(t.modelHelp) : null) : null, buildModes.length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.build), renderSelect({
+    })), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.modelHelp }) : null) : null, buildModes.length > 0 ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.build), renderSelect({
       value: buildMode,
       label: buildModes.find((mode) => mode === buildMode) === "local" ? t.buildLocal : t.buildDocker,
       items: buildModes.map((mode) => ({
@@ -3996,7 +4080,7 @@ function card(_react, localeRef, _primitives) {
         label: mode === "local" ? t.buildLocal : t.buildDocker
       })),
       onSelect: (id) => onValue("buildMode", id)
-    })), state.ui.help ? renderHelpRow(t.buildHelp) : null) : null, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.modelDirectory), /* @__PURE__ */ react.createElement(
+    })), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.buildHelp }) : null) : null, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.modelDirectory), /* @__PURE__ */ react.createElement(
       "input",
       {
         style: INPUT_STYLE,
@@ -4005,7 +4089,7 @@ function card(_react, localeRef, _primitives) {
         placeholder: typeof summary.modelDirectory === "string" && summary.modelDirectory !== "" ? summary.modelDirectory : t.dirPlaceholder,
         onChange: (event) => onModelDirectory(event.target.value)
       }
-    )), state.ui.help ? renderHelpRow(t.modelDirHelp) : null), summary.modelStatus !== null && summary.modelStatus !== void 0 && !summary.modelStatus.present ? summary.modelStatus.hfCli ? /* @__PURE__ */ react.createElement(
+    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.modelDirHelp }) : null), summary.modelStatus !== null && summary.modelStatus !== void 0 && !summary.modelStatus.present ? summary.modelStatus.hfCli ? /* @__PURE__ */ react.createElement(
       "div",
       {
         style: { display: "flex", alignItems: "center", gap: 8, marginTop: 4 }
@@ -4023,15 +4107,18 @@ function card(_react, localeRef, _primitives) {
         },
         t.hfCliDetected + " " + summary.modelStatus.downloadCommand
       ),
-      renderProcessButton({
-        busy: downloadCell.status === "pending",
-        label: t.download,
-        busyLabel: t.downloading,
-        variant: "ghost",
-        onClick: () => {
-          void performDownload(store, t);
+      /* @__PURE__ */ react.createElement(
+        ProcessButton,
+        {
+          busy: downloadCell.status === "pending",
+          label: t.download,
+          busyLabel: t.downloading,
+          variant: "ghost",
+          onClick: () => {
+            void performDownload(store, t);
+          }
         }
-      })
+      )
     ) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.noHfCli + " ", /* @__PURE__ */ react.createElement(
       "a",
       {
@@ -4066,7 +4153,7 @@ function card(_react, localeRef, _primitives) {
           event.target.value === "" ? void 0 : event.target.value
         )
       }
-    )), state.ui.help ? renderHelpRow(t.engineDirHelp) : null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engineFork), /* @__PURE__ */ react.createElement(
+    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineDirHelp }) : null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.engineFork), /* @__PURE__ */ react.createElement(
       "input",
       {
         style: INPUT_STYLE,
@@ -4078,7 +4165,7 @@ function card(_react, localeRef, _primitives) {
           event.target.value === "" ? void 0 : event.target.value
         )
       }
-    )), state.ui.help ? renderHelpRow(t.engineForkHelp) : null, buildMode === "local" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.buildCommands), /* @__PURE__ */ react.createElement(
+    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.engineForkHelp }) : null, buildMode === "local" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.buildCommands), /* @__PURE__ */ react.createElement(
       "input",
       {
         style: INPUT_STYLE,
@@ -4090,7 +4177,7 @@ function card(_react, localeRef, _primitives) {
           event.target.value === "" ? void 0 : event.target.value
         )
       }
-    )), state.ui.help ? renderHelpRow(t.buildCommandsHelp) : null) : null, buildMode === "docker" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.dockerTag), /* @__PURE__ */ react.createElement(
+    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.buildCommandsHelp }) : null) : null, buildMode === "docker" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE }, t.dockerTag), /* @__PURE__ */ react.createElement(
       "input",
       {
         style: INPUT_STYLE,
@@ -4102,7 +4189,7 @@ function card(_react, localeRef, _primitives) {
           event.target.value === "" ? void 0 : event.target.value
         )
       }
-    )), state.ui.help ? renderHelpRow(t.dockerTagHelp) : null) : null), hasFields ? formModel.sections.map((section) => /* @__PURE__ */ react.createElement("div", { key: section.group }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, section.group), section.fields.map((field) => {
+    )), state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.dockerTagHelp }) : null) : null), hasFields ? formModel.sections.map((section) => /* @__PURE__ */ react.createElement("div", { key: section.group }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, section.group), section.fields.map((field) => {
       const draftValue = currentDraft.config[field.key];
       const effectiveField = draftValue !== void 0 ? { ...field, value: draftValue } : field;
       return /* @__PURE__ */ react.createElement("div", { key: field.key }, renderField({
@@ -4168,7 +4255,7 @@ function card(_react, localeRef, _primitives) {
         disabled: unregisterCell.status === "pending"
       },
       t.unregister
-    ) : null), state.dirty && state.ui.help ? renderHelpRow(t.registerNeedsSave) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")) : null) : null, /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
+    ) : null), state.dirty && state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")) : null) : null, /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
       "ghost",
       {
         onClick: () => {

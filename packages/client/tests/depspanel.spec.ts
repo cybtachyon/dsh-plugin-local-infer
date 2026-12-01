@@ -9,11 +9,18 @@ import { initialCardState, type CardState } from '../src/store/types.ts'
 import { TEXT } from '../src/text.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { first, nth } from './nth.ts'
+import { ProcessButton, type ProcessButtonProps } from '../src/render/01-atoms/ProcessButton.tsx'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
+// resolveProcess expands a ProcessButton atom element into the native
+// control it draws (the process buttons became atom elements in TASK-007),
+// so the control-row reads (text, disabled, onClick) keep reaching buttons.
+function resolveProcess(e: El): El {
+  return e.type === ProcessButton ? el(ProcessButton(e.props as unknown as ProcessButtonProps)) : e
+}
 // children flattens the element's children (a single child, an array, or an
 // array carrying a nested JSX map array), dropping the null entries a JSX
 // conditional branch ({cond ? el : null}) emits into the array.
@@ -27,10 +34,12 @@ function children(e: El): El[] {
     .flatMap((x): unknown => (x === null || x === undefined ? [] : Array.isArray(x) ? x : [x]))
     .filter((x): x is unknown => x !== null && x !== undefined)
     .map(el)
+    .map(resolveProcess)
 }
 // text reads the element tree's text content.
 function text(e: El): string {
-  const c = e.props.children
+  const r = resolveProcess(e)
+  const c = r.props.children
   if (c === undefined || c === null) {
     return ''
   }
@@ -46,7 +55,7 @@ function buttons(node: unknown): El[] {
   if (node === null || node === undefined || typeof node !== 'object') {
     return []
   }
-  const e = node as El
+  const e = resolveProcess(node as El)
   const own = e.type === 'button' ? [e] : []
   return [...own, ...children(e).flatMap(buttons)]
 }

@@ -14,7 +14,8 @@
 import { CUSTOM_ARGS_BUTTONS_STYLE, CUSTOM_ARGS_GRID_STYLE, CUSTOM_ARGS_HEADER_STYLE, } from "../styles.js";
 import { INPUT_STYLE, SECTION_STYLE } from "./00-global/tokens.js";
 import { react } from "./react.js";
-import { renderButton, renderHelpRow } from "./primitives.js";
+import { renderButton } from "./primitives.js";
+import { HelpRow } from "./01-atoms/HelpRow.js";
 /**
  * normalizeCustomArgs reads the draft config's customArgs field (unknown,
  * because Config is a plain record) and returns the normalized rows: string
@@ -115,7 +116,7 @@ export function CustomArgsPanel(props) {
     });
     return (react.createElement("div", { style: { marginTop: 8 } },
         react.createElement("div", { style: SECTION_STYLE }, t.customArgsTitle),
-        state.ui.help ? renderHelpRow(t.customArgHelp) : null,
+        state.ui.help ? react.createElement(HelpRow, { text: t.customArgHelp }) : null,
         react.createElement("div", { style: { ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: 'auto' } },
             react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgKeyHeader),
             react.createElement("div", { style: CUSTOM_ARGS_HEADER_STYLE }, t.customArgValueHeader),

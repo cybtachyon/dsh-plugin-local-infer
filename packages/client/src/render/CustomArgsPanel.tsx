@@ -22,7 +22,8 @@ import {
 import { INPUT_STYLE, SECTION_STYLE } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import { react } from './react.ts'
-import { renderButton, renderHelpRow } from './primitives.tsx'
+import { renderButton } from './primitives.tsx'
+import { HelpRow } from './01-atoms/HelpRow.tsx'
 import type { CardStore } from '../store/sync.ts'
 
 /**
@@ -174,7 +175,7 @@ export function CustomArgsPanel(props: CustomArgsPanelProps): ReactNode {
   return (
     <div style={{ marginTop: 8 }}>
       <div style={SECTION_STYLE}>{t.customArgsTitle}</div>
-      {state.ui.help ? renderHelpRow(t.customArgHelp) : null}
+      {state.ui.help ? <HelpRow text={t.customArgHelp} /> : null}
       <div style={{ ...CUSTOM_ARGS_GRID_STYLE, gridTemplateRows: 'auto' }}>
         <div style={CUSTOM_ARGS_HEADER_STYLE}>{t.customArgKeyHeader}</div>
         <div style={CUSTOM_ARGS_HEADER_STYLE}>{t.customArgValueHeader}</div>

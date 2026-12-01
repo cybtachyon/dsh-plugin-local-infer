@@ -16,7 +16,8 @@
 import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "./00-global/tokens.js";
 import { PROGRESS_READOUT_SEPARATOR, deriveProviderFormMode, formatProgressReadout, isGettingInFlight, phaseLabelFor, } from "../store/derive.js";
 import { cancelProvider, deleteProvider, editProvider, newProvider, openEntryLogs, performEntryLaunch, performEntryStop, } from "../store/providers.js";
-import { renderButton, renderProcessButton, renderStateDot, } from "./primitives.js";
+import { renderButton, renderStateDot } from "./primitives.js";
+import { ProcessButton } from "./01-atoms/ProcessButton.js";
 import { react } from "./react.js";
 // The provider status dot's semantic states (the DSH StateDot contract): a
 // running engine is done (green), a stopped one is an error (red), an unsure
@@ -210,13 +211,7 @@ export function EntryLaunchButton(props) {
     // keeps its own token colors).
     const phaseLabel = phaseLabelFor(status, t);
     if (phaseLabel !== undefined) {
-        const throbber = renderProcessButton({
-            busy: true,
-            label: phaseLabel,
-            busyLabel: phaseLabel,
-            variant: 'ghost',
-            onClick: () => { },
-        });
+        const throbber = (react.createElement(ProcessButton, { busy: true, label: phaseLabel, busyLabel: phaseLabel, variant: "ghost", onClick: () => { } }));
         return status === 'sudo' ? (react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber)) : (throbber);
     }
     if (status === 'failed') {

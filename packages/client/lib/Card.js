@@ -19,14 +19,20 @@
  * launch, stop, download, and chat-template drivers).
  * @module dsh-plugin-local-infer/client/Card
  */
-import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, HELP_BUTTON_STYLE, INLINE_WARNING_STYLE, WARNING_BANNER_STYLE, } from "./styles.js";
+import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, WARNING_BANNER_STYLE } from "./styles.js";
 import { GHOST_BUTTON, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, SECTION_STYLE, SUDO_STATE_LABEL_COLOR, } from "./render/00-global/tokens.js";
 import { Keyframes } from "./render/00-global/keyframes.js";
 import { labels } from "./text.js";
-import { renderButton, renderCheckbox, renderHelpRow, renderProcessButton, renderProgressStrip, renderSelect, } from "./render/primitives.js";
+import { renderButton, renderCheckbox, renderProgressStrip, renderSelect, } from "./render/primitives.js";
 import { localeStores } from "./render/locale.js";
 import { react } from "./render/react.js";
+import { CircleButton } from "./render/01-atoms/CircleButton.js";
+import { HelpRow } from "./render/01-atoms/HelpRow.js";
+import { InlineWarning } from "./render/01-atoms/InlineWarning.js";
 import { NumberField } from "./render/01-atoms/NumberField.js";
+import { ProcessButton } from "./render/01-atoms/ProcessButton.js";
+import { RangeInput } from "./render/01-atoms/RangeInput.js";
+import { TextInput } from "./render/01-atoms/TextInput.js";
 import { ChatTemplateField, ChatTemplateStatusRow, useChatTemplateAutoDownload, } from "./render/ChatTemplateField.js";
 import { Meter } from "./render/Meter.js";
 import { CustomArgsPanel } from "./render/CustomArgsPanel.js";
@@ -53,13 +59,15 @@ function renderField(props) {
     let input;
     let comboField = false;
     if (control.kind === 'checkbox') {
-        // The checkbox is a bare native control, not a field: it keeps the
-        // browser's box size (the 32px input style would stretch it).
-        input = (react.createElement("input", { type: "checkbox", checked: value === true, disabled: field.disabled, style: {
-                accentColor: 'var(--dsw-alias-accent, #0a84ff)',
-                colorScheme: 'light dark',
-                opacity: field.disabled ? 0.5 : 1,
-            }, onChange: (event) => onValue(field.key, event.target.checked) }));
+        // The field checkbox is the Checkbox atom's unlabelled path: the bare
+        // native control keeps the browser's box size (the 32px input style
+        // would stretch it), and the row's label element already names it (the
+        // atom's doc comment records the difference from the labelled boxes).
+        input = renderCheckbox({
+            checked: value === true,
+            disabled: field.disabled,
+            onChange: (checked) => onValue(field.key, checked),
+        });
     }
     else if (control.kind === 'dropdown') {
         // The enum options plus the '' row the native select cleared with: the
@@ -122,11 +130,7 @@ function renderField(props) {
         }
         else {
             input = (react.createElement("span", { style: { display: 'flex', alignItems: 'center', gap: 8, flex: 1 } },
-                react.createElement("input", { type: "range", style: {
-                        flex: 1,
-                        accentColor: 'var(--dsw-alias-accent, #0a84ff)',
-                        colorScheme: 'light dark',
-                    }, disabled: field.disabled, min: control.min !== undefined ? control.min : 0, max: sliderCap, step: control.step !== undefined ? control.step : 1, value: numeric !== undefined ? numeric : control.min !== undefined ? control.min : 0, onChange: (event) => onValue(field.key, Number(event.target.value)) }),
+                react.createElement(RangeInput, { min: control.min, max: sliderCap, step: control.step, value: numeric, disabled: field.disabled, onChange: (next) => onValue(field.key, next) }),
                 numberEntry,
                 unitLabel));
         }
@@ -150,10 +154,10 @@ function renderField(props) {
             }, onValue: onValue, t: t }));
     }
     else {
-        // text and picker both render a free-text input; the browser has no
+        // text and picker both render the TextInput atom: the browser has no
         // native directory picker, so the path is typed.
         const placeholder = control.kind === 'text' ? control.placeholder : undefined;
-        input = (react.createElement("input", { type: "text", style: { ...INPUT_STYLE, ...(field.disabled ? { opacity: 0.5 } : {}) }, disabled: field.disabled, value: value === undefined || value === null ? '' : String(value), placeholder: placeholder ?? '', onChange: (event) => onValue(field.key, event.target.value) }));
+        input = (react.createElement(TextInput, { value: value === undefined || value === null ? '' : String(value), placeholder: placeholder, disabled: field.disabled, onChange: (next) => onValue(field.key, next) }));
     }
     // A combo field renders its own labeled rows, so it skips the outer field
     // label and the disabled-reason span (the text field greys itself out while
@@ -167,8 +171,8 @@ function renderField(props) {
             } }, field.disabledReason)) : null));
     return (react.createElement("div", { style: { marginTop: 6 } },
         body,
-        help ? renderHelpRow(field.description) : null,
-        inlineWarnings.map((warning) => (react.createElement("div", { key: warning.id, style: INLINE_WARNING_STYLE(warning.tone) }, warning.message)))));
+        help ? react.createElement(HelpRow, { text: field.description }) : null,
+        inlineWarnings.map((warning) => (react.createElement(InlineWarning, { key: warning.id, warning: warning })))));
 }
 // renderTitleBarControl draws the title-bar Launch/Stop control from the
 // lifecycle spec: the phase throbber (no click), the ghost Stop, the red
@@ -183,13 +187,7 @@ function renderField(props) {
 // throbber keeps its own token colors).
 function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
     if (control.kind === 'phase') {
-        const throbber = renderProcessButton({
-            busy: true,
-            label: control.label,
-            busyLabel: control.busyLabel,
-            variant: control.variant,
-            onClick: () => { },
-        });
+        const throbber = (react.createElement(ProcessButton, { busy: true, label: control.label, busyLabel: control.busyLabel, variant: control.variant, onClick: () => { } }));
         return control.warn === true ? (react.createElement("span", { style: { color: SUDO_STATE_LABEL_COLOR } }, throbber)) : (throbber);
     }
     if (control.kind === 'stop') {
@@ -200,25 +198,11 @@ function renderTitleBarControl(control, onControlClick, onCancel, cancelLabel) {
     }
     if (control.kind === 'getting') {
         return (react.createElement(react.Fragment, null,
-            renderProcessButton({
-                busy: control.busy,
-                label: control.label,
-                busyLabel: control.busyLabel,
-                variant: control.variant,
-                onClick: onControlClick,
-                disabled: control.disabled,
-            }),
+            react.createElement(ProcessButton, { busy: control.busy, label: control.label, busyLabel: control.busyLabel, variant: control.variant, onClick: onControlClick, disabled: control.disabled }),
             renderProgressStrip(control.progress),
             renderButton('ghost', { onClick: onCancel }, cancelLabel)));
     }
-    return renderProcessButton({
-        busy: control.busy,
-        label: control.label,
-        busyLabel: control.busyLabel,
-        variant: control.variant,
-        onClick: onControlClick,
-        disabled: control.disabled,
-    });
+    return (react.createElement(ProcessButton, { busy: control.busy, label: control.label, busyLabel: control.busyLabel, variant: control.variant, onClick: onControlClick, disabled: control.disabled }));
 }
 /**
  * card builds the browser card component factory. It has the same
@@ -473,10 +457,10 @@ export function card(_react, localeRef, _primitives) {
                 } },
                 react.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t.section),
                 react.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-                    react.createElement("button", { type: "button", style: HELP_BUTTON_STYLE(false), title: t.refresh, "aria-label": t.refresh, onClick: () => {
+                    react.createElement(CircleButton, { active: false, title: t.refresh, ariaLabel: t.refresh, onClick: () => {
                             void repriceAll(store);
                         } }, '↻'),
-                    react.createElement("button", { type: "button", style: HELP_BUTTON_STYLE(state.ui.help), title: t.helpToggle, "aria-label": t.helpToggle, "aria-pressed": state.ui.help, onClick: () => {
+                    react.createElement(CircleButton, { active: state.ui.help, pressed: state.ui.help, title: t.helpToggle, ariaLabel: t.helpToggle, onClick: () => {
                             store.dispatch({
                                 type: 'ui/patch',
                                 patch: { help: !state.ui.help },
@@ -497,7 +481,7 @@ export function card(_react, localeRef, _primitives) {
                         })),
                         onSelect: (id) => onEngine(id),
                     })),
-                state.ui.help ? renderHelpRow(t.engineHelp) : null,
+                state.ui.help ? react.createElement(HelpRow, { text: t.engineHelp }) : null,
                 (summary.modelDefaults ?? []).length > 0 || (summary.modelFiles ?? []).length > 0 ? (react.createElement("div", null,
                     react.createElement("div", { style: ROW_STYLE },
                         react.createElement("label", { style: LABEL_STYLE }, t.model),
@@ -507,7 +491,7 @@ export function card(_react, localeRef, _primitives) {
                             items: modelItems,
                             onSelect: (id) => onValue('model', id === '' ? undefined : id),
                         })),
-                    state.ui.help ? renderHelpRow(t.modelHelp) : null)) : null,
+                    state.ui.help ? react.createElement(HelpRow, { text: t.modelHelp }) : null)) : null,
                 buildModes.length > 0 ? (react.createElement("div", null,
                     react.createElement("div", { style: ROW_STYLE },
                         react.createElement("label", { style: LABEL_STYLE }, t.build),
@@ -522,7 +506,7 @@ export function card(_react, localeRef, _primitives) {
                             })),
                             onSelect: (id) => onValue('buildMode', id),
                         })),
-                    state.ui.help ? renderHelpRow(t.buildHelp) : null)) : null,
+                    state.ui.help ? react.createElement(HelpRow, { text: t.buildHelp }) : null)) : null,
                 react.createElement("div", null,
                     react.createElement("div", { style: ROW_STYLE },
                         react.createElement("label", { style: LABEL_STYLE }, t.modelDirectory),
@@ -537,7 +521,7 @@ export function card(_react, localeRef, _primitives) {
                             placeholder: typeof summary.modelDirectory === 'string' && summary.modelDirectory !== ''
                                 ? summary.modelDirectory
                                 : t.dirPlaceholder, onChange: (event) => onModelDirectory(event.target.value) })),
-                    state.ui.help ? renderHelpRow(t.modelDirHelp) : null),
+                    state.ui.help ? react.createElement(HelpRow, { text: t.modelDirHelp }) : null),
                 summary.modelStatus !== null && summary.modelStatus !== undefined && !summary.modelStatus.present
                     ? summary.modelStatus.hfCli ? (react.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 } },
                         react.createElement("span", { style: {
@@ -547,15 +531,9 @@ export function card(_react, localeRef, _primitives) {
                                 wordBreak: 'break-all',
                                 fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
                             } }, t.hfCliDetected + ' ' + summary.modelStatus.downloadCommand),
-                        renderProcessButton({
-                            busy: downloadCell.status === 'pending',
-                            label: t.download,
-                            busyLabel: t.downloading,
-                            variant: 'ghost',
-                            onClick: () => {
+                        react.createElement(ProcessButton, { busy: downloadCell.status === 'pending', label: t.download, busyLabel: t.downloading, variant: "ghost", onClick: () => {
                                 void performDownload(store, t);
-                            },
-                        }))) : (react.createElement("div", { style: { fontSize: 12, marginTop: 4 } },
+                            } }))) : (react.createElement("div", { style: { fontSize: 12, marginTop: 4 } },
                         t.noHfCli + ' ',
                         react.createElement("a", { href: summary.modelStatus.url, target: "_blank", rel: "noreferrer", style: { color: 'var(--dsw-alias-accent, #0a84ff)' } }, summary.modelStatus.url)))
                     : null,
@@ -588,13 +566,13 @@ export function card(_react, localeRef, _primitives) {
                             placeholder: engineEntry?.defaultEngineDirectory !== undefined
                                 ? engineEntry.defaultEngineDirectory
                                 : t.dirPlaceholder, onChange: (event) => onPlatform('engineDirectory', event.target.value === '' ? undefined : event.target.value) })),
-                    state.ui.help ? renderHelpRow(t.engineDirHelp) : null,
+                    state.ui.help ? react.createElement(HelpRow, { text: t.engineDirHelp }) : null,
                     react.createElement("div", { style: ROW_STYLE },
                         react.createElement("label", { style: LABEL_STYLE }, t.engineFork),
                         react.createElement("input", { style: INPUT_STYLE, type: "text", value: typeof enginePlatform.engineFork === 'string'
                                 ? enginePlatform.engineFork
                                 : '', placeholder: t.forkPlaceholder, onChange: (event) => onPlatform('engineFork', event.target.value === '' ? undefined : event.target.value) })),
-                    state.ui.help ? renderHelpRow(t.engineForkHelp) : null,
+                    state.ui.help ? react.createElement(HelpRow, { text: t.engineForkHelp }) : null,
                     buildMode === 'local' ? (react.createElement("div", null,
                         react.createElement("div", { style: ROW_STYLE },
                             react.createElement("label", { style: LABEL_STYLE }, t.buildCommands),
@@ -603,7 +581,7 @@ export function card(_react, localeRef, _primitives) {
                                     : '', placeholder: engineEntry?.defaultBuildCommand !== undefined
                                     ? engineEntry.defaultBuildCommand
                                     : '', onChange: (event) => onPlatform('buildCommands', event.target.value === '' ? undefined : event.target.value) })),
-                        state.ui.help ? renderHelpRow(t.buildCommandsHelp) : null)) : null,
+                        state.ui.help ? react.createElement(HelpRow, { text: t.buildCommandsHelp }) : null)) : null,
                     buildMode === 'docker' ? (react.createElement("div", null,
                         react.createElement("div", { style: ROW_STYLE },
                             react.createElement("label", { style: LABEL_STYLE }, t.dockerTag),
@@ -612,7 +590,7 @@ export function card(_react, localeRef, _primitives) {
                                     : '', placeholder: engineEntry?.defaultDockerTag !== undefined
                                     ? engineEntry.defaultDockerTag
                                     : '', onChange: (event) => onPlatform('dockerTag', event.target.value === '' ? undefined : event.target.value) })),
-                        state.ui.help ? renderHelpRow(t.dockerTagHelp) : null)) : null),
+                        state.ui.help ? react.createElement(HelpRow, { text: t.dockerTagHelp }) : null)) : null),
                 hasFields
                     ? formModel.sections.map((section) => (react.createElement("div", { key: section.group },
                         react.createElement("div", { style: SECTION_STYLE }, section.group),
@@ -696,7 +674,7 @@ export function card(_react, localeRef, _primitives) {
                             disabled: unregisterCell.status === 'pending',
                         }, t.unregister)
                         : null),
-                state.dirty && state.ui.help ? renderHelpRow(t.registerNeedsSave) : null,
+                state.dirty && state.ui.help ? react.createElement(HelpRow, { text: t.registerNeedsSave }) : null,
                 registerCell.status !== 'idle' && registerCell.detail !== '' ? (react.createElement("div", { style: { fontSize: 12 } }, registerCell.status === 'ok'
                     ? registerCell.detail
                     : t.registerFailed +

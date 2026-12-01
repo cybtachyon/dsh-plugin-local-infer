@@ -12,6 +12,7 @@ import { cardReducer } from '../src/store/reducer.ts'
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type ActionState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
+import { ProcessButton, type ProcessButtonProps } from '../src/render/01-atoms/ProcessButton.tsx'
 import { TEXT } from '../src/text.ts'
 import { first, nth } from './nth.ts'
 
@@ -19,6 +20,11 @@ import { first, nth } from './nth.ts'
 // element's event handlers without a renderer, so no react-dom is needed.
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
+// resolveProcess expands a ProcessButton atom element into the native
+// control it draws (the process buttons became atom elements in TASK-007).
+function resolveProcess(e: El): El {
+  return e.type === ProcessButton ? el(ProcessButton(e.props as unknown as ProcessButtonProps)) : e
+}
 // children flattens the element's children (a single child or an array),
 // dropping the null entries a JSX conditional branch ({cond ? el : null})
 // emits into the array.
@@ -30,6 +36,7 @@ function children(e: El): El[] {
   return (Array.isArray(c) ? c : [c])
     .filter((x): x is unknown => x !== null && x !== undefined)
     .map(el)
+    .map(resolveProcess)
 }
 
 // The react internals the hook dispatcher stub plugs into. React 18's hooks
@@ -369,7 +376,7 @@ describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateSta
     expect(span.props.children).toBe('HF CLI detected: hf download a-repo')
     const button = first(children(row), (c) => c.type === 'button', 'button')
     expect(button.props.children).toBe('Download template')
-    // renderProcessButton passes disabled: opts.disabled === true, so the
+    // ProcessButton passes disabled: props.disabled === true, so the
     // idle button reads false, not undefined.
     expect(button.props.disabled).toBe(false)
   })

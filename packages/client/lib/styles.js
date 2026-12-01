@@ -11,7 +11,7 @@
  * so the artifact stays free of a third platform require.
  * @module dsh-plugin-local-infer/client/styles
  */
-import { TOKEN_ACCENT, TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_FONT_MONO, TOKEN_LABEL_ERROR, TOKEN_LABEL_PRIMARY, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING, TOKEN_RADIUS_XL, TOKEN_STROKE, } from "./render/00-global/tokens.js";
+import { TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_FONT_MONO, TOKEN_LABEL_ERROR, TOKEN_LABEL_PRIMARY, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING, TOKEN_RADIUS_XL, TOKEN_STROKE, } from "./render/00-global/tokens.js";
 // The meter's segment palette. The bar reads against the full card the way
 // the NInfer calculator draws it, with the OS reserve at the far end.
 // The reserve is dark, not light: it is the card's own budget floor, not
@@ -77,19 +77,6 @@ export function WARNING_BANNER_STYLE(tone) {
                 : 'inherit',
     };
 }
-// The per-field inline warning line, painted in the same tone contract
-// as the banner.
-export function INLINE_WARNING_STYLE(tone) {
-    return {
-        fontSize: 11,
-        marginTop: 2,
-        color: tone === 'red'
-            ? TOKEN_LABEL_ERROR
-            : tone === 'amber'
-                ? TOKEN_LABEL_WARNING
-                : TOKEN_LABEL_TERTIARY,
-    };
-}
 export const FOOTER_STYLE = {
     display: 'flex',
     justifyContent: 'flex-end',
@@ -139,37 +126,5 @@ export const CUSTOM_ARGS_BUTTONS_STYLE = {
     display: 'flex',
     gap: 4,
     justifyContent: 'flex-end',
-};
-// The circular header buttons: the "?" help toggle and the refresh
-// action. The active state reads as the accent fill; the inactive state
-// as the muted outline. The help preference persists through the save
-// route, so it survives a reload.
-export function HELP_BUTTON_STYLE(active) {
-    return {
-        width: 20,
-        height: 20,
-        flex: 'none',
-        borderRadius: '50%',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 0,
-        fontSize: 12,
-        lineHeight: 1,
-        cursor: 'pointer',
-        border: '1px solid ' + (active ? TOKEN_ACCENT : TOKEN_STROKE),
-        background: active ? TOKEN_ACCENT : 'transparent',
-        color: active ? '#fff' : TOKEN_LABEL_SECONDARY,
-    };
-}
-// The per-field description line: it sits under the input column (the
-// 120px label plus the 8px row gap) in the tertiary label the disabled
-// reason reads, so a two-line description stays a quiet annotation.
-export const HELP_ROW_STYLE = {
-    fontSize: 11,
-    lineHeight: 1.4,
-    marginTop: 2,
-    marginLeft: 128,
-    color: TOKEN_LABEL_TERTIARY,
 };
 //# sourceMappingURL=styles.js.map

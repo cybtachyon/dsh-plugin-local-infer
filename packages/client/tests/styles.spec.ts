@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  BANNER_STYLE,
-  HELP_BUTTON_STYLE,
-  INLINE_WARNING_STYLE,
-  SEGMENT_COLORS,
-  WARNING_BANNER_STYLE,
-} from '../src/styles.ts'
+import { BANNER_STYLE, SEGMENT_COLORS, WARNING_BANNER_STYLE } from '../src/styles.ts'
+import { HELP_BUTTON_STYLE } from '../src/render/01-atoms/CircleButton.tsx'
+import { INLINE_WARNING_STYLE } from '../src/render/01-atoms/InlineWarning.tsx'
 import { clampPercent } from '../src/render/01-atoms/ProgressStrip.tsx'
 import {
   BUTTON_BASE,
