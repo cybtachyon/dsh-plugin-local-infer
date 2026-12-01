@@ -61,7 +61,7 @@ the mechanical derivation of `ENGINE_DEP_PLANS` from the profiles.
 
 ### Phase 3: Verification
 
- - [ ] [TASK-007-full-verification](docs/PLAN-engine-deps-TASK-007-full-verification.md)
+ - [x] [TASK-007-full-verification](docs/PLAN-engine-deps-TASK-007-full-verification.md)
 
 ## Task dependencies
 
