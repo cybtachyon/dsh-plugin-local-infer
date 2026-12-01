@@ -17,6 +17,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SUDO_PROBE_COMMAND, sudoFailureDetail } from 'dsh-plugin-local-infer/core'
 import { createNodeLifecycleHost } from '../src/adapters.ts'
+import { streamingHost } from './streamingHost.ts'
 
 // The child-process mock: the suite owns execFile (the sudo probe), exec
 // (the plain run's child), and spawn (the streaming child). Everything else
@@ -123,7 +124,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     vi.useFakeTimers()
     probeCached()
     const notify = vi.fn()
-    const host = createNodeLifecycleHost(undefined, { notify })
+    const host = streamingHost(createNodeLifecycleHost(undefined, { notify }))
     // The plain run: a bare command line settles through the exec callback.
     const child = fakeChild()
     const settle = fakeExec(child)
@@ -150,7 +151,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     const child = fakeChild()
     fakeSpawn(child)
     const notify = vi.fn()
-    const host = createNodeLifecycleHost(undefined, { notify })
+    const host = streamingHost(createNodeLifecycleHost(undefined, { notify }))
     const pending = host.runStream(LINK, () => {}, { needsSudo: true })
     await vi.advanceTimersByTimeAsync(0)
     expect(cpMock.execFile).toHaveBeenCalledTimes(1)
@@ -173,7 +174,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     const child = fakeChild()
     fakeSpawn(child)
     const notify = vi.fn()
-    const host = createNodeLifecycleHost(undefined, { notify })
+    const host = streamingHost(createNodeLifecycleHost(undefined, { notify }))
     // The short grace keeps the SIGTERM escalation off the 5 s production
     // constant, the same seam the abort tests use.
     const pending = host.runStream(LINK, () => {}, { needsSudo: true, graceMs: 100 })
@@ -216,7 +217,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
         return true
       }) as unknown as typeof process.kill)
     try {
-      const host = createNodeLifecycleHost(undefined, { notify: vi.fn() })
+      const host = streamingHost(createNodeLifecycleHost(undefined, { notify: vi.fn() }))
       const pending = host.runStream(LINK, () => {}, { needsSudo: true, graceMs: 100 })
       await vi.advanceTimersByTimeAsync(60_000)
       // The streaming host spawns the shell detached so the guard's signal
@@ -263,7 +264,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     probePrompts()
     const child = fakeChild()
     fakeSpawn(child)
-    const host = createNodeLifecycleHost(undefined, { notify: vi.fn() })
+    const host = streamingHost(createNodeLifecycleHost(undefined, { notify: vi.fn() }))
     const pending = host.runStream(LINK, () => {}, { needsSudo: true })
     await vi.advanceTimersByTimeAsync(0)
     child.events.emit('close', 0)
@@ -277,7 +278,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     probePrompts()
     const child = fakeChild()
     fakeSpawn(child)
-    const host = createNodeLifecycleHost(undefined, { notify: vi.fn() })
+    const host = streamingHost(createNodeLifecycleHost(undefined, { notify: vi.fn() }))
     const pending = host.runStream(LINK, () => {}, { needsSudo: true })
     await vi.advanceTimersByTimeAsync(0)
     child.events.emit('close', 1)

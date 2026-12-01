@@ -195,9 +195,11 @@ describe('NInfer VramModel data', () => {
         )
         if (withSpec.verdict.status === 'not-measured') continue
         // A speculative mode prices at least as much as none, so it can never
-        // fit a longer context.
+        // fit a longer context. The matcher's argument must be a number: the
+        // null cap (nothing fits) lands as 0, the value the runtime number
+        // comparison already coerces from null.
         expect(withSpec.breakdown.largestFittingContext).toBeLessThanOrEqual(
-          base.breakdown.largestFittingContext,
+          base.breakdown.largestFittingContext ?? 0,
         )
       }
     }
@@ -231,8 +233,15 @@ describe('Basalt VramModel data', () => {
       q4_0: 49152,
       k8v4: 73728,
     })
-    expect(model.kvBytesPerToken.fp16).toBeGreaterThan(model.kvBytesPerToken.int8)
-    expect(model.kvBytesPerToken.int8).toBeGreaterThan(model.kvBytesPerToken.q4_0)
+    // The keyed row reads optional; the pinned toEqual above is the presence
+    // guarantee this lookup repeats for the comparison matchers' number args.
+    const kvBytes = (format: 'fp16' | 'int8' | 'q4_0'): number => {
+      const bytes = model.kvBytesPerToken[format]
+      if (bytes === undefined) throw new Error(`no ${format} term in the KV row`)
+      return bytes
+    }
+    expect(kvBytes('fp16')).toBeGreaterThan(kvBytes('int8'))
+    expect(kvBytes('int8')).toBeGreaterThan(kvBytes('q4_0'))
     // The DeepSeek pack has no KV-format choice, so its row carries the
     // single format under the fp16 key the kv surface defaults to.
     expect(basaltVramModel('deepseek-v41-flash')?.kvBytesPerToken).toEqual({ fp16: 46080 })

@@ -151,7 +151,9 @@ describe('Strata source-build launch argv', () => {
   })
 
   it('maps the surface vision onto the wrapper yes|no and passes gpu/cpu through', () => {
-    const visionOf = (vision: string): string => {
+    // The read is indexed, so the value is optional; the assertions name the
+    // flag's partner, and a missing one reads as undefined against them.
+    const visionOf = (vision: string): string | undefined => {
       const argv = strataSourceLaunchArgs('setup.sh', { ...args, vision })
       return argv[argv.indexOf('--vision') + 1]
     }

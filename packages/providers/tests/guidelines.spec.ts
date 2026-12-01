@@ -56,11 +56,11 @@ describe('built-in guideline data', () => {
     ).toBe(true)
     // Unset tiers and an unknown host RAM stay silent.
     expect(rule('host-tiers-exceed-host-ram').when({}, baseHw)).toBe(false)
+    // A host whose RAM is unknown: the hostRamGiB key absent (the
+    // exactOptionalPropertyTypes shape of "unknown"), read by value.
+    const { hostRamGiB: _unknownRam, ...baseHwNoRam } = baseHw
     expect(
-      rule('host-tiers-exceed-host-ram').when(
-        { hostKvMib: 40 * 1024 },
-        { ...baseHw, hostRamGiB: undefined },
-      ),
+      rule('host-tiers-exceed-host-ram').when({ hostKvMib: 40 * 1024 }, baseHwNoRam),
     ).toBe(false)
   })
 

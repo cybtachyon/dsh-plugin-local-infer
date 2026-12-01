@@ -13,7 +13,13 @@ import {
 } from '../src/acquire.ts'
 import { ENGINES } from '../src/engines.ts'
 import { createNodeLifecycleHost } from '../src/adapters.ts'
-import type { CommandOutcome, LifecycleHost, RunOptions } from '../../core/lib/index.js'
+import type {
+  CommandOutcome,
+  FetchResult,
+  LifecycleHost,
+  ProcessHandle,
+  RunOptions,
+} from '../../core/lib/index.js'
 
 /**
  * A stub LifecycleHost for the Get steps. `exists` decides whether the
@@ -73,6 +79,15 @@ function stubHost(options?: {
             return outcome(command)
           },
         }),
+    // LifecycleHost requires spawn and fetch; the acquire steps never call
+    // them (git runs through run/runStream), so they stay unreachable
+    // placeholders that only satisfy the interface.
+    spawn(): ProcessHandle {
+      throw new Error('acquire steps do not spawn')
+    },
+    fetch(): Promise<FetchResult> {
+      throw new Error('acquire steps do not fetch')
+    },
   }
   return { host, state }
 }

@@ -369,9 +369,12 @@ describe('Basalt VRAM, guideline, and preset data', () => {
       os: 'linux',
       cpuThreads: 8,
     }
+    // The sm_86 card with the GPU key absent: the exactOptionalPropertyTypes
+    // shape of "no detected GPU", which the rule reads by value.
+    const { gpu: _noGpu, ...smNoGpu } = sm86
     // A basalt config on a non-Blackwell card, or with no detected GPU, fires.
     expect(rule?.when({ engine: 'basalt' }, sm86)).toBe(true)
-    expect(rule?.when({ engine: 'basalt' }, { ...sm86, gpu: undefined })).toBe(true)
+    expect(rule?.when({ engine: 'basalt' }, smNoGpu)).toBe(true)
     // A basalt config on an sm_120 card stays silent, and a non-basalt config
     // never fires the rule.
     expect(rule?.when({ engine: 'basalt' }, sm120)).toBe(false)
@@ -440,7 +443,7 @@ function basaltStubHost() {
     sequence: [] as string[],
     run: [] as string[],
     writeFile: [] as { path: string; content: string }[],
-    spawn: [] as { argv: string[]; env: Record<string, string>; cwd?: string }[],
+    spawn: [] as { argv: string[]; env: Record<string, string>; cwd?: string | undefined }[],
     killed: [] as number[],
     runOutput: {} as Record<string, string>,
     // Command substrings that read as failures, so a test prices one failing

@@ -71,6 +71,7 @@ describe('NInfer parameter surface', () => {
   it('spells the CLI flags the launcher script passes', () => {
     const argvFor = (key: string, value: unknown): string[] => {
       const spec = NINFER_PARAMETERS.find((candidate): candidate is ParameterSpec & { toArgv: (v: unknown) => string[] } => candidate.key === key)
+      if (spec === undefined) throw new Error(`no NInfer parameter "${key}"`)
       return spec.toArgv!(value)
     }
     expect(argvFor('kvDtype', 'rk4v4')).toEqual(['--kv-dtype', 'rk4v4'])

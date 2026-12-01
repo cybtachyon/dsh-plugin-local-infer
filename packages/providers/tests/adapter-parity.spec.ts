@@ -68,7 +68,7 @@ import type {
 function stubHost() {
   const state = {
     run: [] as string[],
-    spawn: [] as { argv: string[]; env: Record<string, string>; cwd?: string }[],
+    spawn: [] as { argv: string[]; env: Record<string, string>; cwd?: string | undefined }[],
     fetch: [] as string[],
     killed: [] as number[],
     exits: [] as ((exit: ProcessExitInfo) => void)[],

@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { renderInstallString } from 'dsh-plugin-local-infer/core'
-import type { HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core'
+import type { EngineDepPlan, HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core'
 import LocalInfer from 'dsh-plugin-local-infer/service'
 import { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineModeDeps } from '../src/deps.ts'
 import { BASALT_PYTHON } from '../src/engines/basalt/basaltPython.ts'
+
+// ENGINE_DEP_PLANS is keyed by loose string, so noUncheckedIndexedAccess makes
+// every read optional. The map ships a plan for each engine named here, so a
+// miss is a data break: the lookup throws instead of spreading an undefined
+// chain through the assertions.
+function depPlan(
+  engineId: 'ninfer' | 'hyperqwen' | 'llamacpp' | 'infernix' | 'strata' | 'basalt',
+): EngineDepPlan {
+  const plan = ENGINE_DEP_PLANS[engineId]
+  if (plan === undefined) throw new Error(`ENGINE_DEP_PLANS has no ${engineId} plan`)
+  return plan
+}
 
 // Every dep the shipped plans compose (engine-owned deps included), deduped by
 // object identity, plus every catalog member. The whole-catalog invariants
@@ -48,7 +60,9 @@ describe('SystemDep install data', () => {
 
   it('keys the hf CLI on every manager with its own install script', () => {
     const script = 'curl -LsSf https://hf.co/cli/install.sh | bash'
-    for (const manager of ['apt', 'dnf', 'pacman', 'brew']) {
+    // as const keeps the loop variable on the manager keys of the install
+    // map, where a widened string could not index it.
+    for (const manager of ['apt', 'dnf', 'pacman', 'brew'] as const) {
       expect(SYSTEM_DEPS.hfCli.install[manager]?.commands).toEqual([script])
     }
     // The Windows installer is the PowerShell script, not the bash one.
@@ -147,7 +161,7 @@ describe('dep probes', () => {
 
 describe('engine dep plans', () => {
   it('plans the NInfer local toolchain in the qwen-ninfer order, with the clone at the end', () => {
-    const ids = ENGINE_DEP_PLANS.ninfer.local?.linux?.map((dep) => dep.id)
+    const ids = depPlan('ninfer').local?.linux?.map((dep) => dep.id)
     expect(ids).toEqual([
       'cmake',
       'compiler',
@@ -162,7 +176,7 @@ describe('engine dep plans', () => {
   })
 
   it('plans the NInfer Windows local toolchain as the winget vcpkg route', () => {
-    const ids = ENGINE_DEP_PLANS.ninfer.local?.windows?.map((dep) => dep.id)
+    const ids = depPlan('ninfer').local?.windows?.map((dep) => dep.id)
     expect(ids).toEqual([
       'cmake',
       'ninja',
@@ -174,30 +188,30 @@ describe('engine dep plans', () => {
   })
 
   it('plans the docker runtime plus the GPU toolkit plus the hf CLI for the docker engines', () => {
-    expect(ENGINE_DEP_PLANS.ninfer.docker.linux?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('ninfer').docker.linux?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
       'hf-cli',
     ])
     // The Windows profile declares the same container route on its own object.
-    expect(ENGINE_DEP_PLANS.ninfer.docker.windows?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('ninfer').docker.windows?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
       'hf-cli',
     ])
-    expect(ENGINE_DEP_PLANS.hyperqwen.docker.linux?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('hyperqwen').docker.linux?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
       'hf-cli',
     ])
     // Hyper-Qwen is docker-only, so its local list is empty.
-    expect(ENGINE_DEP_PLANS.hyperqwen.local?.linux).toEqual([])
+    expect(depPlan('hyperqwen').local?.linux).toEqual([])
   })
 
   it('leaves the specified-not-verified engines their thin lists', () => {
     // llama.cpp builds through a thin cmake route: the compiler and Ninja its
     // build step names, the hf CLI, and git for the clone.
-    expect(ENGINE_DEP_PLANS.llamacpp.local?.linux?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('llamacpp').local?.linux?.map((dep) => dep.id)).toEqual([
       'cmake',
       'compiler',
       'ninja',
@@ -206,7 +220,7 @@ describe('engine dep plans', () => {
     ])
     // Windows hosts build the same cmake route against MSVC, plus git for
     // the clone.
-    expect(ENGINE_DEP_PLANS.llamacpp.local?.windows?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('llamacpp').local?.windows?.map((dep) => dep.id)).toEqual([
       'cmake',
       'ninja',
       'visual-studio',
@@ -216,20 +230,20 @@ describe('engine dep plans', () => {
     // Strata carries one list per build mode: the source build needs git and
     // curl, the binary install needs curl, and the docker mode needs the
     // container runtime plus the GPU toolkit.
-    expect(ENGINE_DEP_PLANS.strata.local?.linux?.map((dep) => dep.id)).toEqual(['git', 'curl'])
+    expect(depPlan('strata').local?.linux?.map((dep) => dep.id)).toEqual(['git', 'curl'])
     // The Windows START-HERE.bat compile needs the MSVC C++ workload.
-    expect(ENGINE_DEP_PLANS.strata.local?.windows?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('strata').local?.windows?.map((dep) => dep.id)).toEqual([
       'visual-studio',
       'git',
       'curl',
     ])
-    expect(ENGINE_DEP_PLANS.strata.binary?.linux?.map((dep) => dep.id)).toEqual(['curl'])
-    expect(ENGINE_DEP_PLANS.strata.binary?.windows?.map((dep) => dep.id)).toEqual(['curl'])
-    expect(ENGINE_DEP_PLANS.strata.docker.linux?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('strata').binary?.linux?.map((dep) => dep.id)).toEqual(['curl'])
+    expect(depPlan('strata').binary?.windows?.map((dep) => dep.id)).toEqual(['curl'])
+    expect(depPlan('strata').docker.linux?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
     ])
-    expect(ENGINE_DEP_PLANS.strata.docker.windows?.map((dep) => dep.id)).toEqual([
+    expect(depPlan('strata').docker.windows?.map((dep) => dep.id)).toEqual([
       'docker',
       'nvidia-container-toolkit',
     ])
@@ -238,12 +252,12 @@ describe('engine dep plans', () => {
   it('derives every plan entry from the engine OS profiles', () => {
     // An engine that ships no container image carries empty docker entries on
     // both OS profiles instead of a missing key.
-    expect(ENGINE_DEP_PLANS.infernix.docker).toEqual({ linux: [], windows: [] })
-    expect(ENGINE_DEP_PLANS.basalt.docker).toEqual({ linux: [], windows: [] })
+    expect(depPlan('infernix').docker).toEqual({ linux: [], windows: [] })
+    expect(depPlan('basalt').docker).toEqual({ linux: [], windows: [] })
     // The binary key rides only the engine whose profiles declare it.
-    expect(ENGINE_DEP_PLANS.ninfer.binary).toBeUndefined()
-    expect(ENGINE_DEP_PLANS.infernix.binary).toBeUndefined()
-    expect(ENGINE_DEP_PLANS.basalt.binary).toBeUndefined()
+    expect(depPlan('ninfer').binary).toBeUndefined()
+    expect(depPlan('infernix').binary).toBeUndefined()
+    expect(depPlan('basalt').binary).toBeUndefined()
     // The seam reads the same profile field the derivation composes.
     expect(engineModeDeps('llamacpp', 'local', 'windows').map((dep) => dep.id)).toEqual([
       'cmake',
@@ -258,7 +272,7 @@ describe('engine dep plans', () => {
   })
 
   it('renders the NInfer local apt block over the qwen-ninfer package set', () => {
-    const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.local?.linux ?? [], APT)
+    const block = renderInstallString(depPlan('ninfer').local?.linux ?? [], APT)
     expect(block).toContain('sudo apt install cmake')
     expect(block).toContain('sudo apt install g++')
     expect(block).toContain('sudo apt install ninja-build')
@@ -272,7 +286,7 @@ describe('engine dep plans', () => {
   })
 
   it('renders the NInfer local pacman block over the Arch package set', () => {
-    const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.local?.linux ?? [], PACMAN)
+    const block = renderInstallString(depPlan('ninfer').local?.linux ?? [], PACMAN)
     expect(block).toContain('sudo pacman -S --noconfirm cmake')
     expect(block).toContain('sudo pacman -S --noconfirm gcc')
     expect(block).toContain('sudo pacman -S --noconfirm ninja')
@@ -286,7 +300,7 @@ describe('engine dep plans', () => {
   })
 
   it('names the by-hand note for the GPU toolkit on brew, where no command set exists', () => {
-    const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.docker.linux ?? [], {
+    const block = renderInstallString(depPlan('ninfer').docker.linux ?? [], {
       ...APT,
       packageManager: 'brew',
     })
@@ -302,7 +316,7 @@ describe('engine dep plans', () => {
       wsl2: false,
       packageManager: 'winget',
     }
-    const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.local?.windows ?? [], WINDOWS)
+    const block = renderInstallString(depPlan('ninfer').local?.windows ?? [], WINDOWS)
     expect(block).toContain('# System dependencies on Windows')
     expect(block).toContain('# Package manager: winget')
     expect(block).toContain('winget install Kitware.CMake')

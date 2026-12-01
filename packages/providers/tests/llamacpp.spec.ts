@@ -57,6 +57,7 @@ describe('llama.cpp parameter surface', () => {
         (candidate): candidate is ParameterSpec & { toArgv: (v: unknown) => string[] } =>
           candidate.key === key,
       )
+      if (spec === undefined) throw new Error(`no llama.cpp parameter "${key}"`)
       return spec.toArgv!(value)
     }
     expect(argvFor('ctxSize', 8192)).toEqual(['--ctx-size', '8192'])

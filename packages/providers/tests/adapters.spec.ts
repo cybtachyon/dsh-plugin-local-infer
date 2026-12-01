@@ -30,6 +30,7 @@ import type {
   RunOptions,
 } from '../../core/lib/index.js'
 import { hubCacheModelDirectory } from '../../core/lib/index.js'
+import { StreamingHost, streamingHost } from './streamingHost.ts'
 
 const HW: HardwareProfile = { dockerAvailable: true, wsl2: false, os: 'linux', cpuThreads: 8 }
 
@@ -46,7 +47,7 @@ function stubHost() {
     // profile's shell, e.g. pwsh.exe for the Windows vcpkg route);
     // undefined when the call kept the host's default shell.
     runShells: [] as (string | undefined)[],
-    spawn: [] as { argv: string[]; env: Record<string, string>; cwd?: string }[],
+    spawn: [] as { argv: string[]; env: Record<string, string>; cwd?: string | undefined }[],
     fetch: [] as string[],
     killed: [] as number[],
     exits: [] as ((exit: ProcessExitInfo) => void)[],
@@ -62,7 +63,9 @@ function stubHost() {
     // check count, the dirty status) without a real git repo.
     runOutput: {} as Record<string, string>,
   }
-  const host: LifecycleHost = {
+  // StreamingHost: the stub always provides runStream, so the deploy and
+  // rebuild suites call it without narrowing the optional member.
+  const host: StreamingHost = {
     async run(command: string, options?: RunOptions): Promise<CommandOutcome> {
       state.run.push(command)
       state.runShells.push(options?.shell)
@@ -2541,7 +2544,7 @@ describe('nodeLifecycleHost (the live host the service wires in)', () => {
   })
 
   it('streams a command run in the shell named by the options', async () => {
-    const host = createNodeLifecycleHost()
+    const host = streamingHost(createNodeLifecycleHost())
     const shell = process.platform === 'win32' ? 'pwsh.exe' : 'sh'
     const command =
       process.platform === 'win32'
@@ -2583,7 +2586,7 @@ describe('nodeLifecycleHost (the live host the service wires in)', () => {
   }, 15000)
 
   it('SIGTERMs a SIGINT-ignoring child after the abort grace period (runStream)', async () => {
-    const host = createNodeLifecycleHost()
+    const host = streamingHost(createNodeLifecycleHost())
     const controller = new AbortController()
     // The same SIGINT-trapping child, streamed: the close event settles the
     // promise with the signal-killed detail, and the marker proves the

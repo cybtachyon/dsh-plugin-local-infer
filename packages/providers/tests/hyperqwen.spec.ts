@@ -37,6 +37,7 @@ describe('Hyper-Qwen parameter surface', () => {
         (candidate): candidate is ParameterSpec & { toEnv: (v: unknown) => [string, string] } =>
           candidate.key === key,
       )
+      if (spec === undefined) throw new Error(`no Hyper-Qwen parameter "${key}"`)
       return spec.toEnv!(value)
     }
     expect(envFor('spec', 'dflash2')).toEqual(['SPEC', 'dflash2'])
