@@ -16,6 +16,12 @@ token constant in `render/00-global/tokens.ts`.
   `rgba(255,159,10,0.12)` and `#ff9f0a`.
 - `03-layouts/Card.tsx` (was `Card.tsx:700`) uses `font-mono` with the bare `monospace` fallback;
   `:837` matches `TOKEN_FONT_MONO`.
+- `--dsw-alias-background-tertiary` reads two fallback values (found in the TASK-004 review): the
+  layer-1 composites nest it with `rgba(128,128,128,0.12)` (`00-global/tokens.ts`
+  `TOKEN_FILL_LAYER_1`, `01-atoms/NumberField.tsx` was `:106`, `03-layouts/OrchestratorCard.tsx` was
+  `:56`, `01-atoms/SelectPill.tsx` was `:51`), while the direct reads use `rgba(128,128,128,0.08)`
+  (`02-components/DepsPanel.tsx` carrying `INSTALL_BLOCK_STYLE`, was `styles.ts:145`, and the
+  `01-atoms` status pill, was `render/primitives.tsx:208`).
 - The hand-duplicated `var(--dsw-alias-label-error, #ff3b30)` (was `Card.tsx:382` and
   `render/ProviderList.tsx:343`) becomes the named token.
 - Where a divergence turns out to be intentional, keep it and say why in a one-line comment at the

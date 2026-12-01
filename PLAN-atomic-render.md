@@ -81,7 +81,7 @@ Rules this refactor adds to the AGENTS.md baseline:
 - [x] [TASK-001-global-design-tokens](docs/PLAN-atomic-render-TASK-001-global-design-tokens.md)
 - [x] [TASK-002-global-runtime-seams](docs/PLAN-atomic-render-TASK-002-global-runtime-seams.md)
 - [x] [TASK-003-global-keyframes-and-scope](docs/PLAN-atomic-render-TASK-003-global-keyframes-and-scope.md)
-- [ ] [TASK-004-refactor-global-tier](docs/PLAN-atomic-render-TASK-004-refactor-global-tier.md)
+- [x] [TASK-004-refactor-global-tier](docs/PLAN-atomic-render-TASK-004-refactor-global-tier.md)
 
 ### Phase 2 - Atom tier (`render/01-atoms`)
 
