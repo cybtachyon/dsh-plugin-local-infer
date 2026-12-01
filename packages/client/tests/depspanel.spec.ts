@@ -8,7 +8,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { TEXT } from '../src/text.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
-import { nth } from './nth.ts'
+import { first, nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
@@ -463,9 +463,8 @@ describe('the deps panel control handlers (render/DepsPanel.tsx)', () => {
     store.dispatch({ type: 'action/start', key: 'get' })
     const root = el(DepsPanel({ store, t }))
     const controlRow = cell(root, 3)
-    const cancelButton = buttons(controlRow).find((b) => text(b) === t.cancel)
-    expect(cancelButton).toBeDefined()
-    ;(cancelButton!.props.onClick as () => void)()
+    const cancelButton = first(buttons(controlRow), (b) => text(b) === t.cancel, 'cancel button')
+    ;(cancelButton.props.onClick as () => void)()
     // performGetCancel aborted the tracked run and cleared the readout.
     expect(controller.signal.aborted).toBe(true)
     expect(state().ui.getProgress).toBeNull()

@@ -14,14 +14,10 @@ import type {
   ProcessExitInfo,
   ProcessHandle,
 } from '../src/index.ts'
+import { neverSpawn, processPlan } from './fixtures.ts'
 
 const HW: HardwareProfile = { dockerAvailable: false, wsl2: false, os: 'linux', cpuThreads: 4 }
-const PLAN: LaunchPlan = {
-  engineId: 'stub',
-  kind: 'process',
-  port: 8080,
-  healthUrl: 'http://127.0.0.1:8080/health',
-}
+const PLAN: LaunchPlan = processPlan('stub')
 
 /**
  * HOST is the LifecycleHost the stub adapter binds through the base
@@ -30,9 +26,7 @@ const PLAN: LaunchPlan = {
  */
 const HOST: LifecycleHost = {
   run: async () => ({ ok: true }),
-  spawn: () => {
-    throw new Error('the fixture host is never spawned through')
-  },
+  spawn: neverSpawn,
   fetch: async () => ({ status: 200, ok: true }),
 }
 
@@ -58,13 +52,7 @@ class StubAdapter extends EngineAdapter {
   }
 
   renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-    return {
-      engineId: this.id,
-      kind: 'process',
-      argv: ['stub-serve'],
-      port: 8080,
-      healthUrl: PLAN.healthUrl,
-    }
+    return { ...processPlan(this.id), argv: ['stub-serve'] }
   }
 
   // No healthCheck here on purpose: the contract test drives the base poll.
@@ -179,9 +167,7 @@ describe('core domain model', () => {
         runs.push(command)
         return { ok: true }
       },
-      spawn: () => {
-        throw new Error('the fixture host is never spawned through')
-      },
+      spawn: neverSpawn,
       fetch: async () => ({ status: 200, ok: true }),
     }
     class StopAdapter extends EngineAdapter {
@@ -198,12 +184,7 @@ describe('core domain model', () => {
       }
 
       renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-        return {
-          engineId: this.id,
-          kind: 'process',
-          port: 8080,
-          healthUrl: 'http://127.0.0.1:8080/health',
-        }
+        return processPlan(this.id)
       }
 
       override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -229,13 +210,7 @@ describe('core domain model', () => {
         return ['stub stop']
       }
     }
-    const plan = (over: Partial<LaunchPlan>): LaunchPlan => ({
-      engineId: 'stop',
-      kind: 'process',
-      port: 8080,
-      healthUrl: 'http://127.0.0.1:8080/health',
-      ...over,
-    })
+    const plan = (over: Partial<LaunchPlan>): LaunchPlan => ({ ...processPlan('stop'), ...over })
 
     // The docker head fires only for a docker plan that names a container.
     runs.length = 0
@@ -292,9 +267,7 @@ describe('core domain model', () => {
     let fetchStatus = 200
     const host: LifecycleHost = {
       run: async () => ({ ok: true }),
-      spawn: () => {
-        throw new Error('the fixture host is never spawned through')
-      },
+      spawn: neverSpawn,
       fetch: async () => {
         fetched.push(fetchStatus)
         return { status: fetchStatus, ok: fetchStatus === 200 }
@@ -314,12 +287,7 @@ describe('core domain model', () => {
       }
 
       renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-        return {
-          engineId: this.id,
-          kind: 'process',
-          port: 8080,
-          healthUrl: 'http://127.0.0.1:8080/health',
-        }
+        return processPlan(this.id)
       }
 
       override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -332,10 +300,7 @@ describe('core domain model', () => {
       }
     }
     const plan = (over: Partial<LaunchPlan> = {}): LaunchPlan => ({
-      engineId: 'health',
-      kind: 'process',
-      port: 8080,
-      healthUrl: 'http://127.0.0.1:8080/health',
+      ...processPlan('health'),
       ...over,
     })
 
@@ -419,12 +384,7 @@ describe('core domain model', () => {
       }
 
       renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-        return {
-          engineId: this.id,
-          kind: 'process',
-          port: 8080,
-          healthUrl: 'http://127.0.0.1:8080/health',
-        }
+        return processPlan(this.id)
       }
 
       override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
@@ -552,19 +512,11 @@ describe('core domain model', () => {
 
   it('accepts a plan with a configFile and a plan without one', () => {
     const withFile: LaunchPlan = {
-      engineId: 'stub',
-      kind: 'process',
+      ...processPlan('stub'),
       argv: ['basalt-serve'],
-      port: 8080,
-      healthUrl: PLAN.healthUrl,
       configFile: { path: '/tmp/basalt_config.json', content: '{"server":{}}' },
     }
-    const without: LaunchPlan = {
-      engineId: 'stub',
-      kind: 'process',
-      port: 8080,
-      healthUrl: PLAN.healthUrl,
-    }
+    const without: LaunchPlan = processPlan('stub')
     expect(withFile.configFile).toEqual({ path: '/tmp/basalt_config.json', content: '{"server":{}}' })
     expect(without.configFile).toBeUndefined()
   })

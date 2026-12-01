@@ -208,7 +208,7 @@ function chipRow(root: El): El | null {
 
 // tagTone reads the native Tag fallback's tone color off a chip's tag span.
 function tagTone(chip: El): string {
-  const tag = children(chip)[0]!
+  const tag = nth(children(chip), 0)
   return (tag.props.style as Record<string, unknown>).color as string
 }
 

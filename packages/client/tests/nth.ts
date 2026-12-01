@@ -10,3 +10,15 @@ export function nth<T>(list: readonly T[], index: number): T {
   }
   return item
 }
+
+// first returns the entry a predicate names from a list the test built at
+// runtime: the nth guard for the predicate reads (find the select, find the
+// button with a text) where an index is not the locator. A list holding no
+// match fails naming the wanted entry.
+export function first<T>(list: readonly T[], predicate: (item: T) => boolean, want: string): T {
+  const item = list.find(predicate)
+  if (item === undefined) {
+    throw new Error(`no ${want} in a ${list.length}-item list`)
+  }
+  return item
+}

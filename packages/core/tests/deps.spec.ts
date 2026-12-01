@@ -22,6 +22,7 @@ import type {
   LifecycleHost,
   ParameterSpec,
 } from '../src/index.ts'
+import { neverSpawn, processPlan } from './fixtures.ts'
 
 const HW: HardwareProfile = {
   os: 'linux',
@@ -42,9 +43,7 @@ const { packageManager: _pm, ...HW_NO_PM } = HW
  */
 const HOST: LifecycleHost = {
   run: async () => ({ ok: true }),
-  spawn: () => {
-    throw new Error('the fixture host is never spawned through')
-  },
+  spawn: neverSpawn,
   fetch: async () => ({ status: 200, ok: true }),
 }
 
@@ -126,7 +125,7 @@ describe('planDeps', () => {
     }
 
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-      return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      return processPlan(this.id)
     }
 
     override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
@@ -160,7 +159,7 @@ describe('planDeps', () => {
     }
 
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-      return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      return processPlan(this.id)
     }
 
     override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {

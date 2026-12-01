@@ -13,7 +13,7 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type ActionState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { TEXT } from '../src/text.ts'
-import { nth } from './nth.ts'
+import { first, nth } from './nth.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element's event handlers without a renderer, so no react-dom is needed.
@@ -157,7 +157,7 @@ function renderField(
 // primitives seed).
 function selectOf(outer: El): El {
   const row = nth(children(outer), 0)
-  return children(row).find((c) => c.type === 'select') as El
+  return first(children(row), (c) => c.type === 'select', 'select')
 }
 
 // The selected option's text: the native fallback carries no label prop
@@ -348,57 +348,67 @@ describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateSta
     )
   }
 
+  // statusRow renders the hint row unwrapped: the null answer belongs to the
+  // present-template case, so every case reading the row prices a bug.
+  function statusRow(status: ChatTemplateStatusModel, cell: ActionState, onDownload: () => void): El {
+    const outer = renderRow(status, cell, onDownload)
+    if (outer === null) {
+      throw new Error('the absent-template hint rendered nothing')
+    }
+    return outer
+  }
+
   it('renders nothing for a present template', () => {
     expect(renderRow({ ...STATUS, present: true }, { status: 'idle', detail: '' }, () => {})).toBeNull()
   })
 
   it('names the command and offers the Download button with the hf CLI', () => {
-    const outer = renderRow(STATUS, { status: 'idle', detail: '' }, () => {})
-    const row = nth(children(outer as El), 0)
+    const outer = statusRow(STATUS, { status: 'idle', detail: '' }, () => {})
+    const row = nth(children(outer), 0)
     const span = nth(children(row), 0)
     expect(span.props.children).toBe('HF CLI detected: hf download a-repo')
-    const button = children(row).find((c) => c.type === 'button')
-    expect(button?.props.children).toBe('Download template')
+    const button = first(children(row), (c) => c.type === 'button', 'button')
+    expect(button.props.children).toBe('Download template')
     // renderProcessButton passes disabled: opts.disabled === true, so the
     // idle button reads false, not undefined.
-    expect(button?.props.disabled).toBe(false)
+    expect(button.props.disabled).toBe(false)
   })
 
   it('shows the busy button while the cell is pending', () => {
-    const outer = renderRow(STATUS, { status: 'pending', detail: '' }, () => {})
-    const row = nth(children(outer as El), 0)
-    const button = children(row).find((c) => c.type === 'button')
-    expect(button?.props.disabled).toBe(true)
-    expect(button?.props['aria-label']).toBe('downloading template...')
+    const outer = statusRow(STATUS, { status: 'pending', detail: '' }, () => {})
+    const row = nth(children(outer), 0)
+    const button = first(children(row), (c) => c.type === 'button', 'button')
+    expect(button.props.disabled).toBe(true)
+    expect(button.props['aria-label']).toBe('downloading template...')
   })
 
   it('shows the command as copyable text without the CLI', () => {
-    const outer = renderRow(
+    const outer = statusRow(
       { ...STATUS, hfCli: false },
       { status: 'idle', detail: '' },
       () => {},
     )
-    const row = nth(children(outer as El), 0)
+    const row = nth(children(outer), 0)
     const span = nth(children(row), 0)
     expect(span.props.children).toBe('No HF CLI detected, url: hf download a-repo')
     expect(children(row).find((c) => c.type === 'button')).toBeUndefined()
   })
 
   it('maps an ok cell to the localized success note', () => {
-    const outer = renderRow(STATUS, { status: 'ok', detail: 'ok' }, () => {})
-    const note = children(outer as El)[1]
-    expect(note?.props.children).toBe('template download complete')
+    const outer = statusRow(STATUS, { status: 'ok', detail: 'ok' }, () => {})
+    const note = nth(children(outer), 1)
+    expect(note.props.children).toBe('template download complete')
   })
 
   it('maps an error cell to the localized failure note with the detail', () => {
-    const outer = renderRow(STATUS, { status: 'error', detail: 'no such repo' }, () => {})
-    const note = children(outer as El)[1]
-    expect(note?.props.children).toBe('template download failed: no such repo')
+    const outer = statusRow(STATUS, { status: 'error', detail: 'no such repo' }, () => {})
+    const note = nth(children(outer), 1)
+    expect(note.props.children).toBe('template download failed: no such repo')
   })
 
   it('renders no note while the cell is idle', () => {
-    const outer = renderRow(STATUS, { status: 'idle', detail: '' }, () => {})
-    expect(children(outer as El)[1]).toBeUndefined()
+    const outer = statusRow(STATUS, { status: 'idle', detail: '' }, () => {})
+    expect(children(outer)[1]).toBeUndefined()
   })
 })
 

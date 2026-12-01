@@ -14,6 +14,7 @@ import type {
   PresetSource,
 } from 'dsh-plugin-local-infer/core'
 import LocalInfer from '../src/index.ts'
+import { processPlan } from './fixtures.ts'
 
 const HW: HardwareProfile = {
   dockerAvailable: true,
@@ -66,7 +67,7 @@ class SurfaceAdapter extends EngineAdapter {
   }
 
   renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-    return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+    return processPlan(this.id)
   }
 
   override async healthCheck() {

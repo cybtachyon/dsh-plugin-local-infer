@@ -50,6 +50,7 @@ import LocalInfer, {
   runHardwareProbes,
 } from '../src/index.ts'
 import type { EngineDeathEvent } from '../src/types.ts'
+import { processPlan } from './fixtures.ts'
 
 const HW: HardwareProfile = { dockerAvailable: false, wsl2: false, os: 'linux', cpuThreads: 4 }
 
@@ -79,7 +80,7 @@ class StubAdapter extends EngineAdapter {
   }
 
   renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-    return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+    return processPlan(this.id)
   }
 
   override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
@@ -833,6 +834,39 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
 })
 
 describe('ctx.localInfer model registration (Phase 6)', () => {
+  // SettingsOp is one path op of a settings mutate call.
+  type SettingsOp = { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] }
+
+  // applyOp applies one SettingsOp to a stored section: set walks (and
+  // creates) the object path and writes the leaf, unset deletes it. Both
+  // fake settings fixtures share this rule.
+  function applyOp(stored: { value: Record<string, unknown> }, op: SettingsOp): void {
+    // Iterating the slice keeps each key a string (an indexed read would
+    // widen it to `string | undefined` under noUncheckedIndexedAccess).
+    if (op.op === 'set') {
+      let target: Record<string, unknown> = stored.value
+      for (const key of op.path.slice(0, -1)) {
+        if (target[key] === null || typeof target[key] !== 'object') {
+          target[key] = {}
+        }
+        target = target[key] as Record<string, unknown>
+      }
+      const leaf = op.path[op.path.length - 1]
+      if (leaf !== undefined) {
+        target[leaf] = op.value
+      }
+    } else {
+      let target: Record<string, unknown> | undefined = stored.value
+      for (const key of op.path.slice(0, -1)) {
+        target = target?.[key] as Record<string, unknown> | undefined
+      }
+      const leaf = op.path[op.path.length - 1]
+      if (target !== undefined && leaf !== undefined) {
+        delete target[leaf]
+      }
+    }
+  }
+
   /**
    * A stateful fake of the dsh-settings seam: describe reads the stored
    * section values, and mutate applies the path ops to them, so the
@@ -857,36 +891,6 @@ describe('ctx.localInfer model registration (Phase 6)', () => {
       return stored
     }
 
-    function applyOp(
-      stored: { value: Record<string, unknown>; revision: number },
-      op: { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] },
-    ): void {
-      // Iterating the slice keeps each key a string (an indexed read would
-      // widen it to `string | undefined` under noUncheckedIndexedAccess).
-      if (op.op === 'set') {
-        let target: Record<string, unknown> = stored.value
-        for (const key of op.path.slice(0, -1)) {
-          if (target[key] === null || typeof target[key] !== 'object') {
-            target[key] = {}
-          }
-          target = target[key] as Record<string, unknown>
-        }
-        const leaf = op.path[op.path.length - 1]
-        if (leaf !== undefined) {
-          target[leaf] = op.value
-        }
-      } else {
-        let target: Record<string, unknown> | undefined = stored.value
-        for (const key of op.path.slice(0, -1)) {
-          target = target?.[key] as Record<string, unknown> | undefined
-        }
-        const leaf = op.path[op.path.length - 1]
-        if (target !== undefined && leaf !== undefined) {
-          delete target[leaf]
-        }
-      }
-    }
-
     const settings = {
       describe: (options?: { redactSecrets?: boolean }) => {
         void options
@@ -907,10 +911,7 @@ describe('ctx.localInfer model registration (Phase 6)', () => {
       },
       mutate: async (
         ns: string,
-        ops: readonly (
-          | { op: 'set'; path: string[]; value: unknown }
-          | { op: 'unset'; path: string[] }
-        )[],
+        ops: readonly SettingsOp[],
         expectedRevision?: number,
       ) => {
         const stored = section(ns)
@@ -1119,28 +1120,10 @@ describe('ctx.localInfer model registration (Phase 6)', () => {
       if (s === undefined) { s = { value: {}, revision: 0 }; sections[ns] = s }
       return s
     }
-    function applyOp(stored: { value: Record<string, unknown> }, op: { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] }) {
-      // Iterating the slice keeps each key a string (an indexed read would
-      // widen it to `string | undefined` under noUncheckedIndexedAccess).
-      if (op.op === 'set') {
-        let target: Record<string, unknown> = stored.value
-        for (const key of op.path.slice(0, -1)) {
-          if (target[key] === null || typeof target[key] !== 'object') target[key] = {}
-          target = target[key] as Record<string, unknown>
-        }
-        const leaf = op.path[op.path.length - 1]
-        if (leaf !== undefined) target[leaf] = op.value
-      } else {
-        let target: Record<string, unknown> | undefined = stored.value
-        for (const key of op.path.slice(0, -1)) target = target?.[key] as Record<string, unknown> | undefined
-        const leaf = op.path[op.path.length - 1]
-        if (target !== undefined && leaf !== undefined) delete target[leaf]
-      }
-    }
     const arraySettings = {
       // The SettingsForms contract: describe answers with the bare array.
       describe: () => Object.entries(sections).map(([ns, s]) => ({ ns, revision: s.revision, value: s.value })),
-      mutate: async (ns: string, ops: readonly ({ op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] })[], expectedRevision?: number) => {
+      mutate: async (ns: string, ops: readonly SettingsOp[], expectedRevision?: number) => {
         const stored = section(ns)
         if (expectedRevision !== undefined && expectedRevision !== stored.revision) return { ok: false, error: { message: 'conflict' } }
         for (const op of ops) applyOp(stored, op)
@@ -1616,7 +1599,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
       return []
     }
     renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
-      return { engineId: this.id, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      return processPlan(this.id)
     }
     override launchSignature(): EngineLaunchSignature {
       return this.signature

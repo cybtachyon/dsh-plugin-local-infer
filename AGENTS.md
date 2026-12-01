@@ -6,7 +6,7 @@
 
 # Architecture
 
-- PNPM Workspace: `packages/{core,service,providers,tool,ui,bundle}`.
+- PNPM Workspace: `packages/{core,service,providers,orchestrator,tool,ui,client,bundle}`.
   - `./package.json` is the installable bundle
   - Packages mounted with (`dsh.bundle.patch` → `cordis.patch.yml`).
 - **core** is the parameter ↔ hardware data model:
@@ -44,6 +44,10 @@
 - **providers** The concrete adapters (NInfer, Hyper-Qwen, llama.cpp,
   Strata etc.) and the data: parameter surfaces, measured VRAM models, presets,
   built-in guidelines, per-OS install blocks, and the engine registry.
+- **orchestrator** is the editable Orchestrator Prompt component: a prompt
+  persisted under `~/.dsh/local-infer`, defaulted from the shipped
+  `prompt.md`, and injected into the system prompt while the component is
+  enabled.
 - **tool** registers the model-facing tools:
   - **ui** carries the web routes (`/local-infer/*`) and the render models.
   - **client** is the browser card source:
