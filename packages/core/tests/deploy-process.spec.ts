@@ -144,23 +144,23 @@ function processPlan(over: Partial<LaunchPlan> = {}): LaunchPlan {
 const PLATFORM = { engineId: 'proc', engineDirectory: '/engine' }
 
 describe('deploy dispatches on the plan kind', () => {
-  it('routes docker plans to the docker rule and compose plans to a no-compose failure', async () => {
+  it('routes docker plans to the docker rule and compose plans to the compose up rule', async () => {
     resetFixture()
-    // The docker-capable engines' docker branch and the dead compose branch
-    // both run from the base dispatcher now; an engine that declares no
-    // image fails the docker plan, and an engine that renders no compose
-    // plan fails a compose plan instead of the former no-op.
+    // The docker-capable engines' docker branch runs from the base dispatcher
+    // now; an engine that declares no image fails the docker plan. The
+    // compose branch (TASK-013) is the shared up rule the compose engine
+    // inherits: the plan kind picks it, so any engine hands a compose plan to
+    // the formatter and the audited up run.
     const dockerPlan = processPlan({ kind: 'docker', argv: ['docker', 'run', 'stub/image'] })
     expect(await new ProcessAdapter(ACQUIRE).deploy(dockerPlan)).toEqual({
       ok: false,
       detail: 'proc ships no docker image',
     })
     const composePlan = processPlan({ kind: 'compose' })
-    expect(await new ProcessAdapter(ACQUIRE).deploy(composePlan)).toEqual({
-      ok: false,
-      detail: 'proc renders no compose plan',
-    })
-    expect(fx.calls).toEqual([])
+    expect(await new ProcessAdapter(ACQUIRE).deploy(composePlan)).toEqual({ ok: true })
+    expect(fx.calls).toEqual([
+      'run docker compose -f docker-compose.yml --profile single up --pull always -d',
+    ])
   })
 
   it('runs the process sequence for a process plan', async () => {

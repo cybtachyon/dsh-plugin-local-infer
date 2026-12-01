@@ -1,20 +1,19 @@
 /**
  * The Hyper-Qwen engine adapter. HyperQwenAdapter is the docker-compose
  * engine. `renderLaunch` renders a compose plan (the compose file, the
- * profile, and the `.env` the spec surface maps to); `deploy` runs
- * `docker compose up`; the base healthCheck polls the health URL (the compose
- * engine tracks no child for the poll to ride); `stop` runs
+ * profile, and the `.env` the spec surface maps to); the base `deploy` runs
+ * `docker compose up`, the base healthCheck polls the health URL (the compose
+ * engine tracks no child for the poll to ride), and the base `stop` runs
  * `docker compose down`.
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { CommandLogger, Config, DeployOptions, DeployResult, EngineAcquirer, EngineLaunchSignature, EnginePlatformConfig, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { Config, EngineAcquirer, EngineLaunchSignature, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
- * HyperQwenAdapter is the docker-compose engine. `renderLaunch` renders a
- * compose plan (the compose file, the profile, and the `.env` the spec surface
- * maps to); `deploy` runs `docker compose up`; the base healthCheck polls the
- * health URL (the compose engine tracks no child for the poll to ride);
- * `stop` runs `docker compose down`.
+ * HyperQwenAdapter is the docker-compose engine: it renders the compose plan
+ * and carries the parameter and profile data, and inherits the compose up
+ * (the dockerTag stamp and the Auto Rebuild `--pull` rule included), the
+ * health poll, and the compose down from the base.
  */
 export declare class HyperQwenAdapter extends EngineAdapter {
     readonly id = "hyperqwen";
@@ -35,8 +34,6 @@ export declare class HyperQwenAdapter extends EngineAdapter {
     };
     launchSignature(config?: Config): EngineLaunchSignature;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
-    deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
-    stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
     private profile;
 }
 //# sourceMappingURL=hyperqwenAdapter.d.ts.map

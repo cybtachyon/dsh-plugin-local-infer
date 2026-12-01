@@ -98,7 +98,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-010-base-healthcheck](docs/PLAN-adapter-base-TASK-010-base-healthcheck.md)
  - [x] [TASK-011-base-deploy-docker](docs/PLAN-adapter-base-TASK-011-base-deploy-docker.md)
  - [x] [TASK-012-base-deploy-process](docs/PLAN-adapter-base-TASK-012-base-deploy-process.md)
- - [ ] [TASK-013-base-deploy-compose](docs/PLAN-adapter-base-TASK-013-base-deploy-compose.md)
+ - [x] [TASK-013-base-deploy-compose](docs/PLAN-adapter-base-TASK-013-base-deploy-compose.md)
  - [ ] [TASK-014-base-model-download](docs/PLAN-adapter-base-TASK-014-base-model-download.md)
  - [ ] [TASK-015-base-config-file-support](docs/PLAN-adapter-base-TASK-015-base-config-file-support.md)
  - [ ] [TASK-016-base-launch-signature](docs/PLAN-adapter-base-TASK-016-base-launch-signature.md)
@@ -174,9 +174,9 @@ already lives in the core base; every row below is carried per adapter.
 | 4 | `buildMode(config)` | ninfer:374-376, llamacpp:300-302, strata:526-534 | confirmed: ninfer and llamacpp carry the identical two-mode copy (default `local`); strata carries the three-mode copy defaulting to `binary`. Each method branches on it (renderLaunch, launchSignature, deploy). Unified by TASK-008: the resolution lives once on the base (`EngineAdapter.buildMode`, gated on `this.supports`, falling back to `defaultBuildMode`), and the three private copies are deleted. NInfer and llama.cpp keep the base default `local`; Strata declares `binary`; Basalt, Infernix, and Hyper-Qwen never had the method, gain no call site, and render unchanged |
 | 5 | process deploy: engineDir extraction, `autoRebuild`-gated `syncEngineForDeploy`, `withLogs`, model download, argv resolve, spawn, track | ninfer:274-326, llamacpp:218-252, infernix:193-228, strata:363-431, basalt:358-437 | confirmed, plus a third variant: llamacpp:249 and infernix:225 spawn the raw `plan.argv` (never through `resolveLaunchArgv`, adapters.ts:782-797); ninfer resolves (:317) and stamps `plan.argv` (:322); basalt resolves (:428) and stamps (:433); strata hand-inlines `join(engineDir, argv[0] ?? 'setup.sh')` (:423-427), bypasses `resolveLaunchArgv`, and never stamps `plan.argv`, so its launch record keeps the relative wrapper. Strata also gates `engineDirectory` differently: the source build hard-fails without it (:385-394); the others only gate the sync step on it. NInfer runs an extra `resolveChatTemplate` step before the spawn (:310). Consolidated by TASK-012 (2026-11-30): the sequence lives once on the base (`EngineAdapter.deployProcessPlan`: engineDir extraction, the `requiresEngineDirectory` gate, the acquirer-seam sync, the `withLogs` wrap, the `resolveLaunchArgv` rule with the `plan.argv` stamp, spawn, `track`), and each adapter keeps only its `beforeSpawn` extras (NInfer: download then chat template; llama.cpp and Infernix: download; Basalt: artifact stamp then config write). llama.cpp and Infernix now spawn through the shared rule, observably unchanged today because their OS binaries are bare PATH names; Strata joins the wrapper through `launchBinaryInCheckout` and keeps its hard-fail as the base gate, with a thin `deploy` override for the binary-install branch only. The two spawn drift blocks un-skipped and passed unchanged; the strata drift block stays skipped with the TASK-012 verdict |
 | 6 | docker deploy: gated `docker pull` + raw spawn + track | ninfer:327-347, llamacpp:253-273, strata:342-362 | none confirmed: the three copies are shape-identical (pull gated by `autoRebuildEnabled`; the spawn stays raw because `docker` resolves on the PATH). Unified by TASK-011: the rule lives once on the base (`EngineAdapter.deployDockerPlan`), the three branches became delegations, and each engine declares its image as data through `dockerImage` (NInfer `NINFER_DOCKER_IMAGE`, llama.cpp `LLAMACPP_DOCKER_IMAGE`, Strata `STRATA_DOCKER_IMAGE`); Infernix, Basalt, and Hyper-Qwen declare none and the base default (undefined) fails a docker deploy instead of a silent no-op spawn. The `deploy` dispatcher itself moves with TASK-012 |
-| 7 | compose deploy (`formatLaunchCommand` + `auditRun` up) | hyperqwen:87-122 | confirmed not shared; the deploy also mutates `plan.composeArgs` from `platform.dockerTag` (:96-98) |
+| 7 | compose deploy (`formatLaunchCommand` + `auditRun` up) | hyperqwen:87-122 | confirmed not shared; the deploy also mutates `plan.composeArgs` from `platform.dockerTag` (:96-98). Unified by TASK-013 (2026-11-30): the rule lives once on the base (`EngineAdapter.deployComposePlan`: the dockerTag stamp, the `formatLaunchCommand` line with its Auto Rebuild `--pull` rule, the rebuild-gated 'build' phase, the `auditRun` up, the handle-less result), the Hyper-Qwen `deploy` override is deleted, and the compose half of the dispatcher's dead-branch failure (finding 22) becomes the shared up rule every engine inherits |
 | 8 | `healthCheck` (`pollHealth` + tracked handle) | ninfer:352-356, llamacpp:278-282, infernix:230-234, hyperqwen:124-126 (never passes the handle argument; it tracks no children), basalt:502-523 | corrected and confirmed: five call the shared `pollHealth` (adapters.ts:900-935); strata:436-503 re-implements the poll loop inline (the fetch / 200 / delay / attempt-cap / `hasExited` checks duplicate adapters.ts:906-928) to add pre-ready phase reporting; basalt post-maps the shared result onto `EngineLaunchState` (:512-522). Unified by TASK-010: the default poll lives once on the base (the concrete `EngineAdapter.healthCheck` runs `pollHealth` with `this.tracked(plan)`) and the four copies are deleted (NInfer, llama.cpp, Infernix, Hyper-Qwen: its compose deploy tracks nothing, so the base handle is always undefined and the behavior is identical, finding 21); Basalt keeps a thin override that maps the verdict through the core `healthStateFromPoll`, now the phase rule's one home; Strata keeps its download-phase override and its inline loop still duplicates the shared loop rules (finding 4) |
-| 9 | `stop` (docker-stop head + handle kill/delete + `stopProcessPlan` tail) | ninfer:358-372, llamacpp:284-298, strata:505-524, infernix:236-247, basalt:525-538; hyperqwen:128-143 (compose down only) | corrected: the handle kill/delete then `stopProcessPlan` tail is shared by five; the docker-stop head exists only in the three docker-capable copies (ninfer:359-361, llamacpp:285-287, strata:506-508), infernix carries none. Strata adds a `strata launch --stop` head (:511-513). Unified by TASK-009: the sequence lives once on the base (the concrete `EngineAdapter.stop`: named-container stop, `stopCommands` lines, tracked-handle kill and untrack, else `stopProcessPlan`; `stopCommands` defaults to none) and the five copies are deleted; Strata declares its extra head as a `stopCommands` override for the binary plan; Infernix and Basalt gained the docker head, and neither renders a docker plan, so their observable behavior is unchanged; Hyper-Qwen keeps its compose `stop` override until TASK-013 |
+| 9 | `stop` (docker-stop head + handle kill/delete + `stopProcessPlan` tail) | ninfer:358-372, llamacpp:284-298, strata:505-524, infernix:236-247, basalt:525-538; hyperqwen:128-143 (compose down only) | corrected: the handle kill/delete then `stopProcessPlan` tail is shared by five; the docker-stop head exists only in the three docker-capable copies (ninfer:359-361, llamacpp:285-287, strata:506-508), infernix carries none. Strata adds a `strata launch --stop` head (:511-513). Unified by TASK-009: the sequence lives once on the base (the concrete `EngineAdapter.stop`: named-container stop, `stopCommands` lines, tracked-handle kill and untrack, else `stopProcessPlan`; `stopCommands` defaults to none) and the five copies are deleted; Strata declares its extra head as a `stopCommands` override for the binary plan; Infernix and Basalt gained the docker head, and neither renders a docker plan, so their observable behavior is unchanged; Hyper-Qwen's compose half joined the base with TASK-013 (2026-11-30): the base stop runs `composeDownCommand(plan)` for a `plan.kind === 'compose'` at the head position the container stop occupies, then continues into the tracked-handle kill and the `stopProcessPlan` tail (finding 7's order), the Hyper-Qwen `stop` override is deleted, and its parity drift block un-skipped and passed unchanged (suite skips 4 to 3) |
 | 10 | model download (`DefaultModel` entry + `modelArtifactPresent` + `auditRun(hfDownloadCommand)`) | ninfer:384-409, llamacpp:310-335, infernix:255-290, basalt:394-408 + `ensureModelArtifact` :453-483 | confirmed plus nuance: infernix drops `file` from the entry for a multi-file artifact, pulling the whole repo (:268-276); basalt resolves the concrete artifact path (hub-cache snapshot) and restamps `plan.configFile` with it (:415-417) where the other three discard the path |
 | 11 | `launchSignature` (docker-capable engines branch image vs binary) | all 6: ninfer:166-175, hyperqwen:56-65, llamacpp:117-126, infernix:113-118, strata:223-232, basalt:271-279 | made precise: all six return `{ binary, port }`; ninfer, llamacpp, and strata branch on `buildMode` (image versus binary name); hyperqwen adds `envKeys` (:63-64); basalt adds `portInArgv: false` (:278). Fields defined at packages/core/src/reserve.ts:45-55 |
 | 12 | per-OS binary map (`X_BINARY` to `<engine><Os>Binary()` functions) | `NINFER_BINARY` ninfer:69-73, `LLAMACPP_BINARY` llamacpp:65-69, `INFERNIX_BINARY` infernix:70-74, `BASALT_BINARY` basalt:81-85 | confirmed plus addition: the twelve OS functions re-read the `EngineOsProfile.binary` field that `engineBinary()` (acquire.ts:176-181) reads for the symlink step, each with its own fallback literal (engines/ninfer/ninferLinux.ts:45, ninferMacOS.ts:19, ninferWindows.ts:62-64, llamacppLinux.ts:41, infernixLinux.ts:40, basaltLinux.ts:52). The buildDir prefix composes in a different place per engine: NInfer's Windows function joins it (ninferWindows.ts:64), Basalt joins it in renderLaunch through `engineBuildDir` (basalt:301-302), llama.cpp and Infernix Windows functions return a bare `.exe` name. Strata's `STRATA_SOURCE_LAUNCH` (:87-94) is a per-OS argv builder, not a binary-name map |
@@ -240,6 +240,9 @@ mapping binds those tasks.
    base stop because the compose engine must first consume the base
    `composeDownCommand` that only TASK-013 introduces, and from there a
    compose plan that carries a pid gets the `down` and the signal.
+   Closed by TASK-013 (2026-11-30): the base stop gained the compose head and
+   keeps going into the pid tail, Hyper-Qwen's `stop` override is deleted, and
+   the block un-skipped and passed unchanged.
 7. (TASK-002) For the docker-capable engines an untracked docker plan already
    falls through to the pid tail. TASK-009's base stop must keep that order
    (container stop, engine stop commands, handle kill, then pid tail) instead
@@ -331,6 +334,24 @@ mapping binds those tasks.
     engine renders those kinds, and no production path constructs them. Owner:
     TASK-013, which confirms the service launch path never builds an
     unsupported plan kind and records the check.
+    Confirmed and corrected by TASK-013 (2026-11-30). The safety question is
+    confirmed for both halves: the service resolves the adapter from the plan
+    itself (`packages/service/src/index.ts:732` `launch`, `:1137` `stop`, each
+    `engineRegistry.get(plan.engineId)`), and every production plan comes from
+    that same adapter's `renderLaunch` (`packages/ui/src/ops/engine.ts:382`
+    the Get/Launch route, `:723` the stop route, plus `ops/model.ts:93,123,146`
+    and `viewmodels/summary.ts:392`); `packages/service/src` and
+    `packages/ui/src` construct no `LaunchPlan` of their own and name no plan
+    kind, so a plan kind an adapter does not render is reachable only from a
+    spec. The compose half is corrected: TASK-013 replaced that failure with
+    the shared up rule, so a compose plan now runs `docker compose up` on
+    every engine (the plan kind picks the rule, and the placeholder detail is
+    gone); the three pins of the placeholder
+    (`packages/core/tests/deploy-process.spec.ts`, and the NInfer and
+    `LlamaCppAdapter` pins in `packages/providers/tests/adapters.spec.ts`)
+    were updated to the shared line in the same commit. The docker half
+    stands unchanged: an imageless engine's docker plan still fails
+    `'<id> ships no docker image'`, still unreachable in production.
 23. (TASK-012) `plan.argv` semantics unified to stamp-on-difference. HEAD
     differed between always-stamp (NInfer, Basalt) and stamp-only-when-changed;
     the base stamps when `resolveLaunchArgv` changes the token, which the
@@ -344,6 +365,14 @@ mapping binds those tasks.
     conditional one) belong to the engine's own step and the base cannot
     synthesize them. This is the threading shape TASK-014 reuses for
     `ensureModelDownloads`.
+26. (TASK-013) Finding 17's value cycle grew a second module pair:
+    `packages/core/src/adapter.ts:2` now imports `formatLaunchCommand` from
+    `launch-command.ts` while `launch-command.ts:1` imports
+    `autoRebuildEnabled` from `adapter.ts`. The edge is safe on the same
+    grounds (each name is read at call time, never in an initializer), and it
+    is the second edge the compose and docker base members add to the
+    `adapter.ts` hub. Owner: TASK-017, whose remediation menu (move the log-line
+    builders, or the formatters, to a leaf module) now has to cover both pairs.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
@@ -519,6 +548,64 @@ base deploy is concrete now; 16 fixtures across core, service specs).
 Parity skips: 6 to 4 (llamacpp and infernix drift blocks un-skipped
 unchanged; strata drift rewritten with the verdict, the row-8 precedent).
 Suite: 95 files, 1851 passed, 4 skipped.
+
+## Phase 3 refactor notes (TASK-013, 2026-11-30)
+
+The compose lifecycle landed on the base as two members plus a stop head and a
+dispatcher change: `deployComposePlan(plan, platform, onProgress, options)`
+(the dockerTag stamp, the `formatLaunchCommand` line with its Auto Rebuild
+`--pull` rule, the rebuild-gated 'build' phase, the `auditRun` up, and the
+handle-less result), `composeDownCommand(plan)` (the plan's compose-argument
+tokens, or the `--profile <profile>` fallback, over the compose-file default),
+and the `stop` head that runs that line for a `plan.kind === 'compose'` plan
+and then continues into the tracked-handle kill and the `stopProcessPlan` tail
+(finding 7's order, so a compose plan carrying a pid gets both signals). The
+dispatcher now hands `platform` to the compose rule. Hyper-Qwen deletes both
+`deploy` and `stop` and keeps `renderLaunch`, `parameters`, `modelRef`,
+`launchSignature`, its `profile` data, and its constructor: 90 source lines,
+under the task file's ~120 ceiling. A new compose engine declares `defaultPort`
+and `renderLaunch` only.
+
+Recorded behavior change: the compose half of TASK-012's dead-branch failure is
+gone (finding 22's correction). The placeholder's
+`'<id> renders no compose plan'` result became the shared up rule, so the plan
+kind alone picks the compose branch on every engine, and the three pins of the
+placeholder were updated in the same commit. No Hyper-Qwen behavior moved (the
+probe below); the row-8 health block's permanent-skip verdict (finding 21)
+stands and its comment now names `deployComposePlan` as the compose up's home.
+Finding 26 records the new `adapter.ts` to `launch-command.ts` cycle edge.
+
+**Behavior-preservation proof.** The replay probe ran the HEAD compiled
+Hyper-Qwen (its own `deploy` and `stop`) against the new one (both from the
+base) over the 216-scenario compose matrix (Auto Rebuild on/off/absent,
+dockerTag set/absent, composeArgs set/empty/absent, composeFile set/absent,
+profile set/absent, up ok / fail-with-detail / fail-bare), each scenario
+driving a deploy and then a stop through one recording stub host and comparing
+the host call sequence, the progress phases, the `$ <command>` log lines, the
+result objects, and the stamped `plan.composeArgs`: 0 diffs, raw wall 5.85 ms
+for the 216-scenario pass over both sides. Both probe files (the script and the
+HEAD emit written beside its siblings) were deleted before the commit.
+
+Test reconciliation: new core spec `packages/core/tests/deploy-compose.spec.ts`
+(16 tests, 15 of them red before the implementation) pins the dockerTag stamp,
+the `--pull always` and `--pull missing` lines and the card-arguments line
+through the real formatter, the build phase gated on Auto Rebuild, the failed-up
+detail with its `unknown` fallback, the no-command guard, the
+`composeDownCommand` fallbacks (absent, empty, and whitespace composeArgs, an
+absent composeFile, an explicit profile), and the base stop's compose head
+before the handle kill and the pid tail. Parity skips 4 to 3 (the row-9 stop
+block un-skipped and passed unchanged); the row-8 health block and the strata
+block stay skipped with their recorded verdicts. Suite: 96 files, 1868 passed,
+3 skipped.
+
+**Gates at TASK-013 close** (`pnpm build` exit 0, verify-emit 616 artifacts;
+`pnpm test` green; `pnpm lint` clean;
+`pnpm test:coverage` clears the `vitest.config.ts` thresholds, all-files rollup
+statements 95.61 / branches 86.20 / functions 95.51 / lines 96.21;
+`packages/core/src/adapter.ts` 100/96.66/100/100, its three remaining branch
+partials (785, 813, 823) the pre-existing `deployProcessPlan` ones from
+TASK-012, up from 95.71 branches). Tracked `lib` emit lands with the `src`
+changes; `git status --porcelain` is empty after the final `pnpm build`.
 
 ## Dependencies
 

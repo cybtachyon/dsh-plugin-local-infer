@@ -994,22 +994,26 @@ describe('NInferAdapter.deploy', () => {
     expect(result.detail).toContain('build failed')
   })
 
-  it('fails a compose plan it never renders and skips the download when no artifact is named', async () => {
+  it('runs the shared compose up for a compose plan it never renders and skips the download when no artifact is named', async () => {
     const { host, state } = stubHost()
     const adapter = new NInferAdapter(host)
-    // The base dispatcher routes a compose plan to deployComposePlan, which
-    // fails for an engine that renders none (the dispatcher-era replacement
-    // for the dead per-adapter ok:true branch; NInfer never renders one).
+    // The base dispatcher routes a compose plan to deployComposePlan (TASK-013):
+    // the plan kind picks the rule, so a plan of this kind runs the compose
+    // up line through the shared formatter and audit run even on an engine
+    // whose renderLaunch never produces one.
     const compose: LaunchPlan = {
       engineId: 'ninfer',
       kind: 'compose',
       port: 18020,
       healthUrl: 'http://127.0.0.1:18020/health',
     }
-    expect(await adapter.deploy(compose)).toEqual({ ok: false, detail: 'ninfer renders no compose plan' })
-    expect(state.run).toHaveLength(0)
+    expect(await adapter.deploy(compose)).toEqual({ ok: true })
+    expect(state.run).toEqual([
+      'docker compose -f docker-compose.yml --profile single up --pull always -d',
+    ])
     expect(state.spawn).toHaveLength(0)
-    // A process plan that names no modelId skips the model download.
+    // A process plan that names no modelId skips the model download: no hf
+    // download line joins the run list, which still holds only the compose up.
     const bare: LaunchPlan = {
       engineId: 'ninfer',
       kind: 'process',
@@ -1020,7 +1024,7 @@ describe('NInferAdapter.deploy', () => {
     }
     const result = await adapter.deploy(bare)
     expect(result.ok).toBe(true)
-    expect(state.run).toHaveLength(0)
+    expect(state.run).toHaveLength(1)
     expect(state.spawn).toHaveLength(1)
   })
 })
@@ -1780,7 +1784,7 @@ describe('LlamaCppAdapter', () => {
     }
   })
 
-  it('reports a failed docker pull and a compose plan it never renders as not-ok', async () => {
+  it('reports a failed docker pull and runs the shared compose up for a plan it never renders', async () => {
     const { host, state } = stubHost()
     state.runOk = false
     const adapter = new LlamaCppAdapter(host)
@@ -1792,11 +1796,13 @@ describe('LlamaCppAdapter', () => {
     const result = await adapter.deploy(plan)
     expect(result.ok).toBe(false)
     expect(result.detail).toContain('docker pull failed')
-    // The base dispatcher's compose branch fails for an engine that renders
-    // none (replacing the dead ok:true no-op; llama.cpp never renders one).
+    // The base dispatcher's compose branch is the shared up rule (TASK-013):
+    // the plan kind picks it, so a compose plan runs the compose up line even
+    // on an engine whose renderLaunch never produces one.
     state.runOk = true
     const compose: LaunchPlan = { engineId: 'llamacpp', kind: 'compose', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
-    expect(await adapter.deploy(compose)).toEqual({ ok: false, detail: 'llamacpp renders no compose plan' })
+    expect(await adapter.deploy(compose)).toEqual({ ok: true })
+    expect(state.run[1]).toBe('docker compose -f docker-compose.yml --profile single up --pull always -d')
     expect(state.spawn).toHaveLength(0)
   })
 

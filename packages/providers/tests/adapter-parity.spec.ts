@@ -13,12 +13,12 @@
  * - Command assertions read the stub host's recorded run() strings, never a
  *   `$ <command>` log line: auditRun hands commandLogLine's `$ ` prefix only
  *   to the log sink, so what reaches host.run carries no prefix.
- * - HyperQwen renders compose plans only (drift row 7: the compose deploy is
- *   not shared), so the process and docker tables exclude it. It appears in
- *   the healthCheck 200 case (it inherits the base healthCheck since
- *   TASK-010) and in the drift blocks of the shared mechanics it never
- *   carried: the row 8 health block is a closed TASK-010 verdict (stays
- *   skipped forever, see its comment), the row 9 stop block awaits TASK-013.
+ * - HyperQwen renders compose plans only (its compose deploy and stop joined
+ *   the shared base flow with TASK-013), so the process and docker tables
+ *   exclude it. It appears in the healthCheck 200 case (it inherits the base
+ *   healthCheck since TASK-010) and in the row 9 stop block (un-skipped by
+ *   TASK-013); the row 8 health block is a closed TASK-010 verdict (stays
+ *   skipped forever, see its comment).
  * - The stub host mirrors the one in adapters.spec.ts (that file keeps it
  *   module-local); it adds the writeFile step the Basalt config write needs
  *   and a spawn handle whose hasExited reports the child settled, for the
@@ -549,7 +549,8 @@ describe('infernix deploy: the spawned process is tracked and dropped on exit', 
 
 describe('stop: a docker plan stops the named container', () => {
   // HyperQwen is excluded by capability, not drift: it renders compose plans
-  // only and stops through compose down (drift row 7).
+  // only and stops through the base compose down (drift row 7, unified by
+  // TASK-013).
   for (const engine of DOCKER_ENGINES) {
     const docker = engine.docker!
     it(`${engine.id}: stop runs docker stop with the plan's container name`, async () => {
@@ -595,12 +596,12 @@ describe('stop: no tracked child signals the plan pid', () => {
   }
 })
 
-describe.skip('hyperqwen drift: stop never signals the plan pid (drift row 9)', () => {
-  // PLAN-adapter-base.md drift row 9: HyperQwen's stop is compose down only;
-  // it never reaches the shared stopProcessPlan tail that signals a pid the
-  // launch record stamped. The base stop landed with TASK-009 and this stays
-  // skipped: a compose plan needs the base composeDownCommand that only
-  // TASK-013 introduces, so TASK-013 un-skips it once the override shares.
+describe('hyperqwen stop: the compose down runs before the pid tail (drift row 9)', () => {
+  // The unified drift row 9 (pre-existing finding 6): Hyper-Qwen's compose
+  // stop is the base stop now (TASK-013), so a compose plan gets the
+  // `composeDownCommand` line and then the shared stopProcessPlan tail that
+  // signals a pid the launch record stamped. TASK-013 un-skipped this block
+  // and it passed unchanged.
   it('hyperqwen: a plan carrying a pid is signalled through kill', async () => {
     const { host, state } = stubHost()
     const adapter = new HyperQwenAdapter(host)
@@ -680,7 +681,7 @@ describe.skip('hyperqwen drift: the health poll never sees a tracked handle (dri
   // healthCheck (its private copy is deleted), and the base passes
   // this.tracked(plan) into pollHealth, but the block's premise cannot ever
   // hold for this engine: its deploy runs `docker compose up` through
-  // auditRun (hyperqwenAdapter.ts deploy), never host.spawn, so the
+  // auditRun (the base deployComposePlan), never host.spawn, so the
   // children map stays empty and the compose engine has no tracked child to
   // ride the poll. The early-exit rule is unreachable on every code path, so
   // the unified base behavior and the old private pollHealth-without-handle

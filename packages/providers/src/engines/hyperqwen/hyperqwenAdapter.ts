@@ -1,32 +1,20 @@
 /**
  * The Hyper-Qwen engine adapter. HyperQwenAdapter is the docker-compose
  * engine. `renderLaunch` renders a compose plan (the compose file, the
- * profile, and the `.env` the spec surface maps to); `deploy` runs
- * `docker compose up`; the base healthCheck polls the health URL (the compose
- * engine tracks no child for the poll to ride); `stop` runs
+ * profile, and the `.env` the spec surface maps to); the base `deploy` runs
+ * `docker compose up`, the base healthCheck polls the health URL (the compose
+ * engine tracks no child for the poll to ride), and the base `stop` runs
  * `docker compose down`.
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
 
-import {
-  EngineAdapter,
-  auditRun,
-  autoRebuildEnabled,
-  customArgEnv,
-  envFromSpecs,
-  formatLaunchCommand,
-} from '../../../../core/lib/index.js'
+import { EngineAdapter, customArgEnv, envFromSpecs } from '../../../../core/lib/index.js'
 import type {
-  CommandLogger,
   Config,
-  DeployOptions,
-  DeployResult,
   EngineAcquirer,
   EngineLaunchSignature,
-  EnginePlatformConfig,
   HardwareProfile,
   LaunchPlan,
-  LaunchProgress,
   LifecycleHost,
   ParameterSpec,
 } from '../../../../core/lib/index.js'
@@ -35,11 +23,10 @@ import { syncEngineForDeploy } from '../../acquire.ts'
 import { HYPERQWEN_PARAMETERS } from './hyperqwen.ts'
 
 /**
- * HyperQwenAdapter is the docker-compose engine. `renderLaunch` renders a
- * compose plan (the compose file, the profile, and the `.env` the spec surface
- * maps to); `deploy` runs `docker compose up`; the base healthCheck polls the
- * health URL (the compose engine tracks no child for the poll to ride);
- * `stop` runs `docker compose down`.
+ * HyperQwenAdapter is the docker-compose engine: it renders the compose plan
+ * and carries the parameter and profile data, and inherits the compose up
+ * (the dockerTag stamp and the Auto Rebuild `--pull` rule included), the
+ * health poll, and the compose down from the base.
  */
 export class HyperQwenAdapter extends EngineAdapter {
   readonly id = 'hyperqwen'
@@ -95,60 +82,6 @@ export class HyperQwenAdapter extends EngineAdapter {
       port,
       healthUrl: `http://127.0.0.1:${port}/health`,
     }
-  }
-
-  override async deploy(
-    plan: LaunchPlan,
-    platform?: EnginePlatformConfig,
-    onProgress?: LaunchProgress,
-    options?: DeployOptions,
-  ): Promise<DeployResult> {
-    // The card's docker-tag field carries the compose arguments (the profile
-    // the up step selects); the deploy step applies it to the plan so the up
-    // line and the card's Logs section agree.
-    if (platform?.dockerTag !== undefined) {
-      plan.composeArgs = platform.dockerTag
-    }
-    // The core formatter is the single source of the compose up line: the
-    // card's Logs section prints the same string this run gets. Auto Rebuild
-    // off (the card's checkbox) renders the `--pull missing` line, so the up
-    // step starts the already-present image with the plan's parameters.
-    const autoRebuild = autoRebuildEnabled(options?.autoRebuild)
-    const command = formatLaunchCommand(plan, autoRebuild)
-    if (command === undefined) {
-      return { ok: false, detail: 'compose plan carries no command' }
-    }
-    if (autoRebuild) {
-      // The compose up is the docker build step: the card's button reads
-      // "Building..." for it. A spawn-only launch (Auto Rebuild off) acquires
-      // nothing, so it announces no build phase, the same rule the
-      // pull-guarded docker adapters follow. The `$ <command>` line reaches
-      // the launch run's log sink before the child spawns, so the run reads
-      // the command first.
-      onProgress?.('build')
-    }
-    const up = await auditRun(this.host, command, options?.onLog)
-    if (!up.ok) {
-      return { ok: false, detail: `compose up failed: ${up.detail ?? 'unknown'}` }
-    }
-    return { ok: true }
-  }
-
-  override async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
-    // The down step brings down the containers the up step started, so it
-    // runs the same compose arguments (the profile the up selected); an
-    // absent composeArgs falls back to the engine's default profile. The
-    // `$ <command>` line reaches the stop run's log sink before the child.
-    const composeArgs = plan.composeArgs?.split(/\s+/).filter((token) => token !== '')
-    const args =
-      composeArgs !== undefined && composeArgs.length > 0
-        ? composeArgs.join(' ')
-        : `--profile ${plan.profile ?? 'single'}`
-    await auditRun(
-      this.host,
-      `docker compose -f ${plan.composeFile ?? 'docker-compose.yml'} ${args} down`,
-      log,
-    )
   }
 
   private profile(config: Config): string {

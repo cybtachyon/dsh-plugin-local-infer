@@ -536,14 +536,29 @@ export declare abstract class EngineAdapter {
      */
     protected deployDockerPlan(plan: LaunchPlan, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     /**
-     * deployComposePlan starts a compose plan. The base prices the engine that
-     * renders none: every process/docker engine reported the compose branch as
-     * a dead no-op before the dispatcher landed, and a plan kind the adapter
-     * never renders now reads as a failure instead. The compose mechanics
-     * (the `docker compose up` rule) join the base with TASK-013; until then
-     * the compose engine's own `deploy` override stays ahead of this method.
+     * deployComposePlan starts a compose plan through the shared up rule: the
+     * platform's docker-tag field carries the card's compose arguments (the
+     * profile the up step selects), stamped onto the plan so the up line and
+     * the card's Logs section agree; the core `formatLaunchCommand` is the
+     * single source of the up line, whose Auto Rebuild `--pull` rule starts the
+     * already-present image when the flag is off; the run reports the 'build'
+     * progress phase only when the rebuild is on, the rule the pull-guarded
+     * docker deploy follows; and auditRun logs the `$ <command>` line through
+     * the run's log sink before the child spawns. A compose up is a short-lived
+     * command, so a successful result carries no tracked handle, and the
+     * health poll polls the plan's URL with nothing to ride.
      */
-    protected deployComposePlan(_plan: LaunchPlan): DeployResult;
+    protected deployComposePlan(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
+    /**
+     * composeDownCommand renders the `docker compose down` line that stops a
+     * compose plan: the plan's compose arguments (the flags the up step ran),
+     * falling back to the plan's profile, or the engine default profile
+     * 'single', when the plan carries none; the compose file falls back to
+     * 'docker-compose.yml'. The base stop runs it through auditRun for a
+     * compose plan, so the down step brings down exactly what the up step
+     * started.
+     */
+    protected composeDownCommand(plan: LaunchPlan): string;
     /**
      * beforeSpawn runs the engine's pre-spawn steps in the shared process
      * sequence: a model download, a config artifact stamp, a chat-template
@@ -583,19 +598,18 @@ export declare abstract class EngineAdapter {
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     /**
      * stop runs the shared stop sequence for the plan: the named container's
-     * `docker stop` (a docker plan that names one), then the engine's
-     * `stopCommands` lines, then the tracked handle's kill with its map entry
-     * dropped, or for an untracked plan the pid tail: stopProcessPlan signals
-     * the pid a stored launch record stamped, reaching a process this adapter
-     * instance did not spawn (an engine a DSH restart re-adopted). The order is
-     * binding: a docker plan that names both a container and a re-adopted pid
-     * gets both signals, so the stop never returns after the container stop. An
-     * engine adds its own stop lines through `stopCommands`; an engine whose
-     * stop runs a different mechanism (Hyper-Qwen's compose down) overrides
-     * `stop` until the shared compose helper lands. The optional `log` is the
-     * stop run's log sink: every command writes its `$ <command>` line through
-     * it before the child runs, so the stop's live run reads the command first;
-     * a stop that only signals a tracked handle logs nothing.
+     * `docker stop` (a docker plan that names one) or the compose plan's
+     * `composeDownCommand` line, then the engine's `stopCommands` lines, then
+     * the tracked handle's kill with its map entry dropped, or for an untracked
+     * plan the pid tail: stopProcessPlan signals the pid a stored launch record
+     * stamped, reaching a process this adapter instance did not spawn (an
+     * engine a DSH restart re-adopted). The order is binding: a plan that names
+     * both a container or compose stack and a re-adopted pid gets both signals,
+     * so the stop never returns after its head. An engine adds its own stop
+     * lines through `stopCommands`. The optional `log` is the stop run's log
+     * sink: every command writes its `$ <command>` line through it before the
+     * child runs, so the stop's live run reads the command first; a stop that
+     * only signals a tracked handle logs nothing.
      */
     stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
     /**
