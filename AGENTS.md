@@ -111,6 +111,12 @@
   (or `pnpm typecheck`) reports "up to date" over the missing outputs.
   `pnpm build` is immune: it forces the emit and `scripts/verify-emit.mjs`
   fails the build if any expected artifact is missing or emptied.
+- A forced build of a `packages/<p>/tsconfig.tests.json` project (`tsc -b
+  --force`) also rebuilds its referenced projects and re-emits their tracked
+  `lib` without the `scripts/build-format.mjs` newline normalization, leaving
+  roughly a hundred one-line phantom diffs. Run `node scripts/build-format.mjs`
+  (or `git checkout --` the churned `lib` directories) before staging. A later
+  unforced `tsc -b` then reads "up to date" over the normalized outputs.
 - A bundle with a client half needs a bare-package carrier row: a no-op
   `dsh/host.js` module, a root `.` export, and a bundle row named after the
   bare package. The client-module scan keys `dsh.client` on a bare
