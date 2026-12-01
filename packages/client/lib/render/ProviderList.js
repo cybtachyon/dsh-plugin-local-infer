@@ -13,7 +13,7 @@
  * launch or stop never keeps re-fetching the summary.
  * @module dsh-plugin-local-infer/client/render/ProviderList
  */
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "../styles.js";
+import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "./00-global/tokens.js";
 import { PROGRESS_READOUT_SEPARATOR, deriveProviderFormMode, formatProgressReadout, isGettingInFlight, phaseLabelFor, } from "../store/derive.js";
 import { cancelProvider, deleteProvider, editProvider, newProvider, openEntryLogs, performEntryLaunch, performEntryStop, } from "../store/providers.js";
 import { renderButton, renderProcessButton, renderStateDot, } from "./primitives.js";

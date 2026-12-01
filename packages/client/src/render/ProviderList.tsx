@@ -19,7 +19,7 @@ import type {
   LocalInferSummary,
   ProviderSummaryEntry,
 } from 'dsh-plugin-local-infer/ui'
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from '../styles.ts'
+import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import type { GetProgressState } from '../store/progress.ts'
 import {

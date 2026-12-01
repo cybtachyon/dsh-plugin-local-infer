@@ -11,7 +11,8 @@
  */
 
 import type { ReactNode } from 'react'
-import { DEPS_ROW_STYLE, INSTALL_BLOCK_STYLE, SECTION_STYLE } from '../styles.ts'
+import { DEPS_ROW_STYLE, INSTALL_BLOCK_STYLE } from '../styles.ts'
+import { SECTION_STYLE } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import {
   copyInstallString,

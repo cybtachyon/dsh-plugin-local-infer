@@ -9,7 +9,7 @@ import {
 } from '../src/store/useCardStore.ts'
 import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import type { CardDraft } from '../src/store/types.ts'
-import { PRIMARY_BUTTON, SUDO_STATE_LABEL_COLOR } from '../src/styles.ts'
+import { PRIMARY_BUTTON, SUDO_STATE_LABEL_COLOR } from '../src/render/00-global/tokens.ts'
 import { TEXT } from '../src/text.ts'
 import { nth } from './nth.ts'
 

@@ -26,16 +26,18 @@ import {
   BANNER_STYLE,
   CARD_STYLE,
   FOOTER_STYLE,
-  GHOST_BUTTON,
   HELP_BUTTON_STYLE,
   INLINE_WARNING_STYLE,
+  WARNING_BANNER_STYLE,
+} from './styles.ts'
+import {
+  GHOST_BUTTON,
   INPUT_STYLE,
   LABEL_STYLE,
   ROW_STYLE,
   SECTION_STYLE,
   SUDO_STATE_LABEL_COLOR,
-  WARNING_BANNER_STYLE,
-} from './styles.ts'
+} from './render/00-global/tokens.ts'
 import { labels, type TextTable } from './text.ts'
 import {
   renderButton,

@@ -19,7 +19,7 @@
  * hook state per field instead of remounting on every render.
  * @module dsh-plugin-local-infer/client/render/ChatTemplateField
  */
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "../styles.js";
+import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "./00-global/tokens.js";
 import { react } from "./react.js";
 import { renderProcessButton, renderSelect } from "./primitives.js";
 import { downloadTemplate } from "../store/template.js";

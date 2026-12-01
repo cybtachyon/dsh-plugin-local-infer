@@ -14,14 +14,12 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import {
-  GHOST_BUTTON,
   HELP_ROW_STYLE,
-  INPUT_STYLE,
-  PRIMARY_BUTTON,
   PROGRESS_STRIP_TRACK,
   clampPercent,
   progressStripFillStyle,
 } from '../styles.ts'
+import { GHOST_BUTTON, INPUT_STYLE, PRIMARY_BUTTON } from './00-global/tokens.ts'
 import type { GetProgressState, StepTone } from '../store/progress.ts'
 import { react } from './react.ts'
 import { injectStyles, SelectPill, type SelectItem } from './SelectPill.tsx'

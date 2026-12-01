@@ -19,7 +19,8 @@
  * launch, stop, download, and chat-template drivers).
  * @module dsh-plugin-local-infer/client/Card
  */
-import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, GHOST_BUTTON, HELP_BUTTON_STYLE, INLINE_WARNING_STYLE, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, SECTION_STYLE, SUDO_STATE_LABEL_COLOR, WARNING_BANNER_STYLE, } from "./styles.js";
+import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, HELP_BUTTON_STYLE, INLINE_WARNING_STYLE, WARNING_BANNER_STYLE, } from "./styles.js";
+import { GHOST_BUTTON, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, SECTION_STYLE, SUDO_STATE_LABEL_COLOR, } from "./render/00-global/tokens.js";
 import { labels } from "./text.js";
 import { renderButton, renderCheckbox, renderHelpRow, renderProcessButton, renderProgressStrip, renderSelect, } from "./render/primitives.js";
 import { react } from "./render/react.js";

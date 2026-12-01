@@ -22,7 +22,7 @@
 
 import type { ReactNode } from 'react'
 import type { ChatTemplateStatusModel } from 'dsh-plugin-local-infer/ui'
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from '../styles.ts'
+import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import { react } from './react.ts'
 import { renderProcessButton, renderSelect } from './primitives.tsx'

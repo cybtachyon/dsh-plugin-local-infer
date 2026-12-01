@@ -11,7 +11,8 @@
  * on a host whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/primitives
  */
-import { GHOST_BUTTON, HELP_ROW_STYLE, INPUT_STYLE, PRIMARY_BUTTON, PROGRESS_STRIP_TRACK, clampPercent, progressStripFillStyle, } from "../styles.js";
+import { HELP_ROW_STYLE, PROGRESS_STRIP_TRACK, clampPercent, progressStripFillStyle, } from "../styles.js";
+import { GHOST_BUTTON, INPUT_STYLE, PRIMARY_BUTTON } from "./00-global/tokens.js";
 import { react } from "./react.js";
 import { injectStyles, SelectPill } from "./SelectPill.js";
 // The seed the bootstrap resolved. It stays null until setPrimitivesModule

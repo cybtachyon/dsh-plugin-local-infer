@@ -9,7 +9,8 @@
  * drivers, so the panel keeps no state of its own.
  * @module dsh-plugin-local-infer/client/render/DepsPanel
  */
-import { DEPS_ROW_STYLE, INSTALL_BLOCK_STYLE, SECTION_STYLE } from "../styles.js";
+import { DEPS_ROW_STYLE, INSTALL_BLOCK_STYLE } from "../styles.js";
+import { SECTION_STYLE } from "./00-global/tokens.js";
 import { copyInstallString, performAllowRun, performGet, performGetCancel, performInstall, } from "../store/deps.js";
 import { isGettingInFlight } from "../store/derive.js";
 import { renderButton, renderCheckbox, renderProcessButton, renderStateDot, } from "./primitives.js";

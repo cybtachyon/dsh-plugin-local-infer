@@ -20,7 +20,8 @@ import { react as shim } from '../src/render/react.ts'
 import { SelectPill } from '../src/render/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import type { GetProgressState } from '../src/store/progress.ts'
-import { GHOST_BUTTON, PRIMARY_BUTTON, PROGRESS_STRIP_TRACK } from '../src/styles.ts'
+import { PROGRESS_STRIP_TRACK } from '../src/styles.ts'
+import { GHOST_BUTTON, PRIMARY_BUTTON } from '../src/render/00-global/tokens.ts'
 
 // A renderer returns a React element (a plain object) or null. The tests
 // inspect the element's type and props without a renderer, so no react-dom is

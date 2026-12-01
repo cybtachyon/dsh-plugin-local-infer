@@ -11,7 +11,8 @@
  * "-" removes that row entirely. Every row's "+" appends a fresh row.
  * @module dsh-plugin-local-infer/client/render/CustomArgsPanel
  */
-import { CUSTOM_ARGS_BUTTONS_STYLE, CUSTOM_ARGS_GRID_STYLE, CUSTOM_ARGS_HEADER_STYLE, INPUT_STYLE, SECTION_STYLE, } from "../styles.js";
+import { CUSTOM_ARGS_BUTTONS_STYLE, CUSTOM_ARGS_GRID_STYLE, CUSTOM_ARGS_HEADER_STYLE, } from "../styles.js";
+import { INPUT_STYLE, SECTION_STYLE } from "./00-global/tokens.js";
 import { react } from "./react.js";
 import { renderButton, renderHelpRow } from "./primitives.js";
 /**

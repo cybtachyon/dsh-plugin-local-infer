@@ -18,9 +18,8 @@ import {
   CUSTOM_ARGS_BUTTONS_STYLE,
   CUSTOM_ARGS_GRID_STYLE,
   CUSTOM_ARGS_HEADER_STYLE,
-  INPUT_STYLE,
-  SECTION_STYLE,
 } from '../styles.ts'
+import { INPUT_STYLE, SECTION_STYLE } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import { react } from './react.ts'
 import { renderButton, renderHelpRow } from './primitives.tsx'

@@ -1,6 +1,8 @@
 /**
- * The card's style constants: the DSH design-token styles the renderers
- * draw from, ported 1:1 from the hand-written dsh/client.js.
+ * The card's single-owner style constants: each style here is read by one
+ * renderer, and stays here until the refactor task that moves its owner. The
+ * shared design-token vocabulary and the styles two or more renderers read
+ * live in render/00-global/tokens.ts, which this module draws from.
  *
  * Every value reads a --dsw-* design token with a legacy fallback, so the
  * card sits in the page with the host's own controls and the bundle keeps
@@ -12,6 +14,20 @@
 
 import type { CSSProperties } from 'react'
 import type { MeterSegment, WarningTone } from 'dsh-plugin-local-infer/ui'
+import {
+  TOKEN_ACCENT,
+  TOKEN_FILL_ERROR,
+  TOKEN_FILL_LAYER_1,
+  TOKEN_FILL_WARNING,
+  TOKEN_FONT_MONO,
+  TOKEN_LABEL_ERROR,
+  TOKEN_LABEL_PRIMARY,
+  TOKEN_LABEL_SECONDARY,
+  TOKEN_LABEL_TERTIARY,
+  TOKEN_LABEL_WARNING,
+  TOKEN_RADIUS_XL,
+  TOKEN_STROKE,
+} from './render/00-global/tokens.ts'
 
 /** The meter segment keys the palette prices, in bar order. */
 export type SegmentKey = MeterSegment['key']
@@ -40,9 +56,8 @@ export const SEGMENT_COLORS: Record<SegmentKey, string> = {
 // legacy tokens stay as fallbacks for a host without the settings-card
 // family.
 export const CARD_STYLE: CSSProperties = {
-  border:
-    '0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))',
-  borderRadius: 'var(--dsw-radius-xl, 12px)',
+  border: '0.5px solid var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')',
+  borderRadius: TOKEN_RADIUS_XL,
   background:
     'var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))',
   padding: 16,
@@ -50,56 +65,7 @@ export const CARD_STYLE: CSSProperties = {
   flexDirection: 'column',
   gap: 12,
   fontSize: 13,
-  color: 'var(--dsw-alias-label-primary, rgba(0,0,0,0.85))',
-}
-
-export const ROW_STYLE: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-}
-
-export const LABEL_STYLE: CSSProperties = {
-  width: 120,
-  flex: 'none',
-  color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-}
-
-// The input reads the DSH Input atom's field tokens (the 32px layer-1
-// field with the l4 hairline), so the text rows sit in the page with the
-// host's own inputs. The legacy tokens stay as fallbacks for a host
-// without the layer-1 family.
-//
-// colorScheme is what makes the *native popups* readable: the closed
-// select we style, but the open option list is browser chrome. Without
-// a color-scheme declaration the browser renders that list with its
-// light scheme (dark text on white) even on a dark device, which is the
-// unreadable dropdown the dark-mode Plugins page showed. 'light dark'
-// hands the popup to the device setting: dark list, light text, in dark
-// mode; light in light mode.
-export const INPUT_STYLE: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  height: 32,
-  padding: '0 8px',
-  borderRadius: 'var(--dsw-radius-md, 8px)',
-  border:
-    '0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))',
-  background:
-    'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))',
-  color: 'var(--dsw-alias-label-primary, inherit)',
-  font: 'inherit',
-  fontSize: 14,
-  colorScheme: 'light dark',
-}
-
-export const SECTION_STYLE: CSSProperties = {
-  marginTop: 8,
-  fontWeight: 600,
-  fontSize: 12,
-  textTransform: 'uppercase',
-  letterSpacing: '0.04em',
-  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_PRIMARY,
 }
 
 // The VRAM verdict banner: red when the estimate is over the card's
@@ -109,14 +75,8 @@ export function BANNER_STYLE(status: string): CSSProperties {
     padding: '8px 12px',
     borderRadius: 8,
     fontSize: 12,
-    background:
-      status === 'over'
-        ? 'var(--dsw-alias-fill-error, rgba(255,59,48,0.12))'
-        : 'var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))',
-    color:
-      status === 'over'
-        ? 'var(--dsw-alias-label-error, #ff3b30)'
-        : 'var(--dsw-alias-label-warning, #ff9f0a)',
+    background: status === 'over' ? TOKEN_FILL_ERROR : TOKEN_FILL_WARNING,
+    color: status === 'over' ? TOKEN_LABEL_ERROR : TOKEN_LABEL_WARNING,
   }
 }
 
@@ -131,15 +91,15 @@ export function WARNING_BANNER_STYLE(tone: WarningTone): CSSProperties {
     lineHeight: 1.5,
     background:
       tone === 'red'
-        ? 'var(--dsw-alias-fill-error, rgba(255,59,48,0.12))'
+        ? TOKEN_FILL_ERROR
         : tone === 'amber'
-          ? 'var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))'
+          ? TOKEN_FILL_WARNING
           : 'var(--dsw-alias-fill-quaternary, rgba(128,128,128,0.08))',
     color:
       tone === 'red'
-        ? 'var(--dsw-alias-label-error, #ff3b30)'
+        ? TOKEN_LABEL_ERROR
         : tone === 'amber'
-          ? 'var(--dsw-alias-label-warning, #ff9f0a)'
+          ? TOKEN_LABEL_WARNING
           : 'inherit',
   }
 }
@@ -152,10 +112,10 @@ export function INLINE_WARNING_STYLE(tone: WarningTone): CSSProperties {
     marginTop: 2,
     color:
       tone === 'red'
-        ? 'var(--dsw-alias-label-error, #ff3b30)'
+        ? TOKEN_LABEL_ERROR
         : tone === 'amber'
-          ? 'var(--dsw-alias-label-warning, #ff9f0a)'
-          : 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+          ? TOKEN_LABEL_WARNING
+          : TOKEN_LABEL_TERTIARY,
   }
 }
 
@@ -164,27 +124,6 @@ export const FOOTER_STYLE: CSSProperties = {
   justifyContent: 'flex-end',
   gap: 8,
   marginTop: 4,
-}
-
-export const BUTTON_BASE: CSSProperties = {
-  padding: '5px 14px',
-  borderRadius: 6,
-  font: 'inherit',
-  cursor: 'pointer',
-  border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))',
-}
-
-export const GHOST_BUTTON: CSSProperties = {
-  ...BUTTON_BASE,
-  background: 'transparent',
-  color: 'inherit',
-}
-
-export const PRIMARY_BUTTON: CSSProperties = {
-  ...BUTTON_BASE,
-  background: 'var(--dsw-alias-accent, #0a84ff)',
-  color: '#fff',
-  border: 'none',
 }
 
 // The deps panel. The install block is a copy/paste target, so it gets a
@@ -204,12 +143,12 @@ export const INSTALL_BLOCK_STYLE: CSSProperties = {
   padding: 8,
   borderRadius: 6,
   background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
-  border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))',
+  border: '1px solid ' + TOKEN_STROKE,
   fontSize: 11,
   lineHeight: 1.5,
   whiteSpace: 'pre-wrap',
   wordBreak: 'break-all',
-  fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
+  fontFamily: TOKEN_FONT_MONO,
 }
 
 // The Custom Arguments table. A three-column grid (parameter, value, the
@@ -227,7 +166,7 @@ export const CUSTOM_ARGS_GRID_STYLE: CSSProperties = {
 export const CUSTOM_ARGS_HEADER_STYLE: CSSProperties = {
   fontSize: 11,
   fontWeight: 600,
-  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_TERTIARY,
 }
 
 export const CUSTOM_ARGS_BUTTONS_STYLE: CSSProperties = {
@@ -235,14 +174,6 @@ export const CUSTOM_ARGS_BUTTONS_STYLE: CSSProperties = {
   gap: 4,
   justifyContent: 'flex-end',
 }
-
-// The "Sudo needed" control label: the state-warn token pair both
-// renderers paint on the Launch control's text while the host waits for a
-// password on the launching terminal (the title-bar control and the
-// provider entry's Launch button). The legacy warning token and literal
-// stay as fallbacks for a host without the state-warn family.
-export const SUDO_STATE_LABEL_COLOR =
-  'var(--dsw-alias-state-warn-primary, var(--dsw-alias-label-warning, #ff9f0a))'
 
 // The circular header buttons: the "?" help toggle and the refresh
 // action. The active state reads as the accent fill; the inactive state
@@ -261,13 +192,9 @@ export function HELP_BUTTON_STYLE(active: boolean): CSSProperties {
     fontSize: 12,
     lineHeight: 1,
     cursor: 'pointer',
-    border:
-      '1px solid ' +
-      (active
-        ? 'var(--dsw-alias-accent, #0a84ff)'
-        : 'var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))'),
-    background: active ? 'var(--dsw-alias-accent, #0a84ff)' : 'transparent',
-    color: active ? '#fff' : 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
+    border: '1px solid ' + (active ? TOKEN_ACCENT : TOKEN_STROKE),
+    background: active ? TOKEN_ACCENT : 'transparent',
+    color: active ? '#fff' : TOKEN_LABEL_SECONDARY,
   }
 }
 
@@ -284,8 +211,7 @@ export const PROGRESS_STRIP_TRACK: CSSProperties = {
   height: 4,
   borderRadius: 2,
   overflow: 'hidden',
-  background:
-    'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))',
+  background: TOKEN_FILL_LAYER_1,
 }
 
 // clampPercent clamps a percent value to the 0-100 range the progress strip
@@ -301,7 +227,7 @@ export function progressStripFillStyle(percent: number): CSSProperties {
   return {
     height: '100%',
     width: clampPercent(percent) + '%',
-    background: 'var(--dsw-alias-accent, #0a84ff)',
+    background: TOKEN_ACCENT,
   }
 }
 
@@ -313,5 +239,5 @@ export const HELP_ROW_STYLE: CSSProperties = {
   lineHeight: 1.4,
   marginTop: 2,
   marginLeft: 128,
-  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_TERTIARY,
 }

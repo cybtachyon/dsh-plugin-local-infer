@@ -18,7 +18,7 @@
  * target's stream attaches for the catch-up read; unmounted, it detaches.
  * @module dsh-plugin-local-infer/client/render/LogsPanel
  */
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "../styles.js";
+import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "./00-global/tokens.js";
 import { deriveDisplayedLogs, isLiveRunInFlight } from "../store/derive.js";
 import { performGetCancel } from "../store/deps.js";
 import { setLogsPaneMounted } from "../store/logs-stream.js";

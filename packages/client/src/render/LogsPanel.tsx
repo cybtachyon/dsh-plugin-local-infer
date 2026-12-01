@@ -20,7 +20,7 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from '../styles.ts'
+import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from './00-global/tokens.ts'
 import type { TextTable } from '../text.ts'
 import { deriveDisplayedLogs, isLiveRunInFlight } from '../store/derive.ts'
 import { performGetCancel } from '../store/deps.ts'

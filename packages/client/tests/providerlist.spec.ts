@@ -25,7 +25,7 @@ import { cardReducer } from '../src/store/reducer.ts'
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
-import { SUDO_STATE_LABEL_COLOR } from '../src/styles.ts'
+import { SUDO_STATE_LABEL_COLOR } from '../src/render/00-global/tokens.ts'
 import { TEXT } from '../src/text.ts'
 import { nth } from './nth.ts'
 

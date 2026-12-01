@@ -31,6 +31,73 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
+// packages/client/src/render/00-global/tokens.ts
+var TOKEN_ACCENT = "var(--dsw-alias-accent, #0a84ff)";
+var TOKEN_LABEL_PRIMARY = "var(--dsw-alias-label-primary, rgba(0,0,0,0.85))";
+var TOKEN_LABEL_PRIMARY_INHERIT = "var(--dsw-alias-label-primary, inherit)";
+var TOKEN_LABEL_SECONDARY = "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))";
+var TOKEN_LABEL_TERTIARY = "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))";
+var TOKEN_LABEL_ERROR = "var(--dsw-alias-label-error, #ff3b30)";
+var TOKEN_LABEL_WARNING = "var(--dsw-alias-label-warning, #ff9f0a)";
+var TOKEN_FILL_ERROR = "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))";
+var TOKEN_FILL_WARNING = "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))";
+var TOKEN_STROKE = "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))";
+var TOKEN_STROKE_L4 = "var(--dsw-alias-border-l4, " + TOKEN_STROKE + ")";
+var TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))";
+var TOKEN_FONT_MONO = "var(--dsw-alias-font-mono, ui-monospace, monospace)";
+var TOKEN_RADIUS_MD = "var(--dsw-radius-md, 8px)";
+var TOKEN_RADIUS_XL = "var(--dsw-radius-xl, 12px)";
+var ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8
+};
+var LABEL_STYLE = {
+  width: 120,
+  flex: "none",
+  color: TOKEN_LABEL_SECONDARY
+};
+var INPUT_STYLE = {
+  flex: 1,
+  minWidth: 0,
+  height: 32,
+  padding: "0 8px",
+  borderRadius: TOKEN_RADIUS_MD,
+  border: "0.5px solid " + TOKEN_STROKE_L4,
+  background: TOKEN_FILL_LAYER_1,
+  color: TOKEN_LABEL_PRIMARY_INHERIT,
+  font: "inherit",
+  fontSize: 14,
+  colorScheme: "light dark"
+};
+var SECTION_STYLE = {
+  marginTop: 8,
+  fontWeight: 600,
+  fontSize: 12,
+  textTransform: "uppercase",
+  letterSpacing: "0.04em",
+  color: TOKEN_LABEL_TERTIARY
+};
+var BUTTON_BASE = {
+  padding: "5px 14px",
+  borderRadius: 6,
+  font: "inherit",
+  cursor: "pointer",
+  border: "1px solid " + TOKEN_STROKE
+};
+var GHOST_BUTTON = {
+  ...BUTTON_BASE,
+  background: "transparent",
+  color: "inherit"
+};
+var PRIMARY_BUTTON = {
+  ...BUTTON_BASE,
+  background: TOKEN_ACCENT,
+  color: "#fff",
+  border: "none"
+};
+var SUDO_STATE_LABEL_COLOR = "var(--dsw-alias-state-warn-primary, " + TOKEN_LABEL_WARNING + ")";
+
 // packages/client/src/styles.ts
 var SEGMENT_COLORS = {
   weights: "#4f8ff7",
@@ -44,54 +111,23 @@ var SEGMENT_COLORS = {
   reserve: "#1c1c1c"
 };
 var CARD_STYLE = {
-  border: "0.5px solid var(--dsw-alias-settings-card-stroke, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))",
-  borderRadius: "var(--dsw-radius-xl, 12px)",
+  border: "0.5px solid var(--dsw-alias-settings-card-stroke, " + TOKEN_STROKE + ")",
+  borderRadius: TOKEN_RADIUS_XL,
   background: "var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))",
   padding: 16,
   display: "flex",
   flexDirection: "column",
   gap: 12,
   fontSize: 13,
-  color: "var(--dsw-alias-label-primary, rgba(0,0,0,0.85))"
-};
-var ROW_STYLE = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8
-};
-var LABEL_STYLE = {
-  width: 120,
-  flex: "none",
-  color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-};
-var INPUT_STYLE = {
-  flex: 1,
-  minWidth: 0,
-  height: 32,
-  padding: "0 8px",
-  borderRadius: "var(--dsw-radius-md, 8px)",
-  border: "0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))",
-  background: "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))",
-  color: "var(--dsw-alias-label-primary, inherit)",
-  font: "inherit",
-  fontSize: 14,
-  colorScheme: "light dark"
-};
-var SECTION_STYLE = {
-  marginTop: 8,
-  fontWeight: 600,
-  fontSize: 12,
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_PRIMARY
 };
 function BANNER_STYLE(status) {
   return {
     padding: "8px 12px",
     borderRadius: 8,
     fontSize: 12,
-    background: status === "over" ? "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))" : "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))",
-    color: status === "over" ? "var(--dsw-alias-label-error, #ff3b30)" : "var(--dsw-alias-label-warning, #ff9f0a)"
+    background: status === "over" ? TOKEN_FILL_ERROR : TOKEN_FILL_WARNING,
+    color: status === "over" ? TOKEN_LABEL_ERROR : TOKEN_LABEL_WARNING
   };
 }
 function WARNING_BANNER_STYLE(tone) {
@@ -100,15 +136,15 @@ function WARNING_BANNER_STYLE(tone) {
     borderRadius: 8,
     fontSize: 12,
     lineHeight: 1.5,
-    background: tone === "red" ? "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))" : tone === "amber" ? "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))" : "var(--dsw-alias-fill-quaternary, rgba(128,128,128,0.08))",
-    color: tone === "red" ? "var(--dsw-alias-label-error, #ff3b30)" : tone === "amber" ? "var(--dsw-alias-label-warning, #ff9f0a)" : "inherit"
+    background: tone === "red" ? TOKEN_FILL_ERROR : tone === "amber" ? TOKEN_FILL_WARNING : "var(--dsw-alias-fill-quaternary, rgba(128,128,128,0.08))",
+    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : "inherit"
   };
 }
 function INLINE_WARNING_STYLE(tone) {
   return {
     fontSize: 11,
     marginTop: 2,
-    color: tone === "red" ? "var(--dsw-alias-label-error, #ff3b30)" : tone === "amber" ? "var(--dsw-alias-label-warning, #ff9f0a)" : "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+    color: tone === "red" ? TOKEN_LABEL_ERROR : tone === "amber" ? TOKEN_LABEL_WARNING : TOKEN_LABEL_TERTIARY
   };
 }
 var FOOTER_STYLE = {
@@ -116,24 +152,6 @@ var FOOTER_STYLE = {
   justifyContent: "flex-end",
   gap: 8,
   marginTop: 4
-};
-var BUTTON_BASE = {
-  padding: "5px 14px",
-  borderRadius: 6,
-  font: "inherit",
-  cursor: "pointer",
-  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))"
-};
-var GHOST_BUTTON = {
-  ...BUTTON_BASE,
-  background: "transparent",
-  color: "inherit"
-};
-var PRIMARY_BUTTON = {
-  ...BUTTON_BASE,
-  background: "var(--dsw-alias-accent, #0a84ff)",
-  color: "#fff",
-  border: "none"
 };
 var DEPS_ROW_STYLE = {
   display: "flex",
@@ -147,12 +165,12 @@ var INSTALL_BLOCK_STYLE = {
   padding: 8,
   borderRadius: 6,
   background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))",
-  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))",
+  border: "1px solid " + TOKEN_STROKE,
   fontSize: 11,
   lineHeight: 1.5,
   whiteSpace: "pre-wrap",
   wordBreak: "break-all",
-  fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
+  fontFamily: TOKEN_FONT_MONO
 };
 var CUSTOM_ARGS_GRID_STYLE = {
   display: "grid",
@@ -164,14 +182,13 @@ var CUSTOM_ARGS_GRID_STYLE = {
 var CUSTOM_ARGS_HEADER_STYLE = {
   fontSize: 11,
   fontWeight: 600,
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_TERTIARY
 };
 var CUSTOM_ARGS_BUTTONS_STYLE = {
   display: "flex",
   gap: 4,
   justifyContent: "flex-end"
 };
-var SUDO_STATE_LABEL_COLOR = "var(--dsw-alias-state-warn-primary, var(--dsw-alias-label-warning, #ff9f0a))";
 function HELP_BUTTON_STYLE(active2) {
   return {
     width: 20,
@@ -185,9 +202,9 @@ function HELP_BUTTON_STYLE(active2) {
     fontSize: 12,
     lineHeight: 1,
     cursor: "pointer",
-    border: "1px solid " + (active2 ? "var(--dsw-alias-accent, #0a84ff)" : "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))"),
-    background: active2 ? "var(--dsw-alias-accent, #0a84ff)" : "transparent",
-    color: active2 ? "#fff" : "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+    border: "1px solid " + (active2 ? TOKEN_ACCENT : TOKEN_STROKE),
+    background: active2 ? TOKEN_ACCENT : "transparent",
+    color: active2 ? "#fff" : TOKEN_LABEL_SECONDARY
   };
 }
 var PROGRESS_STRIP_TRACK = {
@@ -196,7 +213,7 @@ var PROGRESS_STRIP_TRACK = {
   height: 4,
   borderRadius: 2,
   overflow: "hidden",
-  background: "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))"
+  background: TOKEN_FILL_LAYER_1
 };
 function clampPercent(percent) {
   return Math.max(0, Math.min(100, percent));
@@ -205,7 +222,7 @@ function progressStripFillStyle(percent) {
   return {
     height: "100%",
     width: clampPercent(percent) + "%",
-    background: "var(--dsw-alias-accent, #0a84ff)"
+    background: TOKEN_ACCENT
   };
 }
 var HELP_ROW_STYLE = {
@@ -213,7 +230,7 @@ var HELP_ROW_STYLE = {
   lineHeight: 1.4,
   marginTop: 2,
   marginLeft: 128,
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_TERTIARY
 };
 
 // packages/client/src/text.ts

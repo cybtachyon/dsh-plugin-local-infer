@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
   BANNER_STYLE,
-  BUTTON_BASE,
-  GHOST_BUTTON,
   HELP_BUTTON_STYLE,
   INLINE_WARNING_STYLE,
-  PRIMARY_BUTTON,
   SEGMENT_COLORS,
-  SUDO_STATE_LABEL_COLOR,
   WARNING_BANNER_STYLE,
   clampPercent,
 } from '../src/styles.ts'
+import {
+  BUTTON_BASE,
+  GHOST_BUTTON,
+  PRIMARY_BUTTON,
+  SUDO_STATE_LABEL_COLOR,
+} from '../src/render/00-global/tokens.ts'
 
-describe('client styles (styles.ts)', () => {
+describe('client styles (styles.ts and render/00-global/tokens.ts)', () => {
   it('pins the meter segment palette', () => {
     expect(SEGMENT_COLORS).toEqual({
       weights: '#4f8ff7',
