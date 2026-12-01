@@ -20,7 +20,14 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from '../00-global/tokens.ts'
+import {
+  BOX_HAIRLINE,
+  COMPACT_RADIUS,
+  INPUT_STYLE,
+  LABEL_STYLE,
+  ROW_STYLE,
+  TOKEN_LABEL_TERTIARY,
+} from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import { deriveDisplayedLogs, isLiveRunInFlight } from '../../store/derive.ts'
 import { performGetCancel } from '../../store/deps.ts'
@@ -67,9 +74,8 @@ const LOGS_PANE_STYLE: CSSProperties = {
 }
 
 // The read-only log view: a monospace pane the drag handle sizes (the height
-// rides the store's ui.logs.height, applied at the call site). The hairline
-// (rgba(127,127,127,0.25)) and the bare radius are a TASK-022 fold candidate
-// near TOKEN_STROKE; the values render as they always have.
+// rides the store's ui.logs.height, applied at the call site). It outlines
+// with the shared BOX_HAIRLINE (see tokens.ts).
 const LOGS_TEXTAREA_STYLE: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',
@@ -77,8 +83,8 @@ const LOGS_TEXTAREA_STYLE: CSSProperties = {
   fontFamily: 'monospace',
   fontSize: 11,
   padding: 6,
-  border: '1px solid rgba(127,127,127,0.25)',
-  borderRadius: 6,
+  border: BOX_HAIRLINE,
+  borderRadius: COMPACT_RADIUS,
   color: 'inherit',
   background: 'transparent',
 }
@@ -95,7 +101,7 @@ const LOGS_RESIZE_HANDLE_STYLE: CSSProperties = {
   alignItems: 'flex-end',
   justifyContent: 'flex-end',
   cursor: 'ns-resize',
-  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_TERTIARY,
   userSelect: 'none',
   touchAction: 'none',
 }

@@ -15,8 +15,9 @@
  * instead of remounting on every render.
  * @module dsh-plugin-local-infer/client/render/02-components/ChatTemplateField
  */
-import { DISABLED_OPACITY, INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "../00-global/tokens.js";
+import { LABEL_STYLE, ROW_STYLE } from "../00-global/tokens.js";
 import { renderSelect } from "../01-atoms/Select.js";
+import { TextInput } from "../01-atoms/TextInput.js";
 import { react } from "../react.js";
 // The field's column: the preset row and the custom row stacked, shrinking
 // with the card (flex 1, minWidth 0).
@@ -30,8 +31,9 @@ const FIELD_COLUMN_STYLE = {
 /**
  * ChatTemplateField renders the preset select and the custom text row. The
  * preset select draws through the Select atom (the DSH Menu pill, or the
- * native select a host without the seed keeps); the custom row is a plain
- * text input the user types a local path or an HF repo reference into.
+ * native select a host without the seed keeps); the custom row draws
+ * through the TextInput atom, the user typing a local path or an HF repo
+ * reference into it.
  */
 export function ChatTemplateField(props) {
     const { field, control, onValue, t } = props;
@@ -89,6 +91,6 @@ export function ChatTemplateField(props) {
             presetSelect),
         customMode ? (react.createElement("div", { style: ROW_STYLE },
             react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate),
-            react.createElement("input", { style: { ...INPUT_STYLE, ...(field.disabled ? { opacity: DISABLED_OPACITY } : {}) }, id: customId, type: "text", value: customValue, placeholder: "local path or HF repo reference", disabled: field.disabled, onChange: (event) => onValue(field.key, event.target.value) }))) : null));
+            react.createElement(TextInput, { id: customId, value: customValue, placeholder: "local path or HF repo reference", disabled: field.disabled, onChange: (next) => onValue(field.key, next) }))) : null));
 }
 //# sourceMappingURL=ChatTemplateField.js.map

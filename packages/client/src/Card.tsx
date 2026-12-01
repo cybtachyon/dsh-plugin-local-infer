@@ -29,7 +29,6 @@ import { CARD_STYLE } from './styles.ts'
 import { Keyframes } from './render/00-global/keyframes.ts'
 import { labels } from './text.ts'
 import { renderCheckbox } from './render/01-atoms/Checkbox.tsx'
-import { HelpRow } from './render/01-atoms/HelpRow.tsx'
 import { CardHeader } from './render/02-components/CardHeader.tsx'
 import { ChatTemplateStatusRow } from './render/02-components/ChatTemplateStatusRow.tsx'
 import { CustomArgsPanel } from './render/02-components/CustomArgsPanel.tsx'
@@ -496,6 +495,7 @@ export function card(
               registerCell={registerCell}
               unregisterCell={unregisterCell}
               dirty={state.dirty}
+              help={state.ui.help}
               agentDefault={state.ui.agentDefault}
               registered={summary.registered === true}
               onRegister={() => {
@@ -509,7 +509,6 @@ export function card(
               }}
               t={t}
             />
-            {state.dirty && state.ui.help ? <HelpRow text={t.registerNeedsSave} /> : null}
           </div>
         ) : null}
         <Footer
@@ -522,7 +521,7 @@ export function card(
           }}
           t={t}
         />
-        {state.summaryNote !== '' ? <div style={{ fontSize: 12 }}>{state.summaryNote}</div> : null}
+        {state.summaryNote !== '' ? <StatusNote text={state.summaryNote} /> : null}
       </div>
     )
   }

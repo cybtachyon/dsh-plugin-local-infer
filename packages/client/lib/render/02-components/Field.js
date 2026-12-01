@@ -12,7 +12,7 @@
  * form model then throws the hook-order invariants 308/310).
  * @module dsh-plugin-local-infer/client/render/02-components/Field
  */
-import { LABEL_STYLE, ROW_STYLE } from "../00-global/tokens.js";
+import { LABEL_STYLE, ROW_STYLE, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_TERTIARY, } from "../00-global/tokens.js";
 import { renderCheckbox } from "../01-atoms/Checkbox.js";
 import { HelpRow } from "../01-atoms/HelpRow.js";
 import { InlineWarning } from "../01-atoms/InlineWarning.js";
@@ -22,22 +22,17 @@ import { renderSelect } from "../01-atoms/Select.js";
 import { TextInput } from "../01-atoms/TextInput.js";
 import { react } from "../react.js";
 import { ChatTemplateField } from "./ChatTemplateField.js";
-// The disabled-reason span: quiet tertiary text after the control. It
-// hand-writes the --dsw-alias-label-tertiary token (the spelling
-// renderField carried); TASK-022 owns the token-spelling reconciliation,
-// and the value renders as it always has.
+// The disabled-reason span: quiet tertiary text after the control.
 const DISABLED_REASON_STYLE = {
     fontSize: 11,
-    color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+    color: TOKEN_LABEL_TERTIARY,
 };
-// The slider unit label. It hand-writes the --dsw-alias-label-secondary
-// token (the spelling renderField carried); TASK-022 owns the
-// token-spelling reconciliation, and the value renders as it always has.
+// The slider unit label.
 const UNIT_LABEL_STYLE = {
     width: 48,
     flex: 'none',
     fontSize: 11,
-    color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
+    color: TOKEN_LABEL_SECONDARY,
 };
 // The number entry beside (or instead of) the range strip: one flex row the
 // strip, the entry, and the unit label share.

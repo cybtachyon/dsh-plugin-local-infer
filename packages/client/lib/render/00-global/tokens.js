@@ -41,6 +41,12 @@ export const TOKEN_FILL_WARNING = 'var(--dsw-alias-fill-warning, rgba(255,159,10
 export const TOKEN_FILL_SUCCESS = 'var(--dsw-alias-fill-success, rgba(52,195,143,0.12))';
 /** The hairline stroke a card, field, or button outlines itself with. */
 export const TOKEN_STROKE = 'var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))';
+// The sub-box hairline: the full border string the provider entry rows and
+// the logs pane outline themselves with (were the ProviderList and LogsPanel
+// literals). It is a near miss for TOKEN_STROKE's rgba(128,128,128,0.24);
+// the fold into the token read is a value decision TASK-022 owns, so the
+// literal stays spelled here, in one place, until then.
+export const BOX_HAIRLINE = '1px solid rgba(127,127,127,0.25)';
 /** The field stroke: the layer-4 hairline, falling back to the card stroke. */
 export const TOKEN_STROKE_L4 = 'var(--dsw-alias-border-l4, ' + TOKEN_STROKE + ')';
 /** The field fill: the layer-1 surface the inputs and tracks read. */
@@ -107,9 +113,33 @@ export const SECTION_STYLE = {
     letterSpacing: '0.04em',
     color: TOKEN_LABEL_TERTIARY,
 };
+// The command row pair: the breakable mono command line beside its control,
+// 4 px under the field it annotates (the model-status and chat-template
+// status rows both draw it; the pair was the two components' identical
+// local constants). The mono read goes through TOKEN_FONT_MONO (the fold
+// the TASK-008 review set for identical-string spellings: zero DOM change).
+export const COMMAND_ROW_STYLE = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 4,
+};
+export const COMMAND_TEXT_STYLE = {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12,
+    wordBreak: 'break-all',
+    fontFamily: TOKEN_FONT_MONO,
+};
+// The compact radius: the 6 px round the buttons, the provider entry rows,
+// the logs pane, the meter bar, the unknown-engines box, and the install
+// block round to (were BUTTON_BASE's literal and the component-tier bare 6
+// reads). Promotion to a --dsw-* radius token is a value decision TASK-022
+// owns, so the literal stays spelled here, in one place, until then.
+export const COMPACT_RADIUS = 6;
 export const BUTTON_BASE = {
     padding: '5px 14px',
-    borderRadius: 6,
+    borderRadius: COMPACT_RADIUS,
     font: 'inherit',
     cursor: 'pointer',
     border: '1px solid ' + TOKEN_STROKE,
@@ -118,6 +148,18 @@ export const GHOST_BUTTON = {
     ...BUTTON_BASE,
     background: 'transparent',
     color: 'inherit',
+};
+// The danger ghost pair: the ghost button the failed-launch Logs controls
+// paint (the title-bar control and the provider entry row, the pair
+// TASK-010 hand-duplicated). The spread order is a known defect:
+// GHOST_BUTTON's color: 'inherit' lands after the error color, so the
+// intended error paint never wins and the control renders the ghost's
+// inherited color. Fixing it is a visible change, so the paint decision
+// stays with TASK-022; both sites render today's color through this one
+// constant.
+export const DANGER_GHOST_BUTTON = {
+    color: TOKEN_LABEL_ERROR,
+    ...GHOST_BUTTON,
 };
 export const PRIMARY_BUTTON = {
     ...BUTTON_BASE,

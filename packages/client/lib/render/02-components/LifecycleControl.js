@@ -5,7 +5,7 @@
  * re-price from throwing React's hook checks).
  * @module dsh-plugin-local-infer/client/render/02-components/LifecycleControl
  */
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "../00-global/tokens.js";
+import { DANGER_GHOST_BUTTON, SUDO_STATE_LABEL_COLOR } from "../00-global/tokens.js";
 import { react } from "../react.js";
 import { renderButton } from "../01-atoms/Button.js";
 import { ProcessButton } from "../01-atoms/ProcessButton.js";
@@ -21,13 +21,11 @@ export function LifecycleControl(props) {
         return renderButton('ghost', { onClick: onControlClick }, control.label);
     }
     if (control.kind === 'logs') {
-        // The red Logs control. The spread order is a known defect:
-        // GHOST_BUTTON's color: 'inherit' lands after the error color, so the
-        // intended error paint never wins. ProviderList's entry Logs button
-        // carries the same spelling. The paint decision (and folding the
-        // hand-written label-error token into TOKEN_LABEL_ERROR) stays with
-        // TASK-022; today's rendered color is preserved verbatim.
-        return (react.createElement("button", { type: "button", onClick: onControlClick, style: { color: 'var(--dsw-alias-label-error, #ff3b30)', ...GHOST_BUTTON }, "aria-label": control.label }, control.label));
+        // The red Logs control: the shared DANGER_GHOST_BUTTON pair (the
+        // provider entry row shares it). The spread order is a known defect
+        // recorded in tokens.ts; the paint decision stays with TASK-022 and
+        // today's rendered color is preserved verbatim.
+        return (react.createElement("button", { type: "button", onClick: onControlClick, style: DANGER_GHOST_BUTTON, "aria-label": control.label }, control.label));
     }
     if (control.kind === 'getting') {
         return (react.createElement(react.Fragment, null,

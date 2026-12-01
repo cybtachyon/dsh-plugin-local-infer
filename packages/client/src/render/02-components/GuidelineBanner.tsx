@@ -19,7 +19,9 @@ import { react } from '../react.ts'
 
 // The guideline warning banner. The tone follows the worst level the
 // warning model carries: red for an error, amber for a warning, neutral
-// for info, the same contract the warnings render model tests pin.
+// for info, the same contract the warnings render model tests pin. The
+// neutral fill is the fill-quaternary read, the vocabulary's only one:
+// no tokens.ts member is warranted for a single site.
 export function WARNING_BANNER_STYLE(tone: WarningTone): CSSProperties {
   return {
     padding: '8px 12px',

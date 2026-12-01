@@ -6,33 +6,14 @@
  * read model never named, renders nothing.
  * @module dsh-plugin-local-infer/client/render/02-components/ModelStatusRow
  */
+import { COMMAND_ROW_STYLE, COMMAND_TEXT_STYLE, TOKEN_ACCENT } from "../00-global/tokens.js";
 import { ProcessButton } from "../01-atoms/ProcessButton.js";
 import { react } from "../react.js";
-// The command row: the command text beside the Download button, 4 px under
-// the field it annotates.
-const STATUS_ROW_STYLE = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
-};
-// The command text: the breakable mono line. It hand-writes the
-// --dsw-alias-font-mono token instead of reading TOKEN_FONT_MONO; TASK-022
-// owns the font-mono reconciliations, and the value renders as it always
-// has.
-const COMMAND_TEXT_STYLE = {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 12,
-    wordBreak: 'break-all',
-    fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
-};
-// The no-CLI line: the copy beside the install link, 4 px under the field.
+// The no-CLI line: the copy plus install link (an element, not the
+// StatusNote's plain text), 4 px under the field.
 const NOTE_LINE_STYLE = { fontSize: 12, marginTop: 4 };
-// The install link. Its color hand-writes the --dsw-alias-accent token
-// (the spelling the card's inline draw carried); TASK-022 owns the raw
-// accent vocabulary site, and the value renders as it always has.
-const LINK_STYLE = { color: 'var(--dsw-alias-accent, #0a84ff)' };
+// The install link.
+const LINK_STYLE = { color: TOKEN_ACCENT };
 /** ModelStatusRow renders the absent-model command-plus-download row. */
 export function ModelStatusRow(props) {
     const { status, cell, onDownload, t } = props;
@@ -40,7 +21,7 @@ export function ModelStatusRow(props) {
         return null;
     }
     if (status.hfCli) {
-        return (react.createElement("div", { style: STATUS_ROW_STYLE },
+        return (react.createElement("div", { style: COMMAND_ROW_STYLE },
             react.createElement("span", { style: COMMAND_TEXT_STYLE }, t.hfCliDetected + ' ' + status.downloadCommand),
             react.createElement(ProcessButton, { busy: cell.status === 'pending', label: t.download, busyLabel: t.downloading, variant: "ghost", onClick: onDownload })));
     }

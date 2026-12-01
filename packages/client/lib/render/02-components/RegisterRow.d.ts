@@ -12,6 +12,7 @@ export interface RegisterRowProps {
     registerCell: ActionState;
     unregisterCell: ActionState;
     dirty: boolean;
+    help: boolean;
     agentDefault: boolean;
     registered: boolean;
     onRegister: () => void;

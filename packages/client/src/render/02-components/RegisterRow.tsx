@@ -12,6 +12,7 @@ import type { ActionState } from '../../store/types.ts'
 import { react } from '../react.ts'
 import { renderButton } from '../01-atoms/Button.tsx'
 import { renderCheckbox } from '../01-atoms/Checkbox.tsx'
+import { HelpRow } from '../01-atoms/HelpRow.tsx'
 import { StatusNote } from './StatusNote.tsx'
 
 // The register row: the three controls in a line, 8 px under the block
@@ -32,6 +33,9 @@ export interface RegisterRowProps {
   // The form's dirty flag: unsaved edits gate Register (the help row
   // explains why).
   dirty: boolean
+  // The stored help toggle: the register gate's help row shows only while
+  // it is on, beside the controls row it explains.
+  help: boolean
   // The stored agent-default toggle: the checkbox rides the ui state.
   agentDefault: boolean
   // Whether the current config is registered: only then shows Unregister.
@@ -51,6 +55,7 @@ export function RegisterRow(props: RegisterRowProps): ReactNode {
     registerCell,
     unregisterCell,
     dirty,
+    help,
     agentDefault,
     registered,
     onRegister,
@@ -85,6 +90,7 @@ export function RegisterRow(props: RegisterRowProps): ReactNode {
             )
           : null}
       </div>
+      {dirty && help ? <HelpRow text={t.registerNeedsSave} /> : null}
       {registerCell.status !== 'idle' && registerCell.detail !== '' ? (
         <StatusNote
           text={

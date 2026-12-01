@@ -27,7 +27,6 @@ import { CARD_STYLE } from "./styles.js";
 import { Keyframes } from "./render/00-global/keyframes.js";
 import { labels } from "./text.js";
 import { renderCheckbox } from "./render/01-atoms/Checkbox.js";
-import { HelpRow } from "./render/01-atoms/HelpRow.js";
 import { CardHeader } from "./render/02-components/CardHeader.js";
 import { ChatTemplateStatusRow } from "./render/02-components/ChatTemplateStatusRow.js";
 import { CustomArgsPanel } from "./render/02-components/CustomArgsPanel.js";
@@ -351,20 +350,19 @@ export function card(_react, localeRef, _primitives) {
                     })),
                 launchCell.status === 'error' && launchCell.detail !== '' ? (react.createElement(StatusNote, { text: launchCell.detail === 'timeout' ? t.launchFailed : launchCell.detail })) : null,
                 stopCell.status === 'error' && stopCell.detail !== '' ? (react.createElement(StatusNote, { text: stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail })) : null,
-                react.createElement(RegisterRow, { registerCell: registerCell, unregisterCell: unregisterCell, dirty: state.dirty, agentDefault: state.ui.agentDefault, registered: summary.registered === true, onRegister: () => {
+                react.createElement(RegisterRow, { registerCell: registerCell, unregisterCell: unregisterCell, dirty: state.dirty, help: state.ui.help, agentDefault: state.ui.agentDefault, registered: summary.registered === true, onRegister: () => {
                         void performRegister(store, t);
                     }, onUnregister: () => {
                         void performUnregister(store, t);
                     }, onAgentDefaultChange: (next) => {
                         store.dispatch({ type: 'ui/patch', patch: { agentDefault: next } });
-                    }, t: t }),
-                state.dirty && state.ui.help ? react.createElement(HelpRow, { text: t.registerNeedsSave }) : null)) : null,
+                    }, t: t }))) : null,
             react.createElement(Footer, { savePending: state.actions.save.status === 'pending', onSave: () => {
                     void performSave(store, t);
                 }, onDiscard: () => {
                     performDiscard(store);
                 }, t: t }),
-            state.summaryNote !== '' ? react.createElement("div", { style: { fontSize: 12 } }, state.summaryNote) : null));
+            state.summaryNote !== '' ? react.createElement(StatusNote, { text: state.summaryNote }) : null));
     };
 }
 //# sourceMappingURL=Card.js.map

@@ -39,8 +39,9 @@ export interface ChatTemplateFieldProps {
 /**
  * ChatTemplateField renders the preset select and the custom text row. The
  * preset select draws through the Select atom (the DSH Menu pill, or the
- * native select a host without the seed keeps); the custom row is a plain
- * text input the user types a local path or an HF repo reference into.
+ * native select a host without the seed keeps); the custom row draws
+ * through the TextInput atom, the user typing a local path or an HF repo
+ * reference into it.
  */
 export declare function ChatTemplateField(props: ChatTemplateFieldProps): ReactNode;
 //# sourceMappingURL=ChatTemplateField.d.ts.map

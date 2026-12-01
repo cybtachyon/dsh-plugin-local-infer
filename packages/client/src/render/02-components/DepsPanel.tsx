@@ -11,7 +11,14 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { SECTION_STYLE, TOKEN_FONT_MONO, TOKEN_STROKE } from '../00-global/tokens.ts'
+import {
+  COMPACT_RADIUS,
+  SECTION_STYLE,
+  TOKEN_FONT_MONO,
+  TOKEN_LABEL_SECONDARY,
+  TOKEN_LABEL_TERTIARY,
+  TOKEN_STROKE,
+} from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import {
   copyInstallString,
@@ -38,11 +45,14 @@ const DEPS_ROW_STYLE: CSSProperties = {
 }
 
 // The install block is a copy/paste target, so it gets a monospace pre with
-// its own copy button.
+// its own copy button. Its background keeps the direct
+// --dsw-alias-background-tertiary read with the 0.08 fallback (the divergent
+// pair TOKEN_FILL_LAYER_1 nests at 0.12); TASK-022 owns the reconciliation,
+// and the value renders as it always has.
 const INSTALL_BLOCK_STYLE: CSSProperties = {
   margin: '8px 0',
   padding: 8,
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
   border: '1px solid ' + TOKEN_STROKE,
   fontSize: 11,
@@ -92,32 +102,25 @@ export function DepsPanel(props: DepsPanelProps): ReactNode {
   // catch path overwrote the note; else the install ack's result note (the
   // satisfied line, or the unsatisfied dep list).
   const note = installCell.status === 'error' ? installCell.detail : state.notes.deps
-  const rows = deps.deps.map((dep) => (
-    <div key={dep.id} style={DEPS_ROW_STYLE}>
-      {renderStateDot(STATE_FOR_STATUS[dep.status] ?? 'idle')}
-      <span style={{ fontWeight: 600 }}>{dep.id}</span>
-      <span
-        style={{
-          color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-        }}
-      >
-        // The sudo hint is a Linux/macOS concept; a winget (Windows) host
-        // installs without elevation, so the hint is suppressed there.
-        {dep.purpose + (dep.requiresSudo && deps.packageManager !== 'winget' ? ' (sudo)' : '')}
-      </span>
-    </div>
-  ))
+  const rows = deps.deps.map((dep) => {
+    // The sudo hint is a Linux/macOS concept; a winget (Windows) host
+    // installs without elevation, so the hint is suppressed there.
+    const sudoHint =
+      dep.requiresSudo && deps.packageManager !== 'winget' ? ' (sudo)' : ''
+    return (
+      <div key={dep.id} style={DEPS_ROW_STYLE}>
+        {renderStateDot(STATE_FOR_STATUS[dep.status] ?? 'idle')}
+        <span style={{ fontWeight: 600 }}>{dep.id}</span>
+        <span style={{ color: TOKEN_LABEL_SECONDARY }}>{dep.purpose + sudoHint}</span>
+      </div>
+    )
+  })
   return (
     <div style={{ marginTop: 8 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
         <div style={SECTION_STYLE}>{t.depsTitle}</div>
         {deps.packageManager === null ? (
-          <span
-            style={{
-              fontSize: 11,
-              color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-            }}
-          >
+          <span style={{ fontSize: 11, color: TOKEN_LABEL_TERTIARY }}>
             {t.pmUnknown}
           </span>
         ) : null}
@@ -141,13 +144,7 @@ export function DepsPanel(props: DepsPanelProps): ReactNode {
       ) : null}
       {deps.chatTemplate !== undefined ? (
         <div style={{ marginTop: 8 }}>
-          <div
-            style={{
-              fontSize: 12,
-              fontWeight: 600,
-              color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-            }}
-          >
+          <div style={{ fontSize: 12, fontWeight: 600, color: TOKEN_LABEL_SECONDARY }}>
             {t.templateAbsent}
           </div>
           <div style={{ fontSize: 12, marginTop: 4 }}>{t.templateInstructions}</div>
@@ -192,13 +189,7 @@ export function DepsPanel(props: DepsPanelProps): ReactNode {
           : null}
       </div>
       {note !== '' ? (
-        <div
-          style={{
-            fontSize: 12,
-            marginTop: 4,
-            color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-          }}
-        >
+        <div style={{ fontSize: 12, marginTop: 4, color: TOKEN_LABEL_SECONDARY }}>
           {note}
         </div>
       ) : null}

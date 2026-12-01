@@ -18,7 +18,7 @@
  * target's stream attaches for the catch-up read; unmounted, it detaches.
  * @module dsh-plugin-local-infer/client/render/02-components/LogsPanel
  */
-import { INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from "../00-global/tokens.js";
+import { BOX_HAIRLINE, COMPACT_RADIUS, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, TOKEN_LABEL_TERTIARY, } from "../00-global/tokens.js";
 import { deriveDisplayedLogs, isLiveRunInFlight } from "../../store/derive.js";
 import { performGetCancel } from "../../store/deps.js";
 import { setLogsPaneMounted } from "../../store/logs-stream.js";
@@ -49,9 +49,8 @@ const LOGS_PANE_STYLE = {
     position: 'relative',
 };
 // The read-only log view: a monospace pane the drag handle sizes (the height
-// rides the store's ui.logs.height, applied at the call site). The hairline
-// (rgba(127,127,127,0.25)) and the bare radius are a TASK-022 fold candidate
-// near TOKEN_STROKE; the values render as they always have.
+// rides the store's ui.logs.height, applied at the call site). It outlines
+// with the shared BOX_HAIRLINE (see tokens.ts).
 const LOGS_TEXTAREA_STYLE = {
     width: '100%',
     boxSizing: 'border-box',
@@ -59,8 +58,8 @@ const LOGS_TEXTAREA_STYLE = {
     fontFamily: 'monospace',
     fontSize: 11,
     padding: 6,
-    border: '1px solid rgba(127,127,127,0.25)',
-    borderRadius: 6,
+    border: BOX_HAIRLINE,
+    borderRadius: COMPACT_RADIUS,
     color: 'inherit',
     background: 'transparent',
 };
@@ -76,7 +75,7 @@ const LOGS_RESIZE_HANDLE_STYLE = {
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
     cursor: 'ns-resize',
-    color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+    color: TOKEN_LABEL_TERTIARY,
     userSelect: 'none',
     touchAction: 'none',
 };

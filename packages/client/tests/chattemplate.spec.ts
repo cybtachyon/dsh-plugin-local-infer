@@ -13,6 +13,8 @@ import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type ActionState, type CardState } from '../src/store/types.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { ProcessButton, type ProcessButtonProps } from '../src/render/01-atoms/ProcessButton.tsx'
+import { TextInput, type TextInputProps } from '../src/render/01-atoms/TextInput.tsx'
+import { StatusNote, type StatusNoteProps } from '../src/render/02-components/StatusNote.tsx'
 import { TEXT } from '../src/text.ts'
 import { first, nth } from './nth.ts'
 
@@ -20,10 +22,22 @@ import { first, nth } from './nth.ts'
 // element's event handlers without a renderer, so no react-dom is needed.
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
-// resolveProcess expands a ProcessButton atom element into the native
-// control it draws (the process buttons became atom elements in TASK-007).
-function resolveProcess(e: El): El {
-  return e.type === ProcessButton ? el(ProcessButton(e.props as unknown as ProcessButtonProps)) : e
+// resolveAtoms expands an atom or component element into the native element
+// it draws (the process buttons became atom elements in TASK-007; the
+// chat-template custom row draws through the TextInput atom and its note
+// line through StatusNote as of TASK-015), so the walks below keep reading
+// the native props the behavior contracts name.
+function resolveAtoms(e: El): El {
+  if (e.type === ProcessButton) {
+    return el(ProcessButton(e.props as unknown as ProcessButtonProps))
+  }
+  if (e.type === TextInput) {
+    return el(TextInput(e.props as unknown as TextInputProps))
+  }
+  if (e.type === StatusNote) {
+    return el(StatusNote(e.props as unknown as StatusNoteProps))
+  }
+  return e
 }
 // children flattens the element's children (a single child or an array),
 // dropping the null entries a JSX conditional branch ({cond ? el : null})
@@ -36,7 +50,7 @@ function children(e: El): El[] {
   return (Array.isArray(c) ? c : [c])
     .filter((x): x is unknown => x !== null && x !== undefined)
     .map(el)
-    .map(resolveProcess)
+    .map(resolveAtoms)
 }
 
 // The react internals the hook dispatcher stub plugs into. React 18's hooks

@@ -13,7 +13,7 @@
  * launch or stop never keeps re-fetching the summary.
  * @module dsh-plugin-local-infer/client/render/02-components/ProviderList
  */
-import { GHOST_BUTTON, SUDO_STATE_LABEL_COLOR, TOKEN_LABEL_ERROR, } from "../00-global/tokens.js";
+import { BOX_HAIRLINE, COMPACT_RADIUS, DANGER_GHOST_BUTTON, SUDO_STATE_LABEL_COLOR, } from "../00-global/tokens.js";
 import { PROGRESS_READOUT_SEPARATOR, deriveProviderFormMode, formatProgressReadout, isGettingInFlight, phaseLabelFor, } from "../../store/derive.js";
 import { cancelProvider, deleteProvider, editProvider, newProvider, openEntryLogs, performEntryLaunch, performEntryStop, } from "../../store/providers.js";
 import { renderButton } from "../01-atoms/Button.js";
@@ -45,15 +45,14 @@ const NEW_PROVIDER_LABEL_STYLE = {
     color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
 };
 // One provider entry: the bordered card row the dot, title, and controls
-// sit in. The hairline is the same literal LogsPanel reads; the radius is a
-// bare 6. TASK-015 owns the shared hairline and radius-token decisions.
+// sit in (the shared BOX_HAIRLINE the logs pane shares; see tokens.ts).
 const ENTRY_ROW_STYLE = {
     display: 'flex',
     alignItems: 'center',
     gap: 8,
     padding: '6px 8px',
-    border: '1px solid rgba(127,127,127,0.25)',
-    borderRadius: 6,
+    border: BOX_HAIRLINE,
+    borderRadius: COMPACT_RADIUS,
 };
 // The entry title: one line, ellipsized; the full text rides the span's
 // title and aria-label attributes.
@@ -64,13 +63,6 @@ const ENTRY_TITLE_STYLE = {
     overflow: 'hidden',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
-};
-// The per-entry action row's Logs control: the ghost button painted with the
-// error label token (the spread keeps the ghost's own color read, exactly as
-// the inline spelling it replaces did).
-const ENTRY_LOGS_BUTTON_STYLE = {
-    color: TOKEN_LABEL_ERROR,
-    ...GHOST_BUTTON,
 };
 // The owner/repo short name the provider title bar renders when an entry
 // names a fork (the git repo that overrides the engine default upstream). It
@@ -253,7 +245,7 @@ export function EntryLaunchButton(props) {
         // green dot would otherwise keep is a no-op from a failed machine.
         return (react.createElement("button", { type: "button", onClick: () => {
                 openEntryLogs(store, provider);
-            }, style: ENTRY_LOGS_BUTTON_STYLE, "aria-label": t.entryLogs }, t.entryLogs));
+            }, style: DANGER_GHOST_BUTTON, "aria-label": t.entryLogs }, t.entryLogs));
     }
     // The Stop control reads from the provider status dot, not just the
     // per-entry launch state: the launch state is lost when the user navigates

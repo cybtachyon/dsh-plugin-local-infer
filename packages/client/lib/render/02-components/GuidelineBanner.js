@@ -9,7 +9,9 @@ import { TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_LABEL_ERROR, TOKEN_LABEL_WA
 import { react } from "../react.js";
 // The guideline warning banner. The tone follows the worst level the
 // warning model carries: red for an error, amber for a warning, neutral
-// for info, the same contract the warnings render model tests pin.
+// for info, the same contract the warnings render model tests pin. The
+// neutral fill is the fill-quaternary read, the vocabulary's only one:
+// no tokens.ts member is warranted for a single site.
 export function WARNING_BANNER_STYLE(tone) {
     return {
         padding: '8px 12px',

@@ -9,7 +9,7 @@
  * re-price, and a null model (no summary yet) renders nothing.
  * @module dsh-plugin-local-infer/client/render/02-components/Meter
  */
-import { TOKEN_LABEL_SECONDARY, TOKEN_STROKE } from "../00-global/tokens.js";
+import { COMPACT_RADIUS, TOKEN_LABEL_SECONDARY, TOKEN_STROKE } from "../00-global/tokens.js";
 import { react } from "../react.js";
 // The meter's segment palette. The bar reads against the full card the way
 // the NInfer calculator draws it, with the OS reserve at the far end.
@@ -31,12 +31,18 @@ export const SEGMENT_COLORS = {
 // The color a model's segment reads when this palette never priced its key:
 // the bar segment and the legend swatch share it.
 const UNPRICED_SEGMENT_COLOR = '#ccc';
+// formatGib spells one byte count as its GiB size with two decimals (the
+// one GiB read the segment tooltips, the reserve readout, and the
+// unknown-engines body all price from).
+function formatGib(bytes) {
+    return (bytes / 1024 / 1024 / 1024).toFixed(2);
+}
 // The bar: one strip the segments fill to scale, in bar order, outlined with
 // the card hairline and clipped to the bar's radius by overflow.
 const METER_BAR_STYLE = {
     display: 'flex',
     height: 14,
-    borderRadius: 6,
+    borderRadius: COMPACT_RADIUS,
     overflow: 'hidden',
     border: '1px solid ' + TOKEN_STROKE,
 };
@@ -96,7 +102,7 @@ const READOUT_STYLE = {
 const UNKNOWN_ENGINES_STYLE = {
     marginTop: 8,
     padding: '6px 8px',
-    borderRadius: 6,
+    borderRadius: COMPACT_RADIUS,
     fontSize: 12,
     background: 'var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))',
     border: '1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))',
@@ -114,7 +120,7 @@ export function Meter(props) {
     if (meter === null) {
         return null;
     }
-    const bar = (react.createElement("div", { style: METER_BAR_STYLE }, meter.segments.map((segment) => (react.createElement("div", { key: segment.key, title: segment.label + ': ' + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + ' GiB', style: segmentStyle(segment) })))));
+    const bar = (react.createElement("div", { style: METER_BAR_STYLE }, meter.segments.map((segment) => (react.createElement("div", { key: segment.key, title: segment.label + ': ' + formatGib(segment.bytes) + ' GiB', style: segmentStyle(segment) })))));
     const legend = (react.createElement("div", { style: LEGEND_STYLE }, meter.segments.map((segment) => (react.createElement("span", { key: segment.key, style: LEGEND_ITEM_STYLE },
         react.createElement("span", { style: {
                 ...LEGEND_SWATCH_STYLE,
@@ -144,7 +150,7 @@ export function Meter(props) {
         react.createElement("span", null, '  ·  ' + sourceLabel),
         react.createElement("div", { style: { marginTop: 2 } },
             react.createElement("span", null, t.reserveReadout + ': '),
-            react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : '0.00') +
+            react.createElement("span", null, formatGib(reserveSegment ? reserveSegment.bytes : 0) +
                 ' GiB ' +
                 reserveSourceLabel))));
     // The "Unknown Engine(s)" section: a yellow readout that names the VRAM
@@ -153,7 +159,7 @@ export function Meter(props) {
     // the card. Absent when no provider reads as unsure.
     const unknownEngines = meter.unknownEngines !== null ? (react.createElement("div", { style: UNKNOWN_ENGINES_STYLE },
         react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle),
-        react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) +
+        react.createElement("span", null, formatGib(meter.unknownEngines.bytes) +
             ' GiB ' +
             t.unknownEnginesBody))) : null;
     return (react.createElement("div", { style: { marginTop: 8 } },

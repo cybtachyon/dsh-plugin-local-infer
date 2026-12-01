@@ -11,20 +11,24 @@ import { react } from '../react.ts'
 
 export interface TextInputProps {
   value: string
+  // The element id a caller's label element associates with through
+  // htmlFor (the chat-template custom row); absent renders no id.
+  id?: string | undefined
   // The empty-field hint (a resolved default path, a placeholder copy); an
   // absent placeholder renders the empty attribute the card's inline input
   // carried.
   placeholder?: string | undefined
-  disabled?: boolean
+  disabled?: boolean | undefined
   onChange: (value: string) => void
 }
 
 /** TextInput renders one free-text input and commits every keystroke. */
 export function TextInput(props: TextInputProps): ReactNode {
-  const { value, placeholder, disabled, onChange } = props
+  const { value, id, placeholder, disabled, onChange } = props
   return (
     <input
       type="text"
+      id={id}
       // The disabled opacity sits on top of INPUT_STYLE (the card's dirty
       // gate greys the field out without dropping its field tokens).
       style={{ ...INPUT_STYLE, ...(disabled ? { opacity: DISABLED_OPACITY } : {}) }}

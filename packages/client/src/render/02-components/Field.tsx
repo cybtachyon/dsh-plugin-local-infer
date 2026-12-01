@@ -15,7 +15,12 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { FormFieldModel, WarningModel } from 'dsh-plugin-local-infer/ui'
-import { LABEL_STYLE, ROW_STYLE } from '../00-global/tokens.ts'
+import {
+  LABEL_STYLE,
+  ROW_STYLE,
+  TOKEN_LABEL_SECONDARY,
+  TOKEN_LABEL_TERTIARY,
+} from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import { renderCheckbox } from '../01-atoms/Checkbox.tsx'
 import { HelpRow } from '../01-atoms/HelpRow.tsx'
@@ -38,23 +43,18 @@ export interface FieldProps {
   t: TextTable
 }
 
-// The disabled-reason span: quiet tertiary text after the control. It
-// hand-writes the --dsw-alias-label-tertiary token (the spelling
-// renderField carried); TASK-022 owns the token-spelling reconciliation,
-// and the value renders as it always has.
+// The disabled-reason span: quiet tertiary text after the control.
 const DISABLED_REASON_STYLE: CSSProperties = {
   fontSize: 11,
-  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_TERTIARY,
 }
 
-// The slider unit label. It hand-writes the --dsw-alias-label-secondary
-// token (the spelling renderField carried); TASK-022 owns the
-// token-spelling reconciliation, and the value renders as it always has.
+// The slider unit label.
 const UNIT_LABEL_STYLE: CSSProperties = {
   width: 48,
   flex: 'none',
   fontSize: 11,
-  color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
+  color: TOKEN_LABEL_SECONDARY,
 }
 
 // The number entry beside (or instead of) the range strip: one flex row the

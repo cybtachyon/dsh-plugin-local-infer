@@ -9,7 +9,7 @@
  * drivers, so the panel keeps no state of its own.
  * @module dsh-plugin-local-infer/client/render/02-components/DepsPanel
  */
-import { SECTION_STYLE, TOKEN_FONT_MONO, TOKEN_STROKE } from "../00-global/tokens.js";
+import { COMPACT_RADIUS, SECTION_STYLE, TOKEN_FONT_MONO, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_TERTIARY, TOKEN_STROKE, } from "../00-global/tokens.js";
 import { copyInstallString, performAllowRun, performGet, performGetCancel, performInstall, } from "../../store/deps.js";
 import { isGettingInFlight } from "../../store/derive.js";
 import { renderButton } from "../01-atoms/Button.js";
@@ -26,11 +26,14 @@ const DEPS_ROW_STYLE = {
     marginTop: 2,
 };
 // The install block is a copy/paste target, so it gets a monospace pre with
-// its own copy button.
+// its own copy button. Its background keeps the direct
+// --dsw-alias-background-tertiary read with the 0.08 fallback (the divergent
+// pair TOKEN_FILL_LAYER_1 nests at 0.12); TASK-022 owns the reconciliation,
+// and the value renders as it always has.
 const INSTALL_BLOCK_STYLE = {
     margin: '8px 0',
     padding: 8,
-    borderRadius: 6,
+    borderRadius: COMPACT_RADIUS,
     background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
     border: '1px solid ' + TOKEN_STROKE,
     fontSize: 11,
@@ -73,21 +76,19 @@ export function DepsPanel(props) {
     // catch path overwrote the note; else the install ack's result note (the
     // satisfied line, or the unsatisfied dep list).
     const note = installCell.status === 'error' ? installCell.detail : state.notes.deps;
-    const rows = deps.deps.map((dep) => (react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE },
-        renderStateDot(STATE_FOR_STATUS[dep.status] ?? 'idle'),
-        react.createElement("span", { style: { fontWeight: 600 } }, dep.id),
-        react.createElement("span", { style: {
-                color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-            } },
-            "// The sudo hint is a Linux/macOS concept; a winget (Windows) host // installs without elevation, so the hint is suppressed there.",
-            dep.purpose + (dep.requiresSudo && deps.packageManager !== 'winget' ? ' (sudo)' : '')))));
+    const rows = deps.deps.map((dep) => {
+        // The sudo hint is a Linux/macOS concept; a winget (Windows) host
+        // installs without elevation, so the hint is suppressed there.
+        const sudoHint = dep.requiresSudo && deps.packageManager !== 'winget' ? ' (sudo)' : '';
+        return (react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE },
+            renderStateDot(STATE_FOR_STATUS[dep.status] ?? 'idle'),
+            react.createElement("span", { style: { fontWeight: 600 } }, dep.id),
+            react.createElement("span", { style: { color: TOKEN_LABEL_SECONDARY } }, dep.purpose + sudoHint)));
+    });
     return (react.createElement("div", { style: { marginTop: 8 } },
         react.createElement("div", { style: { display: 'flex', alignItems: 'baseline', gap: 8 } },
             react.createElement("div", { style: SECTION_STYLE }, t.depsTitle),
-            deps.packageManager === null ? (react.createElement("span", { style: {
-                    fontSize: 11,
-                    color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
-                } }, t.pmUnknown)) : null),
+            deps.packageManager === null ? (react.createElement("span", { style: { fontSize: 11, color: TOKEN_LABEL_TERTIARY } }, t.pmUnknown)) : null),
         deps.deps.length > 0 ? (react.createElement("div", null, rows)) : (react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone)),
         deps.installString !== '' ? (react.createElement("div", null,
             react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString),
@@ -95,11 +96,7 @@ export function DepsPanel(props) {
                 onClick: () => copyInstallString(store, t),
             }, state.notes.copy !== '' ? state.notes.copy : t.copy))) : null,
         deps.chatTemplate !== undefined ? (react.createElement("div", { style: { marginTop: 8 } },
-            react.createElement("div", { style: {
-                    fontSize: 12,
-                    fontWeight: 600,
-                    color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-                } }, t.templateAbsent),
+            react.createElement("div", { style: { fontSize: 12, fontWeight: 600, color: TOKEN_LABEL_SECONDARY } }, t.templateAbsent),
             react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions),
             react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand))) : null,
         react.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 } },
@@ -119,10 +116,6 @@ export function DepsPanel(props) {
             isGettingInFlight(state)
                 ? renderButton('ghost', { onClick: () => performGetCancel(store) }, t.cancel)
                 : null),
-        note !== '' ? (react.createElement("div", { style: {
-                fontSize: 12,
-                marginTop: 4,
-                color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-            } }, note)) : null));
+        note !== '' ? (react.createElement("div", { style: { fontSize: 12, marginTop: 4, color: TOKEN_LABEL_SECONDARY } }, note)) : null));
 }
 //# sourceMappingURL=DepsPanel.js.map

@@ -7,8 +7,9 @@
 import type { ReactNode } from 'react';
 export interface TextInputProps {
     value: string;
+    id?: string | undefined;
     placeholder?: string | undefined;
-    disabled?: boolean;
+    disabled?: boolean | undefined;
     onChange: (value: string) => void;
 }
 /** TextInput renders one free-text input and commits every keystroke. */

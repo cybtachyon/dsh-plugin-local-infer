@@ -8,8 +8,8 @@ import { DISABLED_OPACITY, INPUT_STYLE } from "../00-global/tokens.js";
 import { react } from "../react.js";
 /** TextInput renders one free-text input and commits every keystroke. */
 export function TextInput(props) {
-    const { value, placeholder, disabled, onChange } = props;
-    return (react.createElement("input", { type: "text",
+    const { value, id, placeholder, disabled, onChange } = props;
+    return (react.createElement("input", { type: "text", id: id,
         // The disabled opacity sits on top of INPUT_STYLE (the card's dirty
         // gate greys the field out without dropping its field tokens).
         style: { ...INPUT_STYLE, ...(disabled ? { opacity: DISABLED_OPACITY } : {}) }, disabled: disabled, value: value, placeholder: placeholder ?? '', onChange: (event) => onChange(event.target.value) }));

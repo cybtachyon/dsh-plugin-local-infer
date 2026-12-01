@@ -20,9 +20,10 @@ import type {
   ProviderSummaryEntry,
 } from 'dsh-plugin-local-infer/ui'
 import {
-  GHOST_BUTTON,
+  BOX_HAIRLINE,
+  COMPACT_RADIUS,
+  DANGER_GHOST_BUTTON,
   SUDO_STATE_LABEL_COLOR,
-  TOKEN_LABEL_ERROR,
 } from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import type { GetProgressState } from '../../store/progress.ts'
@@ -77,15 +78,14 @@ const NEW_PROVIDER_LABEL_STYLE: CSSProperties = {
 }
 
 // One provider entry: the bordered card row the dot, title, and controls
-// sit in. The hairline is the same literal LogsPanel reads; the radius is a
-// bare 6. TASK-015 owns the shared hairline and radius-token decisions.
+// sit in (the shared BOX_HAIRLINE the logs pane shares; see tokens.ts).
 const ENTRY_ROW_STYLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 8,
   padding: '6px 8px',
-  border: '1px solid rgba(127,127,127,0.25)',
-  borderRadius: 6,
+  border: BOX_HAIRLINE,
+  borderRadius: COMPACT_RADIUS,
 }
 
 // The entry title: one line, ellipsized; the full text rides the span's
@@ -97,14 +97,6 @@ const ENTRY_TITLE_STYLE: CSSProperties = {
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
-}
-
-// The per-entry action row's Logs control: the ghost button painted with the
-// error label token (the spread keeps the ghost's own color read, exactly as
-// the inline spelling it replaces did).
-const ENTRY_LOGS_BUTTON_STYLE: CSSProperties = {
-  color: TOKEN_LABEL_ERROR,
-  ...GHOST_BUTTON,
 }
 
 // The owner/repo short name the provider title bar renders when an entry
@@ -363,7 +355,7 @@ export function EntryLaunchButton(props: EntryLaunchButtonProps): ReactNode {
         onClick={() => {
           openEntryLogs(store, provider)
         }}
-        style={ENTRY_LOGS_BUTTON_STYLE}
+        style={DANGER_GHOST_BUTTON}
         aria-label={t.entryLogs}
       >
         {t.entryLogs}

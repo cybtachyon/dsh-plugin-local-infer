@@ -9,37 +9,14 @@
  * @module dsh-plugin-local-infer/client/render/02-components/ChatTemplateStatusRow
  */
 
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { ChatTemplateStatusModel } from 'dsh-plugin-local-infer/ui'
+import { COMMAND_ROW_STYLE, COMMAND_TEXT_STYLE } from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import type { ActionState } from '../../store/types.ts'
 import { ProcessButton } from '../01-atoms/ProcessButton.tsx'
 import { react } from '../react.ts'
-
-// The hint row: the command text beside the Download button, 4 px under the
-// field it annotates.
-const STATUS_ROW_STYLE: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 8,
-  marginTop: 4,
-}
-
-// The command text: the breakable mono line, the same command the deps
-// install block prints. The mono read hand-writes the
-// --dsw-alias-font-mono token instead of reading TOKEN_FONT_MONO; TASK-022
-// owns the font-mono reconciliations, and the value renders as it always
-// has.
-const COMMAND_TEXT_STYLE: CSSProperties = {
-  flex: 1,
-  minWidth: 0,
-  fontSize: 12,
-  wordBreak: 'break-all',
-  fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
-}
-
-// The note line beneath the row: the download ack or failure text.
-const NOTE_STYLE: CSSProperties = { fontSize: 12 }
+import { StatusNote } from './StatusNote.tsx'
 
 export interface ChatTemplateStatusRowProps {
   status: ChatTemplateStatusModel
@@ -74,7 +51,7 @@ export function ChatTemplateStatusRow(props: ChatTemplateStatusRowProps): ReactN
         : ''
   return (
     <div>
-      <div style={STATUS_ROW_STYLE}>
+      <div style={COMMAND_ROW_STYLE}>
         <span style={COMMAND_TEXT_STYLE}>
           {(status.hfCli ? t.hfCliDetected : t.noHfCli) + ' ' + status.downloadCommand}
         </span>
@@ -88,7 +65,7 @@ export function ChatTemplateStatusRow(props: ChatTemplateStatusRowProps): ReactN
           />
         ) : null}
       </div>
-      {note !== '' ? <div style={NOTE_STYLE}>{note}</div> : null}
+      {note !== '' ? <StatusNote text={note} /> : null}
     </div>
   )
 }

@@ -12,7 +12,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { MeterModel, MeterSegment } from 'dsh-plugin-local-infer/ui'
-import { TOKEN_LABEL_SECONDARY, TOKEN_STROKE } from '../00-global/tokens.ts'
+import { COMPACT_RADIUS, TOKEN_LABEL_SECONDARY, TOKEN_STROKE } from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import { react } from '../react.ts'
 
@@ -41,12 +41,19 @@ export const SEGMENT_COLORS: Record<SegmentKey, string> = {
 // the bar segment and the legend swatch share it.
 const UNPRICED_SEGMENT_COLOR = '#ccc'
 
+// formatGib spells one byte count as its GiB size with two decimals (the
+// one GiB read the segment tooltips, the reserve readout, and the
+// unknown-engines body all price from).
+function formatGib(bytes: number): string {
+  return (bytes / 1024 / 1024 / 1024).toFixed(2)
+}
+
 // The bar: one strip the segments fill to scale, in bar order, outlined with
 // the card hairline and clipped to the bar's radius by overflow.
 const METER_BAR_STYLE: CSSProperties = {
   display: 'flex',
   height: 14,
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   overflow: 'hidden',
   border: '1px solid ' + TOKEN_STROKE,
 }
@@ -115,7 +122,7 @@ const READOUT_STYLE: CSSProperties = {
 const UNKNOWN_ENGINES_STYLE: CSSProperties = {
   marginTop: 8,
   padding: '6px 8px',
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   fontSize: 12,
   background: 'var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))',
   border: '1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))',
@@ -144,7 +151,7 @@ export function Meter(props: MeterProps): ReactNode {
       {meter.segments.map((segment) => (
         <div
           key={segment.key}
-          title={segment.label + ': ' + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + ' GiB'}
+          title={segment.label + ': ' + formatGib(segment.bytes) + ' GiB'}
           style={segmentStyle(segment)}
         />
       ))}
@@ -196,7 +203,7 @@ export function Meter(props: MeterProps): ReactNode {
       <div style={{ marginTop: 2 }}>
         <span>{t.reserveReadout + ': '}</span>
         <span>
-          {(reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : '0.00') +
+          {formatGib(reserveSegment ? reserveSegment.bytes : 0) +
             ' GiB ' +
             reserveSourceLabel}
         </span>
@@ -212,7 +219,7 @@ export function Meter(props: MeterProps): ReactNode {
       <div style={UNKNOWN_ENGINES_STYLE}>
         <div style={{ fontWeight: 600, marginBottom: 2 }}>{t.unknownEnginesTitle}</div>
         <span>
-          {(meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) +
+          {formatGib(meter.unknownEngines.bytes) +
             ' GiB ' +
             t.unknownEnginesBody}
         </span>

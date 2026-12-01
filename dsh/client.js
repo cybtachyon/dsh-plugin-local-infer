@@ -44,6 +44,7 @@ var TOKEN_FILL_ERROR = "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))";
 var TOKEN_FILL_WARNING = "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))";
 var TOKEN_FILL_SUCCESS = "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))";
 var TOKEN_STROKE = "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))";
+var BOX_HAIRLINE = "1px solid rgba(127,127,127,0.25)";
 var TOKEN_STROKE_L4 = "var(--dsw-alias-border-l4, " + TOKEN_STROKE + ")";
 var TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))";
 var TOKEN_FONT_MONO = "var(--dsw-alias-font-mono, ui-monospace, monospace)";
@@ -81,9 +82,23 @@ var SECTION_STYLE = {
   letterSpacing: "0.04em",
   color: TOKEN_LABEL_TERTIARY
 };
+var COMMAND_ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  marginTop: 4
+};
+var COMMAND_TEXT_STYLE = {
+  flex: 1,
+  minWidth: 0,
+  fontSize: 12,
+  wordBreak: "break-all",
+  fontFamily: TOKEN_FONT_MONO
+};
+var COMPACT_RADIUS = 6;
 var BUTTON_BASE = {
   padding: "5px 14px",
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   font: "inherit",
   cursor: "pointer",
   border: "1px solid " + TOKEN_STROKE
@@ -92,6 +107,10 @@ var GHOST_BUTTON = {
   ...BUTTON_BASE,
   background: "transparent",
   color: "inherit"
+};
+var DANGER_GHOST_BUTTON = {
+  color: TOKEN_LABEL_ERROR,
+  ...GHOST_BUTTON
 };
 var PRIMARY_BUTTON = {
   ...BUTTON_BASE,
@@ -891,22 +910,6 @@ function renderCheckbox(checkboxProps) {
   );
 }
 
-// packages/client/src/render/01-atoms/HelpRow.tsx
-var HELP_ROW_STYLE = {
-  fontSize: 11,
-  lineHeight: 1.4,
-  marginTop: 2,
-  marginLeft: 128,
-  color: TOKEN_LABEL_TERTIARY
-};
-function HelpRow(props) {
-  const { text } = props;
-  if (text === null || text === void 0 || text === "") {
-    return null;
-  }
-  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
-}
-
 // packages/client/src/render/01-atoms/CircleButton.tsx
 function HELP_BUTTON_STYLE(active2) {
   return {
@@ -1037,21 +1040,13 @@ function ProcessButton(props) {
   );
 }
 
+// packages/client/src/render/02-components/StatusNote.tsx
+var NOTE_LINE_STYLE = { fontSize: 12 };
+function StatusNote(props) {
+  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE }, props.text);
+}
+
 // packages/client/src/render/02-components/ChatTemplateStatusRow.tsx
-var STATUS_ROW_STYLE = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  marginTop: 4
-};
-var COMMAND_TEXT_STYLE = {
-  flex: 1,
-  minWidth: 0,
-  fontSize: 12,
-  wordBreak: "break-all",
-  fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
-};
-var NOTE_STYLE = { fontSize: 12 };
 function ChatTemplateStatusRow(props) {
   const { status, cell, onDownload, t } = props;
   if (status.present) {
@@ -1059,7 +1054,7 @@ function ChatTemplateStatusRow(props) {
   }
   const busy = cell.status === "pending";
   const note = cell.status === "ok" ? t.templateDownloaded : cell.status === "error" ? t.templateDownloadFailed + (cell.detail !== "" ? ": " + cell.detail : "") : "";
-  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: STATUS_ROW_STYLE }, /* @__PURE__ */ react.createElement("span", { style: COMMAND_TEXT_STYLE }, (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand), status.hfCli ? /* @__PURE__ */ react.createElement(
+  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: COMMAND_ROW_STYLE }, /* @__PURE__ */ react.createElement("span", { style: COMMAND_TEXT_STYLE }, (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand), status.hfCli ? /* @__PURE__ */ react.createElement(
     ProcessButton,
     {
       busy,
@@ -1068,7 +1063,23 @@ function ChatTemplateStatusRow(props) {
       variant: "ghost",
       onClick: onDownload
     }
-  ) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, note) : null);
+  ) : null), note !== "" ? /* @__PURE__ */ react.createElement(StatusNote, { text: note }) : null);
+}
+
+// packages/client/src/render/01-atoms/HelpRow.tsx
+var HELP_ROW_STYLE = {
+  fontSize: 11,
+  lineHeight: 1.4,
+  marginTop: 2,
+  marginLeft: 128,
+  color: TOKEN_LABEL_TERTIARY
+};
+function HelpRow(props) {
+  const { text } = props;
+  if (text === null || text === void 0 || text === "") {
+    return null;
+  }
+  return /* @__PURE__ */ react.createElement("div", { style: HELP_ROW_STYLE }, text);
 }
 
 // packages/client/src/render/02-components/CustomArgsPanel.tsx
@@ -2143,7 +2154,7 @@ var DEPS_ROW_STYLE = {
 var INSTALL_BLOCK_STYLE = {
   margin: "8px 0",
   padding: 8,
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))",
   border: "1px solid " + TOKEN_STROKE,
   fontSize: 11,
@@ -2168,42 +2179,17 @@ function DepsPanel(props) {
   const installCell = state.actions.install;
   const getCell = state.actions.get;
   const note = installCell.status === "error" ? installCell.detail : state.notes.deps;
-  const rows = deps.deps.map((dep) => /* @__PURE__ */ react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE }, renderStateDot(STATE_FOR_STATUS[dep.status] ?? "idle"), /* @__PURE__ */ react.createElement("span", { style: { fontWeight: 600 } }, dep.id), /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    "// The sudo hint is a Linux/macOS concept; a winget (Windows) host // installs without elevation, so the hint is suppressed there.",
-    dep.purpose + (dep.requiresSudo && deps.packageManager !== "winget" ? " (sudo)" : "")
-  )));
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.depsTitle), deps.packageManager === null ? /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        fontSize: 11,
-        color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
-      }
-    },
-    t.pmUnknown
-  ) : null), deps.deps.length > 0 ? /* @__PURE__ */ react.createElement("div", null, rows) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone), deps.installString !== "" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString), renderButton(
+  const rows = deps.deps.map((dep) => {
+    const sudoHint = dep.requiresSudo && deps.packageManager !== "winget" ? " (sudo)" : "";
+    return /* @__PURE__ */ react.createElement("div", { key: dep.id, style: DEPS_ROW_STYLE }, renderStateDot(STATE_FOR_STATUS[dep.status] ?? "idle"), /* @__PURE__ */ react.createElement("span", { style: { fontWeight: 600 } }, dep.id), /* @__PURE__ */ react.createElement("span", { style: { color: TOKEN_LABEL_SECONDARY } }, dep.purpose + sudoHint));
+  });
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "baseline", gap: 8 } }, /* @__PURE__ */ react.createElement("div", { style: SECTION_STYLE }, t.depsTitle), deps.packageManager === null ? /* @__PURE__ */ react.createElement("span", { style: { fontSize: 11, color: TOKEN_LABEL_TERTIARY } }, t.pmUnknown) : null), deps.deps.length > 0 ? /* @__PURE__ */ react.createElement("div", null, rows) : /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, opacity: 0.7, marginTop: 4 } }, t.depsNone), deps.installString !== "" ? /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.installString), renderButton(
     "ghost",
     {
       onClick: () => copyInstallString(store, t)
     },
     state.notes.copy !== "" ? state.notes.copy : t.copy
-  )) : null, deps.chatTemplate !== void 0 ? /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        fontSize: 12,
-        fontWeight: 600,
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    t.templateAbsent
-  ), /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions), /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand)) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderCheckbox({
+  )) : null, deps.chatTemplate !== void 0 ? /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, fontWeight: 600, color: TOKEN_LABEL_SECONDARY } }, t.templateAbsent), /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4 } }, t.templateInstructions), /* @__PURE__ */ react.createElement("pre", { style: INSTALL_BLOCK_STYLE }, deps.chatTemplate.downloadCommand)) : null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 8 } }, renderCheckbox({
     checked: deps.runAllowed === true,
     onChange: (checked) => {
       void performAllowRun(store, checked);
@@ -2232,26 +2218,17 @@ function DepsPanel(props) {
       },
       disabled: !deps.allSatisfied
     }
-  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        fontSize: 12,
-        marginTop: 4,
-        color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-      }
-    },
-    note
-  ) : null);
+  ), isGettingInFlight(state) ? renderButton("ghost", { onClick: () => performGetCancel(store) }, t.cancel) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12, marginTop: 4, color: TOKEN_LABEL_SECONDARY } }, note) : null);
 }
 
 // packages/client/src/render/01-atoms/TextInput.tsx
 function TextInput(props) {
-  const { value, placeholder, disabled, onChange } = props;
+  const { value, id, placeholder, disabled, onChange } = props;
   return /* @__PURE__ */ react.createElement(
     "input",
     {
       type: "text",
+      id,
       style: { ...INPUT_STYLE, ...disabled ? { opacity: DISABLED_OPACITY } : {} },
       disabled,
       value,
@@ -2587,15 +2564,13 @@ function ChatTemplateField(props) {
     ...field.disabled ? { disabled: true } : {}
   });
   return /* @__PURE__ */ react.createElement("div", { style: FIELD_COLUMN_STYLE }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
-    "input",
+    TextInput,
     {
-      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: DISABLED_OPACITY } : {} },
       id: customId,
-      type: "text",
       value: customValue,
       placeholder: "local path or HF repo reference",
       disabled: field.disabled,
-      onChange: (event) => onValue(field.key, event.target.value)
+      onChange: (next) => onValue(field.key, next)
     }
   )) : null);
 }
@@ -2603,13 +2578,13 @@ function ChatTemplateField(props) {
 // packages/client/src/render/02-components/Field.tsx
 var DISABLED_REASON_STYLE = {
   fontSize: 11,
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_TERTIARY
 };
 var UNIT_LABEL_STYLE = {
   width: 48,
   flex: "none",
   fontSize: 11,
-  color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
+  color: TOKEN_LABEL_SECONDARY
 };
 var SLIDER_ROW_STYLE = { display: "flex", alignItems: "center", gap: 8, flex: 1 };
 function Field(props) {
@@ -2840,7 +2815,7 @@ function LifecycleControl(props) {
       {
         type: "button",
         onClick: onControlClick,
-        style: { color: "var(--dsw-alias-label-error, #ff3b30)", ...GHOST_BUTTON },
+        style: DANGER_GHOST_BUTTON,
         "aria-label": control.label
       },
       control.label
@@ -3019,8 +2994,8 @@ var LOGS_TEXTAREA_STYLE = {
   fontFamily: "monospace",
   fontSize: 11,
   padding: 6,
-  border: "1px solid rgba(127,127,127,0.25)",
-  borderRadius: 6,
+  border: BOX_HAIRLINE,
+  borderRadius: COMPACT_RADIUS,
   color: "inherit",
   background: "transparent"
 };
@@ -3034,7 +3009,7 @@ var LOGS_RESIZE_HANDLE_STYLE = {
   alignItems: "flex-end",
   justifyContent: "flex-end",
   cursor: "ns-resize",
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))",
+  color: TOKEN_LABEL_TERTIARY,
   userSelect: "none",
   touchAction: "none"
 };
@@ -3146,7 +3121,7 @@ function LogsPanel(props) {
 // packages/client/src/render/02-components/MeasureHint.tsx
 var HINT_STYLE = {
   fontSize: 12,
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_TERTIARY
 };
 function MeasureHint(props) {
   const { source, hasModels, hasModel, t } = props;
@@ -3169,10 +3144,13 @@ var SEGMENT_COLORS = {
   reserve: "#1c1c1c"
 };
 var UNPRICED_SEGMENT_COLOR = "#ccc";
+function formatGib(bytes) {
+  return (bytes / 1024 / 1024 / 1024).toFixed(2);
+}
 var METER_BAR_STYLE = {
   display: "flex",
   height: 14,
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   overflow: "hidden",
   border: "1px solid " + TOKEN_STROKE
 };
@@ -3209,7 +3187,7 @@ var READOUT_STYLE = {
 var UNKNOWN_ENGINES_STYLE = {
   marginTop: 8,
   padding: "6px 8px",
-  borderRadius: 6,
+  borderRadius: COMPACT_RADIUS,
   fontSize: 12,
   background: "var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))",
   border: "1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))",
@@ -3224,7 +3202,7 @@ function Meter(props) {
     "div",
     {
       key: segment.key,
-      title: segment.label + ": " + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB",
+      title: segment.label + ": " + formatGib(segment.bytes) + " GiB",
       style: segmentStyle(segment)
     }
   )));
@@ -3240,8 +3218,8 @@ function Meter(props) {
   const sourceLabel = meter.source === "measured" ? t.meterSourceMeasured : meter.source === "estimated" ? t.meterSourceEstimated : t.meterSourceNotMeasured;
   const reserveSegment = meter.segments.find((segment) => segment.key === "reserve") ?? null;
   const reserveSourceLabel = meter.reserveSource === "foreign-process" ? t.reserveForeign : meter.reserveSource === "gpu-usage" ? t.reserveGpuBusy : meter.reserveSource === "explicit" ? t.reserveExplicit : t.reserveDefault;
-  const readout = /* @__PURE__ */ react.createElement("div", { style: READOUT_STYLE }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : "0.00") + " GiB " + reserveSourceLabel)));
-  const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement("div", { style: UNKNOWN_ENGINES_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle), /* @__PURE__ */ react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB " + t.unknownEnginesBody)) : null;
+  const readout = /* @__PURE__ */ react.createElement("div", { style: READOUT_STYLE }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, formatGib(reserveSegment ? reserveSegment.bytes : 0) + " GiB " + reserveSourceLabel)));
+  const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement("div", { style: UNKNOWN_ENGINES_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle), /* @__PURE__ */ react.createElement("span", null, formatGib(meter.unknownEngines.bytes) + " GiB " + t.unknownEnginesBody)) : null;
   return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
 }
 
@@ -3259,28 +3237,15 @@ function ModelDirectoryRow(props) {
 }
 
 // packages/client/src/render/02-components/ModelStatusRow.tsx
-var STATUS_ROW_STYLE2 = {
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-  marginTop: 4
-};
-var COMMAND_TEXT_STYLE2 = {
-  flex: 1,
-  minWidth: 0,
-  fontSize: 12,
-  wordBreak: "break-all",
-  fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
-};
-var NOTE_LINE_STYLE = { fontSize: 12, marginTop: 4 };
-var LINK_STYLE = { color: "var(--dsw-alias-accent, #0a84ff)" };
+var NOTE_LINE_STYLE2 = { fontSize: 12, marginTop: 4 };
+var LINK_STYLE = { color: TOKEN_ACCENT };
 function ModelStatusRow(props) {
   const { status, cell, onDownload, t } = props;
   if (status === null || status === void 0 || status.present) {
     return null;
   }
   if (status.hfCli) {
-    return /* @__PURE__ */ react.createElement("div", { style: STATUS_ROW_STYLE2 }, /* @__PURE__ */ react.createElement("span", { style: COMMAND_TEXT_STYLE2 }, t.hfCliDetected + " " + status.downloadCommand), /* @__PURE__ */ react.createElement(
+    return /* @__PURE__ */ react.createElement("div", { style: COMMAND_ROW_STYLE }, /* @__PURE__ */ react.createElement("span", { style: COMMAND_TEXT_STYLE }, t.hfCliDetected + " " + status.downloadCommand), /* @__PURE__ */ react.createElement(
       ProcessButton,
       {
         busy: cell.status === "pending",
@@ -3291,7 +3256,7 @@ function ModelStatusRow(props) {
       }
     ));
   }
-  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE }, t.noHfCli + " ", /* @__PURE__ */ react.createElement("a", { href: status.url, target: "_blank", rel: "noreferrer", style: LINK_STYLE }, status.url));
+  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE2 }, t.noHfCli + " ", /* @__PURE__ */ react.createElement("a", { href: status.url, target: "_blank", rel: "noreferrer", style: LINK_STYLE }, status.url));
 }
 
 // packages/client/src/store/providers.ts
@@ -3679,8 +3644,8 @@ var ENTRY_ROW_STYLE = {
   alignItems: "center",
   gap: 8,
   padding: "6px 8px",
-  border: "1px solid rgba(127,127,127,0.25)",
-  borderRadius: 6
+  border: BOX_HAIRLINE,
+  borderRadius: COMPACT_RADIUS
 };
 var ENTRY_TITLE_STYLE = {
   flex: 1,
@@ -3689,10 +3654,6 @@ var ENTRY_TITLE_STYLE = {
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap"
-};
-var ENTRY_LOGS_BUTTON_STYLE = {
-  color: TOKEN_LABEL_ERROR,
-  ...GHOST_BUTTON
 };
 function repoShortName(ref) {
   if (typeof ref !== "string" || ref.trim() === "") {
@@ -3825,7 +3786,7 @@ function EntryLaunchButton(props) {
         onClick: () => {
           openEntryLogs(store, provider);
         },
-        style: ENTRY_LOGS_BUTTON_STYLE,
+        style: DANGER_GHOST_BUTTON,
         "aria-label": t.entryLogs
       },
       t.entryLogs
@@ -3853,12 +3814,6 @@ function EntryLaunchButton(props) {
   );
 }
 
-// packages/client/src/render/02-components/StatusNote.tsx
-var NOTE_LINE_STYLE2 = { fontSize: 12 };
-function StatusNote(props) {
-  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE2 }, props.text);
-}
-
 // packages/client/src/render/02-components/RegisterRow.tsx
 var REGISTER_ROW_STYLE = {
   display: "flex",
@@ -3871,6 +3826,7 @@ function RegisterRow(props) {
     registerCell,
     unregisterCell,
     dirty,
+    help,
     agentDefault,
     registered,
     onRegister,
@@ -3896,7 +3852,7 @@ function RegisterRow(props) {
       disabled: unregisterCell.status === "pending"
     },
     t.unregister
-  ) : null), registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement(
+  ) : null), dirty && help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement(
     StatusNote,
     {
       text: registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")
@@ -4439,6 +4395,7 @@ function card(_react, localeRef, _primitives) {
         registerCell,
         unregisterCell,
         dirty: state.dirty,
+        help: state.ui.help,
         agentDefault: state.ui.agentDefault,
         registered: summary.registered === true,
         onRegister: () => {
@@ -4452,7 +4409,7 @@ function card(_react, localeRef, _primitives) {
         },
         t
       }
-    ), state.dirty && state.ui.help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null) : null, /* @__PURE__ */ react.createElement(
+    )) : null, /* @__PURE__ */ react.createElement(
       Footer,
       {
         savePending: state.actions.save.status === "pending",
@@ -4464,7 +4421,7 @@ function card(_react, localeRef, _primitives) {
         },
         t
       }
-    ), state.summaryNote !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, state.summaryNote) : null);
+    ), state.summaryNote !== "" ? /* @__PURE__ */ react.createElement(StatusNote, { text: state.summaryNote }) : null);
   };
 }
 
@@ -4489,7 +4446,7 @@ var PROMPT_TEXTAREA_STYLE = {
   colorScheme: "light dark",
   resize: "vertical"
 };
-var NOTE_STYLE2 = {
+var NOTE_STYLE = {
   fontSize: 11,
   lineHeight: 1.4,
   marginTop: 4,
@@ -4536,7 +4493,7 @@ function orchestratorCard(_react, localeRef) {
         disabled: saving,
         onChange: (event) => setDraft(event.target.value)
       }
-    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE2 }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
+    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
       "primary",
       { onClick: onSave, disabled: saving },
       saving ? t.saving : t.save

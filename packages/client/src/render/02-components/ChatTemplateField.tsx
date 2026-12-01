@@ -17,9 +17,10 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { DISABLED_OPACITY, INPUT_STYLE, LABEL_STYLE, ROW_STYLE } from '../00-global/tokens.ts'
+import { LABEL_STYLE, ROW_STYLE } from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import { renderSelect } from '../01-atoms/Select.tsx'
+import { TextInput } from '../01-atoms/TextInput.tsx'
 import { react } from '../react.ts'
 
 // The field's column: the preset row and the custom row stacked, shrinking
@@ -68,8 +69,9 @@ export interface ChatTemplateFieldProps {
 /**
  * ChatTemplateField renders the preset select and the custom text row. The
  * preset select draws through the Select atom (the DSH Menu pill, or the
- * native select a host without the seed keeps); the custom row is a plain
- * text input the user types a local path or an HF repo reference into.
+ * native select a host without the seed keeps); the custom row draws
+ * through the TextInput atom, the user typing a local path or an HF repo
+ * reference into it.
  */
 export function ChatTemplateField(props: ChatTemplateFieldProps): ReactNode {
   const { field, control, onValue, t } = props
@@ -137,14 +139,12 @@ export function ChatTemplateField(props: ChatTemplateFieldProps): ReactNode {
           <label style={LABEL_STYLE} htmlFor={customId}>
             {t.customChatTemplate}
           </label>
-          <input
-            style={{ ...INPUT_STYLE, ...(field.disabled ? { opacity: DISABLED_OPACITY } : {}) }}
+          <TextInput
             id={customId}
-            type="text"
             value={customValue}
             placeholder="local path or HF repo reference"
             disabled={field.disabled}
-            onChange={(event: { target: { value: string } }) => onValue(field.key, event.target.value)}
+            onChange={(next: string) => onValue(field.key, next)}
           />
         </div>
       ) : null}

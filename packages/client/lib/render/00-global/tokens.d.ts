@@ -39,6 +39,7 @@ export declare const TOKEN_FILL_WARNING = "var(--dsw-alias-fill-warning, rgba(25
 export declare const TOKEN_FILL_SUCCESS = "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))";
 /** The hairline stroke a card, field, or button outlines itself with. */
 export declare const TOKEN_STROKE = "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))";
+export declare const BOX_HAIRLINE = "1px solid rgba(127,127,127,0.25)";
 /** The field stroke: the layer-4 hairline, falling back to the card stroke. */
 export declare const TOKEN_STROKE_L4: string;
 /** The field fill: the layer-1 surface the inputs and tracks read. */
@@ -59,8 +60,12 @@ export declare const ROW_STYLE: CSSProperties;
 export declare const LABEL_STYLE: CSSProperties;
 export declare const INPUT_STYLE: CSSProperties;
 export declare const SECTION_STYLE: CSSProperties;
+export declare const COMMAND_ROW_STYLE: CSSProperties;
+export declare const COMMAND_TEXT_STYLE: CSSProperties;
+export declare const COMPACT_RADIUS = 6;
 export declare const BUTTON_BASE: CSSProperties;
 export declare const GHOST_BUTTON: CSSProperties;
+export declare const DANGER_GHOST_BUTTON: CSSProperties;
 export declare const PRIMARY_BUTTON: CSSProperties;
 export declare const SUDO_STATE_LABEL_COLOR: string;
 //# sourceMappingURL=tokens.d.ts.map
