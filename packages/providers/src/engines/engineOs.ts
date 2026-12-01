@@ -9,8 +9,12 @@
  * defaults, and the binary symlink step read, so a build command and its
  * output directory have one home. The distro-specific Linux profiles (Arch,
  * Debian, Fedora) reuse the shared Linux profile, so they carry no build steps
- * of their own. The optional deps list carries the host build dependencies the
- * platform's local build needs.
+ * of their own.
+ *
+ * The profile owns the per-OS, per-mode dependency selection: the optional
+ * deps lists carry the host deps for each build mode (local build, docker
+ * deploy, prebuilt binary). The per-engine dependency plans are derived from
+ * these fields.
  * @module dsh-plugin-local-infer/providers/engines/engineOs
  */
 
@@ -34,4 +38,11 @@ export interface EngineOsProfile {
   // toolchain, the CUDA toolkit). Absent when the build needs nothing
   // outside the host.
   deps?: readonly SystemDep[]
+  // The host deps the docker deploy mode needs on this OS: the container
+  // runtime, the GPU toolkit, the model download CLI. Absent when the engine
+  // ships no container image.
+  dockerDeps?: readonly SystemDep[]
+  // The host deps the prebuilt-binary install needs on this OS. Absent when
+  // the engine ships no binary install path.
+  binaryDeps?: readonly SystemDep[]
 }
