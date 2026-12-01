@@ -1,15 +1,18 @@
 /**
- * The shared engine-adapter helpers: the `LifecycleHost` the deploy,
- * health-check, and stop steps drive, the health poll, the command audit, and
- * the child tracking the concrete adapters (the `engines/<engine>/<engine>Adapter.ts`
- * files) share. The node implementation (`nodeLifecycleHost`) is what the
- * service wires in on a live host.
+ * The node `LifecycleHost` the engine adapters drive: `createNodeLifecycleHost`
+ * builds the `run`, `runStream`, `spawn`, `writeFile`, and `fetch`
+ * implementation over the system shell and node child processes (with the sudo
+ * probe, the abort-grace signal rule, and the detached process-group
+ * bookkeeping), and `nodeLifecycleHost` is what the service wires in on a live
+ * host. The shared deploy, health, and stop step mechanics the concrete
+ * adapters (the `engines/<engine>/<engine>Adapter.ts` files) call live in core
+ * (`packages/core/src/deploy-steps.ts`).
  * @module dsh-plugin-local-infer/providers/adapters
  */
 import { exec, execFile, spawn as nodeSpawn } from 'node:child_process';
 import { mkdir, writeFile as fsWriteFile } from 'node:fs/promises';
-import { dirname, isAbsolute, join } from 'node:path';
-import { commandLogLine, guardSudoCommand, LOG_TAIL_BYTES, SUDO_PROBE_COMMAND, sudoFailureDetail, urlLogLine, } from '../../core/lib/index.js';
+import { dirname } from 'node:path';
+import { guardSudoCommand, LOG_TAIL_BYTES, SUDO_PROBE_COMMAND, sudoFailureDetail, } from '../../core/lib/index.js';
 /**
  * The cancel grace period in ms: an aborted run gets SIGINT first, and a child
  * still alive after the grace period gets SIGTERM, so a stuck child cannot
@@ -426,165 +429,4 @@ export function createNodeLifecycleHost(debug, sudo) {
  * in debug mode.
  */
 export const nodeLifecycleHost = createNodeLifecycleHost();
-/**
- * trackChild stores a spawned handle in the adapter's children map and ties
- * the entry's lifetime to the child's: when the child ends (a crash, a pkill,
- * or the adapter's own stop kill) the entry is dropped, so a later stop never
- * signals a pid a recycled process has taken over. A handle whose host cannot
- * watch (onExit absent) stays tracked until stop removes it.
- */
-export function trackChild(children, key, handle) {
-    children.set(key, handle);
-    handle.onExit?.(() => {
-        // Compare identity before deleting: a newer launch that already replaced
-        // this key's entry keeps its handle, and only the ended child's entry
-        // goes.
-        if (children.get(key) === handle) {
-            children.delete(key);
-        }
-    });
-}
-/**
- * resolveLaunchArgv resolves a plan's launch argv against the engine
- * directory the spawn runs in: a relative path that carries a separator (a
- * build-tree binary, the NInfer Windows tree) is joined into an absolute
- * path, and a bare name (a binary on the path after the rebuild's symlink
- * step) is left as-is, so the spawn resolves the right command on every
- * platform.
- */
-export function resolveLaunchArgv(engineDir, argv) {
-    const resolved = [...(argv ?? [])];
-    const first = resolved[0];
-    if (engineDir !== undefined &&
-        first !== undefined &&
-        !isAbsolute(first) &&
-        (first.includes('\\') || first.includes('/'))) {
-        resolved[0] = join(engineDir, first);
-    }
-    return resolved;
-}
-/**
- * auditRun runs one mutating host command through the run's log sink: the
- * `$ <command>` line reaches the sink before the child spawns, and the
- * outcome's success output tail reaches it after the child settles, so the
- * launch or stop run reads the command ahead of its result (the URL-query
- * rule applied to execs: line first, settled outcome after). No sink (a
- * headless call) and the command runs as before. A failed outcome lands no
- * output here: the caller's own failure line carries the detail's output
- * tail. The deploy and stop steps share this one audit rule for their direct
- * `host.run` calls; the git and build steps run through the acquire step's
- * own command-first echo.
- */
-export async function auditRun(host, command, log, options) {
-    log?.(commandLogLine(command));
-    const outcome = await host.run(command, options);
-    if (log !== undefined && outcome.ok && outcome.stdout !== undefined && outcome.stdout !== '') {
-        // The host capped the tail (COMMAND_DETAIL_TAIL), so a docker pull or an
-        // hf download lands its closing lines without refilling the run.
-        log(outcome.stdout.endsWith('\n') ? outcome.stdout : `${outcome.stdout}\n`);
-    }
-    return outcome;
-}
-/**
- * stopProcessPlan signals the engine process a stop targets when the adapter
- * tracks no child handle for it: an engine a DSH restart re-adopted from a
- * stored launch record carries no in-memory handle, so the stop signals the
- * pid the record stamped on the plan (kill on Linux and macOS, taskkill on a
- * Windows plan). The optional `log` is the stop run's log sink: the signal
- * command's `$ <command>` line reaches it before the child runs. A plan that
- * names no pid is a no-op (nothing to signal), and a kill the host reports as
- * failed throws with the host's detail, so the stop route names the broken
- * step in the card's Logs section.
- */
-export async function stopProcessPlan(host, plan, log) {
-    if (plan.pid === undefined)
-        return;
-    const command = plan.os === 'windows' ? `taskkill /PID ${plan.pid} /T` : `kill ${plan.pid}`;
-    const outcome = await auditRun(host, command, log);
-    if (!outcome.ok) {
-        throw new Error(`stop: signal pid ${plan.pid} failed: ${outcome.detail ?? 'unknown'}`);
-    }
-}
-/**
- * The health poll's defaults: the interval between attempts in ms and the
- * attempt cap. The service passes the config's healthPollMs and
- * healthMaxAttempts through, and an adapter that polls without options (or
- * with a partial one) reads these, so the defaults have one home.
- */
-export const HEALTH_POLL_DEFAULT_MS = 1_000;
-export const HEALTH_POLL_MAX_ATTEMPTS = 120;
-/**
- * logHealthPoll brackets a health poll with the URL-query logging rule (the
- * exec rule's URL twin): the one `> GET <url>` line reaches the run's log
- * sink before the first request, the retries stay silent, and the settled
- * verdict line (`> GET <url> ready`, Strata's still-downloading line, or the
- * `!!` failure with the last detail) lands after the poll returns. The
- * shared poll and the Strata poll both wrap their loop in this, so the rule
- * has one home. `log` absent (a headless poll) runs the poll unlogged.
- */
-export async function logHealthPoll(log, url, poll) {
-    log?.(urlLogLine(url));
-    const result = await poll();
-    if (log !== undefined) {
-        log(result.healthy
-            ? urlLogLine(url, 'ready')
-            : result.state === 'downloading'
-                ? urlLogLine(url, `still downloading${result.detail !== undefined ? `: ${result.detail}` : ''}`)
-                : `!! health check failed for ${url}: ${result.detail ?? `last status ${result.status ?? 'unknown'}`}\n`);
-    }
-    return result;
-}
-/**
- * pollHealth polls a plan's health URL until a 200 or the attempt cap, the
- * same loop the qwen-ninfer launcher runs. A poll interval of 0 skips the
- * delay, which the tests use to run the loop without a real sleep. `handle`
- * is the tracked child the deploy step spawned: when it reports it has
- * exited (hasExited true), the poll ends immediately with a failed result
- * instead of running the full attempt cap, so a crash reports at once. A
- * handle that cannot report its exit state (a stub) keeps the full poll.
- * The poll's URL logging (the one `> GET` line ahead of the settled verdict)
- * rides the shared logHealthPoll wrap when options.onLog carries the run's
- * log sink.
- */
-export async function pollHealth(host, plan, options, handle) {
-    return logHealthPoll(options?.onLog, plan.healthUrl, async () => {
-        const pollMs = options?.pollMs ?? HEALTH_POLL_DEFAULT_MS;
-        const maxAttempts = options?.maxAttempts ?? HEALTH_POLL_MAX_ATTEMPTS;
-        let last = { status: 0, ok: false };
-        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-            // The state read runs before the fetch: a child that settled (a crash,
-            // a pkill, or a spawn failure) will never report 200, so the poll ends
-            // here with a failed result naming the exit.
-            if (handle?.hasExited?.() === true) {
-                return {
-                    healthy: false,
-                    state: 'failed',
-                    detail: 'the engine process exited before it reported ready',
-                };
-            }
-            last = await host.fetch(plan.healthUrl);
-            if (last.status === 200) {
-                return { healthy: true, status: 200 };
-            }
-            if (pollMs > 0 && attempt < maxAttempts) {
-                await delay(pollMs);
-            }
-        }
-        return {
-            healthy: false,
-            status: last.status,
-            detail: `health check did not return 200 within ${maxAttempts} attempts`,
-        };
-    });
-}
-/**
- * delay waits `ms` milliseconds. The health polls use it between attempts; a
- * poll interval of 0 skips the wait, which the tests use to run the loop
- * without a real sleep.
- */
-export function delay(ms) {
-    return new Promise(resolve => {
-        setTimeout(resolve, ms);
-    });
-}
 //# sourceMappingURL=adapters.js.map

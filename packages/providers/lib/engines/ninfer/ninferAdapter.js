@@ -12,8 +12,8 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { CHAT_TEMPLATE_FILE, EngineAdapter, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, } from '../../../../core/lib/index.js';
-import { auditRun, nodeLifecycleHost, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from "../../adapters.js";
+import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
+import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { NINFER_PARAMETERS } from "./ninfer.js";
 import { ninferLinuxBinary } from "./ninferLinux.js";

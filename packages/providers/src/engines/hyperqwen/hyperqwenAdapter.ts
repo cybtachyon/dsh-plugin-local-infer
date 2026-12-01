@@ -9,10 +9,12 @@
 
 import {
   EngineAdapter,
+  auditRun,
   autoRebuildEnabled,
   customArgEnv,
   envFromSpecs,
   formatLaunchCommand,
+  pollHealth,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -29,7 +31,7 @@ import type {
   LifecycleHost,
   ParameterSpec,
 } from '../../../../core/lib/index.js'
-import { auditRun, nodeLifecycleHost, pollHealth } from '../../adapters.ts'
+import { nodeLifecycleHost } from '../../adapters.ts'
 import { HYPERQWEN_PARAMETERS } from './hyperqwen.ts'
 
 /**

@@ -6,8 +6,8 @@
  * `docker compose down`.
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
-import { EngineAdapter, autoRebuildEnabled, customArgEnv, envFromSpecs, formatLaunchCommand, } from '../../../../core/lib/index.js';
-import { auditRun, nodeLifecycleHost, pollHealth } from "../../adapters.js";
+import { EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, envFromSpecs, formatLaunchCommand, pollHealth, } from '../../../../core/lib/index.js';
+import { nodeLifecycleHost } from "../../adapters.js";
 import { HYPERQWEN_PARAMETERS } from "./hyperqwen.js";
 /**
  * HyperQwenAdapter is the docker-compose engine. `renderLaunch` renders a

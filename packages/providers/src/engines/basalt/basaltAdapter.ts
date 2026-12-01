@@ -20,6 +20,7 @@
 import { basename, join } from 'node:path'
 import {
   EngineAdapter,
+  auditRun,
   autoRebuildEnabled,
   configFileFromSpecs,
   dshConfigCacheDirectory,
@@ -27,7 +28,11 @@ import {
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
+  pollHealth,
   repoIdFromUrl,
+  resolveLaunchArgv,
+  stopProcessPlan,
+  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -47,14 +52,7 @@ import type {
   ParameterSpec,
   ProcessHandle,
 } from '../../../../core/lib/index.js'
-import {
-  auditRun,
-  nodeLifecycleHost,
-  pollHealth,
-  resolveLaunchArgv,
-  stopProcessPlan,
-  trackChild,
-} from '../../adapters.ts'
+import { nodeLifecycleHost } from '../../adapters.ts'
 import { engineBuildDir, syncEngineForDeploy } from '../../acquire.ts'
 import { defaultModelFor, defaultModelsForEngine } from '../../model-defaults.ts'
 import {

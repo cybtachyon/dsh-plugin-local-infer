@@ -12,6 +12,7 @@
 import { basename, dirname, join } from 'node:path'
 import {
   EngineAdapter,
+  auditRun,
   autoRebuildEnabled,
   customArgFlags,
   flagsFromSpecs,
@@ -20,6 +21,9 @@ import {
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
+  pollHealth,
+  stopProcessPlan,
+  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -38,13 +42,7 @@ import type {
   ParameterSpec,
   ProcessHandle,
 } from '../../../../core/lib/index.js'
-import {
-  auditRun,
-  nodeLifecycleHost,
-  pollHealth,
-  stopProcessPlan,
-  trackChild,
-} from '../../adapters.ts'
+import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
 import {
   LLAMACPP_MODEL_ARTIFACTS,

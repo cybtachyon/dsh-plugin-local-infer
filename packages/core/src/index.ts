@@ -125,6 +125,17 @@ export type {
   RunOptions,
 } from './adapter.ts'
 export {
+  HEALTH_POLL_DEFAULT_MS,
+  HEALTH_POLL_MAX_ATTEMPTS,
+  auditRun,
+  delay,
+  logHealthPoll,
+  pollHealth,
+  resolveLaunchArgv,
+  stopProcessPlan,
+  trackChild,
+} from './deploy-steps.ts'
+export {
   NOOP_DEBUG_LOGGER,
   createCommandDebugLogger,
   isHarnessLogDebug,

@@ -18,12 +18,19 @@
 
 import { join } from 'node:path'
 import {
+  HEALTH_POLL_DEFAULT_MS,
+  HEALTH_POLL_MAX_ATTEMPTS,
   EngineAdapter,
+  auditRun,
   autoRebuildEnabled,
   customArgEnv,
   customArgFlags,
+  delay,
   envFromSpecs,
   flagsFromSpecs,
+  logHealthPoll,
+  stopProcessPlan,
+  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -43,16 +50,7 @@ import type {
   ParameterSpec,
   ProcessHandle,
 } from '../../../../core/lib/index.js'
-import {
-  HEALTH_POLL_DEFAULT_MS,
-  HEALTH_POLL_MAX_ATTEMPTS,
-  auditRun,
-  delay,
-  logHealthPoll,
-  nodeLifecycleHost,
-  stopProcessPlan,
-  trackChild,
-} from '../../adapters.ts'
+import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
 import {
   STRATA_PARAMETERS,

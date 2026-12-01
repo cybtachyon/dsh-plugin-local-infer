@@ -82,19 +82,17 @@ export { ENGINE_PLATFORM_DEFAULTS, enginePlatformDefaults } from './platform.ts'
 export type { EnginePlatformDefaults } from './platform.ts'
 export { BUILTIN_PRESETS, PRESET_SOURCES, extractJsonBlock } from './presets.ts'
 export { DEFAULT_MODELS, defaultModelFor, defaultModelsForEngine } from './model-defaults.ts'
-export {
-  createNodeLifecycleHost,
-  nodeLifecycleHost,
-  pollHealth,
-  resolveLaunchArgv,
-} from './adapters.ts'
-// The spec-to-target renderers core owns since TASK-003; these rows keep the
-// barrel's public surface for the existing importers.
+export { createNodeLifecycleHost, nodeLifecycleHost } from './adapters.ts'
+// The spec-to-target renderers and the deploy-step mechanics core owns since
+// TASK-003 and TASK-004; these rows keep the barrel's public surface for the
+// existing importers.
 export {
   customArgEnv,
   customArgFlags,
   envFromSpecs,
   flagsFromSpecs,
+  pollHealth,
+  resolveLaunchArgv,
 } from '../../core/lib/index.js'
 export type { SudoHook } from './adapters.ts'
 export { HyperQwenAdapter } from './engines/hyperqwen/hyperqwenAdapter.ts'

@@ -16,6 +16,7 @@ import { basename, dirname, join } from 'node:path'
 import {
   CHAT_TEMPLATE_FILE,
   EngineAdapter,
+  auditRun,
   autoRebuildEnabled,
   chatTemplateArtifactPath,
   chatTemplatePresent,
@@ -27,6 +28,10 @@ import {
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
+  pollHealth,
+  resolveLaunchArgv,
+  stopProcessPlan,
+  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -45,14 +50,7 @@ import type {
   ParameterSpec,
   ProcessHandle,
 } from '../../../../core/lib/index.js'
-import {
-  auditRun,
-  nodeLifecycleHost,
-  pollHealth,
-  resolveLaunchArgv,
-  stopProcessPlan,
-  trackChild,
-} from '../../adapters.ts'
+import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
 import { NINFER_PARAMETERS } from './ninfer.ts'
 import { ninferLinuxBinary } from './ninferLinux.ts'

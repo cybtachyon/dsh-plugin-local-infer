@@ -16,6 +16,7 @@
 import { join } from 'node:path'
 import {
   EngineAdapter,
+  auditRun,
   autoRebuildEnabled,
   customArgFlags,
   flagsFromSpecs,
@@ -24,6 +25,8 @@ import {
   hubCacheSnapshotFilePath,
   modelArtifactPresent,
   modelDownloadTarget,
+  pollHealth,
+  stopProcessPlan,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -42,12 +45,7 @@ import type {
   ParameterSpec,
   ProcessHandle,
 } from '../../../../core/lib/index.js'
-import {
-  auditRun,
-  nodeLifecycleHost,
-  pollHealth,
-  stopProcessPlan,
-} from '../../adapters.ts'
+import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
 import {
   INFERNIX_MODEL_ARTIFACTS,
