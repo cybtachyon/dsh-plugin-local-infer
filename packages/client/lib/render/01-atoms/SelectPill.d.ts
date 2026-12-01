@@ -7,7 +7,7 @@
  * chrome the card adds (injectStyles). The component keeps one hook state
  * (the open flag) per field, so it is defined at module level, not inside a
  * render function.
- * @module dsh-plugin-local-infer/client/render/SelectPill
+ * @module dsh-plugin-local-infer/client/render/01-atoms/SelectPill
  */
 import type { ComponentType } from 'react';
 type ComponentLike = ComponentType<Record<string, unknown>>;

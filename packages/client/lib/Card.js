@@ -26,7 +26,7 @@ import { labels } from "./text.js";
 import { renderButton, renderCheckbox, renderHelpRow, renderProcessButton, renderProgressStrip, renderSelect, } from "./render/primitives.js";
 import { localeStores } from "./render/locale.js";
 import { react } from "./render/react.js";
-import { NumberField } from "./render/NumberField.js";
+import { NumberField } from "./render/01-atoms/NumberField.js";
 import { ChatTemplateField, ChatTemplateStatusRow, useChatTemplateAutoDownload, } from "./render/ChatTemplateField.js";
 import { Meter } from "./render/Meter.js";
 import { CustomArgsPanel } from "./render/CustomArgsPanel.js";

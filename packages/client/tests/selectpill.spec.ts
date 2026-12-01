@@ -1,6 +1,6 @@
 import * as reactModule from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { injectStyles, SelectPill } from '../src/render/SelectPill.tsx'
+import { injectStyles, SelectPill } from '../src/render/01-atoms/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { nth } from './nth.ts'
 

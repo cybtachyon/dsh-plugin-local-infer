@@ -21,7 +21,7 @@ import {
   type PrimitivesModule,
 } from '../src/render/primitives-seam.ts'
 import { react as shim } from '../src/render/react.ts'
-import { SelectPill } from '../src/render/SelectPill.tsx'
+import { SelectPill } from '../src/render/01-atoms/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import type { GetProgressState } from '../src/store/progress.ts'
 import { GHOST_BUTTON, PRIMARY_BUTTON } from '../src/render/00-global/tokens.ts'

@@ -7,11 +7,11 @@
  * chrome the card adds (injectStyles). The component keeps one hook state
  * (the open flag) per field, so it is defined at module level, not inside a
  * render function.
- * @module dsh-plugin-local-infer/client/render/SelectPill
+ * @module dsh-plugin-local-infer/client/render/01-atoms/SelectPill
  */
 
 import type { ComponentType } from 'react'
-import { react } from './react.ts'
+import { react } from '../react.ts'
 
 // A host-provided component (the Menu, the chevron icon) the card renders.
 type ComponentLike = ComponentType<Record<string, unknown>>

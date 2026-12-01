@@ -9,7 +9,7 @@
  * @module dsh-plugin-local-infer/client/render/01-atoms/Select
  */
 import type { ReactNode } from 'react';
-import { type SelectItem } from '../SelectPill.tsx';
+import { type SelectItem } from './SelectPill.tsx';
 export interface SelectOpts {
     label: string;
     items: SelectItem[];

@@ -11,7 +11,7 @@
 import { INPUT_STYLE } from "../00-global/tokens.js";
 import { getPrimitivesModule } from "../primitives-seam.js";
 import { react } from "../react.js";
-import { injectStyles, SelectPill } from "../SelectPill.js";
+import { injectStyles, SelectPill } from "./SelectPill.js";
 export function renderSelect(opts) {
     const primitives = getPrimitivesModule();
     if (primitives && typeof primitives.Menu === 'function') {

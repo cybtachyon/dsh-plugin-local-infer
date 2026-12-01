@@ -13,7 +13,7 @@ import type { ReactNode } from 'react'
 import { INPUT_STYLE } from '../00-global/tokens.ts'
 import { getPrimitivesModule } from '../primitives-seam.ts'
 import { react } from '../react.ts'
-import { injectStyles, SelectPill, type SelectItem } from '../SelectPill.tsx'
+import { injectStyles, SelectPill, type SelectItem } from './SelectPill.tsx'
 
 // One dropdown field. The DSH Menu pill when the host seeds the primitives,
 // the native select it replaces otherwise. `items` are {id, label} rows;

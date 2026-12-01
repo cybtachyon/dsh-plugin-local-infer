@@ -7,9 +7,9 @@
  * chrome the card adds (injectStyles). The component keeps one hook state
  * (the open flag) per field, so it is defined at module level, not inside a
  * render function.
- * @module dsh-plugin-local-infer/client/render/SelectPill
+ * @module dsh-plugin-local-infer/client/render/01-atoms/SelectPill
  */
-import { react } from "./react.js";
+import { react } from "../react.js";
 const STYLE_ELEMENT_ID = 'dsh-local-infer-styles';
 /**
  * injectStyles writes the selector pill's CSS once per document. A host

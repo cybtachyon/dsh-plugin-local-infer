@@ -1165,7 +1165,7 @@ function renderPill(label, pillProps) {
   );
 }
 
-// packages/client/src/render/SelectPill.tsx
+// packages/client/src/render/01-atoms/SelectPill.tsx
 var STYLE_ELEMENT_ID = "dsh-local-infer-styles";
 function injectStyles() {
   if (typeof document === "undefined" || document.getElementById(STYLE_ELEMENT_ID)) {
@@ -1297,7 +1297,7 @@ function localeStores(localeRef) {
   };
 }
 
-// packages/client/src/render/NumberField.tsx
+// packages/client/src/render/01-atoms/NumberField.tsx
 function NumberField(props) {
   const { field, control, onValue } = props;
   const numeric = typeof field.value === "number" ? field.value : null;
@@ -1348,17 +1348,14 @@ function NumberField(props) {
       disabled: field.disabled,
       ...props.id !== void 0 ? { id: props.id } : {},
       style: {
+        // The field-token composite is INPUT_STYLE, read from 00-global.
+        // Two deliberate differences sit on top: the fixed 88px none-flex
+        // box that pairs with the slider replaces the stretching fill
+        // (INPUT_STYLE's minWidth is inert against it), and the disabled
+        // opacity carries the card's dirty gate.
+        ...INPUT_STYLE,
         width: 88,
         flex: "none",
-        height: 32,
-        padding: "0 8px",
-        borderRadius: "var(--dsw-radius-md, 8px)",
-        border: "0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))",
-        background: "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))",
-        color: "var(--dsw-alias-label-primary, inherit)",
-        font: "inherit",
-        fontSize: 14,
-        colorScheme: "light dark",
         opacity: field.disabled ? 0.5 : 1
       },
       onChange: (event) => {

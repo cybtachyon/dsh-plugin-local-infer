@@ -1,6 +1,6 @@
 import * as reactModule from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { NumberField, type NumberFieldControl, type NumberFieldField } from '../src/render/NumberField.tsx'
+import { NumberField, type NumberFieldControl, type NumberFieldField } from '../src/render/01-atoms/NumberField.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the

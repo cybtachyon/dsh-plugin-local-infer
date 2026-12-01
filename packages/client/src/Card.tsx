@@ -51,7 +51,7 @@ import {
 import { type PrimitivesModule } from './render/primitives-seam.ts'
 import { localeStores, type LocaleRef } from './render/locale.ts'
 import { react } from './render/react.ts'
-import { NumberField } from './render/NumberField.tsx'
+import { NumberField } from './render/01-atoms/NumberField.tsx'
 import {
   ChatTemplateField,
   ChatTemplateStatusRow,

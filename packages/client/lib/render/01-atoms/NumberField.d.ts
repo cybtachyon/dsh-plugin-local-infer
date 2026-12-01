@@ -7,7 +7,7 @@
  *
  * Defined at module level, not inside a render function, so React keeps one
  * hook state per field instead of remounting on every render.
- * @module dsh-plugin-local-infer/client/render/NumberField
+ * @module dsh-plugin-local-infer/client/render/01-atoms/NumberField
  */
 import type { ReactNode } from 'react';
 export interface NumberFieldField {

@@ -7,11 +7,12 @@
  *
  * Defined at module level, not inside a render function, so React keeps one
  * hook state per field instead of remounting on every render.
- * @module dsh-plugin-local-infer/client/render/NumberField
+ * @module dsh-plugin-local-infer/client/render/01-atoms/NumberField
  */
 
 import type { ReactNode } from 'react'
-import { react } from './react.ts'
+import { INPUT_STYLE } from '../00-global/tokens.ts'
+import { react } from '../react.ts'
 
 // The field the NumberField edits: its key, its current draft value, and the
 // disabled flag the card's dirty gate sets.
@@ -95,19 +96,14 @@ export function NumberField(props: NumberFieldProps): ReactNode {
       disabled={field.disabled}
       {...(props.id !== undefined ? { id: props.id } : {})}
       style={{
+        // The field-token composite is INPUT_STYLE, read from 00-global.
+        // Two deliberate differences sit on top: the fixed 88px none-flex
+        // box that pairs with the slider replaces the stretching fill
+        // (INPUT_STYLE's minWidth is inert against it), and the disabled
+        // opacity carries the card's dirty gate.
+        ...INPUT_STYLE,
         width: 88,
         flex: 'none',
-        height: 32,
-        padding: '0 8px',
-        borderRadius: 'var(--dsw-radius-md, 8px)',
-        border:
-          '0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))',
-        background:
-          'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))',
-        color: 'var(--dsw-alias-label-primary, inherit)',
-        font: 'inherit',
-        fontSize: 14,
-        colorScheme: 'light dark',
         opacity: field.disabled ? 0.5 : 1,
       }}
       onChange={(event: { target: { value: string } }) => {
