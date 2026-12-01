@@ -5,10 +5,12 @@
  * surface; adding a model is a data edit here, never an adapter rewire.
  * NInferAdapter is the canonical both-capable engine. `renderLaunch` renders a
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
- * same spec surface; `deploy` builds the engine in the engine directory (or
- * pulls the image), downloads the model into the model directory, and starts
- * the engine; the base healthCheck polls the health URL with the tracked
- * handle; `stop` signals the tracked process and stops the named container.
+ * same spec surface; `deploy` builds the engine in the engine directory and
+ * downloads the model into the model directory before starting the engine,
+ * while the docker plan starts through the base `deployDockerPlan` pulling the
+ * declared `dockerImage`; the base healthCheck polls the health URL with the
+ * tracked handle; `stop` signals the tracked process and stops the named
+ * container.
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
@@ -40,10 +42,12 @@ export declare const NINFER_DOCKER_IMAGE = "ghcr.io/iamwavecut/ninfer-all";
 /**
  * NInferAdapter is the canonical both-capable engine. `renderLaunch` renders a
  * local `ninfer-serve` process or a `docker run` of the ghcr image from the
- * same spec surface; `deploy` builds the engine in the engine directory (or
- * pulls the image), downloads the model into the model directory, and starts
- * the engine; the base healthCheck polls the health URL with the tracked
- * handle; `stop` signals the tracked process and stops the named container.
+ * same spec surface; `deploy` builds the engine in the engine directory and
+ * downloads the model into the model directory before starting the engine,
+ * while the docker plan starts through the base `deployDockerPlan` pulling the
+ * declared `dockerImage`; the base healthCheck polls the health URL with the
+ * tracked handle; `stop` signals the tracked process and stops the named
+ * container.
  */
 export declare class NInferAdapter extends EngineAdapter {
     readonly id = "ninfer";
@@ -56,6 +60,8 @@ export declare class NInferAdapter extends EngineAdapter {
      * CLI binds by default.
      */
     protected readonly defaultPort = 18020;
+    /** The ghcr image the base `deployDockerPlan` pulls and the docker plan runs. */
+    protected dockerImage(): string;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {

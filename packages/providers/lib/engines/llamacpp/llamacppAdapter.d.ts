@@ -3,10 +3,11 @@
  * both-capable like NInfer. `renderLaunch` renders a local `llama-server`
  * process or a `docker run` of the ggml image from the same
  * `LLAMACPP_PARAMETERS` surface; `deploy` builds the engine in the engine
- * directory (or pulls the image), downloads the GGUF model into the model
- * directory, and starts the engine; the base healthCheck polls the health URL
- * with the tracked handle; `stop` signals the tracked process and stops the
- * named container.
+ * directory and downloads the GGUF model into the model directory before
+ * starting the engine, while the docker plan starts through the base
+ * `deployDockerPlan` pulling the declared `dockerImage`; the base healthCheck
+ * polls the health URL with the tracked handle; `stop` signals the tracked
+ * process and stops the named container.
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
@@ -19,12 +20,13 @@ import type { Config, DeployOptions, DeployResult, EngineLaunchSignature, Engine
 export declare const LLAMACPP_DOCKER_IMAGE = "ghcr.io/ggml-org/llama.cpp";
 /**
  * LlamaCppAdapter is the llama.cpp engine, both-capable like NInfer.
- * `renderLaunch` renders a local `llama-server` process or a `docker run` of the
- * ggml image from the same `LLAMACPP_PARAMETERS` surface; `deploy` builds the
- * engine in the engine directory (or pulls the image), downloads the GGUF model
- * into the model directory, and starts the engine; the base healthCheck polls
- * the health URL with the tracked handle; `stop` signals the tracked process
- * and stops the named container.
+ * `renderLaunch` renders a local `llama-server` process or a `docker run` of
+ * the ggml image from the same `LLAMACPP_PARAMETERS` surface; `deploy` builds
+ * the engine in the engine directory and downloads the GGUF model into the
+ * model directory before starting the engine, while the docker plan starts
+ * through the base `deployDockerPlan` pulling the declared `dockerImage`; the
+ * base healthCheck polls the health URL with the tracked handle; `stop`
+ * signals the tracked process and stops the named container.
  */
 export declare class LlamaCppAdapter extends EngineAdapter {
     readonly id = "llamacpp";
@@ -37,6 +39,8 @@ export declare class LlamaCppAdapter extends EngineAdapter {
      * CLI binds by default.
      */
     protected readonly defaultPort = 8080;
+    /** The ggml image the base `deployDockerPlan` pulls and the docker plan runs. */
+    protected dockerImage(): string;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {

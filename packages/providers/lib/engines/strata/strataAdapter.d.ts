@@ -2,12 +2,13 @@
  * The Strata engine adapter. StrataAdapter is the Strata engine, three build
  * modes. `renderLaunch` renders a `docker run` of the ghcr image (docker
  * mode), a `strata launch` process (binary mode), or a `setup.sh` run with the
- * model (local mode); `deploy` pulls the image, installs the Terminal, or
- * git-syncs the checkout and resolves `setup.sh` to an absolute path in it
- * before spawning (spawn resolves a bare name against PATH, not the cwd);
- * `healthCheck` polls the health URL; the base stop runs the container stop,
- * the `strata launch --stop` line `stopCommands` names for the binary plan,
- * and the tracked-process tail. The model the
+ * model (local mode); `deploy` starts the docker plan through the base
+ * `deployDockerPlan` pulling the declared `dockerImage`, installs the
+ * Terminal, or git-syncs the checkout and resolves `setup.sh` to an absolute
+ * path in it before spawning (spawn resolves a bare name against PATH, not the
+ * cwd); `healthCheck` polls the health URL; the base stop runs the container
+ * stop, the `strata launch --stop` line `stopCommands` names for the binary
+ * plan, and the tracked-process tail. The model the
  * engine serves is the config model (or the engine's own pick when none is
  * named), and the engine downloads it itself, so the deploy step runs no model
  * download of its own. When the config names no model, `discoverModel`
@@ -55,11 +56,12 @@ export declare function strataServedModelId(body: string): string | undefined;
 /**
  * StrataAdapter is the Strata engine, three build modes. `renderLaunch` renders
  * a `docker run` of the ghcr image (docker mode), a `strata launch` process
- * (binary mode), or a `setup.sh` run with the model (local mode); `deploy` pulls
- * the image, installs the Terminal, or git-syncs the checkout and resolves
- * `setup.sh` to an absolute path in it before spawning (spawn resolves a bare
- * name against PATH, not the cwd); `healthCheck` polls the health URL; the
- * base stop stops the named container, runs the `strata launch --stop` line
+ * (binary mode), or a `setup.sh` run with the model (local mode); `deploy`
+ * starts the docker plan through the base `deployDockerPlan` pulling the
+ * declared `dockerImage`, installs the Terminal, or git-syncs the checkout and
+ * resolves `setup.sh` to an absolute path in it before spawning (spawn resolves
+ * a bare name against PATH, not the cwd); `healthCheck` polls the health URL;
+ * the base stop stops the named container, runs the `strata launch --stop` line
  * `stopCommands` names for the binary plan, and signals the
  * tracked process. The model the engine serves is the config model (or the
  * engine's own pick when none is named), and the engine downloads it itself, so
@@ -86,6 +88,8 @@ export declare class StrataAdapter extends EngineAdapter {
      * through), so a config naming no mode renders the binary plan.
      */
     protected readonly defaultBuildMode: BuildMode;
+    /** The ghcr image the base `deployDockerPlan` pulls and the docker plan runs. */
+    protected dockerImage(): string;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {

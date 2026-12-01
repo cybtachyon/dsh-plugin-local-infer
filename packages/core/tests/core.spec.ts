@@ -3,9 +3,11 @@ import { EngineAdapter } from '../src/index.ts'
 import type {
   BuildMode,
   Config,
+  DeployOptions,
   DeployResult,
   HardwareProfile,
   LaunchPlan,
+  LaunchProgress,
   LifecycleHost,
   ParameterForm,
   ParameterSpec,
@@ -356,6 +358,153 @@ describe('core domain model', () => {
       detail: 'health check did not return 200 within 0 attempts',
     })
     expect(fetched).toEqual([])
+  })
+
+  it('pulls and starts a docker plan from the base, gated by autoRebuild', async () => {
+    // The base deployDockerPlan seam (TASK-011): the gated `docker pull`
+    // plus raw spawn plus track rule lives here once, and the three
+    // docker-capable adapters delegate to it. The recording host keeps the
+    // whole call sequence in order, so each pin prices the pull-before-spawn
+    // gate itself, not just the two endpoints.
+    const calls: string[] = []
+    let pullOutcome: { ok: boolean; detail?: string } = { ok: true }
+    const host: LifecycleHost = {
+      run: async (command: string) => {
+        calls.push(command)
+        return pullOutcome
+      },
+      spawn: (argv, env, cwd) => {
+        calls.push(`spawn ${argv.join(' ')} ${JSON.stringify(env)}${cwd === undefined ? '' : ` in ${cwd}`}`)
+        return { pid: 4242, kill: () => undefined }
+      },
+      fetch: async () => ({ status: 200, ok: true }),
+    }
+    // The engine-hook shape: docker-capable engines declare their image
+    // through dockerImage; an engine that declares none keeps the base
+    // default undefined and gets a failure, never a silent no-op spawn.
+    class DockerAdapter extends EngineAdapter {
+      readonly id = 'dock'
+      readonly supports = { docker: true, local: true }
+      protected readonly defaultPort = 8080
+
+      constructor() {
+        super(host)
+      }
+
+      parameters(): ParameterSpec[] {
+        return []
+      }
+
+      renderLaunch(_config: Config, _hw: HardwareProfile): LaunchPlan {
+        return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+      }
+
+      async deploy(_plan: LaunchPlan): Promise<DeployResult> {
+        return { ok: true }
+      }
+
+      // No dockerImage here on purpose: this fixture prices the base default.
+      startDockerPlan(
+        plan: LaunchPlan,
+        onProgress?: LaunchProgress,
+        options?: DeployOptions,
+      ): Promise<DeployResult> {
+        return this.deployDockerPlan(plan, onProgress, options)
+      }
+      trackedHandle(plan: LaunchPlan): ProcessHandle | undefined {
+        return this.tracked(plan)
+      }
+    }
+    class ImageAdapter extends DockerAdapter {
+      protected override dockerImage(): string {
+        return 'stub/image'
+      }
+    }
+    const dockerPlan = (over: Partial<LaunchPlan> = {}): LaunchPlan => ({
+      engineId: 'dock',
+      kind: 'docker',
+      argv: ['docker', 'run', 'stub/image', 'serve'],
+      env: {},
+      port: 8080,
+      healthUrl: 'http://127.0.0.1:8080/health',
+      ...over,
+    })
+    const runDocker = async (
+      adapter: DockerAdapter,
+      options?: DeployOptions,
+    ): Promise<{ result: DeployResult; phases: string[] }> => {
+      const phases: string[] = []
+      calls.length = 0
+      const result = await adapter.startDockerPlan(dockerPlan(), (step) => {
+        phases.push(step)
+      }, options)
+      return { result, phases }
+    }
+
+    // A declared-but-imageless engine fails with its id in the detail and
+    // never reaches a run or a spawn.
+    const imageless = await runDocker(new DockerAdapter())
+    expect(imageless.result).toEqual({ ok: false, detail: 'dock ships no docker image' })
+    expect(imageless.phases).toEqual([])
+    expect(calls).toEqual([])
+
+    // Auto Rebuild on (explicit true) and absent both run the pull, report
+    // the build phase once, then spawn the plan's raw argv: the pull reads as
+    // the card's build step, and the spawn stays raw because `docker`
+    // resolves on the PATH. The sequence pins the pull before the spawn.
+    const adapter = new ImageAdapter()
+    const pullThenSpawn = [
+      'docker pull stub/image',
+      'spawn docker run stub/image serve {}',
+    ]
+    const on = await runDocker(adapter, { autoRebuild: true })
+    expect(on.result.ok).toBe(true)
+    expect(on.phases).toEqual(['build'])
+    expect(calls).toEqual(pullThenSpawn)
+    const absent = await runDocker(adapter)
+    expect(absent.result.ok).toBe(true)
+    expect(absent.phases).toEqual(['build'])
+    expect(calls).toEqual(pullThenSpawn)
+
+    // The spawned handle is tracked under the plan key, the rule the
+    // adapters' stop and health reads rely on (the last run's handle is the
+    // one the map holds).
+    expect(adapter.trackedHandle(dockerPlan())).toBe(absent.result.handle)
+
+    // Auto Rebuild off skips the pull and the build phase; the already-
+    // present image starts.
+    const off = await runDocker(adapter, { autoRebuild: false })
+    expect(off.result).toEqual({ ok: true, handle: off.result.handle })
+    expect(off.phases).toEqual([])
+    expect(calls).toEqual(['spawn docker run stub/image serve {}'])
+
+    // A failed pull returns before any spawn, with the pull's detail, and the
+    // 'unknown' fallback for a detail-less failure.
+    pullOutcome = { ok: false, detail: 'daemon not running' }
+    const failed = await runDocker(adapter, { autoRebuild: true })
+    expect(failed.result).toEqual({ ok: false, detail: 'docker pull failed: daemon not running' })
+    expect(failed.phases).toEqual(['build'])
+    expect(calls).toEqual(['docker pull stub/image'])
+    pullOutcome = { ok: false }
+    expect((await runDocker(adapter, { autoRebuild: true })).result).toEqual({
+      ok: false,
+      detail: 'docker pull failed: unknown',
+    })
+    pullOutcome = { ok: true }
+
+    // A plan with no argv or env still spawns raw defaults.
+    calls.length = 0
+    await adapter.startDockerPlan(
+      {
+        engineId: 'dock',
+        kind: 'docker',
+        port: 8080,
+        healthUrl: 'http://127.0.0.1:8080/health',
+      },
+      undefined,
+      { autoRebuild: false },
+    )
+    expect(calls).toEqual(['spawn  {}'])
   })
 
   it('keeps the form union closed to the six control kinds', () => {

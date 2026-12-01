@@ -3,10 +3,11 @@
  * both-capable like NInfer. `renderLaunch` renders a local `llama-server`
  * process or a `docker run` of the ggml image from the same
  * `LLAMACPP_PARAMETERS` surface; `deploy` builds the engine in the engine
- * directory (or pulls the image), downloads the GGUF model into the model
- * directory, and starts the engine; the base healthCheck polls the health URL
- * with the tracked handle; `stop` signals the tracked process and stops the
- * named container.
+ * directory and downloads the GGUF model into the model directory before
+ * starting the engine, while the docker plan starts through the base
+ * `deployDockerPlan` pulling the declared `dockerImage`; the base healthCheck
+ * polls the health URL with the tracked handle; `stop` signals the tracked
+ * process and stops the named container.
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 
@@ -79,12 +80,13 @@ function llamaCppArtifact(modelKey: string | undefined): LlamaCppModelArtifact {
 
 /**
  * LlamaCppAdapter is the llama.cpp engine, both-capable like NInfer.
- * `renderLaunch` renders a local `llama-server` process or a `docker run` of the
- * ggml image from the same `LLAMACPP_PARAMETERS` surface; `deploy` builds the
- * engine in the engine directory (or pulls the image), downloads the GGUF model
- * into the model directory, and starts the engine; the base healthCheck polls
- * the health URL with the tracked handle; `stop` signals the tracked process
- * and stops the named container.
+ * `renderLaunch` renders a local `llama-server` process or a `docker run` of
+ * the ggml image from the same `LLAMACPP_PARAMETERS` surface; `deploy` builds
+ * the engine in the engine directory and downloads the GGUF model into the
+ * model directory before starting the engine, while the docker plan starts
+ * through the base `deployDockerPlan` pulling the declared `dockerImage`; the
+ * base healthCheck polls the health URL with the tracked handle; `stop`
+ * signals the tracked process and stops the named container.
  */
 export class LlamaCppAdapter extends EngineAdapter {
   readonly id = 'llamacpp'
@@ -95,6 +97,11 @@ export class LlamaCppAdapter extends EngineAdapter {
    * CLI binds by default.
    */
   protected readonly defaultPort = 8080
+
+  /** The ggml image the base `deployDockerPlan` pulls and the docker plan runs. */
+  protected override dockerImage(): string {
+    return LLAMACPP_DOCKER_IMAGE
+  }
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
@@ -248,25 +255,7 @@ export class LlamaCppAdapter extends EngineAdapter {
       return withLogs({ ok: true, handle })
     }
     if (plan.kind === 'docker') {
-      // Auto Rebuild off (the card's checkbox): the image pull is skipped and
-      // the already-present image starts. The image pull is the docker build
-      // step: the card's button reads "Building..." for it, and its
-      // `$ <command>` line reaches the launch run's log sink before the child
-      // spawns.
-      if (autoRebuildEnabled(options?.autoRebuild)) {
-        onProgress?.('build')
-        const pull = await auditRun(
-          this.host,
-          `docker pull ${LLAMACPP_DOCKER_IMAGE}`,
-          options?.onLog,
-        )
-        if (!pull.ok) {
-          return { ok: false, detail: `docker pull failed: ${pull.detail ?? 'unknown'}` }
-        }
-      }
-      const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {})
-      this.track(plan, handle)
-      return { ok: true, handle }
+      return this.deployDockerPlan(plan, onProgress, options)
     }
     // llama.cpp renders process and docker plans; a compose plan is a no-op.
     return { ok: true }

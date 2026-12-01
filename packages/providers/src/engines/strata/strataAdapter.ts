@@ -2,12 +2,13 @@
  * The Strata engine adapter. StrataAdapter is the Strata engine, three build
  * modes. `renderLaunch` renders a `docker run` of the ghcr image (docker
  * mode), a `strata launch` process (binary mode), or a `setup.sh` run with the
- * model (local mode); `deploy` pulls the image, installs the Terminal, or
- * git-syncs the checkout and resolves `setup.sh` to an absolute path in it
- * before spawning (spawn resolves a bare name against PATH, not the cwd);
- * `healthCheck` polls the health URL; the base stop runs the container stop,
- * the `strata launch --stop` line `stopCommands` names for the binary plan,
- * and the tracked-process tail. The model the
+ * model (local mode); `deploy` starts the docker plan through the base
+ * `deployDockerPlan` pulling the declared `dockerImage`, installs the
+ * Terminal, or git-syncs the checkout and resolves `setup.sh` to an absolute
+ * path in it before spawning (spawn resolves a bare name against PATH, not the
+ * cwd); `healthCheck` polls the health URL; the base stop runs the container
+ * stop, the `strata launch --stop` line `stopCommands` names for the binary
+ * plan, and the tracked-process tail. The model the
  * engine serves is the config model (or the engine's own pick when none is
  * named), and the engine downloads it itself, so the deploy step runs no model
  * download of its own. When the config names no model, `discoverModel`
@@ -145,11 +146,12 @@ export function strataServedModelId(body: string): string | undefined {
 /**
  * StrataAdapter is the Strata engine, three build modes. `renderLaunch` renders
  * a `docker run` of the ghcr image (docker mode), a `strata launch` process
- * (binary mode), or a `setup.sh` run with the model (local mode); `deploy` pulls
- * the image, installs the Terminal, or git-syncs the checkout and resolves
- * `setup.sh` to an absolute path in it before spawning (spawn resolves a bare
- * name against PATH, not the cwd); `healthCheck` polls the health URL; the
- * base stop stops the named container, runs the `strata launch --stop` line
+ * (binary mode), or a `setup.sh` run with the model (local mode); `deploy`
+ * starts the docker plan through the base `deployDockerPlan` pulling the
+ * declared `dockerImage`, installs the Terminal, or git-syncs the checkout and
+ * resolves `setup.sh` to an absolute path in it before spawning (spawn resolves
+ * a bare name against PATH, not the cwd); `healthCheck` polls the health URL;
+ * the base stop stops the named container, runs the `strata launch --stop` line
  * `stopCommands` names for the binary plan, and signals the
  * tracked process. The model the engine serves is the config model (or the
  * engine's own pick when none is named), and the engine downloads it itself, so
@@ -174,6 +176,11 @@ export class StrataAdapter extends EngineAdapter {
    * through), so a config naming no mode renders the binary plan.
    */
   protected override readonly defaultBuildMode: BuildMode = 'binary'
+
+  /** The ghcr image the base `deployDockerPlan` pulls and the docker plan runs. */
+  protected override dockerImage(): string {
+    return STRATA_DOCKER_IMAGE
+  }
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
@@ -350,25 +357,7 @@ export class StrataAdapter extends EngineAdapter {
     options?: DeployOptions,
   ): Promise<DeployResult> {
     if (plan.kind === 'docker') {
-      // Auto Rebuild off (the card's checkbox): the image pull is skipped and
-      // the already-present image starts. The image pull is the docker build
-      // step: the card's button reads "Building..." for it, and its
-      // `$ <command>` line reaches the launch run's log sink before the child
-      // spawns.
-      if (autoRebuildEnabled(options?.autoRebuild)) {
-        onProgress?.('build')
-        const pull = await auditRun(
-          this.host,
-          `docker pull ${STRATA_DOCKER_IMAGE}`,
-          options?.onLog,
-        )
-        if (!pull.ok) {
-          return { ok: false, detail: `docker pull failed: ${pull.detail ?? 'unknown'}` }
-        }
-      }
-      const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {})
-      this.track(plan, handle)
-      return { ok: true, handle }
+      return this.deployDockerPlan(plan, onProgress, options)
     }
     if (plan.kind === 'process') {
       const engineDir = platform?.engineDirectory

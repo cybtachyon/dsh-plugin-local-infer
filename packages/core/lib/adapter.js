@@ -150,6 +150,42 @@ export class EngineAdapter {
         return this.defaultBuildMode;
     }
     /**
+     * dockerImage is the image this engine's docker plans pull and run. The
+     * default is undefined, meaning the engine ships no docker image: its
+     * docker deploy fails instead of spawning nothing. A docker-capable
+     * engine declares its image here and inherits the whole pull-and-start
+     * rule from deployDockerPlan.
+     */
+    dockerImage() {
+        return undefined;
+    }
+    /**
+     * deployDockerPlan starts a docker plan through the shared pull-and-start
+     * rule: while the launch's Auto Rebuild flag is on it reports the 'build'
+     * progress phase and pulls this engine's dockerImage through auditRun,
+     * returning a failed result before any spawn when the pull fails; then it
+     * spawns the plan's raw argv and env and tracks the handle. The argv
+     * stays raw because `docker` resolves on the PATH. The engine supplies
+     * the image through dockerImage; one that declares none gets a failed
+     * result, never a silent no-op spawn.
+     */
+    async deployDockerPlan(plan, onProgress, options) {
+        const image = this.dockerImage();
+        if (image === undefined) {
+            return { ok: false, detail: `${this.id} ships no docker image` };
+        }
+        if (autoRebuildEnabled(options?.autoRebuild)) {
+            onProgress?.('build');
+            const pull = await auditRun(this.host, `docker pull ${image}`, options?.onLog);
+            if (!pull.ok) {
+                return { ok: false, detail: `docker pull failed: ${pull.detail ?? 'unknown'}` };
+            }
+        }
+        const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {});
+        this.track(plan, handle);
+        return { ok: true, handle };
+    }
+    /**
      * healthCheck polls the plan's health URL through the shared pollHealth
      * loop until a 200 or the attempt cap, riding the tracked child handle
      * into the poll: a child that exits (a crash, a pkill, a spawn failure)
