@@ -207,6 +207,15 @@ mapping binds those tasks.
    falls through to the pid tail. TASK-009's base stop must keep that order
    (container stop, engine stop commands, handle kill, then pid tail) instead
    of returning after the container stop.
+8. (TASK-003) `packages/core/tests/spec-render.spec.ts` imports the engine
+   parameter surfaces from `dsh-plugin-local-infer/providers`, the first
+   test-time core-to-providers edge in the repo (a vitest alias only; package
+   dependencies unchanged). Owner: TASK-006, which keeps the core spec on
+   synthetic `ParameterSpec` fixtures and moves the engine-surface render pins
+   to a providers spec.
+9. (TASK-003) Three helper-only tests that sat inside adapter describes moved
+   to `spec-render.spec.ts`. Accepted: they construct no adapter, so they test
+   the helper and not the engine. No action.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and

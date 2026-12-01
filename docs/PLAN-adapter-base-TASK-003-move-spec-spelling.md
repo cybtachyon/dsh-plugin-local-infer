@@ -13,8 +13,10 @@ Steps:
    move with them; keep the module doc-comment style).
 2. Export the public names from `packages/core/src/index.ts`.
 3. Update every import site to the core barrel (questionnaire answer 4: no
-   re-export shims). The affected modules are the six adapters, the service,
-   the ui package, and the provider specs.
+   re-export shims). The real importers are the six engine adapters, the
+   `packages/providers/src/index.ts` barrel (it re-exports four of the names
+   and keeps that public surface by re-exporting from core), and the provider
+   specs. TASK-001 confirmed no service, ui, tool, or orchestrator importer.
 4. Move the matching unit tests out of `packages/providers/tests/adapters.spec.ts`
    into `packages/core/tests/spec-render.spec.ts` unchanged in assertions.
 

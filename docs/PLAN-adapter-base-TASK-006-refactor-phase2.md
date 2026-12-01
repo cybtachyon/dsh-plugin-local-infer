@@ -14,11 +14,17 @@ code risks:
  - **Overengineering**: Methods with single lines of code or slim classes.
 Then address and resolve each risk.
 
-Focus for this phase: the moved helper modules (`packages/core/src/spec-render.ts`,
-`packages/core/src/deploy-steps.ts`), the shim/`adapters.ts` remnant, and the
-import graph between core, providers, ui, and service. A risk deliberately
-kept (with the reason) is recorded in `PLAN-adapter-base.md` under
-`## Phase 2 refactor notes`.
+Focus for this phase:
+- Finding 8 in `PLAN-adapter-base.md`: `packages/core/tests/spec-render.spec.ts`
+  imports engine parameter surfaces from `dsh-plugin-local-infer/providers`,
+  a test-time core-to-providers edge. Rewrite the core spec onto synthetic
+  `ParameterSpec` fixtures and move the engine-surface render pins into
+  `packages/providers/tests/`, keeping every assertion's intent.
+- The moved helper modules (`packages/core/src/spec-render.ts`,
+  `packages/core/src/deploy-steps.ts`), the shim/`adapters.ts` remnant, and the
+  import graph between core, providers, ui, and service. A risk deliberately
+  kept (with the reason) is recorded in `PLAN-adapter-base.md` under
+  `## Phase 2 refactor notes`.
 
 Definition of Done: every listed risk either resolved or recorded with a
 reason; `pnpm build`, `pnpm test`, `pnpm test:coverage`, `pnpm lint` green;
