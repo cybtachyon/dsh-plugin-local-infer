@@ -16,6 +16,19 @@ TASK-005 (plus TASK-001's commit where it touched the same files, such as
 `systemDeps.ts` and the Basalt profiles). A resolved risk gets its own
 commit; a risk deliberately kept gets a one-line reason appended here.
 
+Carried items from TASK-001 to close here:
+
+- `packages/providers/tests/deps.spec.ts`: the two whole-catalog invariant
+  loops ("carries a probe, a purpose, and at least one manager block for
+  every dep" and "runs every detect probe and reads a boolean answer")
+  iterate `Object.values(SYSTEM_DEPS)` and now miss engine-owned dep objects
+  (`BASALT_PYTHON`). Extend them to compose every dep the plans actually
+  ship (for example a set built from every `ENGINE_DEP_PLANS` entry), so the
+  shape and probe invariants keep their reach as deps spread into engine
+  files.
+- `packages/providers/tests/basalt.spec.ts` line 246 comment still names the
+  removed `basaltPip` catalog key; reword it to `BASALT_PYTHON`.
+
 Definition of Done: each listed risk is either resolved in a commit or
 recorded here as a deliberate keep with its reason; `pnpm build`, `pnpm
 test`, and `pnpm lint` green; commits include rebuilt `lib/` when `src/`

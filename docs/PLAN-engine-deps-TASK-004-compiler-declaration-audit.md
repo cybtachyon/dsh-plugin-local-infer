@@ -28,6 +28,12 @@ Changes to land (list order: toolchain cluster first, matching
   the START-HERE.bat compile needs the Visual Studio C++ workload).
 - `strataLinux.ts`: keep `[git, curl]`; record the deliberate keep in this
   file: the engine's own setup.sh downloads what it needs.
+- `git` rides every source-build profile: the local mode git-clones the
+  engine repo. `ninferLinux.ts`, `infernixLinux.ts`, `llamacppLinux.ts`, and
+  `basaltLinux.ts` currently omit it while their Windows twins carry it;
+  append `git` there (strata and the Windows profiles already declare it).
+- Fix `llamacppLinux.ts`'s inline comment ("the compiler and the hf CLI")
+  while touching its list: the comment names a compiler the list never had.
 - `ninferWindows.ts`, `infernixWindows.ts`, `basaltWindows.ts`: already
   declare `visualStudio`; unchanged.
 - macOS profiles alias their Linux profile; nothing to do.
