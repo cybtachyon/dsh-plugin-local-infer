@@ -67,7 +67,7 @@ plan-specific details sit beside them:
  - [x] [TASK-009-fix-core-test-type-errors](docs/PLAN-adapter-findings-TASK-009-fix-core-test-type-errors.md)
  - [x] [TASK-010-fix-service-test-type-errors](docs/PLAN-adapter-findings-TASK-010-fix-service-test-type-errors.md)
  - [x] [TASK-011-fix-providers-test-type-errors](docs/PLAN-adapter-findings-TASK-011-fix-providers-test-type-errors.md)
- - [ ] [TASK-012-fix-ui-test-type-errors](docs/PLAN-adapter-findings-TASK-012-fix-ui-test-type-errors.md)
+ - [x] [TASK-012-fix-ui-test-type-errors](docs/PLAN-adapter-findings-TASK-012-fix-ui-test-type-errors.md)
  - [ ] [TASK-013-fix-client-test-type-errors](docs/PLAN-adapter-findings-TASK-013-fix-client-test-type-errors.md)
  - [ ] [TASK-014-fix-orchestrator-tool-bundle-test-type-errors](docs/PLAN-adapter-findings-TASK-014-fix-orchestrator-tool-bundle-test-type-errors.md)
  - [ ] [TASK-015-wire-tests-typecheck-gate](docs/PLAN-adapter-findings-TASK-015-wire-tests-typecheck-gate.md)

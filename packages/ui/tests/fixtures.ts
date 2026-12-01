@@ -101,9 +101,11 @@ export const TEST_DEP: SystemDep = {
 export function fakeAdapter(
   id: string,
   modelRef?: { id: string; name: string },
-  scan?: Pick<
-    EngineAdapter,
-    'modelFileExtensions' | 'modelScanExtensions' | 'modelScanRepoDirectories'
+  scan?: Partial<
+    Pick<
+      EngineAdapter,
+      'modelFileExtensions' | 'modelScanExtensions' | 'modelScanRepoDirectories'
+    >
   >,
 ): EngineAdapter {
   return {
@@ -269,7 +271,7 @@ export function stubService(
       model: ModelRow,
       options?: RegisterModelOptions,
     ): Promise<RegisterResult> => {
-      extras.onRegister?.({ plan, model, options })
+      extras.onRegister?.({ plan, model, ...(options === undefined ? {} : { options }) })
       return (
         extras.registerResult ?? {
           ok: true,
@@ -462,6 +464,14 @@ export function stubGetHost(
         return { ok: false, detail: 'stubbed failure' }
       }
       return { ok: true }
+    },
+    // The interface members the Get steps never reach: no deploy spawns a
+    // child through this host (the tests stub service.launch), and no health
+    // poll fetches through it. The no-op members keep the literal a real
+    // LifecycleHost so the interface can widen no further without a fix here.
+    spawn: () => ({ pid: 1, kill: (): void => {} }),
+    async fetch() {
+      return { status: 0, ok: false }
     },
   }
   return { host, state }

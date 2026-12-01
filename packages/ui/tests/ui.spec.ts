@@ -61,7 +61,10 @@ describe('local-infer-ui scaffold', () => {
     // so the apply catch logs the failure rather than surfacing it.
     const scope = {
       webServer: {
-        register: (): void => {
+        // The body only throws, so the inferred return is never, which the
+        // register contract's () => void accepts; a `: void` annotation
+        // would not.
+        register: () => {
           throw new Error('webServer unavailable')
         },
       } satisfies WebServerService,

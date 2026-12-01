@@ -420,7 +420,7 @@ describe('model defaults, status, and download read model', () => {
 
   it('refuses a download for a model no default names with a 404', async () => {
     await expect(downloadFor(stubService([]), { engine: 'strata', model: 'qwen3-27b' })).rejects.toThrow(
-      expect.objectContaining<RouteError>({ status: 404 }),
+      expect.objectContaining<Partial<RouteError>>({ status: 404 }),
     )
   })
 
@@ -592,11 +592,11 @@ describe('provider list round trip', () => {
     const res = {
       status: 0,
       body: '',
-      writeHead(status: number): typeof res {
+      writeHead(status: number) {
         res.status = status
         return res
       },
-      end(body?: string): typeof res {
+      end(body?: string) {
         res.body = body ?? ''
         return res
       },
@@ -1168,7 +1168,7 @@ describe('VRAM estimator on the sane default configs', () => {
   // suite's 24 GiB card, so the meter prices a real budget without a live
   // nvidia-smi probe.
   class FixedHwLocalInfer extends LocalInfer {
-    async detectHardware() {
+    override async detectHardware() {
       return HW
     }
   }

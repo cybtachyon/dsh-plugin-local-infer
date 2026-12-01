@@ -205,7 +205,7 @@ describe('register and unregister route helpers', () => {
   it('refuses to register an engine no adapter serves with a 404', async () => {
     const service = stubService([], { engines: [] })
     await expect(registerFor(service, { engine: 'strata' })).rejects.toThrow(
-      expect.objectContaining<RouteError>({ status: 404 }),
+      expect.objectContaining<Partial<RouteError>>({ status: 404 }),
     )
   })
 })

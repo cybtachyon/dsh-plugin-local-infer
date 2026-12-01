@@ -165,6 +165,9 @@ describe('get route (git sync, deps, build)', () => {
       host,
     )
     expect(result.ok).toBe(false)
+    // The GetOutcome union only carries detail on the failure arm; the guard
+    // reads it the way the route's !ok branch does.
+    if (result.ok === true) throw new Error('the Get was expected to fail')
     expect(result.detail).toContain('local changes')
     expect(logged).toContain('has local changes. Get aborted')
     // The abort stops the step: no build runs.
@@ -184,6 +187,9 @@ describe('get route (git sync, deps, build)', () => {
       host,
     )
     expect(result.ok).toBe(false)
+    // The GetOutcome union only carries detail on the failure arm; the guard
+    // reads it the way the route's !ok branch does.
+    if (result.ok === true) throw new Error('the Get was expected to fail')
     expect(result.detail).toContain('a system dependency is missing')
     expect(logged).toContain('  cmake: missing')
     expect(logged).toContain('one-click install is off')
@@ -571,6 +577,12 @@ describe('get route (git sync, deps, build)', () => {
     const throwingHost: LifecycleHost = {
       async run(): Promise<{ ok: boolean; detail?: string }> {
         throw new Error('host exploded')
+      },
+      // The route only runs commands through this host; the no-op members
+      // keep the literal a real LifecycleHost.
+      spawn: () => ({ pid: 1, kill: (): void => {} }),
+      async fetch() {
+        return { status: 0, ok: false }
       },
     }
     const service = stubService([])

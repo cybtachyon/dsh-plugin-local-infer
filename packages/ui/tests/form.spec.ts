@@ -5,6 +5,7 @@ import {
   renderForm,
   resolveValue,
 } from '../src/form.ts'
+import type { FormControl } from '../src/form.ts'
 import { NINFER_PARAMETERS } from 'dsh-plugin-local-infer/providers'
 import type {
   ComboOption,
@@ -26,6 +27,23 @@ function spec(partial: Partial<ParameterSpec> & Pick<ParameterSpec, 'key' | 'lab
   return partial
 }
 
+// FormControl is a discriminated union, so a variant member read needs the
+// kind proved first. The helpers price the kind the way the panel's switch
+// does and fail the test on a mismatch, never casting past it.
+function expectSlider(control: FormControl): Extract<FormControl, { kind: 'slider' }> {
+  if (control.kind !== 'slider') {
+    throw new Error(`expected a slider control, got ${control.kind}`)
+  }
+  return control
+}
+
+function expectTextControl(control: FormControl): Extract<FormControl, { kind: 'text' }> {
+  if (control.kind !== 'text') {
+    throw new Error(`expected a text control, got ${control.kind}`)
+  }
+  return control
+}
+
 describe('controlFor', () => {
   it('maps each form kind to the control the plan assigns', () => {
     expect(controlFor({ kind: 'boolean' }).kind).toBe('checkbox')
@@ -38,7 +56,7 @@ describe('controlFor', () => {
       unit: 'x',
     })
     expect(controlFor({ kind: 'number' })).toEqual({ kind: 'slider' })
-    expect(controlFor({ kind: 'text', placeholder: 'type here' }).placeholder).toBe('type here')
+    expect(expectTextControl(controlFor({ kind: 'text', placeholder: 'type here' })).placeholder).toBe('type here')
     expect(controlFor({ kind: 'path' })).toEqual({ kind: 'picker' })
     expect(controlFor({ kind: 'combo', options: COMBO_OPTIONS })).toEqual({
       kind: 'combo',
@@ -73,7 +91,7 @@ describe('controlFor', () => {
         Math.max(0, Math.floor((profile.hostRamGiB ?? 0) * 0.5 * 1024)),
     }
     const control = controlFor(form, hw)
-    expect(control.sliderMax).toBe(16384)
+    expect(expectSlider(control).sliderMax).toBe(16384)
     // The static max stays off the number entry, so a typed value is uncapped.
     expect('max' in control).toBe(false)
   })
@@ -154,7 +172,7 @@ describe('renderForm', () => {
     const kv = model.sections[1]!.fields.find((field) => field.key === 'hostKvMib')!
     // 32 GiB of host RAM caps the range strip at 16384 MiB (half), while the
     // number entry stays uncapped (no static max on the control).
-    expect(kv.control.sliderMax).toBe(16384)
+    expect(expectSlider(kv.control).sliderMax).toBe(16384)
     expect('max' in (kv.control as { max?: number })).toBe(false)
   })
 
@@ -173,7 +191,7 @@ describe('renderForm', () => {
     // The 1024 floor lands on the control, and the range strip caps at 12.5%
     // of the live max-context value (32768 -> 4096), re-priced on every render.
     expect(maxTokens.control).toMatchObject({ kind: 'slider', min: 1024 })
-    expect(maxTokens.control.sliderMax).toBe(4096)
+    expect(expectSlider(maxTokens.control).sliderMax).toBe(4096)
     // A typed value is never hard-capped by the slider, so the number entry
     // carries no static max.
     expect('max' in (maxTokens.control as { max?: number })).toBe(false)
@@ -197,14 +215,14 @@ describe('renderForm', () => {
     const prefill = withBudget.sections
       .flatMap((section) => section.fields)
       .find((field) => field.key === 'prefillChunk')!
-    expect(prefill.control.sliderMax).toBe(3072)
+    expect(expectSlider(prefill.control).sliderMax).toBe(3072)
     // A missing max tokens (or a thinking budget that swallows it) falls back
     // to 10% of the live max-context value (32768 -> 3276).
     const fallback = renderForm(NINFER_PARAMETERS, { maxContext: 32768 }, hw)
     const prefillFallback = fallback.sections
       .flatMap((section) => section.fields)
       .find((field) => field.key === 'prefillChunk')!
-    expect(prefillFallback.control.sliderMax).toBe(3276)
+    expect(expectSlider(prefillFallback.control).sliderMax).toBe(3276)
   })
 
   it('renders the NInfer surface as five sections in first-appearance order', () => {

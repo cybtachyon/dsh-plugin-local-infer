@@ -202,8 +202,14 @@ describe('launch and stop route helpers', () => {
     )
     expect(seenOptions?.autoRebuild).toBe(false)
     // The flag absent: the route omits the key, so the deploy step runs the
-    // rebuild.
-    seenOptions = undefined
+    // rebuild. The reset runs through a closure: a direct
+    // `seenOptions = undefined` narrows the next read to undefined (the
+    // checker never tracks the capture's reassignments), so the assertion
+    // would price `autoRebuild` off `never`.
+    const resetSeenOptions = (): void => {
+      seenOptions = undefined
+    }
+    resetSeenOptions()
     await launchEngine(
       service,
       { engine: 'ninfer', config: { port: 18020 } },
@@ -462,7 +468,12 @@ describe('launch and stop route helpers', () => {
       stubGetHost().host,
     )
     expect(seenOptions?.autoRebuild).toBe(true)
-    seenOptions = undefined
+    // The reset through a closure keeps the next read on the declared type
+    // (see the auto-rebuild threading test).
+    const resetSeenOptions = (): void => {
+      seenOptions = undefined
+    }
+    resetSeenOptions()
     await launchEngine(
       service,
       { engine: 'ninfer', config: { port: 18020 } },
@@ -586,7 +597,7 @@ describe('launch and stop route helpers', () => {
     // The persisted last run carries the same order under the "Launching..."
     // separator, so the Logs section diagnoses the exact child process.
     expect(result.logs).toContain('get complete')
-    expect(result.logs.endsWith(`${note}engine booted`)).toBe(true)
+    expect(result.logs?.endsWith(`${note}engine booted`)).toBe(true)
     const lastLogs = readConfig().lastLogs
     expect(lastLogs.startsWith('--- Launching...\n')).toBe(true)
     expect(lastLogs).toContain('get complete')
@@ -666,7 +677,7 @@ describe('launch and stop route helpers', () => {
     // on a failed launch. The persisted last run leads with the "Launching..."
     // separator.
     expect(result.logs).toContain('get complete')
-    expect(result.logs.endsWith('[local-infer] launch: infernix-serve --port 18080\n')).toBe(true)
+    expect(result.logs?.endsWith('[local-infer] launch: infernix-serve --port 18080\n')).toBe(true)
     const lastLogs = readConfig().lastLogs
     expect(lastLogs.startsWith('--- Launching...\n')).toBe(true)
     expect(lastLogs).toContain('get complete')
@@ -809,7 +820,7 @@ describe('launch and stop route helpers', () => {
     writeConfig('ninfer', {}, false) // Pinned: the trust gate is off, no platform, no providers.
     const service = stubService([], { engines: [] })
     await expect(launchEngine(service, { engine: 'strata' })).rejects.toThrow(
-      expect.objectContaining<RouteError>({ status: 404 }),
+      expect.objectContaining<Partial<RouteError>>({ status: 404 }),
     )
   })
 

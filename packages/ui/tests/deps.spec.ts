@@ -219,7 +219,7 @@ describe('deps panel read model', () => {
   it('refuses the Play/Run path with a 409 while the trust gate is off', async () => {
     writeConfig('ninfer', {}, false)
     await expect(runInstallFor(stubService([]), { engine: 'ninfer' })).rejects.toThrow(
-      expect.objectContaining<RouteError>({ status: 409 }),
+      expect.objectContaining<Partial<RouteError>>({ status: 409 }),
     )
   })
 
