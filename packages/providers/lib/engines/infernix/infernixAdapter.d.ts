@@ -38,10 +38,10 @@ export declare class InfernixAdapter extends EngineAdapter {
         local: boolean;
     };
     /**
-     * The Infernix artifact extensions (`.ninfer` shards plus the engine's
-     * own `.infernix` multi-file form): the hub-cache scan offers cached
-     * repos holding either, and the model rule reads a model key ending in
-     * one as a file the user owns, not a registry key.
+     * The Infernix artifact extensions (the const also seeding the scan
+     * declaration): the hub-cache scan offers cached repos holding either,
+     * and the model rule reads a model key ending in one as a file the user
+     * owns, not a registry key.
      */
     readonly modelFileExtensions: readonly string[];
     /** The flat model-directory scan lists `.ninfer` and `.infernix` files. */

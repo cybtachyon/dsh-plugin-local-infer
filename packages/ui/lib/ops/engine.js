@@ -38,11 +38,20 @@ export { CANCELED_LINE } from "./logs.js";
  */
 export const GET_EVENT_PREFIX = '!! ';
 /**
+ * findAdapter returns the registered engine adapter an engine id routes to,
+ * or undefined when no adapter serves it. Route callers use resolveAdapter;
+ * the summary reads the undefined answer itself (its scans list nothing and
+ * its registration check reads as unregistered).
+ */
+export function findAdapter(localInfer, engineId) {
+    return localInfer.registeredEngines().find((engine) => engine.id === engineId);
+}
+/**
  * resolveAdapter picks the registered engine adapter an engine id routes to. A
  * card that names an engine no adapter serves gets a 404, not a blank panel.
  */
 export function resolveAdapter(localInfer, engineId) {
-    const adapter = localInfer.registeredEngines().find((engine) => engine.id === engineId);
+    const adapter = findAdapter(localInfer, engineId);
     if (adapter === undefined) {
         throw new RouteError(404, `no engine adapter is registered for "${engineId}"`);
     }

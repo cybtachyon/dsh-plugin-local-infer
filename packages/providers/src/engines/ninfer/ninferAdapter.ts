@@ -50,6 +50,14 @@ import { NINFER_PARAMETERS } from './ninfer.ts'
 const DEFAULT_ARTIFACT_KEY = 'qwen3-27b'
 
 /**
+ * The `.ninfer` artifact extension, the initializer of both declared scan
+ * fields on the adapter: the artifacts this engine loads are exactly the
+ * files the flat model-directory scan lists, so the two declarations share
+ * one spelling (the providers pin keeps them honest).
+ */
+const NINFER_ARTIFACT_EXTENSIONS = ['.ninfer']
+
+/**
  * NInferModelArtifact is the per-model deploy data: the `.ninfer` artifact
  * file, the Hugging Face repo the model download pulls it from, and the
  * `--model-id` alias the server advertises. The data is the surface; adding a
@@ -123,14 +131,15 @@ export class NInferAdapter extends EngineAdapter {
   readonly supports = { docker: true, local: true }
 
   /**
-   * The `.ninfer` artifact extension: the hub-cache scan offers cached
-   * repos holding it, and the model rule reads a model key ending in it as
-   * a file the user owns, not a registry key.
+   * The `.ninfer` artifact extension (the const also seeding the scan
+   * declaration): the hub-cache scan offers cached repos holding it, and
+   * the model rule reads a model key ending in it as a file the user owns,
+   * not a registry key.
    */
-  override readonly modelFileExtensions: readonly string[] = ['.ninfer']
+  override readonly modelFileExtensions: readonly string[] = NINFER_ARTIFACT_EXTENSIONS
 
   /** The flat model-directory scan lists `.ninfer` files. */
-  override readonly modelScanExtensions: readonly string[] = ['.ninfer']
+  override readonly modelScanExtensions: readonly string[] = NINFER_ARTIFACT_EXTENSIONS
 
   /**
    * The port a bare config launches on: 18020, the port the ninfer-serve

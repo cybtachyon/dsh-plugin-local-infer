@@ -45,6 +45,14 @@ import type { LlamaCppModelArtifact } from './llamacpp.ts'
 const DEFAULT_ARTIFACT_KEY = 'qwen3-27b'
 
 /**
+ * The GGUF artifact extension, the initializer of both declared scan fields
+ * on the adapter: the artifacts this engine loads are exactly the files the
+ * flat model-directory scan lists, so the two declarations share one
+ * spelling (the providers pin keeps them honest).
+ */
+const GGUF_ARTIFACT_EXTENSIONS = ['.gguf']
+
+/**
  * The llama.cpp docker image the adapter pulls and runs. The engineFork
  * platform config overrides the git source for a local build; the image stays
  * the upstream ggml artifact.
@@ -74,14 +82,15 @@ export class LlamaCppAdapter extends EngineAdapter {
   readonly supports = { docker: true, local: true }
 
   /**
-   * The GGUF artifact extension: the hub-cache scan offers cached repos
-   * holding it, and the model rule reads a model key ending in it as a file
-   * the user owns, not a registry key.
+   * The GGUF artifact extension (the const also seeding the scan
+   * declaration): the hub-cache scan offers cached repos holding it, and
+   * the model rule reads a model key ending in it as a file the user owns,
+   * not a registry key.
    */
-  override readonly modelFileExtensions: readonly string[] = ['.gguf']
+  override readonly modelFileExtensions: readonly string[] = GGUF_ARTIFACT_EXTENSIONS
 
   /** The flat model-directory scan lists `.gguf` files. */
-  override readonly modelScanExtensions: readonly string[] = ['.gguf']
+  override readonly modelScanExtensions: readonly string[] = GGUF_ARTIFACT_EXTENSIONS
 
   /**
    * The port a bare config launches on: 8080, the port the llama-server

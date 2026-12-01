@@ -17,7 +17,7 @@
  * the stored config.
  * @module dsh-plugin-local-infer/ui/ops/engine
  */
-import type { Config, LaunchStep, LifecycleHost } from 'dsh-plugin-local-infer/core';
+import type { Config, EngineAdapter, LaunchStep, LifecycleHost } from 'dsh-plugin-local-infer/core';
 import type { EngineDeathEvent, LaunchResult, LocalInferService } from 'dsh-plugin-local-infer/service';
 import type { StoredConfig, StoredProviderConfig } from '../config.ts';
 import type { GetRequest, LaunchRequest } from '../request.ts';
@@ -35,10 +35,17 @@ export { CANCELED_LINE } from './logs.ts';
  */
 export declare const GET_EVENT_PREFIX = "!! ";
 /**
+ * findAdapter returns the registered engine adapter an engine id routes to,
+ * or undefined when no adapter serves it. Route callers use resolveAdapter;
+ * the summary reads the undefined answer itself (its scans list nothing and
+ * its registration check reads as unregistered).
+ */
+export declare function findAdapter(localInfer: LocalInferService, engineId: string): EngineAdapter | undefined;
+/**
  * resolveAdapter picks the registered engine adapter an engine id routes to. A
  * card that names an engine no adapter serves gets a 404, not a blank panel.
  */
-export declare function resolveAdapter(localInfer: LocalInferService, engineId: string): import("dsh-plugin-local-infer/core").EngineAdapter;
+export declare function resolveAdapter(localInfer: LocalInferService, engineId: string): EngineAdapter;
 /**
  * resolveStoredRequest resolves a route request's engine and config against
  * the stored config: the request's fields win, and an absent field falls back

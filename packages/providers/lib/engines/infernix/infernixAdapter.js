@@ -19,6 +19,14 @@ import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBinary, syncEngineForDeploy } from "../../acquire.js";
 import { INFERNIX_MODEL_ARTIFACTS, INFERNIX_PARAMETERS, infernixArtifactFor, infernixDraftModelPath, infernixModelKey, } from "./infernix.js";
 /**
+ * The Infernix artifact extensions (`.ninfer` shards plus the engine's own
+ * `.infernix` multi-file form), the initializer of both declared scan
+ * fields on the adapter: the artifacts this engine loads are exactly the
+ * files the flat model-directory scan lists, so the two declarations share
+ * one spelling (the providers pin keeps them honest).
+ */
+const INFERNIX_ARTIFACT_EXTENSIONS = ['.ninfer', '.infernix'];
+/**
  * InfernixAdapter is the local-only engine for Infernix, the C++/CUDA fork
  * of NInfer (https://github.com/wallawalla47/infernix) tuned for Qwen models
  * on a single RTX 50-series GPU. `renderLaunch` renders a local
@@ -37,14 +45,14 @@ export class InfernixAdapter extends EngineAdapter {
     id = 'infernix';
     supports = { docker: false, local: true };
     /**
-     * The Infernix artifact extensions (`.ninfer` shards plus the engine's
-     * own `.infernix` multi-file form): the hub-cache scan offers cached
-     * repos holding either, and the model rule reads a model key ending in
-     * one as a file the user owns, not a registry key.
+     * The Infernix artifact extensions (the const also seeding the scan
+     * declaration): the hub-cache scan offers cached repos holding either,
+     * and the model rule reads a model key ending in one as a file the user
+     * owns, not a registry key.
      */
-    modelFileExtensions = ['.ninfer', '.infernix'];
+    modelFileExtensions = INFERNIX_ARTIFACT_EXTENSIONS;
     /** The flat model-directory scan lists `.ninfer` and `.infernix` files. */
-    modelScanExtensions = ['.ninfer', '.infernix'];
+    modelScanExtensions = INFERNIX_ARTIFACT_EXTENSIONS;
     /**
      * The port a bare config launches on: 8080, the infernix-serve CLI
      * default the card's port field also seeds.

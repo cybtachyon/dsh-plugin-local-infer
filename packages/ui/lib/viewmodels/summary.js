@@ -14,7 +14,7 @@ import { readConfig } from "../config.js";
 import { renderForm } from "../form.js";
 import { renderMeter } from "../meter.js";
 import { renderWarnings } from "../warnings.js";
-import { relinkStoredProviders } from "../ops/engine.js";
+import { findAdapter, relinkStoredProviders } from "../ops/engine.js";
 import { resolveModelRow } from "../ops/model.js";
 import { chatTemplateLabel, isHfRepoReference, resolveModelRegistryId } from "./summaryHelpers.js";
 /**
@@ -77,9 +77,7 @@ export async function buildSummary(localInfer, request) {
     // the model-scan declarations the dropdown scans filter by, and the row
     // the registration check below renders through. An engine id with no
     // registered adapter scans nothing and reads as unregistered.
-    const engineAdapter = localInfer
-        .registeredEngines()
-        .find((registered) => registered.id === engine.id);
+    const engineAdapter = findAdapter(localInfer, engine.id);
     // The model scan lists the models the selected engine can serve, filtered
     // by the adapter's declared scan data: the hub cache's `models--*`
     // directories (the repo ids whose snapshots hold a declared

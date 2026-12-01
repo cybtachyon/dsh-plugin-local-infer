@@ -342,12 +342,19 @@ describe('process deploy: the launch binary resolves against the engine director
   // launchBinaryInCheckout: Strata's OS wrapper is a bare name that only
   // lives in the checkout, so the shared rule joins it too. Each fixture
   // names its engine's build-tree relative (or checkout-bare) binary here.
+  // llama.cpp and Infernix joined the table in the TASK-007 review pass:
+  // their latent relative-binary cases (drift row 5, pre-existing finding
+  // 3: both used to spawn raw plan.argv) were carried by two near-clone
+  // blocks TASK-012 un-skipped; the table's loop is that rule's one
+  // spelling now.
   const RESOLVING_CASES = [
     { engine: NINFER, relativeBinary: join('build-windows', 'apps', 'Release', 'ninfer-serve.exe') },
     { engine: BASALT, relativeBinary: join('bin', 'basalt') },
     // Unified by TASK-012 (drift row 5, finding 1): the wrapper join left
     // Strata's hand-inlined join for the shared launchBinaryInCheckout rule.
     { engine: STRATA, relativeBinary: 'setup.sh' },
+    { engine: LLAMACPP, relativeBinary: join('build', 'bin', 'llama-server') },
+    { engine: INFERNIX, relativeBinary: join('build', 'bin', 'infernix-serve') },
   ] as const
   for (const { engine, relativeBinary } of RESOLVING_CASES) {
     it(`${engine.id}: a relative binary spawns engine-directory-joined and plan.argv keeps the spawn argv`, async () => {
@@ -370,54 +377,6 @@ describe('process deploy: the launch binary resolves against the engine director
       expect(plan.argv?.[0]).toBe(joined)
     })
   }
-})
-
-describe('llamacpp deploy: the spawn resolves the launch binary and stamps plan.argv', () => {
-  // The unified drift row 5 (pre-existing finding 3): llama.cpp used to spawn
-  // raw plan.argv; the spawn now runs through the base deployProcessPlan
-  // argv rule and stamps plan.argv when the resolution changes. The OS binary
-  // functions still return bare names, so a rendered launch spawns unchanged;
-  // this case pins the shared rule's join for the latent relative binary.
-  // TASK-012 passed this block unchanged and un-skipped it.
-  it('llamacpp: a relative binary spawns engine-directory-joined and plan.argv keeps the spawn argv', async () => {
-    const { host, state } = stubHost()
-    state.runOutput['rev-list'] = '0'
-    const adapter = LLAMACPP.adapter(host)
-    const plan = LLAMACPP.processPlan()
-    plan.argv = [join('build', 'bin', 'llama-server'), '--model', '/models/x.gguf']
-    const result = await adapter.deploy(plan, {
-      engineId: 'llamacpp',
-      engineDirectory: LLAMACPP.engineDirectory,
-    })
-    expect(result.ok).toBe(true)
-    const joined = join(LLAMACPP.engineDirectory, 'build', 'bin', 'llama-server')
-    expect(state.spawn[0]?.argv[0]).toBe(joined)
-    expect(plan.argv?.[0]).toBe(joined)
-  })
-})
-
-describe('infernix deploy: the spawn resolves the launch binary and stamps plan.argv', () => {
-  // The unified drift row 5 (pre-existing finding 3): Infernix used to spawn
-  // raw plan.argv; the spawn now runs through the base deployProcessPlan
-  // argv rule and stamps plan.argv when the resolution changes. The OS binary
-  // functions still return bare names, so a rendered launch spawns unchanged;
-  // this case pins the shared rule's join for the latent relative binary.
-  // TASK-012 passed this block unchanged and un-skipped it.
-  it('infernix: a relative binary spawns engine-directory-joined and plan.argv keeps the spawn argv', async () => {
-    const { host, state } = stubHost()
-    state.runOutput['rev-list'] = '0'
-    const adapter = INFERNIX.adapter(host)
-    const plan = INFERNIX.processPlan()
-    plan.argv = [join('build', 'bin', 'infernix-serve'), '/models/x.infernix']
-    const result = await adapter.deploy(plan, {
-      engineId: 'infernix',
-      engineDirectory: INFERNIX.engineDirectory,
-    })
-    expect(result.ok).toBe(true)
-    const joined = join(INFERNIX.engineDirectory, 'build', 'bin', 'infernix-serve')
-    expect(state.spawn[0]?.argv[0]).toBe(joined)
-    expect(plan.argv?.[0]).toBe(joined)
-  })
 })
 
 describe('strata deploy: the source build gates the engine directory (drift row 5)', () => {
@@ -606,12 +565,28 @@ describe('hyperqwen stop: the compose down runs before the pid tail (drift row 9
 })
 
 describe('healthCheck: a 200 answer reads as ready', () => {
-  const HEALTH_ENGINES = [NINFER, LLAMACPP, INFERNIX, STRATA, BASALT] as const
-  for (const engine of HEALTH_ENGINES) {
+  // One case per engine over the same assertions: the five local engines
+  // poll on their process plan, and Hyper-Qwen rides the loop on its
+  // compose plan (it inherits the base healthCheck since TASK-010, and the
+  // compose deploy spawns no child, so the poll never reads a tracked
+  // handle; the early-exit half is pinned by the drift row 8 blocks).
+  const HEALTH_CASES: readonly {
+    id: string
+    adapter: (host: LifecycleHost) => EngineAdapter
+    plan: () => LaunchPlan
+  }[] = [
+    ...LOCAL_ENGINES.map((engine) => ({
+      id: engine.id,
+      adapter: engine.adapter,
+      plan: engine.processPlan,
+    })),
+    { id: 'hyperqwen', adapter: (host) => new HyperQwenAdapter(host), plan: HYPERQWEN_COMPOSE_PLAN },
+  ]
+  for (const engine of HEALTH_CASES) {
     it(`${engine.id}: polls to a 200 and returns ready`, async () => {
       const { host, state } = stubHost()
       const adapter = engine.adapter(host)
-      const result = await adapter.healthCheck(engine.processPlan(), {
+      const result = await adapter.healthCheck(engine.plan(), {
         pollMs: 0,
         maxAttempts: 3,
       })
@@ -620,17 +595,6 @@ describe('healthCheck: a 200 answer reads as ready', () => {
       expect(state.fetch).toHaveLength(1)
     })
   }
-
-  it('hyperqwen: polls to a 200 and returns ready', async () => {
-    const { host } = stubHost()
-    const adapter = new HyperQwenAdapter(host)
-    const result = await adapter.healthCheck(HYPERQWEN_COMPOSE_PLAN(), {
-      pollMs: 0,
-      maxAttempts: 3,
-    })
-    expect(result.healthy).toBe(true)
-    expect(result.status).toBe(200)
-  })
 })
 
 describe('healthCheck: a settled tracked child ends the poll as failed', () => {

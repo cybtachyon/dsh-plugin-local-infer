@@ -42,7 +42,7 @@ import type { MeterModel } from '../meter.ts'
 import { renderMeter } from '../meter.ts'
 import type { WarningsModel } from '../warnings.ts'
 import { renderWarnings } from '../warnings.ts'
-import { relinkStoredProviders } from '../ops/engine.ts'
+import { findAdapter, relinkStoredProviders } from '../ops/engine.ts'
 import { resolveModelRow } from '../ops/model.ts'
 import { chatTemplateLabel, isHfRepoReference, resolveModelRegistryId } from './summaryHelpers.ts'
 
@@ -273,9 +273,7 @@ export async function buildSummary(
   // the model-scan declarations the dropdown scans filter by, and the row
   // the registration check below renders through. An engine id with no
   // registered adapter scans nothing and reads as unregistered.
-  const engineAdapter = localInfer
-    .registeredEngines()
-    .find((registered) => registered.id === engine.id)
+  const engineAdapter = findAdapter(localInfer, engine.id)
   // The model scan lists the models the selected engine can serve, filtered
   // by the adapter's declared scan data: the hub cache's `models--*`
   // directories (the repo ids whose snapshots hold a declared

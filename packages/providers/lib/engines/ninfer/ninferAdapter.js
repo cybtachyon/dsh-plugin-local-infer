@@ -21,6 +21,13 @@ import { NINFER_PARAMETERS } from "./ninfer.js";
 /** The artifact-map key the unknown-key fallback resolves to (the 27B entry). */
 const DEFAULT_ARTIFACT_KEY = 'qwen3-27b';
 /**
+ * The `.ninfer` artifact extension, the initializer of both declared scan
+ * fields on the adapter: the artifacts this engine loads are exactly the
+ * files the flat model-directory scan lists, so the two declarations share
+ * one spelling (the providers pin keeps them honest).
+ */
+const NINFER_ARTIFACT_EXTENSIONS = ['.ninfer'];
+/**
  * The NInfer model artifacts, keyed by the model registry id. The 27B entry
  * is the default the DEFAULT_MODELS list names; the 35B-A3B entries are the
  * Qwen3.8 measured artifact (`qwen3-35b`) and the Qwen3.6 default
@@ -78,13 +85,14 @@ export class NInferAdapter extends EngineAdapter {
     id = 'ninfer';
     supports = { docker: true, local: true };
     /**
-     * The `.ninfer` artifact extension: the hub-cache scan offers cached
-     * repos holding it, and the model rule reads a model key ending in it as
-     * a file the user owns, not a registry key.
+     * The `.ninfer` artifact extension (the const also seeding the scan
+     * declaration): the hub-cache scan offers cached repos holding it, and
+     * the model rule reads a model key ending in it as a file the user owns,
+     * not a registry key.
      */
-    modelFileExtensions = ['.ninfer'];
+    modelFileExtensions = NINFER_ARTIFACT_EXTENSIONS;
     /** The flat model-directory scan lists `.ninfer` files. */
-    modelScanExtensions = ['.ninfer'];
+    modelScanExtensions = NINFER_ARTIFACT_EXTENSIONS;
     /**
      * The port a bare config launches on: 18020, the port the ninfer-serve
      * CLI binds by default.
