@@ -7,8 +7,8 @@
  * Reading rules for this file:
  * - Every enabled assertion holds at the TASK-001 baseline commit. Where an
  *   engine currently diverges, its case sits in a describe.skip
- *   ('<engine> drift: <what>') block whose comment cites the drift row in
- *   PLAN-adapter-base.md and the task that owns the unification. That task
+ *   ('<engine> drift: <what>') block whose comment cites the drift it pins and
+ *   the task that owns the unification. That task
  *   un-skips the block deliberately once the engine joins the shared flow.
  * - Command assertions read the stub host's recorded run() strings, never a
  *   `$ <command>` log line: auditRun hands commandLogLine's `$ ` prefix only
@@ -417,7 +417,7 @@ describe('infernix deploy: the spawn resolves the launch binary and stamps plan.
 })
 
 describe.skip('strata drift: the source deploy gates the engine directory (drift row 5)', () => {
-  // PLAN-adapter-base.md drift row 5 (pre-existing finding 1). TASK-012
+  // Adapter drift row 5 (pre-existing finding 1). TASK-012
   // verdict (2026-11-30): the first case below now holds (its argv pin moved
   // into the shared RESOLVING_CASES table above: the wrapper join left the
   // hand-inlined join for the base launchBinaryInCheckout rule, and the
@@ -676,7 +676,7 @@ describe('healthCheck: a settled tracked child ends the poll as failed', () => {
 })
 
 describe.skip('hyperqwen drift: the health poll never sees a tracked handle (drift row 8)', () => {
-  // PLAN-adapter-base.md drift row 8. TASK-010 verdict (2026-11-30): this
+  // Adapter drift row 8. TASK-010 verdict (2026-11-30): this
   // block stays skipped forever, per the questionnaire answer 2 rule that a
   // preserved divergence needs evidence. Hyper-Qwen now inherits the base
   // healthCheck (its private copy is deleted), and the base passes
@@ -687,8 +687,8 @@ describe.skip('hyperqwen drift: the health poll never sees a tracked handle (dri
   // ride the poll. The early-exit rule is unreachable on every code path, so
   // the unified base behavior and the old private pollHealth-without-handle
   // call are observably identical (0 diffs in the TASK-010 replay probe).
-  // Un-skipping it would test an impossibility; the verdict is recorded here
-  // and in plan finding 20.
+  // Un-skipping it would test an impossibility; the verdict lives in this
+  // comment.
   it('hyperqwen: a settled tracked child fails the poll before any fetch', async () => {
     const { host, state } = stubHost()
     state.spawnExited = true
