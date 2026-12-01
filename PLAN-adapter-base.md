@@ -182,7 +182,7 @@ already lives in the core base; every row below is carried per adapter.
 | 12 | per-OS binary map (`X_BINARY` to `<engine><Os>Binary()` functions) | `NINFER_BINARY` ninfer:69-73, `LLAMACPP_BINARY` llamacpp:65-69, `INFERNIX_BINARY` infernix:70-74, `BASALT_BINARY` basalt:81-85 | confirmed plus addition: the twelve OS functions re-read the `EngineOsProfile.binary` field that `engineBinary()` (acquire.ts:176-181) reads for the symlink step, each with its own fallback literal (engines/ninfer/ninferLinux.ts:45, ninferMacOS.ts:19, ninferWindows.ts:62-64, llamacppLinux.ts:41, infernixLinux.ts:40, basaltLinux.ts:52). The buildDir prefix composes in a different place per engine: NInfer's Windows function joins it (ninferWindows.ts:64), Basalt joins it in renderLaunch through `engineBuildDir` (basalt:301-302), llama.cpp and Infernix Windows functions return a bare `.exe` name. Strata's `STRATA_SOURCE_LAUNCH` (:87-94) is a per-OS argv builder, not a binary-name map |
 | 13 | config-file render + write + stamp | basalt only: `configFile` stamp renderLaunch:340-343, model-path restamp :415-417, `writeConfigFile` :493-500 | confirmed not shared |
 | 14 | `withLogs` buildLogs closure (missed row) | ninfer:300-301, llamacpp:244-245, infernix:220-221, strata:417-418, basalt:383-384 | five identical two-line closures fold the sync's captured output into every later `DeployResult`; the sync call sites are ninfer:284, llamacpp:228, infernix:204, strata:400, basalt:367. Consolidated by TASK-012: the closure is the base `deployProcessPlan`'s single `withLogs`, and the five adapter copies are deleted |
-| 15 | health-URL spelling (missed row) | every renderLaunch branch: ninfer:228,263; hyperqwen:83; llamacpp:173,207; infernix:177; strata:280,305,331; basalt:336 | eleven copies of `http://127.0.0.1:<port>/health`; no helper exists |
+| 15 | health-URL spelling (missed row) | every renderLaunch branch: ninfer:228,263; hyperqwen:83; llamacpp:173,207; infernix:177; strata:280,305,331; basalt:336 | ten copies of `http://127.0.0.1:<port>/health`; no helper exists |
 | 16 | hub-cache model-path resolution + local-file model-key rule (missed row) | ninfer:184,237-240; llamacpp:135,182-185; infernix:127-130,137-140; basalt:153-157 (`basaltModelFileName`) | the same `hubCacheSnapshotFilePath(hfHubCacheDirectory(), repo, file) ?? file` triple and the same "a model key ending in the engine's file extension is a local artifact name" rule |
 | 17 | docker plan argv render + container-name rule (missed row) | ninfer:194-222, llamacpp:145-167, strata:250-275 | the `${engineId}-${port}` container name (ninfer:194, llamacpp:145, strata:250) plus shared `--gpus all` and `-p 127.0.0.1:<port>:8080`; ninfer and llamacpp run `--rm`, strata runs `-d` with `-e` env flags (rendering variants on one skeleton) |
 | 18 | artifact fallback for unknown model keys (missed row) | ninfer:123-126 `artifactFor`, llamacpp:82-85 `llamaCppArtifact` | two identical copies of the fall-back-to-`qwen3-27b`-artifact rule; Infernix's twin already sits in its data module (`infernixArtifactFor`, engines/infernix/infernix.ts) |
@@ -439,6 +439,18 @@ mapping binds those tasks.
     land a file no container can see. `packages/core/tests/config-file.spec.ts`
     pins the contract (a docker plan and a compose plan carrying a `configFile`
     run their own rule and no `writeFile`).
+34. (TASK-016) `packages/service/src/index.ts:523`, `:604`, and `:1726` call
+    `adapter.launchSignature?.(...)`. The member became concrete in TASK-016, so
+    the optional call is redundant (the `undefined` it guards is now a real
+    return value meaning "this engine leaves no host process"). Owner: TASK-019,
+    which may drop the three marks or leave them as a no-op.
+35. (TASK-017 review) Drift row 15 said "eleven copies" of the health-URL
+    spelling while listing ten sites, and ten is what the tree holds; the row
+    now reads ten. Related stale prose for TASK-018: NInfer's, llama.cpp's, and
+    Infernix's `beforeSpawn` doc comments still call their argv resolution a
+    no-op "because the OS binary functions return bare names", which was true
+    before TASK-012 generalized the rule and is a per-engine claim the base now
+    owns.
 
 Drift rows 14-18 map as follows: the `withLogs` closure goes to TASK-012; the
 health-URL spelling and the docker argv plus `${engineId}-${port}`
