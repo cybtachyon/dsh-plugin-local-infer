@@ -25,6 +25,16 @@ const MODE_DEP_FIELDS = {
     binary: (profile) => profile.binaryDeps,
 };
 /**
+ * profileModeDeps reads one mode's dep list off an engine's OS profile, or
+ * undefined when the engine has no profile for the OS or the profile declares
+ * no list for the mode. It is the single profile-field read shared by the
+ * published seam and the plan derivation's declaredness check.
+ */
+function profileModeDeps(engineId, mode, os) {
+    const profile = engineOsProfile(engineId, os);
+    return profile === undefined ? undefined : MODE_DEP_FIELDS[mode](profile);
+}
+/**
  * engineModeDeps reads the host deps one build mode needs on an OS, from the
  * engine OS profile's field for that mode. A Windows host reads the engine's
  * Windows profile (the winget route); every other host reads the shared Linux
@@ -33,8 +43,7 @@ const MODE_DEP_FIELDS = {
  * that names its deps nowhere.
  */
 export function engineModeDeps(engineId, mode, os) {
-    const profile = engineOsProfile(engineId, os);
-    return profile === undefined ? [] : MODE_DEP_FIELDS[mode](profile) ?? [];
+    return profileModeDeps(engineId, mode, os) ?? [];
 }
 /**
  * engineModePlan derives one mode's per-OS plan entry from the engine's linux
@@ -53,11 +62,7 @@ function engineModePlan(engineId, mode) {
  * the plan (an engine with no binary install path carries no binary entry).
  */
 function modeDeclared(engineId, mode) {
-    const readField = MODE_DEP_FIELDS[mode];
-    return ['linux', 'windows'].some((os) => {
-        const profile = engineOsProfile(engineId, os);
-        return profile !== undefined && readField(profile) !== undefined;
-    });
+    return ['linux', 'windows'].some((os) => profileModeDeps(engineId, mode, os) !== undefined);
 }
 /**
  * engineDepPlan derives one engine's dep plan entirely from its OS profiles:
