@@ -72,6 +72,7 @@ class StubAdapter extends EngineAdapter {
     super(HOST)
   }
   readonly supports = { docker: true, local: true }
+  protected readonly defaultPort = 8080
 
   parameters(): ParameterSpec[] {
     return []
@@ -1597,6 +1598,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
    */
   class HeldHealthAdapter extends EngineAdapter {
     readonly supports = { docker: true, local: true, binary: true }
+    protected readonly defaultPort = 8080
     private healthResolve: ((result: HealthResult) => void) | null = null
     private pendingResult: HealthResult | null = null
     constructor(readonly id: string, private readonly signature: EngineLaunchSignature) {

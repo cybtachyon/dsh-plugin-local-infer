@@ -18,6 +18,11 @@ import { HYPERQWEN_PARAMETERS } from "./hyperqwen.js";
 export class HyperQwenAdapter extends EngineAdapter {
     id = 'hyperqwen';
     supports = { docker: true, local: false };
+    /**
+     * The port a bare config launches on: 18020, the same number the card's
+     * port field seeds as its default.
+     */
+    defaultPort = 18020;
     constructor(host = nodeLifecycleHost) {
         super(host);
     }
@@ -102,9 +107,6 @@ export class HyperQwenAdapter extends EngineAdapter {
             ? composeArgs.join(' ')
             : `--profile ${plan.profile ?? 'single'}`;
         await auditRun(this.host, `docker compose -f ${plan.composeFile ?? 'docker-compose.yml'} ${args} down`, log);
-    }
-    port(config) {
-        return typeof config.port === 'number' ? config.port : 18020;
     }
     profile(config) {
         return typeof config.profile === 'string' ? config.profile : 'single';

@@ -111,6 +111,7 @@ describe('planDeps', () => {
   class DeclaringAdapter extends EngineAdapter {
     readonly id = 'stub'
     readonly supports = { docker: true, local: true }
+    protected readonly defaultPort = 8080
 
     constructor() {
       super(HOST)
@@ -144,6 +145,7 @@ describe('planDeps', () => {
   class SilentAdapter extends EngineAdapter {
     readonly id = 'silent'
     readonly supports = { docker: true, local: true }
+    protected readonly defaultPort = 8080
 
     constructor() {
       super(HOST)

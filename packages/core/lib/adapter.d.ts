@@ -321,6 +321,18 @@ export declare abstract class EngineAdapter {
         local: boolean;
         binary?: boolean;
     };
+    /**
+     * The port the engine binds when the config names none: declared per
+     * engine as the port its own serve CLI binds by default.
+     */
+    protected abstract readonly defaultPort: number;
+    /**
+     * The build mode the engine renders when the config names no mode the
+     * engine supports: 'local' (the source build), except for an engine whose
+     * documented one-line install is the prebuilt binary (Strata declares
+     * 'binary').
+     */
+    protected readonly defaultBuildMode: BuildMode;
     abstract parameters(): readonly ParameterSpec[];
     abstract renderLaunch(config: Config, hw: HardwareProfile): LaunchPlan;
     abstract healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
@@ -418,5 +430,20 @@ export declare abstract class EngineAdapter {
     protected tracked(plan: LaunchPlan): ProcessHandle | undefined;
     /** untrack drops the entry recorded for a plan once its stop killed the handle. */
     protected untrack(plan: LaunchPlan): void;
+    /**
+     * port is the port a plan binds: the config's numeric port, or this
+     * engine's declared defaultPort when the config carries no number. The
+     * base owns the rule, so every adapter renders the same config-or-default
+     * read.
+     */
+    protected port(config: Config): number;
+    /**
+     * buildMode is the deploy mode a plan renders for: the config's buildMode
+     * when it names a mode this engine's supports allows, or this engine's
+     * declared defaultBuildMode. The gate reads supports, so a two-mode
+     * engine renders the declared default for a mode it lacks (and for any
+     * unrecognized value), the rule the deleted per-engine copies spelled.
+     */
+    protected buildMode(config: Config): BuildMode;
 }
 //# sourceMappingURL=adapter.d.ts.map

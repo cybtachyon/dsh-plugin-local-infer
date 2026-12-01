@@ -33,6 +33,11 @@ export declare class InfernixAdapter extends EngineAdapter {
         docker: boolean;
         local: boolean;
     };
+    /**
+     * The port a bare config launches on: 8080, the infernix-serve CLI
+     * default the card's port field also seeds.
+     */
+    protected readonly defaultPort = 8080;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -44,7 +49,6 @@ export declare class InfernixAdapter extends EngineAdapter {
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
-    private port;
     private downloadModel;
 }
 //# sourceMappingURL=infernixAdapter.d.ts.map

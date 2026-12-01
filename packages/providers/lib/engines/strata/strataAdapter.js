@@ -111,6 +111,17 @@ export function strataServedModelId(body) {
 export class StrataAdapter extends EngineAdapter {
     id = 'strata';
     supports = { docker: true, local: true, binary: true };
+    /**
+     * The port a bare config launches on: 8080, the port the strata launch
+     * CLI binds by default.
+     */
+    defaultPort = 8080;
+    /**
+     * The build mode a bare config renders: the binary install is the
+     * README's one-line path (the one docs/AI_SETUP.md walks an agent
+     * through), so a config naming no mode renders the binary plan.
+     */
+    defaultBuildMode = 'binary';
     constructor(host = nodeLifecycleHost) {
         super(host);
     }
@@ -441,20 +452,6 @@ export class StrataAdapter extends EngineAdapter {
         // the stored launch record stamped on the plan, so the stop reaches a
         // process this adapter instance did not spawn.
         await stopProcessPlan(this.host, plan, log);
-    }
-    buildMode(config) {
-        const mode = config.buildMode;
-        if (mode === 'docker' || mode === 'local' || mode === 'binary') {
-            return mode;
-        }
-        // The binary install is the README's one-line path (the one docs/AI_SETUP.md
-        // walks an agent through), so a bare config renders the binary plan.
-        return 'binary';
-    }
-    port(config) {
-        // 8080 is the port the strata launch CLI binds by default, so a bare
-        // config launches on it.
-        return typeof config.port === 'number' ? config.port : 8080;
     }
 }
 //# sourceMappingURL=strataAdapter.js.map

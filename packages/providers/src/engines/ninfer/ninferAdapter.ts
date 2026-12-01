@@ -140,6 +140,12 @@ export class NInferAdapter extends EngineAdapter {
   readonly id = 'ninfer'
   readonly supports = { docker: true, local: true }
 
+  /**
+   * The port a bare config launches on: 18020, the port the ninfer-serve
+   * CLI binds by default.
+   */
+  protected readonly defaultPort = 18020
+
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
   }
@@ -362,16 +368,6 @@ export class NInferAdapter extends EngineAdapter {
     // the stored launch record stamped on the plan, so the stop reaches a
     // process this adapter instance did not spawn.
     await stopProcessPlan(this.host, plan, log)
-  }
-
-  private buildMode(config: Config): 'docker' | 'local' {
-    return config.buildMode === 'docker' ? 'docker' : 'local'
-  }
-
-  private port(config: Config): number {
-    // 18020 is the port the ninfer-serve CLI binds by default, so a bare
-    // config launches on it.
-    return typeof config.port === 'number' ? config.port : 18020
   }
 
   private async downloadModel(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {

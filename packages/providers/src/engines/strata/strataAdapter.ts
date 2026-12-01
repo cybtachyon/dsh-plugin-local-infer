@@ -32,6 +32,7 @@ import {
   stopProcessPlan,
 } from '../../../../core/lib/index.js'
 import type {
+  BuildMode,
   CommandLogger,
   Config,
   DeployOptions,
@@ -160,6 +161,19 @@ export function strataServedModelId(body: string): string | undefined {
 export class StrataAdapter extends EngineAdapter {
   readonly id = 'strata'
   readonly supports = { docker: true, local: true, binary: true }
+
+  /**
+   * The port a bare config launches on: 8080, the port the strata launch
+   * CLI binds by default.
+   */
+  protected readonly defaultPort = 8080
+
+  /**
+   * The build mode a bare config renders: the binary install is the
+   * README's one-line path (the one docs/AI_SETUP.md walks an agent
+   * through), so a config naming no mode renders the binary plan.
+   */
+  protected override readonly defaultBuildMode: BuildMode = 'binary'
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
@@ -517,21 +531,5 @@ export class StrataAdapter extends EngineAdapter {
     // the stored launch record stamped on the plan, so the stop reaches a
     // process this adapter instance did not spawn.
     await stopProcessPlan(this.host, plan, log)
-  }
-
-  private buildMode(config: Config): 'docker' | 'local' | 'binary' {
-    const mode = config.buildMode
-    if (mode === 'docker' || mode === 'local' || mode === 'binary') {
-      return mode
-    }
-    // The binary install is the README's one-line path (the one docs/AI_SETUP.md
-    // walks an agent through), so a bare config renders the binary plan.
-    return 'binary'
-  }
-
-  private port(config: Config): number {
-    // 8080 is the port the strata launch CLI binds by default, so a bare
-    // config launches on it.
-    return typeof config.port === 'number' ? config.port : 8080
   }
 }

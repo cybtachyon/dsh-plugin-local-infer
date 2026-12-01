@@ -42,6 +42,11 @@ export declare class BasaltAdapter extends EngineAdapter {
         docker: boolean;
         local: boolean;
     };
+    /**
+     * The port a bare config launches on: the port the basalt serve CLI
+     * binds by default.
+     */
+    protected readonly defaultPort = 8080;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -78,6 +83,5 @@ export declare class BasaltAdapter extends EngineAdapter {
     private writeConfigFile;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
-    private port;
 }
 //# sourceMappingURL=basaltAdapter.d.ts.map

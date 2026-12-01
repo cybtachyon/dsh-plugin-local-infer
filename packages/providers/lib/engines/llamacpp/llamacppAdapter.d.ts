@@ -30,6 +30,11 @@ export declare class LlamaCppAdapter extends EngineAdapter {
         docker: boolean;
         local: boolean;
     };
+    /**
+     * The port a bare config launches on: 8080, the port the llama-server
+     * CLI binds by default.
+     */
+    protected readonly defaultPort = 8080;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -41,8 +46,6 @@ export declare class LlamaCppAdapter extends EngineAdapter {
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
-    private buildMode;
-    private port;
     private downloadModel;
 }
 //# sourceMappingURL=llamacppAdapter.d.ts.map

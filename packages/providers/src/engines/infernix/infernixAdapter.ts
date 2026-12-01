@@ -87,6 +87,12 @@ export class InfernixAdapter extends EngineAdapter {
   readonly id = 'infernix'
   readonly supports = { docker: false, local: true }
 
+  /**
+   * The port a bare config launches on: 8080, the infernix-serve CLI
+   * default the card's port field also seeds.
+   */
+  protected readonly defaultPort = 8080
+
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
   }
@@ -238,12 +244,6 @@ export class InfernixAdapter extends EngineAdapter {
     // the stored launch record stamped on the plan, so the stop reaches a
     // process this adapter instance did not spawn.
     await stopProcessPlan(this.host, plan, log)
-  }
-
-  private port(config: Config): number {
-    // 8080 is the infernix-serve CLI default, so the form seeds it and the
-    // adapter falls back to it when a config names no port.
-    return typeof config.port === 'number' ? config.port : 8080
   }
 
   private async downloadModel(plan: LaunchPlan, log?: CommandLogger): Promise<DeployResult> {

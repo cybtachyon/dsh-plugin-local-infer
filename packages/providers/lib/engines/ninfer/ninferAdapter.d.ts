@@ -51,6 +51,11 @@ export declare class NInferAdapter extends EngineAdapter {
         docker: boolean;
         local: boolean;
     };
+    /**
+     * The port a bare config launches on: 18020, the port the ninfer-serve
+     * CLI binds by default.
+     */
+    protected readonly defaultPort = 18020;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -62,8 +67,6 @@ export declare class NInferAdapter extends EngineAdapter {
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
-    private buildMode;
-    private port;
     private downloadModel;
     /**
      * resolveChatTemplate rewrites a --chat-template flag that carries an HF repo

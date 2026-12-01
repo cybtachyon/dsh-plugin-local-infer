@@ -123,6 +123,11 @@ function basaltDownloadEntry(modelId, modelFile) {
 export class BasaltAdapter extends EngineAdapter {
     id = 'basalt';
     supports = { docker: false, local: true };
+    /**
+     * The port a bare config launches on: the port the basalt serve CLI
+     * binds by default.
+     */
+    defaultPort = BASALT_DEFAULT_PORT;
     constructor(host = nodeLifecycleHost) {
         super(host);
     }
@@ -398,11 +403,6 @@ export class BasaltAdapter extends EngineAdapter {
         // the stored launch record stamped on the plan, so the stop reaches a
         // process this adapter instance did not spawn.
         await stopProcessPlan(this.host, plan, log);
-    }
-    port(config) {
-        // The port the basalt serve CLI binds by default, so a bare config
-        // launches on it.
-        return typeof config.port === 'number' ? config.port : BASALT_DEFAULT_PORT;
     }
 }
 //# sourceMappingURL=basaltAdapter.js.map

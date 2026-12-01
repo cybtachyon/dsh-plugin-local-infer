@@ -195,6 +195,12 @@ export class BasaltAdapter extends EngineAdapter {
   readonly id = 'basalt'
   readonly supports = { docker: false, local: true }
 
+  /**
+   * The port a bare config launches on: the port the basalt serve CLI
+   * binds by default.
+   */
+  protected readonly defaultPort = BASALT_DEFAULT_PORT
+
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
   }
@@ -498,11 +504,5 @@ export class BasaltAdapter extends EngineAdapter {
     // the stored launch record stamped on the plan, so the stop reaches a
     // process this adapter instance did not spawn.
     await stopProcessPlan(this.host, plan, log)
-  }
-
-  private port(config: Config): number {
-    // The port the basalt serve CLI binds by default, so a bare config
-    // launches on it.
-    return typeof config.port === 'number' ? config.port : BASALT_DEFAULT_PORT
   }
 }

@@ -39,6 +39,7 @@ const HOST: LifecycleHost = {
 class SurfaceAdapter extends EngineAdapter {
   readonly id = 'ninfer'
   readonly supports = { docker: true, local: true }
+  protected readonly defaultPort = 8080
 
   constructor() {
     super(HOST)

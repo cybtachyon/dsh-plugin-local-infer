@@ -16,7 +16,7 @@
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { CommandLogger, Config, DeployOptions, DeployResult, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BuildMode, CommandLogger, Config, DeployOptions, DeployResult, EngineLaunchSignature, EngineLaunchState, EnginePlatformConfig, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LaunchProgress, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 /**
  * The Strata docker image the adapter pulls and runs. The image is the
  * upstream GitHub Container Registry artifact for the newest release's CUDA 13
@@ -73,6 +73,17 @@ export declare class StrataAdapter extends EngineAdapter {
         local: boolean;
         binary: boolean;
     };
+    /**
+     * The port a bare config launches on: 8080, the port the strata launch
+     * CLI binds by default.
+     */
+    protected readonly defaultPort = 8080;
+    /**
+     * The build mode a bare config renders: the binary install is the
+     * README's one-line path (the one docs/AI_SETUP.md walks an agent
+     * through), so a config naming no mode renders the binary plan.
+     */
+    protected readonly defaultBuildMode: BuildMode;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -89,7 +100,5 @@ export declare class StrataAdapter extends EngineAdapter {
     deploy(plan: LaunchPlan, platform?: EnginePlatformConfig, onProgress?: LaunchProgress, options?: DeployOptions): Promise<DeployResult>;
     healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult>;
     stop(plan: LaunchPlan, log?: CommandLogger): Promise<void>;
-    private buildMode;
-    private port;
 }
 //# sourceMappingURL=strataAdapter.d.ts.map

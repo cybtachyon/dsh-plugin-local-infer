@@ -44,6 +44,12 @@ export class HyperQwenAdapter extends EngineAdapter {
   readonly id = 'hyperqwen'
   readonly supports = { docker: true, local: false }
 
+  /**
+   * The port a bare config launches on: 18020, the same number the card's
+   * port field seeds as its default.
+   */
+  protected readonly defaultPort = 18020
+
   constructor(host: LifecycleHost = nodeLifecycleHost) {
     super(host)
   }
@@ -146,10 +152,6 @@ export class HyperQwenAdapter extends EngineAdapter {
       `docker compose -f ${plan.composeFile ?? 'docker-compose.yml'} ${args} down`,
       log,
     )
-  }
-
-  private port(config: Config): number {
-    return typeof config.port === 'number' ? config.port : 18020
   }
 
   private profile(config: Config): string {

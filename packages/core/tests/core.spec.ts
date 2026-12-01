@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EngineAdapter } from '../src/index.ts'
 import type {
+  BuildMode,
   Config,
   DeployResult,
   HealthResult,
@@ -33,6 +34,7 @@ const HOST: LifecycleHost = {
 class StubAdapter extends EngineAdapter {
   readonly id = 'stub'
   readonly supports = { docker: true, local: true }
+  protected readonly defaultPort = 8080
 
   constructor() {
     super(HOST)
@@ -112,6 +114,52 @@ describe('core domain model', () => {
     adapter.trackHandle(plan, handle)
     adapter.untrackHandle(plan)
     expect(adapter.trackedHandle(plan)).toBeUndefined()
+  })
+
+  it('resolves port and build mode from the config or the declared defaults', () => {
+    // The base port/buildMode seam (TASK-008): the config-or-default reads
+    // live here, and each engine declares its defaults as data. The two
+    // synthetic subclasses spell the two live shapes: a docker+local engine
+    // (NInfer and llama.cpp) and the three-mode engine (Strata).
+    class DeclaredAdapter extends StubAdapter {
+      protected override readonly defaultPort = 18020
+      resolvePort(config: Config): number {
+        return this.port(config)
+      }
+      resolveMode(config: Config): BuildMode {
+        return this.buildMode(config)
+      }
+    }
+    class ThreeModeAdapter extends DeclaredAdapter {
+      override readonly supports = { docker: true, local: true, binary: true }
+      protected override readonly defaultBuildMode: BuildMode = 'binary'
+    }
+    const two = new DeclaredAdapter()
+    expect(two.resolvePort({ port: 9999 })).toBe(9999)
+    // A non-numeric port is not a port: the declared default answers.
+    expect(two.resolvePort({ port: '9999' })).toBe(18020)
+    expect(two.resolvePort({ port: null })).toBe(18020)
+    expect(two.resolvePort({})).toBe(18020)
+    expect(two.resolveMode({ buildMode: 'docker' })).toBe('docker')
+    expect(two.resolveMode({ buildMode: 'local' })).toBe('local')
+    // The supports gate excludes the mode a two-mode engine lacks, and an
+    // unrecognized string falls back too: this reproduces the deleted NInfer
+    // and llama.cpp copies, where only the exact 'docker' string reached a
+    // docker plan and everything else rendered local.
+    expect(two.resolveMode({ buildMode: 'binary' })).toBe('local')
+    expect(two.resolveMode({ buildMode: 'bogus' })).toBe('local')
+    expect(two.resolveMode({ buildMode: 7 })).toBe('local')
+    expect(two.resolveMode({})).toBe('local')
+    const three = new ThreeModeAdapter()
+    // The Strata shape: every supported mode passes through, and the
+    // declared binary default answers anything the gate rejects.
+    expect(three.resolveMode({ buildMode: 'docker' })).toBe('docker')
+    expect(three.resolveMode({ buildMode: 'local' })).toBe('local')
+    expect(three.resolveMode({ buildMode: 'binary' })).toBe('binary')
+    expect(three.resolveMode({ buildMode: 'bogus' })).toBe('binary')
+    expect(three.resolveMode({})).toBe('binary')
+    expect(three.resolvePort({ port: 9999 })).toBe(9999)
+    expect(three.resolvePort({})).toBe(18020)
   })
 
   it('keeps the form union closed to the six control kinds', () => {

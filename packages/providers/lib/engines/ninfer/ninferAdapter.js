@@ -87,6 +87,11 @@ export const NINFER_DOCKER_IMAGE = 'ghcr.io/iamwavecut/ninfer-all';
 export class NInferAdapter extends EngineAdapter {
     id = 'ninfer';
     supports = { docker: true, local: true };
+    /**
+     * The port a bare config launches on: 18020, the port the ninfer-serve
+     * CLI binds by default.
+     */
+    defaultPort = 18020;
     constructor(host = nodeLifecycleHost) {
         super(host);
     }
@@ -292,14 +297,6 @@ export class NInferAdapter extends EngineAdapter {
         // the stored launch record stamped on the plan, so the stop reaches a
         // process this adapter instance did not spawn.
         await stopProcessPlan(this.host, plan, log);
-    }
-    buildMode(config) {
-        return config.buildMode === 'docker' ? 'docker' : 'local';
-    }
-    port(config) {
-        // 18020 is the port the ninfer-serve CLI binds by default, so a bare
-        // config launches on it.
-        return typeof config.port === 'number' ? config.port : 18020;
     }
     async downloadModel(plan, log) {
         const artifact = plan.modelId !== undefined ? NINFER_MODEL_ARTIFACTS[plan.modelId] : undefined;
