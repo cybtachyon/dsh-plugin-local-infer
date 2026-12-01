@@ -61,6 +61,13 @@ Reader inventory: `packages/core/src/launch-record.ts:69-70` (`reLinkRecord`),
 - Existing compose pins stay green: the `adapter-parity.spec.ts` compose blocks
   and the `launch-command.spec.ts` up and down pins.
 
+## Note from the TASK-001 review
+
+`NInferAdapter.resolveChatTemplate` mutates the caller's `plan.argv` in place
+(`argv[index + 1] = localPath`), so a chat-template rewrite reaches whatever
+record the caller stores from the plan. Pre-existing and out of scope here; read
+it before deciding how much plan state the record should copy.
+
 ## Fallback
 
 If a behavior pin (Hyper-Qwen provider status, the re-link path, or

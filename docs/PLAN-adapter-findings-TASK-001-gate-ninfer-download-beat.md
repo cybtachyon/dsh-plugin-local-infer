@@ -28,8 +28,9 @@ unified the model-artifact beat (base `ensureModelDownloads` reports
 - A plan with no `--chat-template` flag reports no extra beat. The two pins
   that include the phantom beat are retuned: `adapters.spec.ts` "reports the
   download and build phases through the progress sink" (`['download', 'build',
-  'download', 'download']`, both argv lists carry no `--chat-template`) and the
-  Auto-Rebuild-off pin near it (`['download', 'download', 'download']`).
+  'download', 'download']`, both argv lists carry no `--chat-template`) and
+  "reports no build phase when the checkout is up to date"
+  (`['download', 'download', 'download']`).
 - New pins in the same file: a `--chat-template` HF repo reference that is
   absent on disk reports exactly one extra `'download'`; a `--chat-template`
   value already present on disk reports none.
