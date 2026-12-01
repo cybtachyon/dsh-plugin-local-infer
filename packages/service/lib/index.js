@@ -841,8 +841,14 @@ export class LocalInfer extends Service {
      * liveness stays priced by the health probe, not by a process poll.
      */
     watchAdoptedEngine(record, processAlive) {
+        /* istanbul ignore if -- defense in depth: the only caller is the
+           reLinkProviders 'adopted' branch, and reLinkRecord answers 'foreign'
+           for a pid-less record before any adoption, so only pid-bearing
+           records reach here. */
         if (record.pid === undefined)
             return;
+        /* istanbul ignore if -- the same call site guards record.port before
+           the call, so an unnamed port never reaches here either. */
         if (record.port === undefined)
             return;
         if (this.engineWatchers.has(record.port))

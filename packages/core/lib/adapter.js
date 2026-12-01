@@ -484,7 +484,10 @@ export class EngineAdapter {
                 const sync = await acquire(this.host, {
                     engineId: this.id,
                     directory: engineDir,
-                    ...(platform !== undefined ? { platform } : {}),
+                    // engineDir is platform?.engineDirectory, so the enclosing
+                    // engineDir guard has already settled platform: the else arm can
+                    // never spread.
+                    ...(platform !== undefined ? { platform } : /* istanbul ignore next */ {}),
                     ...(options !== undefined ? { options } : {}),
                     // The host OS the plan rendered for: a Windows host reads the
                     // engine's Windows build steps (the vcpkg route) when the user

@@ -910,6 +910,95 @@ describe('NInferAdapter.deploy', () => {
     await rm(modelDir, { recursive: true, force: true })
   })
 
+  it('fails the launch when the chat-template download answers not-ok', async () => {
+    // The template hf command answers { ok: false }: the rewrite reports the
+    // failure with the command's detail (an outcome with no detail falls
+    // back to "unknown") and the spawn never runs.
+    for (const [detail, reported] of [
+      ['hf: command not found', 'chat template download failed: hf: command not found'],
+      [undefined, 'chat template download failed: unknown'],
+    ] as const) {
+      const modelDir = await mkdtemp(join(tmpdir(), 'ninfer-template-fail-'))
+      const spawnArgv: (readonly string[])[] = []
+      const host: LifecycleHost = {
+        async run(command: string): Promise<CommandOutcome> {
+          if (command.includes('chat_template.jinja')) {
+            return detail === undefined ? { ok: false } : { ok: false, detail }
+          }
+          return { ok: true }
+        },
+        spawn(argv: readonly string[]): ProcessHandle {
+          spawnArgv.push(argv)
+          return { pid: 1, kill: () => {} }
+        },
+        async fetch(): Promise<FetchResult> {
+          return { status: 200, ok: true }
+        },
+      }
+      const adapter = new NInferAdapter(host)
+      const plan: LaunchPlan = {
+        engineId: 'ninfer',
+        kind: 'process',
+        argv: [
+          'ninfer-serve',
+          '/models/x.ninfer',
+          '--chat-template',
+          'froggeric/Qwen-Fixed-Chat-Templates',
+        ],
+        env: {},
+        modelDirectory: modelDir,
+        port: 18020,
+        healthUrl: 'http://127.0.0.1:18020/health',
+      }
+      const result = await adapter.deploy(plan)
+      expect(result.ok).toBe(false)
+      expect(result.detail).toBe(reported)
+      expect(spawnArgv).toHaveLength(0)
+      await rm(modelDir, { recursive: true, force: true })
+    }
+  })
+
+  it('fails the launch when the chat-template download creates no file', async () => {
+    // The hf command answers ok without landing the template file (a CLI
+    // that exits 0 on a partial download): the post-download re-resolution
+    // still reads the template absent, and the launch fails on the bare
+    // line, which carries no command detail to append.
+    const modelDir = await mkdtemp(join(tmpdir(), 'ninfer-template-nowrite-'))
+    const spawnArgv: (readonly string[])[] = []
+    const host: LifecycleHost = {
+      async run(): Promise<CommandOutcome> {
+        return { ok: true }
+      },
+      spawn(argv: readonly string[]): ProcessHandle {
+        spawnArgv.push(argv)
+        return { pid: 1, kill: () => {} }
+      },
+      async fetch(): Promise<FetchResult> {
+        return { status: 200, ok: true }
+      },
+    }
+    const adapter = new NInferAdapter(host)
+    const plan: LaunchPlan = {
+      engineId: 'ninfer',
+      kind: 'process',
+      argv: [
+        'ninfer-serve',
+        '/models/x.ninfer',
+        '--chat-template',
+        'froggeric/Qwen-Fixed-Chat-Templates',
+      ],
+      env: {},
+      modelDirectory: modelDir,
+      port: 18020,
+      healthUrl: 'http://127.0.0.1:18020/health',
+    }
+    const result = await adapter.deploy(plan)
+    expect(result.ok).toBe(false)
+    expect(result.detail).toBe('chat template download failed')
+    expect(spawnArgv).toHaveLength(0)
+    await rm(modelDir, { recursive: true, force: true })
+  })
+
   it('reports one download phase for an absent HF chat template', async () => {
     // The template file is absent from the model directory, so the rewrite runs
     // the hf template download and reports exactly one 'download' phase beyond

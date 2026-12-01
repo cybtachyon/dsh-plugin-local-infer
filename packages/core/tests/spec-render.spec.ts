@@ -98,6 +98,54 @@ describe('spec flag and env helpers', () => {
     expect(env.GPU_UTIL).toBe('0.93')
   })
 
+  it('flagsFromSpecs passes over a spec with no toArgv beside a flag-spelling spec', () => {
+    // The absent-toArgv arm of the flag gate: an env-spelling spec carries no
+    // flag spelling, so the loop steps over it and the flag spec still spells.
+    const specs: readonly ParameterSpec[] = [
+      {
+        key: 'envOnly',
+        label: 'Env only',
+        description: 'A spec that spells no CLI flag.',
+        form: { kind: 'text' },
+        defaultValue: 'v',
+        toEnv: (value) => ['ENV_ONLY', String(value)],
+      },
+      {
+        key: 'flagged',
+        label: 'Flagged',
+        description: 'A spec that spells a CLI flag.',
+        form: { kind: 'text' },
+        defaultValue: 'on',
+        toArgv: (value) => ['--flagged', String(value)],
+      },
+    ]
+    expect(flagsFromSpecs(specs, {})).toEqual(['--flagged', 'on'])
+  })
+
+  it('envFromSpecs skips an env spec whose value and default are both undefined', () => {
+    // The absent-value arm inside envFromSpecs (the no-toEnv spec hits the
+    // presence guard above it instead): an unset env spec with no default
+    // contributes no var, and the defaulted spec beside it still spells.
+    const specs: readonly ParameterSpec[] = [
+      {
+        key: 'unset',
+        label: 'Unset',
+        description: 'An env var with no default.',
+        form: { kind: 'text' },
+        toEnv: (value) => ['UNSET', String(value)],
+      },
+      {
+        key: 'kept',
+        label: 'Kept',
+        description: 'An env var with a default.',
+        form: { kind: 'text' },
+        defaultValue: 'yes',
+        toEnv: (value) => ['KEPT', String(value)],
+      },
+    ]
+    expect(envFromSpecs(specs, {})).toEqual({ KEPT: 'yes' })
+  })
+
   it('customArgFlags spells a valued row as a flag pair and a bare row as a lone flag', () => {
     const flags = customArgFlags({
       customArgs: [
@@ -140,6 +188,23 @@ describe('spec flag and env helpers', () => {
   it('customArgEnv reads a missing or non-array customArgs as an empty map', () => {
     expect(customArgEnv({})).toEqual({})
     expect(customArgEnv({ customArgs: 5 })).toEqual({})
+  })
+
+  it('customArgEnv drops null rows, non-object rows, and blank keys', () => {
+    // The row-shape and key guards mirror customArgFlags: a null, number, or
+    // string row and a blank or non-string key contribute nothing, and the
+    // one well-formed row survives.
+    const env = customArgEnv({
+      customArgs: [
+        null,
+        42,
+        'not-a-row',
+        { key: '   ', value: 'x' },
+        { key: 7, value: 'x' },
+        { key: 'EXTRA', value: 'on' },
+      ],
+    })
+    expect(env).toEqual({ EXTRA: 'on' })
   })
 
   it('spells a path-form spec into flags through the shared helper', () => {
@@ -463,6 +528,31 @@ describe('configFileFromSpecs', () => {
     // A config value goes through the same spelling.
     expect(JSON.parse(configFileFromSpecs([parallelSpec], { parallel: 4 }, 'json'))).toEqual({
       models: [{ parallel: 'auto:4' }],
+    })
+  })
+
+  it('falls back to the raw value when toConfig answers undefined', () => {
+    // The `?? value` arm of the config spelling: a toConfig that declines for
+    // a value it cannot spell still lets that value land under the deploy
+    // key. No shipped spec declares a toConfig, so the declining spelling is
+    // synthetic by necessity (the fallback exists for exactly this spec).
+    const declining: ParameterSpec = {
+      key: 'parallel',
+      label: 'Parallel',
+      description: 'Spells only the even slot counts.',
+      form: { kind: 'number' },
+      defaultValue: 2,
+      toConfig: (value) =>
+        typeof value === 'number' && value % 2 === 0 ? `auto:${value}` : undefined,
+      deploy: { target: 'config', block: 'engine', key: 'parallel' },
+    }
+    // The spelled arm: toConfig answers, and its spelling lands.
+    expect(JSON.parse(configFileFromSpecs([declining], {}, 'json'))).toEqual({
+      engine: { parallel: 'auto:2' },
+    })
+    // The fallback arm: toConfig declines the odd value, which lands raw.
+    expect(JSON.parse(configFileFromSpecs([declining], { parallel: 3 }, 'json'))).toEqual({
+      engine: { parallel: 3 },
     })
   })
 
