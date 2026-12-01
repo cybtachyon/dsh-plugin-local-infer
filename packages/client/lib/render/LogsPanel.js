@@ -23,7 +23,8 @@ import { deriveDisplayedLogs, isLiveRunInFlight } from "../store/derive.js";
 import { performGetCancel } from "../store/deps.js";
 import { setLogsPaneMounted } from "../store/logs-stream.js";
 import { deriveGetStepTones } from "../store/progress.js";
-import { getPrimitivesModule, renderPill, renderTag, renderTextShimmer } from "./primitives.js";
+import { renderPill, renderTag, renderTextShimmer } from "./primitives.js";
+import { getPrimitivesModule } from "./primitives-seam.js";
 import { react } from "./react.js";
 // The readable height range the chevron drag clamps to, in px.
 const LOGS_MIN_HEIGHT = 96;

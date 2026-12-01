@@ -534,6 +534,15 @@ function labels(active2) {
   return lang.startsWith("zh") ? TEXT.zh : TEXT.en;
 }
 
+// packages/client/src/render/primitives-seam.ts
+var primitivesRef = null;
+function setPrimitivesModule(primitives) {
+  primitivesRef = primitives;
+}
+function getPrimitivesModule() {
+  return primitivesRef;
+}
+
 // packages/client/src/machine/launch.ts
 var LAUNCH_PHASE_STATES = ["prereqs", "download", "build", "launch"];
 var LAUNCH_HEALTH_DEADLINE_MS = 15e4;
@@ -1010,13 +1019,6 @@ function SelectPill(props) {
 }
 
 // packages/client/src/render/primitives.tsx
-var primitivesRef = null;
-function setPrimitivesModule(primitives) {
-  primitivesRef = primitives;
-}
-function getPrimitivesModule() {
-  return primitivesRef;
-}
 function renderHelpRow(text) {
   if (text === null || text === void 0 || text === "") {
     return null;
@@ -1254,6 +1256,21 @@ function renderSelect(opts) {
       (item) => react.createElement("option", { key: item.id, value: item.id }, item.label)
     )
   );
+}
+
+// packages/client/src/render/locale.ts
+function localeStores(localeRef) {
+  return {
+    subscribeLocale: (onChange) => {
+      const locale = localeRef.current;
+      return locale ? locale.subscribe(onChange) : () => {
+      };
+    },
+    readLocale: () => {
+      const locale = localeRef.current;
+      return locale ? locale.getSnapshot().active : "";
+    }
+  };
 }
 
 // packages/client/src/render/NumberField.tsx
@@ -3509,19 +3526,6 @@ function performDownload(store, t) {
 }
 
 // packages/client/src/Card.tsx
-function localeStores(localeRef) {
-  return {
-    subscribeLocale: (onChange) => {
-      const locale = localeRef.current;
-      return locale ? locale.subscribe(onChange) : () => {
-      };
-    },
-    readLocale: () => {
-      const locale = localeRef.current;
-      return locale ? locale.getSnapshot().active : "";
-    }
-  };
-}
 function renderField(props) {
   const { field, onValue, inlineWarnings, help, t } = props;
   const value = field.value;

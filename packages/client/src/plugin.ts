@@ -29,10 +29,11 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { card, type LocaleRef, type LocaleService } from './Card.tsx'
+import { card } from './Card.tsx'
 import { orchestratorCard } from './OrchestratorCard.tsx'
 import { orchestratorRouteExists, routeExists } from './api/routes.ts'
-import { setPrimitivesModule, type PrimitivesModule } from './render/primitives.tsx'
+import { type LocaleRef, type LocaleService } from './render/locale.ts'
+import { setPrimitivesModule, type PrimitivesModule } from './render/primitives-seam.ts'
 import { setReactModule, type ReactLike as StoreReactLike } from './store/useCardStore.ts'
 
 // The require the lazy-CJS factory injects: the shell's frozen platform module

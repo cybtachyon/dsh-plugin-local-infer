@@ -28,7 +28,8 @@ import { setLogsPaneMounted } from '../store/logs-stream.ts'
 import { deriveGetStepTones, type StepTone } from '../store/progress.ts'
 import type { CardStore } from '../store/sync.ts'
 import type { LogsPaneState } from '../store/types.ts'
-import { getPrimitivesModule, renderPill, renderTag, renderTextShimmer } from './primitives.tsx'
+import { renderPill, renderTag, renderTextShimmer } from './primitives.tsx'
+import { getPrimitivesModule } from './primitives-seam.ts'
 import { react } from './react.ts'
 
 // The in-flight chevron drag: the pointer's starting Y and the height it

@@ -1,7 +1,6 @@
 import * as reactModule from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
-  getPrimitivesModule,
   renderButton,
   renderCheckbox,
   renderHelpRow,
@@ -13,9 +12,12 @@ import {
   renderTextShimmer,
   renderStateDot,
   renderThrobber,
+} from '../src/render/primitives.tsx'
+import {
+  getPrimitivesModule,
   setPrimitivesModule,
   type PrimitivesModule,
-} from '../src/render/primitives.tsx'
+} from '../src/render/primitives-seam.ts'
 import { react as shim } from '../src/render/react.ts'
 import { SelectPill } from '../src/render/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'

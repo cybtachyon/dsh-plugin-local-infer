@@ -1,7 +1,8 @@
 import * as reactModule from 'react'
 import type { DepsModel, LocalInferSummary } from 'dsh-plugin-local-infer/ui'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { card, type LocaleRef } from '../src/Card.tsx'
+import { card } from '../src/Card.tsx'
+import type { LocaleRef } from '../src/render/locale.ts'
 import {
   setReactModule,
   type CardStoreInstance,

@@ -5,8 +5,8 @@
  * otherwise.
  *
  * The primitives seed (the shell's @deepseek-ai/dsh-client-ui-primitives) is
- * resolved once by the bootstrap (mountCard) and handed in through
- * setPrimitivesModule. A missing seed is a fallback, not an error: the ref
+ * resolved once by the bootstrap (mountCard) and read through the seam in
+ * ./primitives-seam.ts. A missing seed is a fallback, not an error: the ref
  * stays null and every renderer draws its native control, so the card renders
  * on a host whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/primitives
@@ -14,26 +14,6 @@
 import type { ReactNode } from 'react';
 import type { GetProgressState, StepTone } from '../store/progress.ts';
 import { type SelectItem } from './SelectPill.tsx';
-export interface PrimitivesModule {
-    Menu?: unknown;
-    Button?: unknown;
-    Checkbox?: unknown;
-    StateDot?: unknown;
-    Progress?: unknown;
-    Tag?: unknown;
-    TextShimmer?: unknown;
-    Pill?: unknown;
-    IconChevronDownOutlineRegular?: unknown;
-    IconRefreshOutlineRegular?: unknown;
-}
-/**
- * setPrimitivesModule hands the bootstrap's resolved primitives seed to the
- * renderers. mountCard calls it after its require of the seed, passing null
- * when the seed is absent (the native-control fallback).
- */
-export declare function setPrimitivesModule(primitives: PrimitivesModule | null): void;
-/** getPrimitivesModule returns the resolved seed, or null for the fallback. */
-export declare function getPrimitivesModule(): PrimitivesModule | null;
 export type ButtonVariant = 'primary' | 'ghost';
 export type StateDotState = 'done' | 'warning' | 'error' | 'ongoing' | 'idle';
 export declare function renderHelpRow(text: string | null | undefined): ReactNode;

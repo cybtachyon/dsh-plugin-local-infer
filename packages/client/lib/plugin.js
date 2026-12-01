@@ -30,7 +30,7 @@
 import { card } from "./Card.js";
 import { orchestratorCard } from "./OrchestratorCard.js";
 import { orchestratorRouteExists, routeExists } from "./api/routes.js";
-import { setPrimitivesModule } from "./render/primitives.js";
+import { setPrimitivesModule } from "./render/primitives-seam.js";
 import { setReactModule } from "./store/useCardStore.js";
 // The Plugins page dispatches a bundle's configuration by the bundle's
 // manifest name (the root package.json "name" field, unscoped for git-URL

@@ -23,6 +23,7 @@ import { BANNER_STYLE, CARD_STYLE, FOOTER_STYLE, HELP_BUTTON_STYLE, INLINE_WARNI
 import { GHOST_BUTTON, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, SECTION_STYLE, SUDO_STATE_LABEL_COLOR, } from "./render/00-global/tokens.js";
 import { labels } from "./text.js";
 import { renderButton, renderCheckbox, renderHelpRow, renderProcessButton, renderProgressStrip, renderSelect, } from "./render/primitives.js";
+import { localeStores } from "./render/locale.js";
 import { react } from "./render/react.js";
 import { NumberField } from "./render/NumberField.js";
 import { ChatTemplateField, ChatTemplateStatusRow, useChatTemplateAutoDownload, } from "./render/ChatTemplateField.js";
@@ -39,25 +40,6 @@ import { openEntryLogs, performDraftLaunch, performDraftStop, performEntryLaunch
 import { performDiscard, performDownload, performRegister, performSave, performUnregister, } from "./store/actions.js";
 import { performGetCancel } from "./store/deps.js";
 import { downloadTemplate } from "./store/template.js";
-/**
- * localeStores builds the useSyncExternalStore locale pair over the handle:
- * a subscribe that binds to the current seam (a no-op while it is null) and
- * a reader of the active locale id. Each card factory calls it once per
- * mount, so the closures stay stable across renders and the hook does not
- * re-subscribe.
- */
-export function localeStores(localeRef) {
-    return {
-        subscribeLocale: (onChange) => {
-            const locale = localeRef.current;
-            return locale ? locale.subscribe(onChange) : () => { };
-        },
-        readLocale: () => {
-            const locale = localeRef.current;
-            return locale ? locale.getSnapshot().active : '';
-        },
-    };
-}
 // renderField draws one form-model field: the control the field's control
 // kind names (checkbox, dropdown, slider plus number, the chat-template combo,
 // or a free-text input), the field label, the disabled reason, the help row,

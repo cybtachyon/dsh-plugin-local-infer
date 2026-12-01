@@ -24,7 +24,7 @@ import { labels } from './text.ts'
 import { renderButton } from './render/primitives.tsx'
 import { react } from './render/react.ts'
 import { fetchOrchestrator, postOrchestratorSave, type OrchestratorModel } from './api/routes.ts'
-import { localeStores, type LocaleRef } from './Card.tsx'
+import { localeStores, type LocaleRef } from './render/locale.ts'
 
 // One settled save note: 'ok' reads the saved label, 'error' the host's own
 // message. Any other interaction clears it.

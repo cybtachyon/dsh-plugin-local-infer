@@ -22,7 +22,7 @@ import { labels } from "./text.js";
 import { renderButton } from "./render/primitives.js";
 import { react } from "./render/react.js";
 import { fetchOrchestrator, postOrchestratorSave } from "./api/routes.js";
-import { localeStores } from "./Card.js";
+import { localeStores } from "./render/locale.js";
 // The field body: a label above the textarea (the 120px row label would
 // float beside a multi-line field).
 const FIELD_LABEL_STYLE = {
