@@ -110,9 +110,11 @@ files cite these numbers.
   `.typecheck-tests/` by hand.
 - The per-code group tables in the fix tasks are indicative prose, not measured
   counts: the TASK-009 table mis-split two groups (TS2379 and TS2345) while
-  still summing to its 28. Each fix task works from its measured total and records
-  the measured split in its commit body. TASK-009 landed at `1ed3712`, so core is
-  28 of 417 cleared.
+  still summing to its 28, and the TASK-010 table files the ProcessLine pid trio
+  under `run-logs.spec.ts` where it measures in `local-infer.spec.ts`. Each fix
+  task works from its measured total and records the measured split in its
+  commit body. TASK-009 landed at `1ed3712` and TASK-010 at `b8f2871`, so core
+  and service are 64 of 417 cleared.
 - A `tsconfig.tests.json` that omits `references` (extends does not carry them)
   produces phantom errors instead of real ones: six `TS2379` `EngineAdapter`
   errors in `providers/src/index.ts`, six `TS6307`/`TS6059` in
