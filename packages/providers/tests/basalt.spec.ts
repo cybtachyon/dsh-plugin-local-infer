@@ -279,6 +279,7 @@ describe('Basalt OS profiles', () => {
       'cuda-toolkit',
       'basalt-pip',
       'hf-cli',
+      'git',
     ])
   })
 

@@ -24,8 +24,9 @@ export const BASALT_LINUX = {
     binary: 'basalt',
     // The local build is the engine's own CMake route: the CMake toolchain, the
     // C++20 compiler, the CUDA 13 toolkit (Blackwell-only), the serve/
-    // server's pip requirements in the system Python, and the hf CLI to
-    // download the model.
+    // server's pip requirements in the system Python, the hf CLI to download the
+    // model, and git (the local build mode clones the engine repo before running
+    // these steps).
     deps: [
         SYSTEM_DEPS.cmake,
         SYSTEM_DEPS.compiler,
@@ -35,6 +36,7 @@ export const BASALT_LINUX = {
         // time out on a missing module import.
         BASALT_PYTHON,
         SYSTEM_DEPS.hfCli,
+        SYSTEM_DEPS.git,
     ],
 };
 /**

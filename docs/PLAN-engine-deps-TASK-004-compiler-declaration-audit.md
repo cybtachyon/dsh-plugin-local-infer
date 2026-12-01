@@ -54,3 +54,19 @@ includes `lib/`.
 
 Dependencies: TASK-002 only for the shared profile shape (no new fields);
 independent of TASK-003. Blocks TASK-005 and TASK-006.
+
+## Results
+
+Every enumerated declaration landed, with the pinned lists updated in the same
+commit. `pnpm build`, `pnpm test`, and `pnpm lint` green; docker and binary
+lists untouched. `engine-os.spec.ts` gained the profile-side local-list pins
+(the Infernix lists had no pin before this audit), and
+`strataLinux.ts` carries the deliberate keep.
+
+Two gaps the enumeration missed, left for the plan owner to decide:
+`basaltWindows.ts` and `llamacppWindows.ts` declare no `git`, while the rule
+above ("git rides every source-build profile") holds for their Linux twins and
+for the other Windows profiles (ninfer, infernix, strata). The local build mode
+runs `git clone` on every OS (`acquire.ts`), so both lists are candidates for
+the same append. Left unchanged because this file lists no git change for them
+and marks `basaltWindows.ts` unchanged.

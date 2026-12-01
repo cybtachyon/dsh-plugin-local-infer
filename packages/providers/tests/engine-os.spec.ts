@@ -138,3 +138,29 @@ describe('engine OS mode dep declarations', () => {
     }
   })
 })
+
+describe('engine OS local toolchain declarations', () => {
+  // The compiler-declaration audit's outcome, pinned at the profile that
+  // declares it: a profile whose local build compiles C/C++ names its compiler
+  // (the Linux route) or the MSVC workload (the Windows route), names the
+  // generator its build step runs, and names git for the local clone.
+  it('declares the compile toolchain plus the clone on the Linux cmake routes', () => {
+    const toolchain = ['cmake', 'compiler', 'ninja']
+    expect(depIds(NINFER_LINUX.deps).slice(0, toolchain.length)).toEqual(toolchain)
+    expect(depIds(INFERNIX_LINUX.deps).slice(0, toolchain.length)).toEqual(toolchain)
+    expect(depIds(LLAMACPP_LINUX.deps).slice(0, toolchain.length)).toEqual(toolchain)
+    for (const profile of [NINFER_LINUX, INFERNIX_LINUX, LLAMACPP_LINUX, BASALT_LINUX]) {
+      expect(depIds(profile.deps).at(-1)).toBe('git')
+    }
+  })
+
+  it('declares the MSVC compiler on the Windows cmake routes', () => {
+    expect(depIds(INFERNIX_WINDOWS.deps)).toContain('visual-studio')
+    expect(depIds(LLAMACPP_WINDOWS.deps)).toEqual(['cmake', 'ninja', 'visual-studio', 'hf-cli'])
+    expect(depIds(STRATA_WINDOWS.deps)).toEqual(['visual-studio', 'git', 'curl'])
+  })
+
+  it('keeps the Strata Linux route compiler-free, where setup.sh acquires the toolchain', () => {
+    expect(depIds(STRATA_LINUX.deps)).toEqual(['git', 'curl'])
+  })
+})

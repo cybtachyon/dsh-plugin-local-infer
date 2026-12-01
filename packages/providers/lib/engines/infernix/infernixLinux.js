@@ -13,15 +13,18 @@ export const INFERNIX_LINUX = {
     binary: 'infernix-serve',
     // Infernix builds through the engine's own cmake preset, so its local list
     // is the same toolchain as NInfer's: the compile toolchain, the ffmpeg and
-    // curl dev libraries, the CUDA toolkit, and the hf CLI.
+    // curl dev libraries, the CUDA toolkit, the hf CLI, and git (the local build
+    // mode clones the engine repo before running these steps).
     deps: [
         SYSTEM_DEPS.cmake,
+        SYSTEM_DEPS.compiler,
         SYSTEM_DEPS.ninja,
         SYSTEM_DEPS.pkgConfig,
         SYSTEM_DEPS.ffmpeg,
         SYSTEM_DEPS.curl,
         SYSTEM_DEPS.cudaToolkit,
         SYSTEM_DEPS.hfCli,
+        SYSTEM_DEPS.git,
     ],
 };
 /**

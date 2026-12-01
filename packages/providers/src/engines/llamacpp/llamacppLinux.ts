@@ -16,9 +16,17 @@ export const LLAMACPP_LINUX: EngineOsProfile = {
   ],
   buildDir: 'build',
   binary: 'llama-server',
-  // The llama.cpp local build is a thin cmake route: the compiler and the hf
-  // CLI to download the model.
-  deps: [SYSTEM_DEPS.cmake, SYSTEM_DEPS.hfCli],
+  // The llama.cpp local build is a thin cmake route: the cmake toolchain with
+  // the C++20 compiler and the Ninja generator the build step names, the hf
+  // CLI to download the model, and git (the local build mode clones the engine
+  // repo before running these steps).
+  deps: [
+    SYSTEM_DEPS.cmake,
+    SYSTEM_DEPS.compiler,
+    SYSTEM_DEPS.ninja,
+    SYSTEM_DEPS.hfCli,
+    SYSTEM_DEPS.git,
+  ],
   // The docker deploy mode needs the container runtime plus the hf CLI to
   // download the model. macOS inherits through the alias.
   dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.hfCli],

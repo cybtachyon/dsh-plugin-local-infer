@@ -20,9 +20,11 @@ export const STRATA_WINDOWS = {
     // The engine command is the strata Terminal on every platform (a
     // PowerShell command on Windows), so the name stays plain.
     binary: 'strata',
-    // The Windows source route is the engine's own START-HERE.bat wrapper; the
-    // host deps are the same git-plus-curl list as the Linux route.
-    deps: [SYSTEM_DEPS.git, SYSTEM_DEPS.curl],
+    // The Windows source route is the engine's own START-HERE.bat wrapper, and
+    // when it compiles the C++20 sources it needs the Visual Studio 2022 C++
+    // workload: MSVC is this host's compiler. The rest is the git-plus-curl list
+    // the Linux route carries.
+    deps: [SYSTEM_DEPS.visualStudio, SYSTEM_DEPS.git, SYSTEM_DEPS.curl],
     // The docker deploy mode needs the container runtime plus the GPU toolkit
     // (the model downloads inside the container, so no hf CLI).
     dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.nvidiaContainerToolkit],

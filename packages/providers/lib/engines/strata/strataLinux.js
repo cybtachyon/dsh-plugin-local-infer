@@ -16,7 +16,9 @@ export const STRATA_LINUX = {
     binary: 'strata',
     // The Strata source build git-clones the repo and runs setup.sh, which
     // downloads what it needs; the only host deps are git (the clone) and curl
-    // (the model download).
+    // (the model download). The deliberate keep of the audit: the profile
+    // compiles C++ through setup.sh but declares no compiler dep, because the
+    // script acquires the toolchain it builds with.
     deps: [SYSTEM_DEPS.git, SYSTEM_DEPS.curl],
     // The docker deploy mode needs the container runtime plus the GPU toolkit
     // (the model downloads inside the container, so no hf CLI). macOS inherits

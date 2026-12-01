@@ -11,9 +11,11 @@ export const LLAMACPP_WINDOWS = {
     buildDir: 'build',
     binary: 'llama-server.exe',
     // llama.cpp carries no dedicated Windows build route, so a Windows host
-    // reads the shared Linux cmake steps; the local build deps are the same thin
-    // cmake-plus-hf list.
-    deps: [SYSTEM_DEPS.cmake, SYSTEM_DEPS.hfCli],
+    // reads the shared Linux cmake steps. The same toolchain is declared with
+    // the MSVC workload in place of the g++ compiler: cmake, Ninja (the -G Ninja
+    // generator), Visual Studio (the C++20 compiler on a Windows host), and the
+    // hf CLI.
+    deps: [SYSTEM_DEPS.cmake, SYSTEM_DEPS.ninja, SYSTEM_DEPS.visualStudio, SYSTEM_DEPS.hfCli],
     // The Windows container route needs the same container-runtime-plus-hf CLI
     // list as the Linux profile.
     dockerDeps: [SYSTEM_DEPS.docker, SYSTEM_DEPS.hfCli],

@@ -13,17 +13,20 @@ export const NINFER_LINUX = {
     ],
     buildDir: 'build',
     binary: 'ninfer-serve',
-    // The Linux local build needs the compile toolchain (cmake, ninja), the
-    // ffmpeg and curl dev libraries (pkg-config, ffmpeg, curl), the CUDA
-    // toolkit, and the hf CLI to download the model.
+    // The Linux local build needs the compile toolchain (cmake, the C++20
+    // compiler, ninja), the ffmpeg and curl dev libraries (pkg-config, ffmpeg,
+    // curl), the CUDA toolkit, the hf CLI to download the model, and git (the
+    // local build mode clones the engine repo before running these steps).
     deps: [
         SYSTEM_DEPS.cmake,
+        SYSTEM_DEPS.compiler,
         SYSTEM_DEPS.ninja,
         SYSTEM_DEPS.pkgConfig,
         SYSTEM_DEPS.ffmpeg,
         SYSTEM_DEPS.curl,
         SYSTEM_DEPS.cudaToolkit,
         SYSTEM_DEPS.hfCli,
+        SYSTEM_DEPS.git,
     ],
     // The docker deploy mode needs the container runtime plus the GPU toolkit
     // plus the hf CLI to download the model. macOS inherits through the alias.

@@ -133,16 +133,18 @@ describe('dep probes', () => {
 })
 
 describe('engine dep plans', () => {
-  it('plans the NInfer local toolchain in the qwen-ninfer order, ending with the hf CLI', () => {
+  it('plans the NInfer local toolchain in the qwen-ninfer order, with the clone at the end', () => {
     const ids = ENGINE_DEP_PLANS.ninfer.local?.linux?.map((dep) => dep.id)
     expect(ids).toEqual([
       'cmake',
+      'compiler',
       'ninja',
       'pkg-config',
       'ffmpeg',
       'curl',
       'cuda-toolkit',
       'hf-cli',
+      'git',
     ])
   })
 
@@ -174,11 +176,32 @@ describe('engine dep plans', () => {
   })
 
   it('leaves the specified-not-verified engines their thin lists', () => {
-    expect(ENGINE_DEP_PLANS.llamacpp.local?.linux?.map((dep) => dep.id)).toEqual(['cmake', 'hf-cli'])
+    // llama.cpp builds through a thin cmake route: the compiler and Ninja its
+    // build step names, the hf CLI, and git for the clone.
+    expect(ENGINE_DEP_PLANS.llamacpp.local?.linux?.map((dep) => dep.id)).toEqual([
+      'cmake',
+      'compiler',
+      'ninja',
+      'hf-cli',
+      'git',
+    ])
+    // Windows hosts build the same cmake route against MSVC.
+    expect(ENGINE_DEP_PLANS.llamacpp.local?.windows?.map((dep) => dep.id)).toEqual([
+      'cmake',
+      'ninja',
+      'visual-studio',
+      'hf-cli',
+    ])
     // Strata carries one list per build mode: the source build needs git and
     // curl, the binary install needs curl, and the docker mode needs the
     // container runtime plus the GPU toolkit.
     expect(ENGINE_DEP_PLANS.strata.local?.linux?.map((dep) => dep.id)).toEqual(['git', 'curl'])
+    // The Windows START-HERE.bat compile needs the MSVC C++ workload.
+    expect(ENGINE_DEP_PLANS.strata.local?.windows?.map((dep) => dep.id)).toEqual([
+      'visual-studio',
+      'git',
+      'curl',
+    ])
     expect(ENGINE_DEP_PLANS.strata.binary?.map((dep) => dep.id)).toEqual(['curl'])
     expect(ENGINE_DEP_PLANS.strata.docker.map((dep) => dep.id)).toEqual([
       'docker',
@@ -189,6 +212,7 @@ describe('engine dep plans', () => {
   it('renders the NInfer local apt block over the qwen-ninfer package set', () => {
     const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.local?.linux ?? [], APT)
     expect(block).toContain('sudo apt install cmake')
+    expect(block).toContain('sudo apt install g++')
     expect(block).toContain('sudo apt install ninja-build')
     expect(block).toContain('sudo apt install pkg-config')
     expect(block).toContain('sudo apt install libavformat-dev libavcodec-dev libavutil-dev libswscale-dev')
@@ -196,11 +220,13 @@ describe('engine dep plans', () => {
     expect(block).toContain('sudo apt-get -y install cuda-toolkit-13-4')
     expect(block).toContain('export CUDACXX=/usr/local/cuda/bin/nvcc')
     expect(block).toContain('curl -LsSf https://hf.co/cli/install.sh | bash')
+    expect(block).toContain('sudo apt install git')
   })
 
   it('renders the NInfer local pacman block over the Arch package set', () => {
     const block = renderInstallString(ENGINE_DEP_PLANS.ninfer.local?.linux ?? [], PACMAN)
     expect(block).toContain('sudo pacman -S --noconfirm cmake')
+    expect(block).toContain('sudo pacman -S --noconfirm gcc')
     expect(block).toContain('sudo pacman -S --noconfirm ninja')
     expect(block).toContain('sudo pacman -S --noconfirm pkgconf')
     expect(block).toContain('sudo pacman -S --noconfirm ffmpeg')
@@ -208,6 +234,7 @@ describe('engine dep plans', () => {
     expect(block).toContain('sudo pacman -S --noconfirm cuda')
     expect(block).toContain('export CUDAToolkit_ROOT=/opt/cuda')
     expect(block).toContain('export TORCH_CUDA_ARCH_LIST=12.0')
+    expect(block).toContain('sudo pacman -S --noconfirm git')
   })
 
   it('names the by-hand note for the GPU toolkit on brew, where no command set exists', () => {
@@ -279,22 +306,26 @@ describe('dep plan registration', () => {
     // A Linux host reads the Linux profile's local deps (the apt/dnf/pacman/brew route).
     expect((await ctx.localInfer.deps('ninfer', 'local', LINUX)).map((dep) => dep.id)).toEqual([
       'cmake',
+      'compiler',
       'ninja',
       'pkg-config',
       'ffmpeg',
       'curl',
       'cuda-toolkit',
       'hf-cli',
+      'git',
     ])
     // A macOS host reads the Linux profile's list (the fallback).
     expect((await ctx.localInfer.deps('ninfer', 'local', MACOS)).map((dep) => dep.id)).toEqual([
       'cmake',
+      'compiler',
       'ninja',
       'pkg-config',
       'ffmpeg',
       'curl',
       'cuda-toolkit',
       'hf-cli',
+      'git',
     ])
   })
 })
