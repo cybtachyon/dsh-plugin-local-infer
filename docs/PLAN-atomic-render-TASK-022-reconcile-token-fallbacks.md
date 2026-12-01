@@ -12,9 +12,9 @@ token constant in `render/00-global/tokens.ts`.
 - `02-components/ProviderList.tsx` (was `render/ProviderList.tsx:160`) pairs
   `--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`: either the token
   name or the fallback is wrong.
-- `02-components/Meter.tsx` (was `render/Meter.tsx:133` and `:135`) uses `fill-warning`
-  `rgba(255,199,0,0.12)` and `label-warning` `#b45309` where `tokens.ts` declares
-  `rgba(255,159,10,0.12)` and `#ff9f0a`.
+- `02-components/Meter.tsx` `UNKNOWN_ENGINES_STYLE` (was `render/Meter.tsx:133` and `:135`) uses
+  `fill-warning` `rgba(255,199,0,0.12)` and `label-warning` `#b45309` where `tokens.ts` declares
+  `rgba(255,159,10,0.12)` and `#ff9f0a`. The site carries a comment saying so.
 - `03-layouts/Card.tsx` (was `Card.tsx:700`) uses `font-mono` with the bare `monospace` fallback;
   `:837` matches `TOKEN_FONT_MONO`.
 - `--dsw-alias-background-tertiary` reads two fallback values (found in the TASK-004 review): the

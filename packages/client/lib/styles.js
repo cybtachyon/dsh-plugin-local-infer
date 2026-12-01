@@ -12,23 +12,6 @@
  * @module dsh-plugin-local-infer/client/styles
  */
 import { TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_FONT_MONO, TOKEN_LABEL_ERROR, TOKEN_LABEL_PRIMARY, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING, TOKEN_RADIUS_XL, TOKEN_STROKE, } from "./render/00-global/tokens.js";
-// The meter's segment palette. The bar reads against the full card the way
-// the NInfer calculator draws it, with the OS reserve at the far end.
-// The reserve is dark, not light: it is the card's own budget floor, not
-// free space, and a light swatch read as "free" next to the free segment.
-// The dark fill keeps its identity in both themes, and the hatch lines
-// stay a lighter dark gray so the texture survives dark mode.
-export const SEGMENT_COLORS = {
-    weights: '#4f8ff7',
-    kv: '#34c38f',
-    // Teal, not the orange it used to be: the orange read as a warning next
-    // to the workspace purple and the free gray, so the sequence-state
-    // segment now sits in the cool end of the palette.
-    overhead: '#14b8a6',
-    workspace: '#b07ff7',
-    free: '#d9d9d9',
-    reserve: '#1c1c1c',
-};
 // The card frame reads the DSH settings-card tokens the Plugins page
 // cards use (0.5px stroke, xl radius, the settings-card fill), so the
 // bundle's config card sits in the page with the inventory cards. The

@@ -92,7 +92,7 @@ Rules this refactor adds to the AGENTS.md baseline:
 
 ### Phase 3 - Component tier (`render/02-components`)
 
-- [ ] [TASK-009-meter-component](docs/PLAN-atomic-render-TASK-009-meter-component.md)
+- [x] [TASK-009-meter-component](docs/PLAN-atomic-render-TASK-009-meter-component.md)
 - [ ] [TASK-010-provider-list-component](docs/PLAN-atomic-render-TASK-010-provider-list-component.md)
 - [ ] [TASK-011-panel-components](docs/PLAN-atomic-render-TASK-011-panel-components.md)
 - [ ] [TASK-012-chat-template-components](docs/PLAN-atomic-render-TASK-012-chat-template-components.md)

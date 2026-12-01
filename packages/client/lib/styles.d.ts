@@ -12,10 +12,7 @@
  * @module dsh-plugin-local-infer/client/styles
  */
 import type { CSSProperties } from 'react';
-import type { MeterSegment, WarningTone } from 'dsh-plugin-local-infer/ui';
-/** The meter segment keys the palette prices, in bar order. */
-export type SegmentKey = MeterSegment['key'];
-export declare const SEGMENT_COLORS: Record<SegmentKey, string>;
+import type { WarningTone } from 'dsh-plugin-local-infer/ui';
 export declare const CARD_STYLE: CSSProperties;
 export declare function BANNER_STYLE(status: string): CSSProperties;
 export declare function WARNING_BANNER_STYLE(tone: WarningTone): CSSProperties;

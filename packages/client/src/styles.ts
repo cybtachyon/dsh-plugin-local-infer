@@ -13,7 +13,7 @@
  */
 
 import type { CSSProperties } from 'react'
-import type { MeterSegment, WarningTone } from 'dsh-plugin-local-infer/ui'
+import type { WarningTone } from 'dsh-plugin-local-infer/ui'
 import {
   TOKEN_FILL_ERROR,
   TOKEN_FILL_WARNING,
@@ -25,27 +25,6 @@ import {
   TOKEN_RADIUS_XL,
   TOKEN_STROKE,
 } from './render/00-global/tokens.ts'
-
-/** The meter segment keys the palette prices, in bar order. */
-export type SegmentKey = MeterSegment['key']
-
-// The meter's segment palette. The bar reads against the full card the way
-// the NInfer calculator draws it, with the OS reserve at the far end.
-// The reserve is dark, not light: it is the card's own budget floor, not
-// free space, and a light swatch read as "free" next to the free segment.
-// The dark fill keeps its identity in both themes, and the hatch lines
-// stay a lighter dark gray so the texture survives dark mode.
-export const SEGMENT_COLORS: Record<SegmentKey, string> = {
-  weights: '#4f8ff7',
-  kv: '#34c38f',
-  // Teal, not the orange it used to be: the orange read as a warning next
-  // to the workspace purple and the free gray, so the sequence-state
-  // segment now sits in the cool end of the palette.
-  overhead: '#14b8a6',
-  workspace: '#b07ff7',
-  free: '#d9d9d9',
-  reserve: '#1c1c1c',
-}
 
 // The card frame reads the DSH settings-card tokens the Plugins page
 // cards use (0.5px stroke, xl radius, the settings-card fill), so the

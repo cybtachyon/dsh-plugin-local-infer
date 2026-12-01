@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { BANNER_STYLE, SEGMENT_COLORS, WARNING_BANNER_STYLE } from '../src/styles.ts'
+import { BANNER_STYLE, WARNING_BANNER_STYLE } from '../src/styles.ts'
+import { SEGMENT_COLORS } from '../src/render/02-components/Meter.tsx'
 import { HELP_BUTTON_STYLE } from '../src/render/01-atoms/CircleButton.tsx'
 import { INLINE_WARNING_STYLE } from '../src/render/01-atoms/InlineWarning.tsx'
 import { clampPercent } from '../src/render/01-atoms/ProgressStrip.tsx'
@@ -10,7 +11,7 @@ import {
   SUDO_STATE_LABEL_COLOR,
 } from '../src/render/00-global/tokens.ts'
 
-describe('client styles (styles.ts, render/00-global/tokens.ts, and the atoms)', () => {
+describe('client styles (styles.ts, render/00-global/tokens.ts, render/01-atoms, and render/02-components)', () => {
   it('pins the meter segment palette', () => {
     expect(SEGMENT_COLORS).toEqual({
       weights: '#4f8ff7',

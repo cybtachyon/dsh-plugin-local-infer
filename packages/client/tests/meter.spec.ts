@@ -1,8 +1,7 @@
 import * as reactModule from 'react'
 import type { MeterModel } from 'dsh-plugin-local-infer/ui'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { Meter } from '../src/render/Meter.tsx'
-import { SEGMENT_COLORS } from '../src/styles.ts'
+import { Meter, SEGMENT_COLORS } from '../src/render/02-components/Meter.tsx'
 import { TEXT } from '../src/text.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { nth } from './nth.ts'
@@ -66,7 +65,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the VRAM meter (render/Meter.tsx)', () => {
+describe('the VRAM meter (render/02-components/Meter.tsx)', () => {
   const t = TEXT.en
 
   it('renders nothing for a null model', () => {

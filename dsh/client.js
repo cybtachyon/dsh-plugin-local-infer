@@ -102,17 +102,6 @@ var PRIMARY_BUTTON = {
 var SUDO_STATE_LABEL_COLOR = "var(--dsw-alias-state-warn-primary, " + TOKEN_LABEL_WARNING + ")";
 
 // packages/client/src/styles.ts
-var SEGMENT_COLORS = {
-  weights: "#4f8ff7",
-  kv: "#34c38f",
-  // Teal, not the orange it used to be: the orange read as a warning next
-  // to the workspace purple and the free gray, so the sequence-state
-  // segment now sits in the cool end of the palette.
-  overhead: "#14b8a6",
-  workspace: "#b07ff7",
-  free: "#d9d9d9",
-  reserve: "#1c1c1c"
-};
 var CARD_STYLE = {
   border: "0.5px solid var(--dsw-alias-settings-card-stroke, " + TOKEN_STROKE + ")",
   borderRadius: TOKEN_RADIUS_XL,
@@ -1470,6 +1459,95 @@ function TextInput(props) {
   );
 }
 
+// packages/client/src/render/02-components/Meter.tsx
+var SEGMENT_COLORS = {
+  weights: "#4f8ff7",
+  kv: "#34c38f",
+  // Teal, not the orange it used to be: the orange read as a warning next
+  // to the workspace purple and the free gray, so the sequence-state
+  // segment now sits in the cool end of the palette.
+  overhead: "#14b8a6",
+  workspace: "#b07ff7",
+  free: "#d9d9d9",
+  reserve: "#1c1c1c"
+};
+var UNPRICED_SEGMENT_COLOR = "#ccc";
+var METER_BAR_STYLE = {
+  display: "flex",
+  height: 14,
+  borderRadius: 6,
+  overflow: "hidden",
+  border: "1px solid " + TOKEN_STROKE
+};
+var RESERVE_HATCH = "repeating-linear-gradient(45deg, " + SEGMENT_COLORS.reserve + ", " + SEGMENT_COLORS.reserve + " 4px, #4d4d4d 4px, #4d4d4d 8px)";
+function segmentStyle(segment) {
+  return {
+    width: segment.percent + "%",
+    background: segment.key === "reserve" ? RESERVE_HATCH : SEGMENT_COLORS[segment.key] || UNPRICED_SEGMENT_COLOR
+  };
+}
+var LEGEND_STYLE = {
+  display: "flex",
+  flexWrap: "wrap",
+  gap: "4px 12px",
+  marginTop: 8,
+  fontSize: 11
+};
+var LEGEND_ITEM_STYLE = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4
+};
+var LEGEND_SWATCH_STYLE = {
+  width: 8,
+  height: 8,
+  borderRadius: 2,
+  display: "inline-block"
+};
+var READOUT_STYLE = {
+  marginTop: 8,
+  fontSize: 12,
+  color: TOKEN_LABEL_SECONDARY
+};
+var UNKNOWN_ENGINES_STYLE = {
+  marginTop: 8,
+  padding: "6px 8px",
+  borderRadius: 6,
+  fontSize: 12,
+  background: "var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))",
+  border: "1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))",
+  color: "var(--dsw-alias-label-warning, #b45309)"
+};
+function Meter(props) {
+  const { meter, t } = props;
+  if (meter === null) {
+    return null;
+  }
+  const bar = /* @__PURE__ */ react.createElement("div", { style: METER_BAR_STYLE }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement(
+    "div",
+    {
+      key: segment.key,
+      title: segment.label + ": " + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB",
+      style: segmentStyle(segment)
+    }
+  )));
+  const legend = /* @__PURE__ */ react.createElement("div", { style: LEGEND_STYLE }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement("span", { key: segment.key, style: LEGEND_ITEM_STYLE }, /* @__PURE__ */ react.createElement(
+    "span",
+    {
+      style: {
+        ...LEGEND_SWATCH_STYLE,
+        background: SEGMENT_COLORS[segment.key] || UNPRICED_SEGMENT_COLOR
+      }
+    }
+  ), segment.label)));
+  const sourceLabel = meter.source === "measured" ? t.meterSourceMeasured : meter.source === "estimated" ? t.meterSourceEstimated : t.meterSourceNotMeasured;
+  const reserveSegment = meter.segments.find((segment) => segment.key === "reserve") ?? null;
+  const reserveSourceLabel = meter.reserveSource === "foreign-process" ? t.reserveForeign : meter.reserveSource === "gpu-usage" ? t.reserveGpuBusy : meter.reserveSource === "explicit" ? t.reserveExplicit : t.reserveDefault;
+  const readout = /* @__PURE__ */ react.createElement("div", { style: READOUT_STYLE }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : "0.00") + " GiB " + reserveSourceLabel)));
+  const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement("div", { style: UNKNOWN_ENGINES_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle), /* @__PURE__ */ react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB " + t.unknownEnginesBody)) : null;
+  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
+}
+
 // packages/client/src/api/routes.ts
 async function readNdjsonLines(body, onEvent) {
   const reader = body.getReader();
@@ -2066,70 +2144,6 @@ function useChatTemplateAutoDownload(store) {
     }
     void downloadTemplate(store, status.repo);
   }, [repo]);
-}
-
-// packages/client/src/render/Meter.tsx
-function Meter(props) {
-  const { meter, t } = props;
-  if (meter === null) {
-    return null;
-  }
-  const bar = /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        display: "flex",
-        height: 14,
-        borderRadius: 6,
-        overflow: "hidden",
-        border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))"
-      }
-    },
-    meter.segments.map((segment) => /* @__PURE__ */ react.createElement(
-      "div",
-      {
-        key: segment.key,
-        title: segment.label + ": " + (segment.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB",
-        style: {
-          width: segment.percent + "%",
-          background: segment.key === "reserve" ? "repeating-linear-gradient(45deg, " + SEGMENT_COLORS.reserve + ", " + SEGMENT_COLORS.reserve + " 4px, #4d4d4d 4px, #4d4d4d 8px)" : SEGMENT_COLORS[segment.key] || "#ccc"
-        }
-      }
-    ))
-  );
-  const legend = /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px 12px", marginTop: 8, fontSize: 11 } }, meter.segments.map((segment) => /* @__PURE__ */ react.createElement("span", { key: segment.key, style: { display: "inline-flex", alignItems: "center", gap: 4 } }, /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        width: 8,
-        height: 8,
-        borderRadius: 2,
-        background: SEGMENT_COLORS[segment.key] || "#ccc",
-        display: "inline-block"
-      }
-    }
-  ), segment.label)));
-  const sourceLabel = meter.source === "measured" ? t.meterSourceMeasured : meter.source === "estimated" ? t.meterSourceEstimated : t.meterSourceNotMeasured;
-  const reserveSegment = meter.segments.find((segment) => segment.key === "reserve") ?? null;
-  const reserveSourceLabel = meter.reserveSource === "foreign-process" ? t.reserveForeign : meter.reserveSource === "gpu-usage" ? t.reserveGpuBusy : meter.reserveSource === "explicit" ? t.reserveExplicit : t.reserveDefault;
-  const readout = /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8, fontSize: 12, color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))" } }, /* @__PURE__ */ react.createElement("span", null, t.largestContext + ": "), meter.largestFittingContext !== null ? /* @__PURE__ */ react.createElement("strong", null, String(meter.largestFittingContext) + " " + t.tokens) : /* @__PURE__ */ react.createElement("span", null, "\u2014"), /* @__PURE__ */ react.createElement("span", null, "  \xB7  " + sourceLabel), /* @__PURE__ */ react.createElement("div", { style: { marginTop: 2 } }, /* @__PURE__ */ react.createElement("span", null, t.reserveReadout + ": "), /* @__PURE__ */ react.createElement("span", null, (reserveSegment ? (reserveSegment.bytes / 1024 / 1024 / 1024).toFixed(2) : "0.00") + " GiB " + reserveSourceLabel)));
-  const unknownEngines = meter.unknownEngines !== null ? /* @__PURE__ */ react.createElement(
-    "div",
-    {
-      style: {
-        marginTop: 8,
-        padding: "6px 8px",
-        borderRadius: 6,
-        fontSize: 12,
-        background: "var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))",
-        border: "1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))",
-        color: "var(--dsw-alias-label-warning, #b45309)"
-      }
-    },
-    /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, marginBottom: 2 } }, t.unknownEnginesTitle),
-    /* @__PURE__ */ react.createElement("span", null, (meter.unknownEngines.bytes / 1024 / 1024 / 1024).toFixed(2) + " GiB " + t.unknownEnginesBody)
-  ) : null;
-  return /* @__PURE__ */ react.createElement("div", { style: { marginTop: 8 } }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 12, marginBottom: 6 } }, t.meterTitle), bar, legend, readout, unknownEngines);
 }
 
 // packages/client/src/render/CustomArgsPanel.tsx

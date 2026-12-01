@@ -24,3 +24,9 @@ committed.
 `--dsw-alias-label-secondary` with the tertiary fallback `rgba(127,127,127,0.8)`, and `:343`
 hand-duplicates `var(--dsw-alias-label-error, #ff3b30)`. Both go to TASK-022; note them here so the
 reconciliation has an owner.
+
+**Follow-up (from the TASK-009 move):** `02-components/Meter.tsx` divides by `1024 / 1024 / 1024` and
+calls `.toFixed(2)` at three sites (the segment tooltip, the reserve readout, the unknown-engines
+body): decide here whether that is one module-private GiB formatter. The same file contributes two of
+the bare `borderRadius: 6` reads (`METER_BAR_STYLE` and `UNKNOWN_ENGINES_STYLE`) to the radius-token
+promotion TASK-009 hands to this tier's refactor.
