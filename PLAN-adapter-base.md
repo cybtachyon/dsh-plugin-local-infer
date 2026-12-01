@@ -265,12 +265,13 @@ mapping binds those tasks.
     (`customArgEnv`, `customArgFlags`, `envFromSpecs`, `flagsFromSpecs`,
     `pollHealth`, `resolveLaunchArgv`), Phase 2's only public-surface change.
     Accepted: the repo is self-contained and no importer remains.
-17. (TASK-007) `packages/core/src/adapter.ts` imports `trackChild` from
-    `deploy-steps.ts` while `deploy-steps.ts` imports `commandLogLine` and
-    `urlLogLine` from `adapter.ts`: a value cycle that is safe today (call-time
-    use only, no initializer reads). Owner: TASK-017, which either breaks it by
-    moving the two log-line builders to a leaf module or records why the cycle
-    stays.
+17. (TASK-007, widened by TASK-009) `packages/core/src/adapter.ts` imports
+    `trackChild`, `auditRun`, and `stopProcessPlan` from `deploy-steps.ts`
+    while `deploy-steps.ts` imports `commandLogLine` and `urlLogLine` from
+    `adapter.ts`: a value cycle that stays safe only because every use is at
+    call time, never in an initializer. Owner: TASK-017, which either breaks
+    it by moving the two log-line builders to a leaf module or records why the
+    cycle stays as the base grows more imports.
 18. (TASK-007) No gate type-checks `packages/*/tests`: the tsconfig projects
     cover `src/` only and the eslint config is not type-aware, so a spec
     fixture that violates a base contract compiles nothing and still runs
@@ -283,6 +284,16 @@ mapping binds those tasks.
     provider specs never registers as covered (`adapter.ts` dipped to 66.66%
     lines while every provider test passed). Binding rule for the rest of
     Phase 3, added to the Verification guidelines below.
+20. (TASK-009) No spec pinned Strata's `strata launch --stop` head, before or
+    after the base stop landed, so the `stopCommands` gate's true branch had no
+    engine-level test. Owner: TASK-010, which adds the Strata binary-plan and
+    source-plan stop pair to `packages/providers/tests/strata.spec.ts`.
+21. (TASK-009 analysis, recorded by TASK-010) The Hyper-Qwen health drift block
+    cannot be fixed by inheritance: a compose engine's deploy runs
+    `docker compose up` through `auditRun`, so no long-lived child is ever
+    tracked and there is nothing for the early-exit rule to observe. Per
+    Questionnaire answer 2 that is the recorded verdict, and the block stays
+    skipped with that reasoning in its comment.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
