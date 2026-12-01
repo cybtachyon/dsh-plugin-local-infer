@@ -25,6 +25,7 @@ full `deploy` override; the dispatcher itself arrives with TASK-012):
    pass unchanged; they pin the pull gating, which is behavior-preserving, so
    no un-skip is expected in this task.
 
-Definition of Done: one pull-gating rule; three adapters no longer hand-roll
-the docker branch; `pnpm build`, `pnpm test`, `pnpm lint` green; commit
-`refactor(core): Dispatch deploy and pull images from the adapter base (TASK-011)`.
+Definition of Done: one pull-gating rule; the three docker-capable adapters
+delegate their docker branch to `deployDockerPlan` and declare their image
+through `dockerImage()`; `pnpm build`, `pnpm test`, `pnpm lint` green; commit
+`refactor(core): Pull and start docker plans from the adapter base (TASK-011)`.
