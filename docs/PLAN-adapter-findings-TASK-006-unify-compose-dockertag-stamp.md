@@ -97,6 +97,13 @@ because `LaunchResult` does not distinguish a deploy failure from a health
 timeout, and the detail string is not a contract to parse. Cost: a record for a
 failed compose launch sits in stored config until the next stop clears it.
 
+Scope of the posture, widened at the TASK-007 review: the persist is not gated
+on the Get steps either, so a launch whose Get steps failed (compose up never
+ran) stores a pid-less, `composeArgs`-less record. Consumers read it the same
+way: `stopEngine` falls back to the platform stamp and `reLinkRecord` answers
+'foreign'. The posture therefore covers a never-attempted up as well as a failed
+one, and the cost above is one inert stored record.
+
 ## Question answer
 
 - Question 3 (stamp shape): carry `composeArgs` on the stored launch record.
