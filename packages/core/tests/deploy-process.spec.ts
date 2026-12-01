@@ -343,6 +343,25 @@ describe('the launch argv resolution stamps plan.argv', () => {
     expect(fx.calls).toEqual(['spawn /opt/proc-serve x.model {} in /engine'])
     expect(plan.argv).toBe(originalArgv)
   })
+
+  it('spawns a bare plan that carries no argv and no env', async () => {
+    resetFixture()
+    // The plan.argv ?? [] and plan.env ?? {} fallbacks (finding 28): no
+    // engine renders a plan with neither, so this synthetic plan prices the
+    // empty-spawn shape the deploy falls back to.
+    const bare: LaunchPlan = {
+      engineId: 'proc',
+      kind: 'process',
+      port: 8080,
+      healthUrl: 'http://127.0.0.1:8080/health',
+    }
+    const result = await new ProcessAdapter().deploy(bare)
+    expect(result.ok).toBe(true)
+    expect(fx.calls).toEqual(['spawn  {}'])
+    // Empty resolves to empty: the stamp-on-difference rule leaves the plan
+    // with no argv, exactly as it arrived.
+    expect(bare.argv).toBeUndefined()
+  })
 })
 
 describe('the requiresEngineDirectory gate', () => {

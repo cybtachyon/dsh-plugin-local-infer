@@ -383,13 +383,24 @@ export interface BeforeSpawnOptions extends DeployOptions {
 }
 
 /**
- * EngineAdapter is the abstract base one subclass implements per engine. It
- * owns the engine's parameter surface and turns a config into a launch plan,
- * deploys it, health-checks it, and stops it. NInfer is the canonical adapter
- * that supports both docker and local; the others follow the same shape.
- * `deploy` takes the platform config so it clones the fork into the engine
- * directory; `healthCheck` takes poll options so the service prices the poll
- * from the config.
+ * EngineAdapter is the abstract base one subclass implements per engine. The
+ * base owns the lifecycle mechanics as template methods: `deploy` dispatches
+ * the plan kind to the process, docker, and compose rules, and the base also
+ * holds the health poll, the stop sequence, the children map (`track`,
+ * `tracked`, `untrack`), the model-artifact download, the config-file render
+ * and write, and the port, build-mode, container-name, health-URL, and
+ * launch-signature resolutions. A subclass supplies `id`, `supports`,
+ * `parameters`, and `renderLaunch` (plus the optional `modelRef`), and
+ * declares its engine data and policy through the protected hooks
+ * (`defaultPort`, `defaultBuildMode`, `dockerImage`, `signatureBinary`,
+ * `signatureExtras`, `modelArtifacts`, `configFileName`, `configFormat`,
+ * `configFileContent`, `stopCommands`, `requiresEngineDirectory`,
+ * `launchBinaryInCheckout`). An override of a template method is reserved for
+ * a step the shared sequence cannot carry (Strata's binary-install deploy and
+ * download-phase health, Basalt's start-phase health map). `deploy` takes the
+ * platform config so it clones the fork into the engine directory;
+ * `healthCheck` takes poll options so the service prices the poll from the
+ * config.
  */
 export abstract class EngineAdapter {
   abstract readonly id: string

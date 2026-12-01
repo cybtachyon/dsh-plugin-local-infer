@@ -520,7 +520,7 @@ export class LocalInfer extends Service implements LocalInferService {
   ): Promise<Record<string, ProviderStatus>> {
     const signatures: (EngineLaunchSignature | undefined)[] = providers.map((provider) => {
       const adapter = this.engineRegistry.get(provider.engine)
-      return adapter?.launchSignature?.(provider.config ?? {})
+      return adapter?.launchSignature(provider.config ?? {})
     })
     const markers: string[] = []
     for (const signature of signatures) {
@@ -601,7 +601,7 @@ export class LocalInfer extends Service implements LocalInferService {
   ): Promise<string[]> {
     const markers: string[] = []
     for (const adapter of this.engineRegistry.values()) {
-      const signature = adapter.launchSignature?.()
+      const signature = adapter.launchSignature()
       if (signature !== undefined) markers.push(signature.binary)
     }
     const processes =
@@ -1723,7 +1723,7 @@ export class LocalInfer extends Service implements LocalInferService {
   private collectLaunchSignatures(config?: Config): EngineLaunchSignature[] {
     const signatures: EngineLaunchSignature[] = []
     for (const adapter of this.engineRegistry.values()) {
-      const signature = adapter.launchSignature?.(config)
+      const signature = adapter.launchSignature(config)
       if (signature !== undefined) {
         signatures.push(signature)
       }

@@ -82,7 +82,7 @@ class StubAdapter extends EngineAdapter {
     return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
   }
 
-  async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
+  override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
     return { healthy: true }
   }
 
@@ -90,7 +90,7 @@ class StubAdapter extends EngineAdapter {
     return { ok: true }
   }
 
-  async stop(_plan: LaunchPlan): Promise<void> {
+  override async stop(_plan: LaunchPlan): Promise<void> {
     /* nothing to stop */
   }
 }
@@ -137,7 +137,7 @@ class ConstrainedAdapter extends StubAdapter {
     super('ninfer')
   }
 
-  parameters(): ParameterSpec[] {
+  override parameters(): ParameterSpec[] {
     return [
       {
         key: 'kvDtype',
@@ -497,7 +497,7 @@ describe('ctx.localInfer dep provisioning', () => {
     const ctx = await seam()
     ctx.localInfer.registerDepPlan('ninfer', depPlan('cmake'))
     class DeclaringAdapter extends StubAdapter {
-      systemDeps(buildMode: 'docker' | 'local'): readonly SystemDep[] {
+      override systemDeps(buildMode: 'docker' | 'local'): readonly SystemDep[] {
         return [
           {
             id: `declared-${buildMode}`,
@@ -647,7 +647,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
   it('launches through a registered adapter and reports the health answer', async () => {
     const ctx = await seam()
     class LaunchingAdapter extends StubAdapter {
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true, status: 200 }
       }
     }
@@ -678,7 +678,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
         seenPlatform = platform
         return { ok: true }
       }
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true }
       }
     }
@@ -709,7 +709,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
         seenOptions = options
         return { ok: true }
       }
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true }
       }
     }
@@ -729,7 +729,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
     const ctx = await seam()
     let stopped = false
     class StoppingAdapter extends StubAdapter {
-      async stop(_p: LaunchPlan): Promise<void> {
+      override async stop(_p: LaunchPlan): Promise<void> {
         stopped = true
       }
     }
@@ -741,7 +741,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
   it('clears the in-flight stop flag when the adapter stop throws', async () => {
     const ctx = await seam()
     class ThrowingStopAdapter extends StubAdapter {
-      async stop(_p: LaunchPlan): Promise<void> {
+      override async stop(_p: LaunchPlan): Promise<void> {
         throw new Error('kill failed')
       }
     }
@@ -774,7 +774,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
         onProgress?.('build')
         return { ok: true }
       }
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true }
       }
     }
@@ -801,7 +801,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
         sawSink = onProgress
         return { ok: true }
       }
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true }
       }
     }
@@ -1230,7 +1230,7 @@ describe('ctx.localInfer OS reserve (Phase 10)', () => {
   it('keeps the default for a plugin-launched engine even while its process runs', async () => {
     const ctx = await seam()
     class LaunchingAdapter extends SigningAdapter {
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true, status: 200 }
       }
     }
@@ -1250,7 +1250,7 @@ describe('ctx.localInfer OS reserve (Phase 10)', () => {
   it('unmarks the engine on stop, so the probes may price its card again', async () => {
     const ctx = await seam()
     class LaunchingAdapter extends SigningAdapter {
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true, status: 200 }
       }
     }
@@ -1365,7 +1365,7 @@ describe('ctx.localInfer provider statuses', () => {
   it('reads a plugin-launched engine as running for its model', async () => {
     const ctx = await seam()
     class LaunchingAdapter extends SigningAdapter {
-      async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
+      override async healthCheck(_p: LaunchPlan): Promise<HealthResult> {
         return { healthy: true, status: 200 }
       }
     }
@@ -1616,7 +1616,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
     override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
       return { ok: true, handle: { pid: 12345, kill: () => undefined } }
     }
-    healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
+    override healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
       if (this.pendingResult !== null) {
         const result = this.pendingResult
         this.pendingResult = null
@@ -1635,7 +1635,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
         this.pendingResult = result
       }
     }
-    async stop(_plan: LaunchPlan): Promise<void> {
+    override async stop(_plan: LaunchPlan): Promise<void> {
       /* the stop is a no-op; the test prices the in-flight flag */
     }
   }
@@ -1747,7 +1747,7 @@ describe('ctx.localInfer launch records and restart re-link', () => {
     override async deploy(_plan: LaunchPlan): Promise<DeployResult> {
       return { ok: true, handle: { pid: this.pid, kill: () => undefined } }
     }
-    async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
+    override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
       return { healthy: true, status: 200 }
     }
   }

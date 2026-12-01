@@ -345,6 +345,12 @@ describe('modelCacheEntriesForEngine', () => {
   it('lists none for an engine with no matching cached model', () => {
     expect(modelCacheEntriesForEngine([], 'basalt')).toEqual([])
   })
+
+  it('lists none for an engine id no case claims', () => {
+    // The switch's default arm (finding 32): every shipped engine has a case,
+    // so only an unlisted id reaches it, and it claims no cached model.
+    expect(modelCacheEntriesForEngine(cache, 'some-other-engine')).toEqual([])
+  })
 })
 
 describe('hubCacheSnapshotFilePath', () => {

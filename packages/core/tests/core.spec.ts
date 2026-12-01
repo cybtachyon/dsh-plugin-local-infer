@@ -16,7 +16,12 @@ import type {
 } from '../src/index.ts'
 
 const HW: HardwareProfile = { dockerAvailable: false, wsl2: false, os: 'linux', cpuThreads: 4 }
-const PLAN: LaunchPlan = { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
+const PLAN: LaunchPlan = {
+  engineId: 'stub',
+  kind: 'process',
+  port: 8080,
+  healthUrl: 'http://127.0.0.1:8080/health',
+}
 
 /**
  * HOST is the LifecycleHost the stub adapter binds through the base
@@ -87,7 +92,7 @@ describe('core domain model', () => {
       }
     }
     const adapter = new TrackingAdapter()
-    const plan: LaunchPlan = { ...PLAN, engineId: 'stub' }
+    const plan: LaunchPlan = { ...PLAN }
     const exits: ((exit: ProcessExitInfo) => void)[] = []
     const handle: ProcessHandle = {
       pid: 4242,

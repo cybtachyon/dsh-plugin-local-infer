@@ -125,7 +125,7 @@ describe('planDeps', () => {
       return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
     }
 
-    async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
+    override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
       return { healthy: true }
     }
 
@@ -133,11 +133,11 @@ describe('planDeps', () => {
       return { ok: true }
     }
 
-    async stop(_plan: LaunchPlan): Promise<void> {
+    override async stop(_plan: LaunchPlan): Promise<void> {
       /* nothing to stop */
     }
 
-    systemDeps(buildMode: 'docker' | 'local', _hw: HardwareProfile): readonly SystemDep[] {
+    override systemDeps(buildMode: 'docker' | 'local', _hw: HardwareProfile): readonly SystemDep[] {
       return [dep({ id: buildMode === 'docker' ? 'docker' : 'cmake' })]
     }
   }
@@ -159,7 +159,7 @@ describe('planDeps', () => {
       return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
     }
 
-    async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
+    override async healthCheck(_plan: LaunchPlan): Promise<HealthResult> {
       return { healthy: true }
     }
 
@@ -167,7 +167,7 @@ describe('planDeps', () => {
       return { ok: true }
     }
 
-    async stop(_plan: LaunchPlan): Promise<void> {
+    override async stop(_plan: LaunchPlan): Promise<void> {
       /* nothing to stop */
     }
   }

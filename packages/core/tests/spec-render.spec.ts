@@ -465,4 +465,36 @@ describe('configFileFromSpecs', () => {
       models: [{ parallel: 'auto:4' }],
     })
   })
+
+  it('lands a blockless config target at the object top level, in both formats', () => {
+    // The block-undefined arm (finding 14): a config target that names no
+    // block writes its key at the top level instead of nesting it.
+    const noBlock: ParameterSpec = {
+      key: 'apiKey',
+      label: 'API key',
+      description: 'A token the server reads from the file top level.',
+      form: { kind: 'text' },
+      defaultValue: 'secret',
+      deploy: { target: 'config', key: 'apiKey' },
+    }
+    expect(JSON.parse(configFileFromSpecs([noBlock], {}, 'json'))).toEqual({ apiKey: 'secret' })
+    // The top-level scalar is renderEnv's own line arm, not a block leaf.
+    expect(configFileFromSpecs([noBlock], {}, 'env')).toBe('apiKey=secret')
+  })
+
+  it('renders an object-valued config leaf as JSON in the env format', () => {
+    // envValue's JSON arm (finding 14): a block leaf that is neither string
+    // nor number nor boolean (here a toConfig-spelled list) lands as its
+    // JSON text.
+    const layersSpec: ParameterSpec = {
+      key: 'layers',
+      label: 'Offload layers',
+      description: 'A layer list an engine reads as a JSON array.',
+      form: { kind: 'number' },
+      defaultValue: 2,
+      toConfig: (value) => [value, value],
+      deploy: { target: 'config', block: 'engine', key: 'layers' },
+    }
+    expect(configFileFromSpecs([layersSpec], {}, 'env')).toBe('layers=[2,2]')
+  })
 })

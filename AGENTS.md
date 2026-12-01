@@ -76,6 +76,17 @@
   - Field edits are local-only and schedule a debounced re-estimate.
 - **Data-driven invariant:**
   - Adding an engine is one adapter plus its parameter data.
+    - The `EngineAdapter` base owns the mechanics: deploy dispatch for
+      process, docker, and compose plans, the checkout-sync acquisition
+      through the injected `EngineAcquirer`, model-artifact download,
+      config-file render and write, health polling, the stop sequence,
+      child tracking, and the port, build mode, container name, health
+      URL, and launch signature resolutions.
+    - An adapter supplies `id`, `supports`, `defaultPort`, `parameters`,
+      `renderLaunch`, and `modelRef`, plus the declarations it needs:
+      `dockerImage`, `modelArtifacts`, `configFileName`, `signatureBinary`,
+      `signatureExtras`, `stopCommands`, `requiresEngineDirectory`,
+      `launchBinaryInCheckout`.
   - Adding a model is a data edit (the model artifact maps).
 
 # Dev Environment Tips

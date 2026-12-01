@@ -107,7 +107,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
 ### Phase 4 - Generalization and verification
 
  - [x] [TASK-018-generalize-os-binaries](docs/PLAN-adapter-base-TASK-018-generalize-os-binaries.md)
- - [ ] [TASK-019-final-verification](docs/PLAN-adapter-base-TASK-019-final-verification.md)
+ - [x] [TASK-019-final-verification](docs/PLAN-adapter-base-TASK-019-final-verification.md)
 
 ## Questionnaire answers (2026-11-30)
 
@@ -177,10 +177,10 @@ already lives in the core base; every row below is carried per adapter.
 | 7 | compose deploy (`formatLaunchCommand` + `auditRun` up) | hyperqwen:87-122 | confirmed not shared; the deploy also mutates `plan.composeArgs` from `platform.dockerTag` (:96-98). Unified by TASK-013 (2026-11-30): the rule lives once on the base (`EngineAdapter.deployComposePlan`: the dockerTag stamp, the `formatLaunchCommand` line with its Auto Rebuild `--pull` rule, the rebuild-gated 'build' phase, the `auditRun` up, the handle-less result), the Hyper-Qwen `deploy` override is deleted, and the compose half of the dispatcher's dead-branch failure (finding 22) becomes the shared up rule every engine inherits |
 | 8 | `healthCheck` (`pollHealth` + tracked handle) | ninfer:352-356, llamacpp:278-282, infernix:230-234, hyperqwen:124-126 (never passes the handle argument; it tracks no children), basalt:502-523 | corrected and confirmed: five call the shared `pollHealth` (adapters.ts:900-935); strata:436-503 re-implements the poll loop inline (the fetch / 200 / delay / attempt-cap / `hasExited` checks duplicate adapters.ts:906-928) to add pre-ready phase reporting; basalt post-maps the shared result onto `EngineLaunchState` (:512-522). Unified by TASK-010: the default poll lives once on the base (the concrete `EngineAdapter.healthCheck` runs `pollHealth` with `this.tracked(plan)`) and the four copies are deleted (NInfer, llama.cpp, Infernix, Hyper-Qwen: its compose deploy tracks nothing, so the base handle is always undefined and the behavior is identical, finding 21); Basalt keeps a thin override that maps the verdict through the core `healthStateFromPoll`, now the phase rule's one home; Strata keeps its download-phase override and its inline loop still duplicates the shared loop rules (finding 4) |
 | 9 | `stop` (docker-stop head + handle kill/delete + `stopProcessPlan` tail) | ninfer:358-372, llamacpp:284-298, strata:505-524, infernix:236-247, basalt:525-538; hyperqwen:128-143 (compose down only) | corrected: the handle kill/delete then `stopProcessPlan` tail is shared by five; the docker-stop head exists only in the three docker-capable copies (ninfer:359-361, llamacpp:285-287, strata:506-508), infernix carries none. Strata adds a `strata launch --stop` head (:511-513). Unified by TASK-009: the sequence lives once on the base (the concrete `EngineAdapter.stop`: named-container stop, `stopCommands` lines, tracked-handle kill and untrack, else `stopProcessPlan`; `stopCommands` defaults to none) and the five copies are deleted; Strata declares its extra head as a `stopCommands` override for the binary plan; Infernix and Basalt gained the docker head, and neither renders a docker plan, so their observable behavior is unchanged; Hyper-Qwen's compose half joined the base with TASK-013 (2026-11-30): the base stop runs `composeDownCommand(plan)` for a `plan.kind === 'compose'` at the head position the container stop occupies, then continues into the tracked-handle kill and the `stopProcessPlan` tail (finding 7's order), the Hyper-Qwen `stop` override is deleted, and its parity drift block un-skipped and passed unchanged (suite skips 4 to 3) |
-| 10 | model download (`DefaultModel` entry + `modelArtifactPresent` + `auditRun(hfDownloadCommand)`) | ninfer:384-409, llamacpp:310-335, infernix:255-290, basalt:394-408 + `ensureModelArtifact` :453-483 | confirmed plus nuance: infernix drops `file` from the entry for a multi-file artifact, pulling the whole repo (:268-276); basalt resolves the concrete artifact path (hub-cache snapshot) and restamps `plan.configFile` with it (:415-417) where the other three discard the path |
-| 11 | `launchSignature` (docker-capable engines branch image vs binary) | all 6: ninfer:166-175, hyperqwen:56-65, llamacpp:117-126, infernix:113-118, strata:223-232, basalt:271-279 | made precise: all six return `{ binary, port }`; ninfer, llamacpp, and strata branch on `buildMode` (image versus binary name); hyperqwen adds `envKeys` (:63-64); basalt adds `portInArgv: false` (:278). Fields defined at packages/core/src/reserve.ts:45-55 |
+| 10 | model download (`DefaultModel` entry + `modelArtifactPresent` + `auditRun(hfDownloadCommand)`) | ninfer:384-409, llamacpp:310-335, infernix:255-290, basalt:394-408 + `ensureModelArtifact` :453-483 | confirmed plus nuance: infernix drops `file` from the entry for a multi-file artifact, pulling the whole repo (:268-276); basalt resolves the concrete artifact path (hub-cache snapshot) and restamps `plan.configFile` with it (:415-417) where the other three discard the path. Consolidated by TASK-014: the entry builder, the gated `hf download`, and the artifact-path rule live once in core (`modelDownloadEntry`, `downloadModelArtifact`, `modelArtifactFilePath`) behind the base `modelArtifacts` + `ensureModelDownloads`; NInfer, llama.cpp, and Infernix delete `downloadModel` and declare the map, and Basalt keeps its default-model-list source and drives the three core steps directly to stamp its config (finding 30's recorded difference) |
+| 11 | `launchSignature` (docker-capable engines branch image vs binary) | all 6: ninfer:166-175, hyperqwen:56-65, llamacpp:117-126, infernix:113-118, strata:223-232, basalt:271-279 | made precise: all six return `{ binary, port }`; ninfer, llamacpp, and strata branch on `buildMode` (image versus binary name); hyperqwen adds `envKeys` (:63-64); basalt adds `portInArgv: false` (:278). Fields defined at packages/core/src/reserve.ts:45-55. Consolidated by TASK-016: the `{binary, port, ...extras}` shape and the build-mode image arm live once on the base (`launchSignature` over `signatureBinary` + `signatureExtras`); the six bodies are deleted, each engine declares its marker as data, and Basalt declares `portInArgv` and Hyper-Qwen `envKeys` through `signatureExtras` |
 | 12 | per-OS binary map (`X_BINARY` to `<engine><Os>Binary()` functions) | `NINFER_BINARY` ninfer:69-73, `LLAMACPP_BINARY` llamacpp:65-69, `INFERNIX_BINARY` infernix:70-74, `BASALT_BINARY` basalt:81-85 | confirmed plus addition: the twelve OS functions re-read the `EngineOsProfile.binary` field that `engineBinary()` (acquire.ts:176-181) reads for the symlink step, each with its own fallback literal (engines/ninfer/ninferLinux.ts:45, ninferMacOS.ts:19, ninferWindows.ts:62-64, llamacppLinux.ts:41, infernixLinux.ts:40, basaltLinux.ts:52). The buildDir prefix composes in a different place per engine: NInfer's Windows function joins it (ninferWindows.ts:64), Basalt joins it in renderLaunch through `engineBuildDir` (basalt:301-302), llama.cpp and Infernix Windows functions return a bare `.exe` name. Strata's `STRATA_SOURCE_LAUNCH` (:87-94) is a per-OS argv builder, not a binary-name map. Consolidated by TASK-018: the maps and the twelve functions are deleted, every launch binary reads `engineBinary(engineId, os)`, and the buildDir prefix composes in the adapter only where the engine needs it (NInfer Windows, Basalt every OS) |
-| 13 | config-file render + write + stamp | basalt only: `configFile` stamp renderLaunch:340-343, model-path restamp :415-417, `writeConfigFile` :493-500 | confirmed not shared |
+| 13 | config-file render + write + stamp | basalt only: `configFile` stamp renderLaunch:340-343, model-path restamp :415-417, `writeConfigFile` :493-500 | confirmed not shared. Consolidated by TASK-015: the render, path, and pair rules become base members (`configFileName`, `configFormat`, `configFilePath`, `configFileContent`, `renderConfigFile`) and the write a `deployProcessPlan` step (the process-only placement ratified by TASK-017, finding 33); Basalt deletes `writeConfigFile` and its hand-built pair, declares the name, and keeps its v2 envelope through the `configFileContent` override |
 | 14 | `withLogs` buildLogs closure (missed row) | ninfer:300-301, llamacpp:244-245, infernix:220-221, strata:417-418, basalt:383-384 | five identical two-line closures fold the sync's captured output into every later `DeployResult`; the sync call sites are ninfer:284, llamacpp:228, infernix:204, strata:400, basalt:367. Consolidated by TASK-012: the closure is the base `deployProcessPlan`'s single `withLogs`, and the five adapter copies are deleted |
 | 15 | health-URL spelling (missed row) | every renderLaunch branch: ninfer:228,263; hyperqwen:83; llamacpp:173,207; infernix:177; strata:280,305,331; basalt:336 | ten copies of `http://127.0.0.1:<port>/health`; no helper exists. Consolidated by TASK-018: the base `healthUrl(port)` member, all ten spellings deleted |
 | 16 | hub-cache model-path resolution + local-file model-key rule (missed row) | ninfer:184,237-240; llamacpp:135,182-185; infernix:127-130,137-140; basalt:153-157 (`basaltModelFileName`) | the same `hubCacheSnapshotFilePath(hfHubCacheDirectory(), repo, file) ?? file` triple and the same "a model key ending in the engine's file extension is a local artifact name" rule. Consolidated by TASK-018 (the render half): core `renderModelArtifactPath` (the ninfer, llamacpp, infernix triples) and core `isLocalArtifactName` with per-engine extension lists (four sites); Basalt's default-list lookup stays |
@@ -288,6 +288,13 @@ mapping binds those tasks.
     280 (a config spec with no block; the `renderEnv` scalar and JSON leaf
     arms) are uncovered, pre-existing and below the thresholds. Owner:
     TASK-019, which closes them with synthetic cases during the final pass.
+    Closed by TASK-019 (2026-12-01): two new cases in
+    `packages/core/tests/spec-render.spec.ts` (a blockless config target in
+    the json and env formats; an object-valued env leaf through its JSON
+    arm) take the file to 100% lines. Its remaining branch partials
+    (`customArgEnv`'s skip guards at 120-123, `envFromSpecs`' undefined-value
+    arm at 148, and the `toConfig` nullish fallback at 199) sit outside the
+    lines this finding names and stay.
 15. (TASK-006) `createNodeLifecycleHost`'s sudo-guard bookkeeping stays
     duplicated across `run` and `runStream` (about twelve lines each, bodies
     differing between exec and detached spawn); an extraction would only move
@@ -314,6 +321,17 @@ mapping binds those tasks.
     declares a `PLAN: LaunchPlan` missing the required `engineId`. Recommendation
     for the user, not a task here (repo test-infra scope): add a typecheck pass
     over the test trees. TASK-019 fixes the stale fixture it found.
+    Fixed by TASK-019 (2026-12-01): the `PLAN` carries `engineId: 'stub'`
+    and the tracking pin's `{ ...PLAN, engineId: 'stub' }` simplified to
+    `{ ...PLAN }`. The pins that consume `PLAN` still assert what they mean:
+    the contract test's `deploy` override never reads the plan, the base
+    `healthCheck`'s `tracked(plan)` read meets an empty map either way, the
+    base `stop` finds no handle and no pid either way, and the
+    track/tracked/untrack pin keys the map off the same plan object on both
+    sides of every read, so `planKey`'s `engineId` read changes no assertion.
+    The throwaway test-tree tsc pass (the recommendation above) reported
+    126 further pre-existing spec errors after this task's fixture fixes;
+    the typecheck script stays the user's test-infra call.
 19. (TASK-007) Coverage instruments `packages/*/src` while provider specs reach
     core through the compiled `lib`, so core base behavior exercised only by
     provider specs never registers as covered (`adapter.ts` dipped to 66.66%
@@ -400,6 +418,17 @@ mapping binds those tasks.
     run fine and no gate sees them; they are the first failures a test-tree
     typecheck pass would produce. Owner: TASK-019, which adds the keywords
     alongside the stale `core.spec.ts` `PLAN` fixture.
+    Closed by TASK-019 (2026-12-01): the re-grep (a throwaway noEmit tsc
+    pass, the finding's own premise made mechanical) found the keyword debt
+    at 24 sites, three of them beyond the list above (the `systemDeps`
+    declarations at `deps.spec.ts:140` and `local-infer.spec.ts:500` and the
+    `parameters` redeclare at `local-infer.spec.ts:140`, which override an
+    optional base member and a StubAdapter member respectively) and the
+    line numbers as listed at this tree (`deps.spec.ts:128,136,140,162,170`;
+    `defaults.spec.ts:71,79`;
+    `local-infer.spec.ts:85,93,140,500,650,681,712,732,744,777,804,1233,1253,1368,1619,1638,1750`);
+    all 24 carry `override` now and the pass reports 0 TS4114 across
+    `packages/{core,service,providers}/tests`.
 28. (TASK-013) `packages/core/src/adapter.ts` branch partials at lines 785,
     813, and 823 (inherited from TASK-012's `deployProcessPlan`): the
     `platform !== undefined` false arm inside the acquire request, which is
@@ -407,6 +436,14 @@ mapping binds those tasks.
     directory, and the `plan.argv ?? []` and `plan.env ?? {}` fallbacks on a
     plan carrying neither. Owner: TASK-019, which adds a synthetic no-argv,
     no-env plan for the last two and records the first as unreachable.
+    Closed by TASK-019 (2026-12-01): the `'spawns a bare plan that carries
+    no argv and no env'` pin in `packages/core/tests/deploy-process.spec.ts`
+    runs the `plan.argv ?? []` and `plan.env ?? {}` fallbacks, and the
+    `platform !== undefined` false arm is recorded unreachable by
+    construction: it sits behind the `engineDir !== undefined` gate, and
+    `engineDir` reads `platform?.engineDirectory`, so a defined directory
+    always carries a defined platform. That arm is `adapter.ts`'s single
+    remaining branch partial.
 29. (TASK-013) `packages/ui/src/ops/engine.ts:110` `applyComposeArgs` stamps
     `plan.composeArgs` from `platform.dockerTag`, the same rule
     `deployComposePlan` now holds, because the stop route receives no
@@ -429,9 +466,20 @@ mapping binds those tasks.
     `resolveChatTemplate`, which changes the progress-phase sequence the
     launch record and the card observe. Owner: TASK-019, which records whether
     the plan accepts the beat or schedules the behavior change.
+    Recorded by TASK-019 (2026-12-01): the plan accepts the beat as it
+    stands; gating it is a behavior change this plan's rules exclude, so it
+    is handed to the user as the follow-up TASK-018's verdict describes.
 32. (TASK-014) `packages/core/src/models.ts` lines 273 and 395 are uncovered
     (pre-existing, surfaced by the TASK-014 coverage run). Owner: TASK-019,
     alongside the `spec-render.ts` lines finding 14 already lists.
+    Closed by TASK-019 (2026-12-01, the lines having shifted to 302 and 424):
+    the 424 arm (the `modelCacheEntriesForEngine` switch default) is pinned
+    by a new `models.spec.ts` case; the 302 verdict is recorded instead of
+    contorted. That line is the `hubCacheSnapshotFilePath` `statSync` catch,
+    a mid-scan race guard: `existsSync` saw the file inside the snapshot
+    directory, and no deterministic filesystem state makes that directory
+    unstattable while its child is present, so the catch answers only a
+    concurrent deletion and keeps no synthetic case.
 33. (TASK-015) The base config-file write is a `deployProcessPlan` step, so a
     docker or compose plan that carried a `configFile` would never land it.
     Unreachable today: Basalt is the only engine that renders a `configFile`
@@ -450,6 +498,11 @@ mapping binds those tasks.
     the optional call is redundant (the `undefined` it guards is now a real
     return value meaning "this engine leaves no host process"). Owner: TASK-019,
     which may drop the three marks or leave them as a no-op.
+    Closed by TASK-019 (2026-12-01): the three marks are dropped to plain
+    calls and the `undefined` handling is untouched (the
+    `!== undefined` reads and the `| undefined` array stay); every gate
+    passed unchanged, confirming the no-op. No gate disagreed, so nothing
+    was reverted.
 35. (TASK-017 review) Drift row 15 said "eleven copies" of the health-URL
     spelling while listing ten sites, and ten is what the tree holds; the row
     now reads ten. Related stale prose for TASK-018: NInfer's, llama.cpp's, and
@@ -459,7 +512,8 @@ mapping binds those tasks.
     owns. Fixed by TASK-018 (2026-12-01): the twelve OS binary functions the
     prose names are deleted (item 1), llama.cpp's and Infernix's `beforeSpawn`
     docs now ground the no-op in the profile binary being a bare name the base
-    `resolveProcessArgv` rule resolves, and NInfer's doc carries no such claim.36. (TASK-018) `packages/core/src/models.ts` `modelEntriesForEngine` and
+    `resolveProcessArgv` rule resolves, and NInfer's doc carries no such claim.
+36. (TASK-018) `packages/core/src/models.ts` `modelEntriesForEngine` and
     `modelCacheEntriesForEngine` switch on engine ids with per-engine file
     extension tables, so core holds engine-specific data. Pre-existing and
     outside every task's item list. Recorded for the user: the same
@@ -1265,6 +1319,85 @@ deleted functions). Tracked `lib` emit lands with the `src` changes;
 `git status --porcelain` is empty after the final `pnpm build`.
 
 
+## Phase 4 close notes (TASK-019, 2026-12-01)
+
+Findings 14, 18, 27, 28, 31, 32, and 34 carry their closures in the numbered
+list above. This section carries the task file's three reports, then the
+completion summary closes the plan.
+
+**Completeness grep (task step 2).** Every Phase 3 base member was grepped
+(word match) across `packages/providers/src/engines/**`. A zero count means
+the name never appears (the rule is the base's alone); every nonzero hit is
+an adapter *declaring* its engine data through the member or *calling* the
+base rule, never a second implementation. The per-member definition sweep
+returns exactly the contract's allowed set: the data declarations, the four
+`beforeSpawn` hooks, Strata's binary-install `deploy` override (everything
+else delegates through `super.deploy`), and the two recorded `healthCheck`
+overrides (Basalt maps the shared `pollHealth` result through
+`healthStateFromPoll`, Strata keeps its phase loop, finding 4's kept
+verdict).
+
+| Base member | hits | hit shape |
+|---|---|---|
+| `host` | 41 | `this.host` drives and `super(host)` forwarding; the field is never redeclared (data-module hits are prose) |
+| `children` | 0 | the map is the base's alone |
+| `track` / `tracked` / `untrack` | 1 / 26 / 0 | the one `this.track(` is Strata's binary spawn; the rest are `this.tracked(plan)` reads |
+| `defaultPort` | 6 | the six engine declarations, by design |
+| `port` | 53 | `this.port(config)` reads; zero inline default-port rules repo-wide |
+| `buildMode` | 3 | `this.buildMode(config)` reads; `defaultBuildMode` is declared only by Strata |
+| `deploy` | 37 | prose, `super.deploy` delegation, and the one Strata override |
+| `deployProcessPlan` / `deployComposePlan` | 0 / 0 | never named in providers |
+| `deployDockerPlan` | 7 | doc comments naming the base rule |
+| `beforeSpawn` | 16 | the four engine hooks (NInfer, llama.cpp, Infernix, Basalt) |
+| `requiresEngineDirectory` / `launchBinaryInCheckout` | 2 / 2 | Strata's two declarations plus docs |
+| `resolveProcessArgv` | 0 | never named in providers |
+| `ensureModelDownloads` | 6 | calls inside the three model-map `beforeSpawn` hooks |
+| `modelArtifacts` | 3 | the three artifact-map declarations |
+| `configFileName` / `configFilePath` / `configFileContent` / `renderConfigFile` | 2 / 0 / 5 / 1 | Basalt's name declaration, its content override, and one `renderConfigFile` read |
+| `healthCheck` | 13 | the two recorded overrides, both declared in the contract above |
+| `stop` | 16 | prose only; zero `stop` overrides |
+| `stopCommands` | 4 | Strata's declaration plus docs |
+| `dockerImage` | 9 | the three image declarations plus docs |
+| `signatureBinary` | 15 | the six marker declarations plus docs |
+| `signatureExtras` | 4 | Basalt's and Hyper-Qwen's declarations |
+| `launchSignature` | 0 | the six hand-written bodies are gone |
+| `containerName` | 9 | `this.containerName(port)` reads in the three docker renders |
+| `healthUrl` | 12 | `this.healthUrl(port)` reads in the ten render arms; the one surviving `http://127.0.0.1:` literal is Strata's `discoverModel` curl of `/v1/models`, not a health URL |
+
+The task file also names `writeConfigFile` and `localBinary`: neither is a
+base member. The config write is a `deployProcessPlan` step (the Basalt
+private it replaces was deleted by TASK-015), and no `localBinary` member
+was ever introduced; the per-engine binary reads go through the
+providers-side `engineBinary` (drift row 12).
+
+**Line-count report (task step 3).** Baseline `b48c426` via
+`git show b48c426:<path> | wc -l`; "now" is this commit's working tree.
+Engine paths are relative to `packages/providers/src/engines/`.
+
+| File | b48c426 | now | delta |
+|---|---|---|---|
+| `packages/core/src/adapter.ts` | 452 | 1,050 | +598 |
+| `ninfer/ninferAdapter.ts` | 468 | 332 | −136 |
+| `hyperqwen/hyperqwenAdapter.ts` | 152 | 108 | −44 |
+| `llamacpp/llamacppAdapter.ts` | 336 | 207 | −129 |
+| `infernix/infernixAdapter.ts` | 291 | 182 | −109 |
+| `strata/strataAdapter.ts` | 541 | 493 | −48 |
+| `basalt/basaltAdapter.ts` | 545 | 410 | −135 |
+| six adapters together | 2,333 | 1,732 | −601 |
+
+**Drift-table completeness (task step 5).** All 18 rows were walked. Rows
+1-9, 12, and 14-18 already carried the closing task or a written verdict;
+row 10 (model download, closed by TASK-014), row 11 (launch signature,
+closed by TASK-016), and row 13 (config file, closed by TASK-015) gained
+their pointers in this commit. Every row now names the task that closed it
+or a recorded verdict, and the parity blocks name their rows (rows 2, 5, 6,
+8, 9 have dedicated drift blocks or per-engine pins; the shared-flow rows
+are pinned by the engine suites and the core specs). The two kept items are
+verdicts, not open drift: row 5's Strata parity block stays skipped with
+the TASK-012 premise, and row 8's Strata poll loop is kept by TASK-017
+(finding 4). The parity spec carries the matching three skips before and
+after this task.
+
 ## Dependencies
 
 - TASK-002 depends on TASK-001 (baseline recorded before new specs land).
@@ -1290,3 +1423,84 @@ deleted functions). Tracked `lib` emit lands with the `src` changes;
 - TASK-017 reviews the Phase 3 commits only.
 - TASK-018 depends on TASK-017.
 - TASK-019 is the final gate and depends on everything.
+
+## Completion summary (TASK-019, 2026-12-01)
+
+**Final gates** (this commit's tree, run in order):
+
+| Gate | Result |
+|---|---|
+| `pnpm build` | pass (exit 0): `tsc -b --force`, `dsh/client.js` 151,176 bytes, `scripts/verify-emit.mjs` 620 tsc artifacts intact across 7 packages; a second `pnpm build` leaves `git status --porcelain` empty with the `lib/` emit committed |
+| `pnpm test` | pass (exit 0): 100 files, 1,931 passed, 3 skipped (the baseline snapshot at TASK-001 read 90 files / 1,730 tests, finding 11) |
+| `pnpm test:coverage` | pass (exit 0), clears the `vitest.config.ts` thresholds (lines 90 / functions 93 / branches 78 / statements 90); all-files rollup statements 96.00 / branches 87.06 / functions 96.08 / lines 96.55. `adapter.ts` 100/99.02/100/100 (the single partial is finding 28's recorded unreachable arm), `spec-render.ts` lines 100 (branch partials 120-123, 148, 199 outside finding 14's named lines), `models.ts` 99.04/97.43 (finding 32's race-guard line 302), `deploy-steps.ts` / `launch-command.ts` / `run-log.ts` / `hf-cache.ts` 100/100/100/100 |
+| `pnpm lint` | pass (exit 0): `eslint .` with no findings |
+| `prek run --files <all touched paths>` | pass; no workflow file changed, so no workflow input reached the prek `jactionlint` hook and the standalone `jactionlint` run the testing guide offers was not needed |
+
+The parity spec ran unchanged at 66 tests and its same 3 skips.
+
+**Line counts.** The baseline-versus-final table sits in the Phase 4 close
+notes above: `packages/core/src/adapter.ts` 452 to 1,050, the six engine
+adapters 2,333 to 1,732 (minus 601 lines of copied mechanics).
+
+**Drift rows.** 18 of 18 rows closed by a named task (rows 10, 11, and 13
+gained their missing pointers in this commit); 0 rows kept as engine
+divergence. Two sub-verdicts stay written into rows: row 5's skipped Strata
+parity block (TASK-012 premise) and row 8's kept Strata poll loop (TASK-017,
+finding 4).
+
+**Remaining skipped parity blocks** (3 cases, 2 blocks, unchanged before and
+after this task): the Strata row-5 drift block (2 cases; TASK-012's recorded
+premise that the gate-sync-only shape is unproducible for a bare wrapper
+name with no checkout) and the Hyper-Qwen row-8 health block (1 case;
+finding 21's permanent verdict that a compose deploy tracks no handle, so
+the early-exit rule has nothing to observe).
+
+**Deliberate behavior changes shipped** (task, commit):
+
+1. Infernix's tracked child entry drops with the child (TASK-007, `dde7cbf`):
+   the finding-2 recycled-pid fix; the row-2 parity block un-skipped and
+   passed.
+2. The base stop's named-container head reached Infernix and Basalt
+   (TASK-009, `a5ad27d`); neither renders a docker plan, so no observable
+   change.
+3. A docker plan on an imageless engine fails `'<id> ships no docker
+   image'` instead of the silent no-op spawn (TASK-011, `c5b554e`);
+   unreachable in production (finding 22's confirmation).
+4. Every process spawn resolves argv through the shared rule and stamps
+   `plan.argv` on difference (TASK-012, `5fcbf72`); rendered argv unchanged
+   for the six engines today.
+5. Strata's `plan.argv` stamps the resolved checkout wrapper and its
+   engine-directory hard-fail became the base `requiresEngineDirectory`
+   gate (TASK-012, `5fcbf72`): the finding-1 re-link fix.
+6. A compose plan on any engine runs the shared up rule (the TASK-012
+   dead-branch failure replaced by TASK-013, `5fcbf72` then `5c45ece`);
+   unreachable in production.
+7. The `download` progress beat fires only when a model download actually
+   runs, unifying NInfer, llama.cpp, and Infernix onto Basalt's rule
+   (TASK-014, `cdaf3b9`).
+8. The service's three `launchSignature?.()` optional calls became plain
+   calls (TASK-019, this commit), a no-op with the `undefined` handling
+   intact.
+
+**Follow-ups handed to the user:**
+
+- Finding 31: NInfer's unconditional pre-chat-template `download` beat. The
+  plan accepts the beat as it stands; gating it changes the progress-phase
+  sequence and is a behavior-change pass of its own (TASK-018 and TASK-019
+  verdicts recorded).
+- Finding 36: `models.ts` `modelEntriesForEngine` and
+  `modelCacheEntriesForEngine` hold per-engine extension tables beside the
+  `isLocalArtifactName` lists. A future pass should have each engine
+  declare one list and both readers consume it. No task owns it here.
+- Test-tree typecheck (finding 18's recommendation): the throwaway pass over
+  `packages/{core,service,providers}/tests` reports 126 pre-existing errors
+  after this task's fixture fixes: fixture `LaunchPlan` literals still
+  missing `engineId` in several `renderLaunch` returns and plan objects,
+  `expect(...rejects)` object shapes against `LocalInferError`,
+  `exactOptionalPropertyTypes` literal mismatches, and `undefined`-as-index
+  reads (0 override errors left). A tests-including typecheck script is the
+  repo test-infra fix.
+- `spec-render.ts` branch partials outside finding 14's named lines
+  (`customArgEnv` guards 120-123, `envFromSpecs` 148, the `toConfig`
+  nullish fallback 199) and the `models.ts` 302 race-guard catch: recorded
+  verdicts; the thresholds pass with them.

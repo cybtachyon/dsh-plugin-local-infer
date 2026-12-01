@@ -68,7 +68,7 @@ class SurfaceAdapter extends EngineAdapter {
     return { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
   }
 
-  async healthCheck() {
+  override async healthCheck() {
     return { healthy: true }
   }
 
@@ -76,7 +76,7 @@ class SurfaceAdapter extends EngineAdapter {
     return { ok: true }
   }
 
-  async stop() {
+  override async stop() {
     /* nothing to stop */
   }
 }

@@ -1,8 +1,15 @@
 /**
  * The pure, framework-free domain model for the dsh local-inference plugin.
- * Every engine and model composes these same primitives; the estimator and the
- * guideline engine consume the declarations a ParameterSpec carries, so a new
- * engine, model, or rule is data and a thin subclass, never a core rewire.
+ * Every engine and model composes these same primitives; the `EngineAdapter`
+ * base owns the engine lifecycle as template methods (the deploy dispatch for
+ * process, docker, and compose plans, health polling, the stop sequence, child
+ * tracking, the model-artifact download, the config-file render and write, and
+ * the port, build-mode, container-name, health-URL, and launch-signature
+ * resolutions), and an engine subclass supplies the parameter surface, the
+ * rendering, and the declarations behind its protected hooks, so a new engine,
+ * model, or rule is data and a thin subclass, never a core rewire. The
+ * estimator and the guideline engine consume the declarations a ParameterSpec
+ * carries.
  * @module dsh-plugin-local-infer/core
  */
 export { detectHardware, parseNvidiaSmiGpu, } from "./hardware.js";
