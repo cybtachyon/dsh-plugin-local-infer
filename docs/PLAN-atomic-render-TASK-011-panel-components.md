@@ -1,0 +1,17 @@
+# TASK-011 - Move the three store panels into the component tier
+
+Move into `packages/client/src/render/02-components/`, each owning its own styles (Questionnaire
+Q2b) and each keeping the `store` prop contract (Questionnaire Q3):
+
+- `DepsPanel.tsx`, with `DEPS_ROW_STYLE` and `INSTALL_BLOCK_STYLE` relocated out of `styles.ts` into
+  the file.
+- `CustomArgsPanel.tsx`, with `CUSTOM_ARGS_GRID_STYLE`, `CUSTOM_ARGS_HEADER_STYLE`, and
+  `CUSTOM_ARGS_BUTTONS_STYLE` relocated into the file.
+- `LogsPanel.tsx`, with the log-pane styles it declares inline relocated into named constants in the
+  file.
+
+Update `Card.tsx` and the three specs' import paths.
+
+**Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
+packages/client/tests/depspanel.spec.ts packages/client/tests/customargs.spec.ts
+packages/client/tests/logspanel.spec.ts` green; `pnpm build` output committed.

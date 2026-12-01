@@ -1,0 +1,14 @@
+# TASK-017 - Move the Orchestrator card into the layout tier
+
+Move `packages/client/src/OrchestratorCard.tsx` to
+`packages/client/src/render/03-layouts/OrchestratorCard.tsx`.
+
+- `FIELD_LABEL_STYLE` and `PROMPT_TEXTAREA_STYLE` stay declared in this file (they are read nowhere
+  else).
+- `CARD_STYLE` now comes from `03-layouts/Card.tsx`; `FOOTER_STYLE` from `02-components/Footer.tsx`.
+  If the orchestrator card reads `FOOTER_STYLE` only to right-align its Save button, reuse the
+  `Footer` component instead of the raw style, and say so in the commit message.
+- Update `plugin.ts` and the specs that name the module path.
+
+**Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
+packages/client/tests` green; `pnpm build` output committed.

@@ -1,0 +1,14 @@
+# TASK-009 - Move the Meter into the component tier
+
+Move `packages/client/src/render/Meter.tsx` to `packages/client/src/render/02-components/Meter.tsx`.
+
+- `SEGMENT_COLORS` and the `SegmentKey` alias move out of `styles.ts` into `Meter.tsx` itself: the
+  meter is their only reader (Questionnaire Q2b).
+- Move the meter's inline style literals (the bar, the segment strip, the legend rows) into named
+  constants inside `Meter.tsx`; a literal used twice stops being a literal.
+- Update `Card.tsx`, `meter.spec.ts`, `styles.spec.ts` (the palette pin travels with the palette), and
+  `card.spec.ts`.
+
+**Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
+packages/client/tests/meter.spec.ts packages/client/tests/styles.spec.ts` green; `pnpm build` output
+committed.
