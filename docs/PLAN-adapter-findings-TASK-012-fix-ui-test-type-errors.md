@@ -1,0 +1,43 @@
+# TASK-012: Fix the ui test type errors
+
+Finding C5, `packages/ui/tests`. Baseline: 23 errors under
+`packages/ui/tsconfig.tests.json` (TASK-008). This package's errors are the
+interesting kind: several name render-model fields the fixtures still assert, so
+each one is a possible live drift the gate was supposed to catch.
+
+## Baseline groups
+
+- `FormControl` has no `sliderMax` (TS2339, 5) in `form.spec.ts`: read
+  `packages/ui/src/viewmodels/*` and decide which side is stale before editing.
+  If the render model intentionally dropped `sliderMax`, the fixture stops
+  asserting it and the commit body says so; if a control lost a bound it should
+  still carry, record a follow-up finding instead of changing behavior here.
+- `GetOutcome` has no `detail` (TS2339, 2) in `get.spec.ts`; same rule.
+- `result.logs` possibly undefined (TS18048, 2) and `autoRebuild` read off
+  `never` (TS2339, 2) in `launch.spec.ts`: narrow the union the way production
+  code does.
+- `ui.spec.ts` route-observer signature (TS2322, 1), `summary.spec.ts` a
+  self-referential `const res` (TS7022, 1), two `TS2739` stub gaps, two
+  `TS2345`, one `TS4114` missing `override`, one `TS2379`
+  `exactOptionalPropertyTypes` literal, one `TS7022`.
+
+## Rules
+
+- Task-009 rules apply: fixtures and stubs get fixed, assertions and the test
+  count stay put, no suppression.
+- `packages/ui/tests/fixtures.ts` and `route-paths.ts` are shared helpers: a fix
+  there is preferred over per-file copies.
+- `packages/ui/tests/client.spec.ts` reads the committed `dsh/client.js`; do not
+  touch that file or `packages/client/src` in this task.
+
+## Definition of Done
+
+- `tsc -b packages/ui/tsconfig.tests.json` exits 0.
+- `pnpm test` green with the same ui test count; `pnpm lint` green.
+- The commit body lists each render-model mismatch found and which side was
+  stale, plus any follow-up finding raised.
+
+## Question answer
+
+- Question 4: all eight packages enter the gate; every error gets a real fix, no
+  suppressions.
