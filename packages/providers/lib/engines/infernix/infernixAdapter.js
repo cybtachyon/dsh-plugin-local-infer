@@ -48,11 +48,8 @@ const INFERNIX_BINARY = {
 export class InfernixAdapter extends EngineAdapter {
     id = 'infernix';
     supports = { docker: false, local: true };
-    host;
-    children = new Map();
     constructor(host = nodeLifecycleHost) {
-        super();
-        this.host = host;
+        super(host);
     }
     parameters() {
         return INFERNIX_PARAMETERS;
@@ -169,19 +166,19 @@ export class InfernixAdapter extends EngineAdapter {
         if (!download.ok)
             return withLogs(download);
         const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {}, engineDir);
-        this.children.set(this.planKey(plan), handle);
+        this.track(plan, handle);
         return withLogs({ ok: true, handle });
     }
     async healthCheck(plan, options) {
         // The tracked handle rides into the poll, so a child that exits (a
         // crash) ends the poll early with a failed result.
-        return pollHealth(this.host, plan, options, this.children.get(this.planKey(plan)));
+        return pollHealth(this.host, plan, options, this.tracked(plan));
     }
     async stop(plan, log) {
-        const handle = this.children.get(this.planKey(plan));
+        const handle = this.tracked(plan);
         if (handle !== undefined) {
             handle.kill();
-            this.children.delete(this.planKey(plan));
+            this.untrack(plan);
             return;
         }
         // No tracked child (an engine a DSH restart re-adopted): signal the pid

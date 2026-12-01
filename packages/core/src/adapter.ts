@@ -1,3 +1,4 @@
+import { trackChild } from './deploy-steps.ts'
 import type { CommandOutcome } from './deps.ts'
 import type { Config } from './config.ts'
 import type { DebugLogger } from './debug.ts'
@@ -440,6 +441,27 @@ export abstract class EngineAdapter {
    */
   launchSignature?(config?: Config): EngineLaunchSignature | undefined
 
+  /** The LifecycleHost the adapter drives its run, spawn, and fetch steps through. */
+  protected readonly host: LifecycleHost
+
+  /**
+   * The engine processes this adapter spawned, keyed by planKey: track
+   * fills it, tracked reads it, and untrack or the child's own exit empties
+   * it.
+   */
+  protected readonly children: Map<string, ProcessHandle> = new Map()
+
+  /**
+   * EngineAdapter binds the LifecycleHost the adapter drives its deploy,
+   * health-check, and stop steps through, and starts the children map empty.
+   * Every subclass supplies its own host: each concrete adapter's
+   * constructor defaults its host parameter to the node host and forwards
+   * it here, and the test fixtures forward a stub.
+   */
+  protected constructor(host: LifecycleHost) {
+    this.host = host
+  }
+
   /**
    * planKey is the children-map key an adapter tracks a spawned engine
    * process under: the plan's engine id and port, the pair that identifies
@@ -448,5 +470,27 @@ export abstract class EngineAdapter {
    */
   protected planKey(plan: LaunchPlan): string {
     return `${plan.engineId}:${plan.port}`
+  }
+
+  /**
+   * track records a spawned handle for a plan through the shared trackChild
+   * rule: the map entry dies with the child, so a later stop never signals
+   * a pid a recycled process has taken over.
+   */
+  protected track(plan: LaunchPlan, handle: ProcessHandle): void {
+    trackChild(this.children, this.planKey(plan), handle)
+  }
+
+  /**
+   * tracked returns the handle recorded for a plan, or undefined when the
+   * adapter tracks no live child for it (never spawned, or the child ended).
+   */
+  protected tracked(plan: LaunchPlan): ProcessHandle | undefined {
+    return this.children.get(this.planKey(plan))
+  }
+
+  /** untrack drops the entry recorded for a plan once its stop killed the handle. */
+  protected untrack(plan: LaunchPlan): void {
+    this.children.delete(this.planKey(plan))
   }
 }

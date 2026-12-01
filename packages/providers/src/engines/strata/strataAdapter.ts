@@ -30,7 +30,6 @@ import {
   flagsFromSpecs,
   logHealthPoll,
   stopProcessPlan,
-  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -48,7 +47,6 @@ import type {
   LaunchProgress,
   LifecycleHost,
   ParameterSpec,
-  ProcessHandle,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
@@ -162,12 +160,9 @@ export function strataServedModelId(body: string): string | undefined {
 export class StrataAdapter extends EngineAdapter {
   readonly id = 'strata'
   readonly supports = { docker: true, local: true, binary: true }
-  private readonly host: LifecycleHost
-  private readonly children = new Map<string, ProcessHandle>()
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super()
-    this.host = host
+    super(host)
   }
 
   parameters(): readonly ParameterSpec[] {
@@ -358,7 +353,7 @@ export class StrataAdapter extends EngineAdapter {
         }
       }
       const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {})
-      trackChild(this.children, this.planKey(plan), handle)
+      this.track(plan, handle)
       return { ok: true, handle }
     }
     if (plan.kind === 'process') {
@@ -427,7 +422,7 @@ export class StrataAdapter extends EngineAdapter {
           ? [join(engineDir, argv[0] ?? 'setup.sh'), ...argv.slice(1)]
           : argv
       const handle = this.host.spawn(spawnArgv, plan.env ?? {}, engineDir)
-      trackChild(this.children, this.planKey(plan), handle)
+      this.track(plan, handle)
       return withLogs({ ok: true, handle })
     }
     // A compose plan is a no-op for Strata.
@@ -451,7 +446,7 @@ export class StrataAdapter extends EngineAdapter {
       // The tracked handle is read before the loop: trackChild drops the map
       // entry when the child ends, so a late read would miss the exit state
       // the early-exit check needs.
-      const handle = this.children.get(this.planKey(plan))
+      const handle = this.tracked(plan)
       let last: FetchResult = { status: 0, ok: false }
       let lastPreReady: 'downloading' | 'starting' | null = null
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -512,10 +507,10 @@ export class StrataAdapter extends EngineAdapter {
     if (plan.kind === 'process' && plan.argv?.[0] === 'strata') {
       await auditRun(this.host, 'strata launch --stop', log)
     }
-    const handle = this.children.get(this.planKey(plan))
+    const handle = this.tracked(plan)
     if (handle !== undefined) {
       handle.kill()
-      this.children.delete(this.planKey(plan))
+      this.untrack(plan)
       return
     }
     // No tracked child (an engine a DSH restart re-adopted): signal the pid

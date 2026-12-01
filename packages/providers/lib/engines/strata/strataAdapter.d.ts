@@ -73,8 +73,6 @@ export declare class StrataAdapter extends EngineAdapter {
         local: boolean;
         binary: boolean;
     };
-    private readonly host;
-    private readonly children;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {

@@ -43,11 +43,9 @@ import { HYPERQWEN_PARAMETERS } from './hyperqwen.ts'
 export class HyperQwenAdapter extends EngineAdapter {
   readonly id = 'hyperqwen'
   readonly supports = { docker: true, local: false }
-  private readonly host: LifecycleHost
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super()
-    this.host = host
+    super(host)
   }
 
   parameters(): readonly ParameterSpec[] {

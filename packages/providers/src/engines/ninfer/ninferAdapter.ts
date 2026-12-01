@@ -31,7 +31,6 @@ import {
   pollHealth,
   resolveLaunchArgv,
   stopProcessPlan,
-  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -48,7 +47,6 @@ import type {
   LaunchProgress,
   LifecycleHost,
   ParameterSpec,
-  ProcessHandle,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
@@ -141,12 +139,9 @@ export const NINFER_DOCKER_IMAGE = 'ghcr.io/iamwavecut/ninfer-all'
 export class NInferAdapter extends EngineAdapter {
   readonly id = 'ninfer'
   readonly supports = { docker: true, local: true }
-  private readonly host: LifecycleHost
-  private readonly children = new Map<string, ProcessHandle>()
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super()
-    this.host = host
+    super(host)
   }
 
   parameters(): readonly ParameterSpec[] {
@@ -319,7 +314,7 @@ export class NInferAdapter extends EngineAdapter {
       // the build-tree relative binary.
       plan.argv = resolvedArgv
       const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir)
-      trackChild(this.children, this.planKey(plan), handle)
+      this.track(plan, handle)
       return withLogs({ ok: true, handle })
     }
     if (plan.kind === 'docker') {
@@ -340,7 +335,7 @@ export class NInferAdapter extends EngineAdapter {
         }
       }
       const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {})
-      trackChild(this.children, this.planKey(plan), handle)
+      this.track(plan, handle)
       return { ok: true, handle }
     }
     // NInfer renders process and docker plans; a compose plan is a no-op.
@@ -350,17 +345,17 @@ export class NInferAdapter extends EngineAdapter {
   async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
     // The tracked handle rides into the poll, so a child that exits (a
     // crash) ends the poll early with a failed result.
-    return pollHealth(this.host, plan, options, this.children.get(this.planKey(plan)))
+    return pollHealth(this.host, plan, options, this.tracked(plan))
   }
 
   async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
     if (plan.kind === 'docker' && plan.containerName !== undefined) {
       await auditRun(this.host, `docker stop ${plan.containerName}`, log)
     }
-    const handle = this.children.get(this.planKey(plan))
+    const handle = this.tracked(plan)
     if (handle !== undefined) {
       handle.kill()
-      this.children.delete(this.planKey(plan))
+      this.untrack(plan)
       return
     }
     // No tracked child (an engine a DSH restart re-adopted): signal the pid

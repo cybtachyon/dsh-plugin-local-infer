@@ -33,8 +33,6 @@ export declare class InfernixAdapter extends EngineAdapter {
         docker: boolean;
         local: boolean;
     };
-    private readonly host;
-    private readonly children;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {

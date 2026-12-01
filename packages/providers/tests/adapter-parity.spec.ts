@@ -506,11 +506,14 @@ describe('docker deploy: the spawned container is tracked and dropped on exit', 
   }
 })
 
-describe.skip('infernix drift: the raw children.set keeps a dead handle tracked (drift row 2)', () => {
-  // PLAN-adapter-base.md drift row 2 (pre-existing finding 2): Infernix
-  // spawns with a raw children.set instead of trackChild, so the entry
-  // survives the child's exit and a later stop signals a possibly-recycled
-  // pid. The tracking seam lands with TASK-007; un-skip it there.
+describe('infernix deploy: the spawned process is tracked and dropped on exit', () => {
+  // The unified drift row 2 (pre-existing finding 2): Infernix now spawns
+  // through the base track seam (trackChild), so the entry drops when the
+  // child ends and a later stop signals nothing rather than a possibly
+  // recycled pid. TASK-007 landed the seam and joined Infernix to the rule
+  // the other four engines already followed; the block above
+  // ('docker deploy: the spawned container is tracked and dropped on
+  // exit') is this case's docker twin.
   it('infernix: the stop after the tracked child exits signals no handle again', async () => {
     const { host, state } = stubHost()
     const adapter = INFERNIX.adapter(host)

@@ -6,17 +6,37 @@ import type {
   HealthResult,
   HardwareProfile,
   LaunchPlan,
+  LifecycleHost,
   ParameterForm,
   ParameterSpec,
+  ProcessExitInfo,
+  ProcessHandle,
 } from '../src/index.ts'
 
 const HW: HardwareProfile = { dockerAvailable: false, wsl2: false, os: 'linux', cpuThreads: 4 }
 const PLAN: LaunchPlan = { kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
 
+/**
+ * HOST is the LifecycleHost the stub adapter binds through the base
+ * constructor: the suite drives only the overridden methods, so no step
+ * ever runs, spawns, or fetches through it.
+ */
+const HOST: LifecycleHost = {
+  run: async () => ({ ok: true }),
+  spawn: () => {
+    throw new Error('the fixture host is never spawned through')
+  },
+  fetch: async () => ({ status: 200, ok: true }),
+}
+
 /** A minimal concrete adapter proving the abstract contract is satisfiable. */
 class StubAdapter extends EngineAdapter {
   readonly id = 'stub'
   readonly supports = { docker: true, local: true }
+
+  constructor() {
+    super(HOST)
+  }
 
   parameters(): ParameterSpec[] {
     return [{
@@ -53,6 +73,45 @@ describe('core domain model', () => {
     expect(await adapter.deploy(PLAN)).toEqual({ ok: true })
     expect(await adapter.healthCheck(PLAN)).toMatchObject({ healthy: true, status: 200 })
     await expect(adapter.stop(PLAN)).resolves.toBeUndefined()
+  })
+
+  it('tracks, reads, and drops a spawned handle through the base members', () => {
+    // The base track/tracked/untrack seam (TASK-007): the protected members
+    // read through a subclass, so the pin prices the map rule itself, the
+    // same rule every engine's deploy and stop now share.
+    class TrackingAdapter extends StubAdapter {
+      trackHandle(plan: LaunchPlan, handle: ProcessHandle): void {
+        this.track(plan, handle)
+      }
+      trackedHandle(plan: LaunchPlan): ProcessHandle | undefined {
+        return this.tracked(plan)
+      }
+      untrackHandle(plan: LaunchPlan): void {
+        this.untrack(plan)
+      }
+    }
+    const adapter = new TrackingAdapter()
+    const plan: LaunchPlan = { ...PLAN, engineId: 'stub' }
+    const exits: ((exit: ProcessExitInfo) => void)[] = []
+    const handle: ProcessHandle = {
+      pid: 4242,
+      kill: () => undefined,
+      onExit: (listener) => {
+        exits.push(listener)
+      },
+    }
+    adapter.trackHandle(plan, handle)
+    expect(adapter.trackedHandle(plan)).toBe(handle)
+    // The shared trackChild rule: the child's exit report drops the entry,
+    // so a later stop finds nothing instead of a possibly recycled pid.
+    for (const listener of exits) {
+      listener({ code: null, signal: 'SIGKILL' })
+    }
+    expect(adapter.trackedHandle(plan)).toBeUndefined()
+    // untrack is stop's own removal path after it killed the handle.
+    adapter.trackHandle(plan, handle)
+    adapter.untrackHandle(plan)
+    expect(adapter.trackedHandle(plan)).toBeUndefined()
   })
 
   it('keeps the form union closed to the six control kinds', () => {

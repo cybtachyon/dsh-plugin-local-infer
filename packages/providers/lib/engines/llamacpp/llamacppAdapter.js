@@ -9,7 +9,7 @@
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacppAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { EngineAdapter, auditRun, autoRebuildEnabled, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
+import { EngineAdapter, auditRun, autoRebuildEnabled, customArgFlags, flagsFromSpecs, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, stopProcessPlan, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { LLAMACPP_MODEL_ARTIFACTS, LLAMACPP_PARAMETERS, llamaCppModelKey, } from "./llamacpp.js";
@@ -52,11 +52,8 @@ function llamaCppArtifact(modelKey) {
 export class LlamaCppAdapter extends EngineAdapter {
     id = 'llamacpp';
     supports = { docker: true, local: true };
-    host;
-    children = new Map();
     constructor(host = nodeLifecycleHost) {
-        super();
-        this.host = host;
+        super(host);
     }
     parameters() {
         return LLAMACPP_PARAMETERS;
@@ -191,7 +188,7 @@ export class LlamaCppAdapter extends EngineAdapter {
             if (!download.ok)
                 return withLogs(download);
             const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {}, engineDir);
-            trackChild(this.children, this.planKey(plan), handle);
+            this.track(plan, handle);
             return withLogs({ ok: true, handle });
         }
         if (plan.kind === 'docker') {
@@ -208,7 +205,7 @@ export class LlamaCppAdapter extends EngineAdapter {
                 }
             }
             const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {});
-            trackChild(this.children, this.planKey(plan), handle);
+            this.track(plan, handle);
             return { ok: true, handle };
         }
         // llama.cpp renders process and docker plans; a compose plan is a no-op.
@@ -217,16 +214,16 @@ export class LlamaCppAdapter extends EngineAdapter {
     async healthCheck(plan, options) {
         // The tracked handle rides into the poll, so a child that exits (a
         // crash) ends the poll early with a failed result.
-        return pollHealth(this.host, plan, options, this.children.get(this.planKey(plan)));
+        return pollHealth(this.host, plan, options, this.tracked(plan));
     }
     async stop(plan, log) {
         if (plan.kind === 'docker' && plan.containerName !== undefined) {
             await auditRun(this.host, `docker stop ${plan.containerName}`, log);
         }
-        const handle = this.children.get(this.planKey(plan));
+        const handle = this.tracked(plan);
         if (handle !== undefined) {
             handle.kill();
-            this.children.delete(this.planKey(plan));
+            this.untrack(plan);
             return;
         }
         // No tracked child (an engine a DSH restart re-adopted): signal the pid

@@ -7,6 +7,7 @@ import { EngineAdapter } from 'dsh-plugin-local-infer/core'
 import type {
   Config,
   HardwareProfile,
+  LifecycleHost,
   ParameterSpec,
   Preset,
   PresetSource,
@@ -21,10 +22,27 @@ const HW: HardwareProfile = {
   gpu: { name: 'NVIDIA GeForce RTX 3090', vramGiB: 24, sm: 86 },
 }
 
+/**
+ * HOST is the LifecycleHost the fixture adapter binds through the base
+ * constructor: the resolver reads only its parameters, so no step ever
+ * runs, spawns, or fetches through it.
+ */
+const HOST: LifecycleHost = {
+  run: async () => ({ ok: true }),
+  spawn: () => {
+    throw new Error('the fixture host is never spawned through')
+  },
+  fetch: async () => ({ status: 200, ok: true }),
+}
+
 /** An adapter whose surface carries two spec defaults the resolver floors on. */
 class SurfaceAdapter extends EngineAdapter {
   readonly id = 'ninfer'
   readonly supports = { docker: true, local: true }
+
+  constructor() {
+    super(HOST)
+  }
 
   parameters(): ParameterSpec[] {
     return [

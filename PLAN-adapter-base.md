@@ -83,7 +83,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
 
 ### Phase 3 - Base build-out and engine migration
 
- - [ ] [TASK-007-base-host-tracking](docs/PLAN-adapter-base-TASK-007-base-host-tracking.md)
+ - [x] [TASK-007-base-host-tracking](docs/PLAN-adapter-base-TASK-007-base-host-tracking.md)
  - [ ] [TASK-008-base-port-buildmode](docs/PLAN-adapter-base-TASK-008-base-port-buildmode.md)
  - [ ] [TASK-009-base-stop](docs/PLAN-adapter-base-TASK-009-base-stop.md)
  - [ ] [TASK-010-base-healthcheck](docs/PLAN-adapter-base-TASK-010-base-healthcheck.md)
@@ -159,8 +159,8 @@ already lives in the core base; every row below is carried per adapter.
 
 | # | Shared mechanic | Copies (file:line) | Verified drift |
 |---|---|---|---|
-| 1 | `host` field + `constructor(host = nodeLifecycleHost)` | all 6: engines/ninfer/ninferAdapter.ts:146-152, engines/hyperqwen/hyperqwenAdapter.ts:38-43, engines/llamacpp/llamacppAdapter.ts:98-104, engines/infernix/infernixAdapter.ts:92-98, engines/strata/strataAdapter.ts:164-170, engines/basalt/basaltAdapter.ts:231-237 | none: the six copies are identical |
-| 2 | `children` map + track on spawn | maps: ninfer:147, llamacpp:99, infernix:93, strata:165, basalt:232 (hyperqwen has no map, compose-only). `trackChild` (adapters.ts:758-772) called at ninfer:324,345; llamacpp:250,271; strata:360,429; basalt:435 | confirmed: infernix spawns with a raw `children.set` (infernix:226), so the entry is never dropped when the child ends and a later `stop` can signal a recycled pid |
+| 1 | `host` field + `constructor(host = nodeLifecycleHost)` | all 6: engines/ninfer/ninferAdapter.ts:146-152, engines/hyperqwen/hyperqwenAdapter.ts:38-43, engines/llamacpp/llamacppAdapter.ts:98-104, engines/infernix/infernixAdapter.ts:92-98, engines/strata/strataAdapter.ts:164-170, engines/basalt/basaltAdapter.ts:231-237 | none: the six copies are identical. Consolidated by TASK-007: the field lives on the base (`protected readonly host` + `protected constructor`), each adapter keeps `constructor(host: LifecycleHost = nodeLifecycleHost) { super(host) }` |
+| 2 | `children` map + track on spawn | maps: ninfer:147, llamacpp:99, infernix:93, strata:165, basalt:232 (hyperqwen has no map, compose-only). `trackChild` (adapters.ts:758-772) called at ninfer:324,345; llamacpp:250,271; strata:360,429; basalt:435 | confirmed: infernix spawns with a raw `children.set` (infernix:226), so the entry is never dropped when the child ends and a later `stop` can signal a recycled pid. Unified by TASK-007: the `children` map and the tracking now live on the base (`EngineAdapter.track/tracked/untrack`, all five maps deleted from the adapters), Infernix spawns through `track` like the rest, and the parity spec's row-2 drift block is un-skipped (suite 7 skips to 6) |
 | 3 | `port(config)` fallback | all 6: ninfer:378-382, hyperqwen:145-147, llamacpp:304-308, infernix:249-253, strata:536-540, basalt:540-544 | corrected: five inline the default literal; basalt names its constant `BASALT_DEFAULT_PORT` (engines/basalt/basalt.ts:61). Defaults: 18020 (ninfer, hyperqwen), 8080 (llamacpp, infernix, strata, basalt) |
 | 4 | `buildMode(config)` | ninfer:374-376, llamacpp:300-302, strata:526-534 | confirmed: ninfer and llamacpp carry the identical two-mode copy (default `local`); strata carries the three-mode copy defaulting to `binary`. Each method branches on it (renderLaunch, launchSignature, deploy) |
 | 5 | process deploy: engineDir extraction, `autoRebuild`-gated `syncEngineForDeploy`, `withLogs`, model download, argv resolve, spawn, track | ninfer:274-326, llamacpp:218-252, infernix:193-228, strata:363-431, basalt:358-437 | confirmed, plus a third variant: llamacpp:249 and infernix:225 spawn the raw `plan.argv` (never through `resolveLaunchArgv`, adapters.ts:782-797); ninfer resolves (:317) and stamps `plan.argv` (:322); basalt resolves (:428) and stamps (:433); strata hand-inlines `join(engineDir, argv[0] ?? 'setup.sh')` (:423-427), bypasses `resolveLaunchArgv`, and never stamps `plan.argv`, so its launch record keeps the relative wrapper. Strata also gates `engineDirectory` differently: the source build hard-fails without it (:385-394); the others only gate the sync step on it. NInfer runs an extra `resolveChatTemplate` step before the spawn (:310) |
@@ -192,6 +192,9 @@ mapping binds those tasks.
    the `requiresEngineDirectory` flag.
 2. Infernix tracks with a raw `children.set` (row 2), so an entry survives the
    child's exit and a later `stop` can signal a recycled pid. Owner: TASK-007.
+   Closed by TASK-007 (2026-11-30): Infernix now tracks through the base
+   `track`, the entry drops with the child, and the un-skipped parity block
+   pins it.
 3. llama.cpp and Infernix spawn raw `plan.argv` (row 5). Latent today, because
    their OS binary functions return bare `.exe` names; it becomes the re-link
    bug the moment those functions return build-tree paths the way NInfer's

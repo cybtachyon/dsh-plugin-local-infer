@@ -17,7 +17,7 @@
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { basename, join } from 'node:path';
-import { EngineAdapter, auditRun, autoRebuildEnabled, configContentWithModelPath, configFileFromSpecs, engineConfigFilePath, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, resolveLaunchArgv, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
+import { EngineAdapter, auditRun, autoRebuildEnabled, configContentWithModelPath, configFileFromSpecs, engineConfigFilePath, hfDownloadCommand, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, repoIdFromUrl, resolveLaunchArgv, stopProcessPlan, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBuildDir, syncEngineForDeploy } from "../../acquire.js";
 import { defaultModelFor, defaultModelsForEngine } from "../../model-defaults.js";
@@ -123,11 +123,8 @@ function basaltDownloadEntry(modelId, modelFile) {
 export class BasaltAdapter extends EngineAdapter {
     id = 'basalt';
     supports = { docker: false, local: true };
-    host;
-    children = new Map();
     constructor(host = nodeLifecycleHost) {
-        super();
-        this.host = host;
+        super(host);
     }
     parameters() {
         return BASALT_PARAMETERS;
@@ -308,7 +305,7 @@ export class BasaltAdapter extends EngineAdapter {
         // the build-tree relative binary.
         plan.argv = resolvedArgv;
         const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir);
-        trackChild(this.children, this.planKey(plan), handle);
+        this.track(plan, handle);
         return withLogs({ ok: true, handle });
     }
     /**
@@ -375,7 +372,7 @@ export class BasaltAdapter extends EngineAdapter {
         // tracked one) reads as failed. The tracked handle rides into the poll,
         // so a child that exits (a crash) ends the poll early with the failed
         // state the poll stamps.
-        const handle = this.children.get(this.planKey(plan));
+        const handle = this.tracked(plan);
         const result = await pollHealth(this.host, plan, options, handle);
         if (result.healthy) {
             return { ...result, state: 'ready' };
@@ -391,10 +388,10 @@ export class BasaltAdapter extends EngineAdapter {
     async stop(plan, log) {
         // The serve process is the tracked child: signal it and drop the entry,
         // so a later stop never signals a pid a recycled process has taken over.
-        const handle = this.children.get(this.planKey(plan));
+        const handle = this.tracked(plan);
         if (handle !== undefined) {
             handle.kill();
-            this.children.delete(this.planKey(plan));
+            this.untrack(plan);
             return;
         }
         // No tracked child (an engine a DSH restart re-adopted): signal the pid

@@ -20,7 +20,6 @@ export declare class HyperQwenAdapter extends EngineAdapter {
         docker: boolean;
         local: boolean;
     };
-    private readonly host;
     constructor(host?: LifecycleHost);
     parameters(): readonly ParameterSpec[];
     modelRef(_config: Config): {

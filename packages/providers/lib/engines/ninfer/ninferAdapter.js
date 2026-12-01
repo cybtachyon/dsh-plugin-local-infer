@@ -12,7 +12,7 @@
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninferAdapter
  */
 import { basename, dirname, join } from 'node:path';
-import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
+import { CHAT_TEMPLATE_FILE, EngineAdapter, auditRun, autoRebuildEnabled, chatTemplateArtifactPath, chatTemplatePresent, customArgFlags, flagsFromSpecs, hfChatTemplateCommand, hfDownloadCommand, hfHubCacheDirectory, hubCacheSnapshotFilePath, modelArtifactPresent, modelDownloadTarget, pollHealth, resolveLaunchArgv, stopProcessPlan, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { NINFER_PARAMETERS } from "./ninfer.js";
@@ -87,11 +87,8 @@ export const NINFER_DOCKER_IMAGE = 'ghcr.io/iamwavecut/ninfer-all';
 export class NInferAdapter extends EngineAdapter {
     id = 'ninfer';
     supports = { docker: true, local: true };
-    host;
-    children = new Map();
     constructor(host = nodeLifecycleHost) {
-        super();
-        this.host = host;
+        super(host);
     }
     parameters() {
         return NINFER_PARAMETERS;
@@ -253,7 +250,7 @@ export class NInferAdapter extends EngineAdapter {
             // the build-tree relative binary.
             plan.argv = resolvedArgv;
             const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir);
-            trackChild(this.children, this.planKey(plan), handle);
+            this.track(plan, handle);
             return withLogs({ ok: true, handle });
         }
         if (plan.kind === 'docker') {
@@ -270,7 +267,7 @@ export class NInferAdapter extends EngineAdapter {
                 }
             }
             const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {});
-            trackChild(this.children, this.planKey(plan), handle);
+            this.track(plan, handle);
             return { ok: true, handle };
         }
         // NInfer renders process and docker plans; a compose plan is a no-op.
@@ -279,16 +276,16 @@ export class NInferAdapter extends EngineAdapter {
     async healthCheck(plan, options) {
         // The tracked handle rides into the poll, so a child that exits (a
         // crash) ends the poll early with a failed result.
-        return pollHealth(this.host, plan, options, this.children.get(this.planKey(plan)));
+        return pollHealth(this.host, plan, options, this.tracked(plan));
     }
     async stop(plan, log) {
         if (plan.kind === 'docker' && plan.containerName !== undefined) {
             await auditRun(this.host, `docker stop ${plan.containerName}`, log);
         }
-        const handle = this.children.get(this.planKey(plan));
+        const handle = this.tracked(plan);
         if (handle !== undefined) {
             handle.kill();
-            this.children.delete(this.planKey(plan));
+            this.untrack(plan);
             return;
         }
         // No tracked child (an engine a DSH restart re-adopted): signal the pid

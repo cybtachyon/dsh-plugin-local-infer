@@ -18,10 +18,8 @@ import { HYPERQWEN_PARAMETERS } from "./hyperqwen.js";
 export class HyperQwenAdapter extends EngineAdapter {
     id = 'hyperqwen';
     supports = { docker: true, local: false };
-    host;
     constructor(host = nodeLifecycleHost) {
-        super();
-        this.host = host;
+        super(host);
     }
     parameters() {
         return HYPERQWEN_PARAMETERS;

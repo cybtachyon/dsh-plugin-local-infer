@@ -16,7 +16,7 @@
  * @module dsh-plugin-local-infer/providers/engines/strata/strataAdapter
  */
 import { join } from 'node:path';
-import { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, customArgFlags, delay, envFromSpecs, flagsFromSpecs, logHealthPoll, stopProcessPlan, trackChild, } from '../../../../core/lib/index.js';
+import { HEALTH_POLL_DEFAULT_MS, HEALTH_POLL_MAX_ATTEMPTS, EngineAdapter, auditRun, autoRebuildEnabled, customArgEnv, customArgFlags, delay, envFromSpecs, flagsFromSpecs, logHealthPoll, stopProcessPlan, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { STRATA_PARAMETERS, strataDefaults, strataModelKey, } from "./strata.js";
@@ -111,11 +111,8 @@ export function strataServedModelId(body) {
 export class StrataAdapter extends EngineAdapter {
     id = 'strata';
     supports = { docker: true, local: true, binary: true };
-    host;
-    children = new Map();
     constructor(host = nodeLifecycleHost) {
-        super();
-        this.host = host;
+        super(host);
     }
     parameters() {
         return STRATA_PARAMETERS;
@@ -284,7 +281,7 @@ export class StrataAdapter extends EngineAdapter {
                 }
             }
             const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {});
-            trackChild(this.children, this.planKey(plan), handle);
+            this.track(plan, handle);
             return { ok: true, handle };
         }
         if (plan.kind === 'process') {
@@ -351,7 +348,7 @@ export class StrataAdapter extends EngineAdapter {
                 ? [join(engineDir, argv[0] ?? 'setup.sh'), ...argv.slice(1)]
                 : argv;
             const handle = this.host.spawn(spawnArgv, plan.env ?? {}, engineDir);
-            trackChild(this.children, this.planKey(plan), handle);
+            this.track(plan, handle);
             return withLogs({ ok: true, handle });
         }
         // A compose plan is a no-op for Strata.
@@ -374,7 +371,7 @@ export class StrataAdapter extends EngineAdapter {
             // The tracked handle is read before the loop: trackChild drops the map
             // entry when the child ends, so a late read would miss the exit state
             // the early-exit check needs.
-            const handle = this.children.get(this.planKey(plan));
+            const handle = this.tracked(plan);
             let last = { status: 0, ok: false };
             let lastPreReady = null;
             for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -434,10 +431,10 @@ export class StrataAdapter extends EngineAdapter {
         if (plan.kind === 'process' && plan.argv?.[0] === 'strata') {
             await auditRun(this.host, 'strata launch --stop', log);
         }
-        const handle = this.children.get(this.planKey(plan));
+        const handle = this.tracked(plan);
         if (handle !== undefined) {
             handle.kill();
-            this.children.delete(this.planKey(plan));
+            this.untrack(plan);
             return;
         }
         // No tracked child (an engine a DSH restart re-adopted): signal the pid

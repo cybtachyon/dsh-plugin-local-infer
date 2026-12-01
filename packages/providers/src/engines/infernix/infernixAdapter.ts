@@ -43,7 +43,6 @@ import type {
   LaunchProgress,
   LifecycleHost,
   ParameterSpec,
-  ProcessHandle,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
 import { syncEngineForDeploy } from '../../acquire.ts'
@@ -87,12 +86,9 @@ const INFERNIX_BINARY: Record<'linux' | 'windows' | 'macos', () => string> = {
 export class InfernixAdapter extends EngineAdapter {
   readonly id = 'infernix'
   readonly supports = { docker: false, local: true }
-  private readonly host: LifecycleHost
-  private readonly children = new Map<string, ProcessHandle>()
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super()
-    this.host = host
+    super(host)
   }
 
   parameters(): readonly ParameterSpec[] {
@@ -221,21 +217,21 @@ export class InfernixAdapter extends EngineAdapter {
     const download = await this.downloadModel(plan, options?.onLog)
     if (!download.ok) return withLogs(download)
     const handle = this.host.spawn(plan.argv ?? [], plan.env ?? {}, engineDir)
-    this.children.set(this.planKey(plan), handle)
+    this.track(plan, handle)
     return withLogs({ ok: true, handle })
   }
 
   async healthCheck(plan: LaunchPlan, options?: HealthCheckOptions): Promise<HealthResult> {
     // The tracked handle rides into the poll, so a child that exits (a
     // crash) ends the poll early with a failed result.
-    return pollHealth(this.host, plan, options, this.children.get(this.planKey(plan)))
+    return pollHealth(this.host, plan, options, this.tracked(plan))
   }
 
   async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
-    const handle = this.children.get(this.planKey(plan))
+    const handle = this.tracked(plan)
     if (handle !== undefined) {
       handle.kill()
-      this.children.delete(this.planKey(plan))
+      this.untrack(plan)
       return
     }
     // No tracked child (an engine a DSH restart re-adopted): signal the pid

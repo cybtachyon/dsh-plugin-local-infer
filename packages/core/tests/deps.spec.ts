@@ -19,6 +19,7 @@ import type {
   DeployResult,
   HealthResult,
   LaunchPlan,
+  LifecycleHost,
   ParameterSpec,
 } from '../src/index.ts'
 
@@ -28,6 +29,19 @@ const HW: HardwareProfile = {
   dockerAvailable: true,
   wsl2: false,
   packageManager: 'apt',
+}
+
+/**
+ * HOST is the LifecycleHost the fixture adapters bind through the base
+ * constructor: the suites read only parameters and systemDeps, so no step
+ * ever runs, spawns, or fetches through it.
+ */
+const HOST: LifecycleHost = {
+  run: async () => ({ ok: true }),
+  spawn: () => {
+    throw new Error('the fixture host is never spawned through')
+  },
+  fetch: async () => ({ status: 200, ok: true }),
 }
 
 /** A stub dep whose probe and install block the suites control. */
@@ -98,6 +112,10 @@ describe('planDeps', () => {
     readonly id = 'stub'
     readonly supports = { docker: true, local: true }
 
+    constructor() {
+      super(HOST)
+    }
+
     parameters(): ParameterSpec[] {
       return []
     }
@@ -126,6 +144,10 @@ describe('planDeps', () => {
   class SilentAdapter extends EngineAdapter {
     readonly id = 'silent'
     readonly supports = { docker: true, local: true }
+
+    constructor() {
+      super(HOST)
+    }
 
     parameters(): ParameterSpec[] {
       return []

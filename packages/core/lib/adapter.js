@@ -1,3 +1,4 @@
+import { trackChild } from "./deploy-steps.js";
 /**
  * LaunchStep is the phase of a launch the card's Launch control prices: the
  * system-dependency install (prereqs), the model and git checkout download
@@ -72,6 +73,24 @@ export function autoRebuildEnabled(autoRebuild) {
  * from the config.
  */
 export class EngineAdapter {
+    /** The LifecycleHost the adapter drives its run, spawn, and fetch steps through. */
+    host;
+    /**
+     * The engine processes this adapter spawned, keyed by planKey: track
+     * fills it, tracked reads it, and untrack or the child's own exit empties
+     * it.
+     */
+    children = new Map();
+    /**
+     * EngineAdapter binds the LifecycleHost the adapter drives its deploy,
+     * health-check, and stop steps through, and starts the children map empty.
+     * Every subclass supplies its own host: each concrete adapter's
+     * constructor defaults its host parameter to the node host and forwards
+     * it here, and the test fixtures forward a stub.
+     */
+    constructor(host) {
+        this.host = host;
+    }
     /**
      * planKey is the children-map key an adapter tracks a spawned engine
      * process under: the plan's engine id and port, the pair that identifies
@@ -80,6 +99,25 @@ export class EngineAdapter {
      */
     planKey(plan) {
         return `${plan.engineId}:${plan.port}`;
+    }
+    /**
+     * track records a spawned handle for a plan through the shared trackChild
+     * rule: the map entry dies with the child, so a later stop never signals
+     * a pid a recycled process has taken over.
+     */
+    track(plan, handle) {
+        trackChild(this.children, this.planKey(plan), handle);
+    }
+    /**
+     * tracked returns the handle recorded for a plan, or undefined when the
+     * adapter tracks no live child for it (never spawned, or the child ended).
+     */
+    tracked(plan) {
+        return this.children.get(this.planKey(plan));
+    }
+    /** untrack drops the entry recorded for a plan once its stop killed the handle. */
+    untrack(plan) {
+        this.children.delete(this.planKey(plan));
     }
 }
 //# sourceMappingURL=adapter.js.map

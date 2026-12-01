@@ -33,6 +33,7 @@ import type {
   HardwareProfile,
   HealthResult,
   LaunchPlan,
+  LifecycleHost,
   ParameterSpec,
   Preset,
   ProcessExitInfo,
@@ -52,10 +53,23 @@ import type { EngineDeathEvent } from '../src/types.ts'
 
 const HW: HardwareProfile = { dockerAvailable: false, wsl2: false, os: 'linux', cpuThreads: 4 }
 
+/**
+ * HOST is the LifecycleHost the fixture adapters bind through the base
+ * constructor: every step they expose is overridden, so none of them ever
+ * runs, spawns, or fetches through it.
+ */
+const HOST: LifecycleHost = {
+  run: async () => ({ ok: true }),
+  spawn: () => {
+    throw new Error('the fixture host is never spawned through')
+  },
+  fetch: async () => ({ status: 200, ok: true }),
+}
+
 /** A minimal concrete adapter for exercising the engine registry. */
 class StubAdapter extends EngineAdapter {
   constructor(readonly id: string) {
-    super()
+    super(HOST)
   }
   readonly supports = { docker: true, local: true }
 
@@ -1586,7 +1600,7 @@ describe('ctx.localInfer in-flight launch and stop state machine', () => {
     private healthResolve: ((result: HealthResult) => void) | null = null
     private pendingResult: HealthResult | null = null
     constructor(readonly id: string, private readonly signature: EngineLaunchSignature) {
-      super()
+      super(HOST)
     }
     parameters(): ParameterSpec[] {
       return []

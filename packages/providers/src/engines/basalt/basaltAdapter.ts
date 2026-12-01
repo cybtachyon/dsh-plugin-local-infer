@@ -33,7 +33,6 @@ import {
   repoIdFromUrl,
   resolveLaunchArgv,
   stopProcessPlan,
-  trackChild,
 } from '../../../../core/lib/index.js'
 import type {
   CommandLogger,
@@ -51,7 +50,6 @@ import type {
   LifecycleHost,
   ModelDownloadSource,
   ParameterSpec,
-  ProcessHandle,
 } from '../../../../core/lib/index.js'
 import { nodeLifecycleHost } from '../../adapters.ts'
 import { engineBuildDir, syncEngineForDeploy } from '../../acquire.ts'
@@ -196,12 +194,9 @@ function basaltDownloadEntry(
 export class BasaltAdapter extends EngineAdapter {
   readonly id = 'basalt'
   readonly supports = { docker: false, local: true }
-  private readonly host: LifecycleHost
-  private readonly children = new Map<string, ProcessHandle>()
 
   constructor(host: LifecycleHost = nodeLifecycleHost) {
-    super()
-    this.host = host
+    super(host)
   }
 
   parameters(): readonly ParameterSpec[] {
@@ -400,7 +395,7 @@ export class BasaltAdapter extends EngineAdapter {
     // the build-tree relative binary.
     plan.argv = resolvedArgv
     const handle = this.host.spawn(resolvedArgv, plan.env ?? {}, engineDir)
-    trackChild(this.children, this.planKey(plan), handle)
+    this.track(plan, handle)
     return withLogs({ ok: true, handle })
   }
 
@@ -475,7 +470,7 @@ export class BasaltAdapter extends EngineAdapter {
     // tracked one) reads as failed. The tracked handle rides into the poll,
     // so a child that exits (a crash) ends the poll early with the failed
     // state the poll stamps.
-    const handle = this.children.get(this.planKey(plan))
+    const handle = this.tracked(plan)
     const result = await pollHealth(this.host, plan, options, handle)
     if (result.healthy) {
       return { ...result, state: 'ready' }
@@ -493,10 +488,10 @@ export class BasaltAdapter extends EngineAdapter {
   async stop(plan: LaunchPlan, log?: CommandLogger): Promise<void> {
     // The serve process is the tracked child: signal it and drop the entry,
     // so a later stop never signals a pid a recycled process has taken over.
-    const handle = this.children.get(this.planKey(plan))
+    const handle = this.tracked(plan)
     if (handle !== undefined) {
       handle.kill()
-      this.children.delete(this.planKey(plan))
+      this.untrack(plan)
       return
     }
     // No tracked child (an engine a DSH restart re-adopted): signal the pid
