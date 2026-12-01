@@ -26,3 +26,9 @@ never weaken); `pnpm build` output committed.
 (`renderButton`, `renderSelect`, `renderCheckbox`, `renderStateDot`, `renderPill`, `renderTag`,
 `renderTextShimmer`) from the `render/primitives.tsx` shim. Repoint them at the atoms in `01-atoms/`
 in this task; TASK-018 deletes the shim and can only do so once no tier imports it.
+
+**Follow-up (from the TASK-010 move):** the title-bar Logs control writes
+`{ color: <error>, ...GHOST_BUTTON }`, and `GHOST_BUTTON`'s `color: 'inherit'` is spread after the
+`color`, so the intended error paint never wins. ProviderList's Logs button (TASK-010) carries the
+same spelling. Extract the control here, keep today's rendered color, and leave a comment at the site
+that names the spread-order defect; the paint decision stays with TASK-022.
