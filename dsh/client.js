@@ -1423,6 +1423,103 @@ function TextInput(props) {
   );
 }
 
+// packages/client/src/render/02-components/ChatTemplateField.tsx
+var FIELD_COLUMN_STYLE = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 6,
+  flex: 1,
+  minWidth: 0
+};
+function ChatTemplateField(props) {
+  const { field, control, onValue, t } = props;
+  const value = field.value;
+  const options = control.options ?? [];
+  const isPreset = options.some((option) => String(option.value) === String(value));
+  const valueIsEmpty = value === void 0 || value === null || value === "";
+  const [customMode, setCustomMode] = react.useState(!valueIsEmpty && !isPreset);
+  const presetItems = [
+    { id: "", label: t.modelAuto },
+    ...options.map((option) => ({
+      id: String(option.value),
+      label: option.note ? option.label + " \xB7 " + option.note : option.label
+    })),
+    { id: "custom", label: t.custom }
+  ];
+  const presetValue = isPreset && !valueIsEmpty ? String(value) : customMode ? "custom" : "";
+  const presetLabel = presetItems.find((item) => item.id === presetValue)?.label ?? t.modelAuto;
+  const customValue = valueIsEmpty ? "" : String(value);
+  const selectId = "dsh-li-" + field.key;
+  const customId = "dsh-li-" + field.key + "-custom";
+  const presetSelect = renderSelect({
+    value: presetValue,
+    label: presetLabel,
+    items: presetItems,
+    id: selectId,
+    onSelect: (id) => {
+      if (id === "custom") {
+        setCustomMode(true);
+        if (valueIsEmpty || isPreset) {
+          onValue(field.key, "");
+        }
+      } else if (id === "") {
+        setCustomMode(false);
+        onValue(field.key, void 0);
+      } else {
+        setCustomMode(false);
+        onValue(field.key, id);
+      }
+    },
+    ...field.disabled ? { disabled: true } : {}
+  });
+  return /* @__PURE__ */ react.createElement("div", { style: FIELD_COLUMN_STYLE }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
+    "input",
+    {
+      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: DISABLED_OPACITY } : {} },
+      id: customId,
+      type: "text",
+      value: customValue,
+      placeholder: "local path or HF repo reference",
+      disabled: field.disabled,
+      onChange: (event) => onValue(field.key, event.target.value)
+    }
+  )) : null);
+}
+
+// packages/client/src/render/02-components/ChatTemplateStatusRow.tsx
+var STATUS_ROW_STYLE = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  marginTop: 4
+};
+var COMMAND_TEXT_STYLE = {
+  flex: 1,
+  minWidth: 0,
+  fontSize: 12,
+  wordBreak: "break-all",
+  fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
+};
+var NOTE_STYLE = { fontSize: 12 };
+function ChatTemplateStatusRow(props) {
+  const { status, cell, onDownload, t } = props;
+  if (status.present) {
+    return null;
+  }
+  const busy = cell.status === "pending";
+  const note = cell.status === "ok" ? t.templateDownloaded : cell.status === "error" ? t.templateDownloadFailed + (cell.detail !== "" ? ": " + cell.detail : "") : "";
+  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: STATUS_ROW_STYLE }, /* @__PURE__ */ react.createElement("span", { style: COMMAND_TEXT_STYLE }, (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand), status.hfCli ? /* @__PURE__ */ react.createElement(
+    ProcessButton,
+    {
+      busy,
+      label: t.templateDownload,
+      busyLabel: t.templateDownloading,
+      variant: "ghost",
+      onClick: onDownload
+    }
+  ) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, note) : null);
+}
+
 // packages/client/src/render/02-components/CustomArgsPanel.tsx
 var CUSTOM_ARGS_GRID_STYLE = {
   display: "grid",
@@ -3439,91 +3536,7 @@ function downloadTemplate(store, repo) {
   });
 }
 
-// packages/client/src/render/ChatTemplateField.tsx
-function ChatTemplateField(props) {
-  const { field, control, onValue, t } = props;
-  const value = field.value;
-  const options = control.options ?? [];
-  const isPreset = options.some((option) => String(option.value) === String(value));
-  const valueIsEmpty = value === void 0 || value === null || value === "";
-  const [customMode, setCustomMode] = react.useState(!valueIsEmpty && !isPreset);
-  const presetItems = [
-    { id: "", label: t.modelAuto },
-    ...options.map((option) => ({
-      id: String(option.value),
-      label: option.note ? option.label + " \xB7 " + option.note : option.label
-    })),
-    { id: "custom", label: t.custom }
-  ];
-  const presetValue = isPreset && !valueIsEmpty ? String(value) : customMode ? "custom" : "";
-  const presetLabel = presetItems.find((item) => item.id === presetValue)?.label ?? t.modelAuto;
-  const customValue = valueIsEmpty ? "" : String(value);
-  const selectId = "dsh-li-" + field.key;
-  const customId = "dsh-li-" + field.key + "-custom";
-  const presetSelect = renderSelect({
-    value: presetValue,
-    label: presetLabel,
-    items: presetItems,
-    id: selectId,
-    onSelect: (id) => {
-      if (id === "custom") {
-        setCustomMode(true);
-        if (valueIsEmpty || isPreset) {
-          onValue(field.key, "");
-        }
-      } else if (id === "") {
-        setCustomMode(false);
-        onValue(field.key, void 0);
-      } else {
-        setCustomMode(false);
-        onValue(field.key, id);
-      }
-    },
-    ...field.disabled ? { disabled: true } : {}
-  });
-  return /* @__PURE__ */ react.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 0 } }, /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: selectId }, t.chatTemplatePreset), presetSelect), customMode ? /* @__PURE__ */ react.createElement("div", { style: ROW_STYLE }, /* @__PURE__ */ react.createElement("label", { style: LABEL_STYLE, htmlFor: customId }, t.customChatTemplate), /* @__PURE__ */ react.createElement(
-    "input",
-    {
-      style: { ...INPUT_STYLE, ...field.disabled ? { opacity: 0.5 } : {} },
-      id: customId,
-      type: "text",
-      value: customValue,
-      placeholder: "local path or HF repo reference",
-      disabled: field.disabled,
-      onChange: (event) => onValue(field.key, event.target.value)
-    }
-  )) : null);
-}
-function ChatTemplateStatusRow(props) {
-  const { status, cell, onDownload, t } = props;
-  if (status.present) {
-    return null;
-  }
-  const busy = cell.status === "pending";
-  const note = cell.status === "ok" ? t.templateDownloaded : cell.status === "error" ? t.templateDownloadFailed + (cell.detail !== "" ? ": " + cell.detail : "") : "";
-  return /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, marginTop: 4 } }, /* @__PURE__ */ react.createElement(
-    "span",
-    {
-      style: {
-        flex: 1,
-        minWidth: 0,
-        fontSize: 12,
-        wordBreak: "break-all",
-        fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)"
-      }
-    },
-    (status.hfCli ? t.hfCliDetected : t.noHfCli) + " " + status.downloadCommand
-  ), status.hfCli ? /* @__PURE__ */ react.createElement(
-    ProcessButton,
-    {
-      busy,
-      label: t.templateDownload,
-      busyLabel: t.templateDownloading,
-      variant: "ghost",
-      onClick: onDownload
-    }
-  ) : null), note !== "" ? /* @__PURE__ */ react.createElement("div", { style: { fontSize: 12 } }, note) : null);
-}
+// packages/client/src/render/02-components/useChatTemplateAutoDownload.ts
 function useChatTemplateAutoDownload(store) {
   const status = store.getSnapshot().summary?.chatTemplateStatus ?? null;
   const repo = status?.repo ?? "";
@@ -4308,7 +4321,7 @@ var PROMPT_TEXTAREA_STYLE = {
   colorScheme: "light dark",
   resize: "vertical"
 };
-var NOTE_STYLE = {
+var NOTE_STYLE2 = {
   fontSize: 11,
   lineHeight: 1.4,
   marginTop: 4,
@@ -4355,7 +4368,7 @@ function orchestratorCard(_react, localeRef) {
         disabled: saving,
         onChange: (event) => setDraft(event.target.value)
       }
-    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
+    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE2 }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
       "primary",
       { onClick: onSave, disabled: saving },
       saving ? t.saving : t.save

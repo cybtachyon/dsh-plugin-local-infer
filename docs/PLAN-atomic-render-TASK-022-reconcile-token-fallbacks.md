@@ -57,3 +57,11 @@ Also decide the `'1px solid rgba(127,127,127,0.25)'` hairline read by
 `02-components/ProviderList.tsx` `ENTRY_ROW_STYLE` and `02-components/LogsPanel.tsx`
 `LOGS_TEXTAREA_STYLE` (hoisted into the named constant in TASK-011, where the site carries a
 comment), a near-miss for `TOKEN_STROKE`'s `rgba(128,128,128,0.24)`.
+
+**Added by the TASK-012 split:** `02-components/ChatTemplateStatusRow.tsx` `COMMAND_TEXT_STYLE`
+hand-writes the `--dsw-alias-font-mono` read (the spelling is the identical string
+`TOKEN_FONT_MONO` declares, so folding it is a zero-DOM rename); the site carries a comment. The
+`03-layouts/Card.tsx` model-status link beside the status row (still `Card.tsx` until TASK-016)
+hand-writes the `--dsw-alias-accent` read, identical to `TOKEN_ACCENT`. Decide whether the
+identical hand-spellings join the vocabulary with the rest of the font-mono and accent reads listed
+above.

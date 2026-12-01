@@ -3,11 +3,11 @@ import type { ChatTemplateStatusModel, LocalInferSummary } from 'dsh-plugin-loca
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   ChatTemplateField,
-  ChatTemplateStatusRow,
-  useChatTemplateAutoDownload,
   type ChatTemplateFieldControl,
   type ChatTemplateFieldField,
-} from '../src/render/ChatTemplateField.tsx'
+} from '../src/render/02-components/ChatTemplateField.tsx'
+import { ChatTemplateStatusRow } from '../src/render/02-components/ChatTemplateStatusRow.tsx'
+import { useChatTemplateAutoDownload } from '../src/render/02-components/useChatTemplateAutoDownload.ts'
 import { cardReducer } from '../src/store/reducer.ts'
 import type { CardStore } from '../src/store/sync.ts'
 import { initialCardState, type ActionState, type CardState } from '../src/store/types.ts'
@@ -207,7 +207,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the chat-template field (render/ChatTemplateField.tsx)', () => {
+describe('the chat-template field (render/02-components/ChatTemplateField.tsx)', () => {
   it('renders the preset select with the preset label and no custom row for a preset value', () => {
     const { dispatcher } = makeDispatcher()
     const outer = renderField(dispatcher, { key: 'chatTemplate', value: 'chatml' }, PRESET_OPTIONS, () => {})
@@ -347,7 +347,7 @@ const STATUS: ChatTemplateStatusModel = {
   downloadCommand: 'hf download a-repo',
 }
 
-describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateStatusRow)', () => {
+describe('the absent-template hint (render/02-components/ChatTemplateStatusRow.tsx)', () => {
   function renderRow(status: ChatTemplateStatusModel, cell: ActionState, onDownload: () => void): El | null {
     const { dispatcher } = makeDispatcher()
     return withDispatcher(dispatcher, () =>
@@ -419,7 +419,7 @@ describe('the absent-template hint (render/ChatTemplateField.tsx ChatTemplateSta
   })
 })
 
-describe('the auto-download effect (render/ChatTemplateField.tsx useChatTemplateAutoDownload)', () => {
+describe('the auto-download effect (render/02-components/useChatTemplateAutoDownload.ts)', () => {
   function renderHook(store: CardStore) {
     const { dispatcher, runEffect } = makeEffectDispatcher()
     withDispatcher(dispatcher, () => useChatTemplateAutoDownload(store))
