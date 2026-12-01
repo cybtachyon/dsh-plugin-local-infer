@@ -42,6 +42,15 @@ Scope: `packages/core/src/adapter.ts`, `packages/core/src/index.ts`,
 - Cross-engine parity spec (TASK-002) is the regression guard: after each
   migration task it runs unchanged and green; only a deliberate behavior
   unification may move it, and the task records that in this file.
+- Binding rule from TASK-007 finding 19: coverage instruments `packages/*/src`
+  while provider specs reach core through the compiled `lib`, so every new
+  `EngineAdapter` base member needs a core-level spec (a synthetic subclass in
+  `packages/core/tests/`), not only engine coverage. Verify the member is
+  covered in the src-scope rollup, and show the new spec red before the
+  implementation and green after it.
+- No gate type-checks `packages/*/tests`; when a base contract changes, update
+  every spec fixture that subclasses `EngineAdapter` (core, service, and
+  provider specs) in the same commit, because a broken fixture stays silent.
 
 ## Open questions (answers recorded below after the questionnaire)
 
@@ -254,6 +263,24 @@ mapping binds those tasks.
     (`customArgEnv`, `customArgFlags`, `envFromSpecs`, `flagsFromSpecs`,
     `pollHealth`, `resolveLaunchArgv`), Phase 2's only public-surface change.
     Accepted: the repo is self-contained and no importer remains.
+17. (TASK-007) `packages/core/src/adapter.ts` imports `trackChild` from
+    `deploy-steps.ts` while `deploy-steps.ts` imports `commandLogLine` and
+    `urlLogLine` from `adapter.ts`: a value cycle that is safe today (call-time
+    use only, no initializer reads). Owner: TASK-017, which either breaks it by
+    moving the two log-line builders to a leaf module or records why the cycle
+    stays.
+18. (TASK-007) No gate type-checks `packages/*/tests`: the tsconfig projects
+    cover `src/` only and the eslint config is not type-aware, so a spec
+    fixture that violates a base contract compiles nothing and still runs
+    green. Evidence it is already stale: `packages/core/tests/core.spec.ts`
+    declares a `PLAN: LaunchPlan` missing the required `engineId`. Recommendation
+    for the user, not a task here (repo test-infra scope): add a typecheck pass
+    over the test trees. TASK-019 fixes the stale fixture it found.
+19. (TASK-007) Coverage instruments `packages/*/src` while provider specs reach
+    core through the compiled `lib`, so core base behavior exercised only by
+    provider specs never registers as covered (`adapter.ts` dipped to 66.66%
+    lines while every provider test passed). Binding rule for the rest of
+    Phase 3, added to the Verification guidelines below.
 
 Drift rows 14-18 map as follows: the `withLogs` closure and the hub-cache
 snapshot triple with the local-file model-key rule go to TASK-012 and
