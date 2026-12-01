@@ -52,7 +52,7 @@ plan-specific details sit beside them:
 
  - [x] [TASK-001-gate-ninfer-download-beat](docs/PLAN-adapter-findings-TASK-001-gate-ninfer-download-beat.md)
  - [x] [TASK-002-pin-strata-directory-gate](docs/PLAN-adapter-findings-TASK-002-pin-strata-directory-gate.md)
- - [ ] [TASK-003-pin-hyperqwen-untracked-health](docs/PLAN-adapter-findings-TASK-003-pin-hyperqwen-untracked-health.md)
+ - [x] [TASK-003-pin-hyperqwen-untracked-health](docs/PLAN-adapter-findings-TASK-003-pin-hyperqwen-untracked-health.md)
 
 ### Phase 2: Data-model duplication
 

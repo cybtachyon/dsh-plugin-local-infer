@@ -6,24 +6,23 @@
  *
  * Reading rules for this file:
  * - Every enabled assertion holds at the TASK-001 baseline commit. A new
- *   drift goes into a describe.skip ('<engine> drift: <what>') block whose
- *   comment cites the drift it pins and the task that owns the unification;
- *   that task un-skips the block deliberately once the engine joins the
- *   shared flow. Both original drift skips are closed: drift row 5 retired
- *   with TASK-002 (its wrapper-join half lives in the shared RESOLVING_CASES
+ *   drift goes into a skipped ('<engine> drift: <what>') describe block
+ *   whose comment cites the drift it pins and the task that owns the
+ *   unification; that task un-skips the block deliberately once the engine
+ *   joins the shared flow. No drift skip remains: drift row 5 retired with
+ *   TASK-002 (its wrapper-join half lives in the shared RESOLVING_CASES
  *   table and its gate premise is pinned by the strata engine-directory
- *   block), and the one remaining describe.skip, 'hyperqwen drift: the health
- *   poll never sees a tracked handle (drift row 8)', is a closed TASK-010
- *   verdict (see its comment).
+ *   block), and drift row 8 closed with TASK-003 (the hyperqwen
+ *   healthCheck block carries the closed TASK-010 verdict in its comment).
  * - Command assertions read the stub host's recorded run() strings, never a
  *   `$ <command>` log line: auditRun hands commandLogLine's `$ ` prefix only
  *   to the log sink, so what reaches host.run carries no prefix.
  * - HyperQwen renders compose plans only (its compose deploy and stop joined
  *   the shared base flow with TASK-013), so the process and docker tables
  *   exclude it. It appears in the healthCheck 200 case (it inherits the base
- *   healthCheck since TASK-010) and in the row 9 stop block (un-skipped by
- *   TASK-013); the row 8 health block is a closed TASK-010 verdict (stays
- *   skipped forever, see its comment).
+ *   healthCheck since TASK-010), in the row 9 stop block (un-skipped by
+ *   TASK-013), and in the row 8 healthCheck block (TASK-003 enabled the
+ *   closed TASK-010 verdict as the full-cap compose-poll rule).
  * - The stub host mirrors the one in adapters.spec.ts (that file keeps it
  *   module-local); it adds the writeFile step the Basalt config write needs
  *   and a spawn handle whose hasExited reports the child settled, for the
@@ -669,31 +668,40 @@ describe('healthCheck: a settled tracked child ends the poll as failed', () => {
   }
 })
 
-describe.skip('hyperqwen drift: the health poll never sees a tracked handle (drift row 8)', () => {
-  // Adapter drift row 8. TASK-010 verdict (2026-11-30): this
-  // block stays skipped forever, per the questionnaire answer 2 rule that a
-  // preserved divergence needs evidence. Hyper-Qwen now inherits the base
-  // healthCheck (its private copy is deleted), and the base passes
-  // this.tracked(plan) into pollHealth, but the block's premise cannot ever
-  // hold for this engine: its deploy runs `docker compose up` through
-  // auditRun (the base deployComposePlan), never host.spawn, so the
-  // children map stays empty and the compose engine has no tracked child to
-  // ride the poll. The early-exit rule is unreachable on every code path, so
-  // the unified base behavior and the old private pollHealth-without-handle
-  // call are observably identical (0 diffs in the TASK-010 replay probe).
-  // Un-skipping it would test an impossibility; the verdict lives in this
-  // comment.
-  it('hyperqwen: a settled tracked child fails the poll before any fetch', async () => {
+describe('hyperqwen healthCheck: the poll never sees a tracked handle (drift row 8)', () => {
+  // Drift row 8 closed. TASK-010's verdict (2026-11-30): Hyper-Qwen inherits
+  // the base healthCheck, and the base passes this.tracked(plan) into
+  // pollHealth, but the early-exit branch has no code path for this engine:
+  // its deploy runs `docker compose up` through auditRun (the base
+  // deployComposePlan), never host.spawn, so the children map stays empty
+  // and the compose engine has no tracked child to ride the poll. TASK-003
+  // enables the closed verdict as this case: the shared early-exit rule
+  // stays pinned by the TRACKED_ENGINES block above, and this compose
+  // complement pins the consequence for this engine: the poll always reads
+  // a missing handle, so it runs the attempt cap and settles with the
+  // timeout verdict even when the host's spawn handles would report settled.
+  it('hyperqwen: a compose deploy tracks no handle, so the poll runs the full cap to the timeout verdict', async () => {
     const { host, state } = stubHost()
+    // The settled-handle flag is the retired skip's premise: it can only act
+    // through a tracked child, and a compose deploy spawns none.
     state.spawnExited = true
     state.fetchStatus = 503
     const adapter = new HyperQwenAdapter(host)
     const plan = HYPERQWEN_COMPOSE_PLAN()
     const deploy = await adapter.deploy(plan, undefined, undefined, { autoRebuild: false })
     expect(deploy.ok).toBe(true)
+    // The premise: nothing reached the tracked map, so the poll's handle
+    // argument is undefined and the early-exit branch reads nothing.
+    expect(state.spawn).toHaveLength(0)
     const result = await adapter.healthCheck(plan, { pollMs: 0, maxAttempts: 5 })
-    expect(result.healthy).toBe(false)
-    expect(result.state).toBe('failed')
-    expect(state.fetch).toHaveLength(0)
+    // The shared pollHealth timeout shape: status carries the last fetch
+    // answer and detail names the attempt cap; the state key never rides
+    // here, unlike the exit verdict's state 'failed'.
+    expect(result).toStrictEqual({
+      healthy: false,
+      status: 503,
+      detail: 'health check did not return 200 within 5 attempts',
+    })
+    expect(state.fetch).toEqual(Array.from({ length: 5 }, () => plan.healthUrl))
   })
 })
