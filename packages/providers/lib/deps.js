@@ -37,16 +37,6 @@ export function engineModeDeps(engineId, mode, os) {
     return profile === undefined ? [] : MODE_DEP_FIELDS[mode](profile) ?? [];
 }
 /**
- * engineLocalDeps reads the host build deps an engine's local build needs on
- * an OS, from the engine OS profile's deps (the single home for the
- * per-platform toolchain). A Windows host reads the Windows profile (the
- * winget/MSVC route); every other host reads the shared Linux profile, so a
- * macOS host gets the Linux toolchain list.
- */
-export function engineLocalDeps(engineId, os) {
-    return engineModeDeps(engineId, 'local', os);
-}
-/**
  * engineModePlan derives one mode's per-OS plan entry from the engine's linux
  * and windows profiles. No macos entry is written: a macOS host reads the
  * linux entry through the service's fallback.

@@ -3,7 +3,7 @@ import { Context } from '@deepseek-ai/cordis'
 import { renderInstallString } from 'dsh-plugin-local-infer/core'
 import type { HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core'
 import LocalInfer from 'dsh-plugin-local-infer/service'
-import { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineLocalDeps, engineModeDeps } from '../src/deps.ts'
+import { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineModeDeps } from '../src/deps.ts'
 import { BASALT_PYTHON } from '../src/engines/basalt/basaltPython.ts'
 
 // Every dep the shipped plans compose (engine-owned deps included), deduped by
@@ -245,7 +245,7 @@ describe('engine dep plans', () => {
     expect(ENGINE_DEP_PLANS.infernix.binary).toBeUndefined()
     expect(ENGINE_DEP_PLANS.basalt.binary).toBeUndefined()
     // The seam reads the same profile field the derivation composes.
-    expect(engineLocalDeps('llamacpp', 'windows').map((dep) => dep.id)).toEqual([
+    expect(engineModeDeps('llamacpp', 'local', 'windows').map((dep) => dep.id)).toEqual([
       'cmake',
       'ninja',
       'visual-studio',

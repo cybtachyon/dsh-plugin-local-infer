@@ -28,14 +28,6 @@ export type DepMode = 'local' | 'docker' | 'binary';
  */
 export declare function engineModeDeps(engineId: string, mode: DepMode, os: 'linux' | 'windows' | 'macos'): readonly SystemDep[];
 /**
- * engineLocalDeps reads the host build deps an engine's local build needs on
- * an OS, from the engine OS profile's deps (the single home for the
- * per-platform toolchain). A Windows host reads the Windows profile (the
- * winget/MSVC route); every other host reads the shared Linux profile, so a
- * macOS host gets the Linux toolchain list.
- */
-export declare function engineLocalDeps(engineId: string, os: 'linux' | 'windows' | 'macos'): readonly SystemDep[];
-/**
  * The per-engine dep plans, keyed by engine id. The map names engines, not
  * deps: every list is derived from the engine's OS profiles by engineDepPlan,
  * so the apt/dnf/pacman/brew route, the winget/MSVC route, the container
