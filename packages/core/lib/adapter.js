@@ -1,20 +1,9 @@
-import { auditRun, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild } from "./deploy-steps.js";
-import { downloadModelArtifact, modelDownloadEntry } from "./deploy-steps.js";
-import { formatLaunchCommand } from "./launch-command.js";
+import { auditRun, autoRebuildEnabled, downloadModelArtifact, modelDownloadEntry, pollHealth, resolveLaunchArgv, stopProcessPlan, trackChild, } from "./deploy-steps.js";
+import { formatComposeDownCommand, formatLaunchCommand } from "./launch-command.js";
 import { engineConfigFilePath } from "./infer-cache.js";
 import { modelDownloadTarget } from "./hf-cache.js";
 import { modelArtifactPresent } from "./models.js";
 import { configFileFromSpecs } from "./spec-render.js";
-/**
- * LaunchStep is the phase of a launch the card's Launch control prices: the
- * system-dependency install (prereqs), the model and git checkout download
- * (download), the source build or image pull (build), and the health poll that
- * waits for the engine to come ready (launch). The service and the adapters
- * report the step as each phase begins, so the card's button reads the phase
- * that is actually running instead of a single "Launching..." for the whole
- * rebuild. The card times out only the launch step; the rebuild steps (prereqs,
- * download, build) run as long as they need to.
- */
 /**
  * LAUNCH_STEPS is the step-name tuple the LaunchStep union derives from: the
  * one runtime home of the four phase names. The client machine mirrors the
@@ -23,52 +12,6 @@ import { configFileFromSpecs } from "./spec-render.js";
  * other fails a test, not the button.
  */
 export const LAUNCH_STEPS = ['prereqs', 'download', 'build', 'launch'];
-/**
- * COMMAND_LOG_PREFIX leads the exec audit rule's command line in every run
- * log: `$ ` then the command, newline-terminated. Every exec site (the service
- * runners, the adapters' auditRun, the acquire step's echo, the Get steps'
- * extra-command emit) formats through commandLogLine, so the marker has one
- * home. The marker is also exported for the test stubs that replay a real
- * service or runner's writes.
- */
-export const COMMAND_LOG_PREFIX = '$ ';
-/**
- * commandLogLine formats one exec audit rule line: the COMMAND_LOG_PREFIX, the
- * command, and the newline. The `$ <command>` line reaches the run's log sink
- * before the child spawns.
- */
-export function commandLogLine(command) {
-    return `${COMMAND_LOG_PREFIX}${command}\n`;
-}
-/**
- * URL_LOG_PREFIX leads the URL audit rule's request line in every run log:
- * `> GET ` then the URL. The health polls format through urlLogLine, so the
- * marker has one home (the exec rule's URL twin).
- */
-export const URL_LOG_PREFIX = '> GET ';
-/**
- * urlLogLine formats one URL audit rule line: the URL_LOG_PREFIX, the URL, an
- * optional settled verdict word the poll appends after a space (`ready`,
- * `still downloading: ...`), and the newline. The bare line reaches the run's
- * log sink before the first request; the verdict line lands after the poll
- * returns.
- */
-export function urlLogLine(url, verdict) {
-    return `${URL_LOG_PREFIX}${url}${verdict === undefined ? '' : ` ${verdict}`}\n`;
-}
-/**
- * autoRebuildEnabled reports whether a launch's engine acquisition steps
- * (the git sync with its conditional rebuild, the docker image pull, the
- * Strata binary installer, the compose `--pull` mode, the Get steps'
- * sync/build skip) run: the card's Auto Rebuild flag, with only an explicit
- * false disabling them so the already-present checkout, image, or binary
- * launches as-is. An absent flag (a CLI launch, a legacy caller) reads as
- * enabled. Every guard prices the flag through this one predicate, so the
- * absent-means-enabled rule cannot drift between adapters.
- */
-export function autoRebuildEnabled(autoRebuild) {
-    return autoRebuild !== false;
-}
 /**
  * EngineAdapter is the abstract base one subclass implements per engine. It
  * owns the engine's parameter surface and turns a config into a launch plan,
@@ -312,22 +255,6 @@ export class EngineAdapter {
         return { ok: true };
     }
     /**
-     * composeDownCommand renders the `docker compose down` line that stops a
-     * compose plan: the plan's compose arguments (the flags the up step ran),
-     * falling back to the plan's profile, or the engine default profile
-     * 'single', when the plan carries none; the compose file falls back to
-     * 'docker-compose.yml'. The base stop runs it through auditRun for a
-     * compose plan, so the down step brings down exactly what the up step
-     * started.
-     */
-    composeDownCommand(plan) {
-        const composeArgs = plan.composeArgs?.split(/\s+/).filter((token) => token !== '');
-        const args = composeArgs !== undefined && composeArgs.length > 0
-            ? composeArgs.join(' ')
-            : `--profile ${plan.profile ?? 'single'}`;
-        return `docker compose -f ${plan.composeFile ?? 'docker-compose.yml'} ${args} down`;
-    }
-    /**
      * modelArtifacts is the per-model deploy data this engine's process deploy
      * downloads from: the map from the model registry key (the plan's modelId)
      * to the artifact (its repo, artifact file, optional full file list, and
@@ -552,17 +479,17 @@ export class EngineAdapter {
     /**
      * stop runs the shared stop sequence for the plan: the named container's
      * `docker stop` (a docker plan that names one) or the compose plan's
-     * `composeDownCommand` line, then the engine's `stopCommands` lines, then
-     * the tracked handle's kill with its map entry dropped, or for an untracked
-     * plan the pid tail: stopProcessPlan signals the pid a stored launch record
-     * stamped, reaching a process this adapter instance did not spawn (an
-     * engine a DSH restart re-adopted). The order is binding: a plan that names
-     * both a container or compose stack and a re-adopted pid gets both signals,
-     * so the stop never returns after its head. An engine adds its own stop
-     * lines through `stopCommands`. The optional `log` is the stop run's log
-     * sink: every command writes its `$ <command>` line through it before the
-     * child runs, so the stop's live run reads the command first; a stop that
-     * only signals a tracked handle logs nothing.
+     * `formatComposeDownCommand` line, then the engine's `stopCommands` lines,
+     * then the tracked handle's kill with its map entry dropped, or for an
+     * untracked plan the pid tail: stopProcessPlan signals the pid a stored
+     * launch record stamped, reaching a process this adapter instance did not
+     * spawn (an engine a DSH restart re-adopted). The order is binding: a plan
+     * that names both a container or compose stack and a re-adopted pid gets
+     * both signals, so the stop never returns after its head. An engine adds
+     * its own stop lines through `stopCommands`. The optional `log` is the stop
+     * run's log sink: every command writes its `$ <command>` line through it
+     * before the child runs, so the stop's live run reads the command first; a
+     * stop that only signals a tracked handle logs nothing.
      */
     async stop(plan, log) {
         if (plan.kind === 'docker' && plan.containerName !== undefined) {
@@ -572,7 +499,7 @@ export class EngineAdapter {
             // The down head is gated on the plan kind, so an engine that never
             // renders a compose plan never runs one, and the stop keeps going to
             // the handle kill or the pid tail below (finding 7's order).
-            await auditRun(this.host, this.composeDownCommand(plan), log);
+            await auditRun(this.host, formatComposeDownCommand(plan), log);
         }
         for (const command of this.stopCommands(plan)) {
             await auditRun(this.host, command, log);

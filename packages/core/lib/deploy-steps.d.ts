@@ -1,7 +1,8 @@
 /**
  * The deploy-step mechanics the engine adapters drive: the command audit
- * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
- * argv resolution (`resolveLaunchArgv`), the model-artifact download rule
+ * (`auditRun`), the Auto Rebuild acquisition gate (`autoRebuildEnabled`), the
+ * tracked-children bookkeeping (`trackChild`), the launch argv resolution
+ * (`resolveLaunchArgv`), the model-artifact download rule
  * (`modelDownloadEntry`, `downloadModelArtifact`, `modelArtifactFilePath`),
  * the pid-tail stop (`stopProcessPlan`), the health poll with its URL logging
  * and delay (`pollHealth`, `logHealthPoll`, `delay`) and the poll-to-start-
@@ -46,6 +47,21 @@ export interface LaunchArgvPolicy {
  * engine whose launch command lives only in the checkout.
  */
 export declare function resolveLaunchArgv(engineDir: string | undefined, argv: readonly string[] | undefined, policy?: LaunchArgvPolicy): string[];
+/**
+ * autoRebuildEnabled reports whether a launch's engine acquisition steps
+ * (the git sync with its conditional rebuild, the docker image pull, the
+ * Strata binary installer, the compose `--pull` mode, the Get steps'
+ * sync/build skip) run: the card's Auto Rebuild flag, with only an explicit
+ * false disabling them so the already-present checkout, image, or binary
+ * launches as-is. An absent flag (a CLI launch, a legacy caller) reads as
+ * enabled. Every guard prices the flag through this one predicate, so the
+ * absent-means-enabled rule cannot drift between adapters. It lives with the
+ * deploy steps it gates (the docker pull, the compose up line, the checkout
+ * acquisition), which is what keeps the launch-command formatter off the
+ * adapter base (the cycle edge TASK-013 finding 26 recorded, broken here by
+ * TASK-017).
+ */
+export declare function autoRebuildEnabled(autoRebuild?: boolean): boolean;
 /**
  * auditRun runs one mutating host command through the run's log sink: the
  * `$ <command>` line reaches the sink before the child spawns, and the

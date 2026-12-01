@@ -95,6 +95,15 @@ const STRATA_SOURCE_LAUNCH: Record<
 }
 
 /**
+ * STRATA_STATE_TAIL_CHARS is how much of the tracked process output
+ * `strataPreReadyState` reads: the last 2000 characters. A progress line that
+ * scrolled out of the window belongs to a finished phase, which is exactly the
+ * reading the phase rule wants; the window only has to hold the newest phase
+ * line and the download banners that precede it.
+ */
+const STRATA_STATE_TAIL_CHARS = 2000
+
+/**
  * strataPreReadyState reads the phase the strata process is in from the tail of
  * its accumulated output. The Terminal downloads the engine and the model files
  * before it can serve, and prints a progress line for each (Downloading,
@@ -105,7 +114,7 @@ const STRATA_SOURCE_LAUNCH: Record<
  * downloading even though its progress lines are still in the buffer.
  */
 export function strataPreReadyState(logs: string): Exclude<EngineLaunchState, 'ready' | 'failed'> {
-  const tail = logs.slice(-2000)
+  const tail = logs.slice(-STRATA_STATE_TAIL_CHARS)
   const downloading =
     /Downloading|Unpacking|Checking the package signature|Test-starting|Getting the model files|Getting your model ready|Getting the helper packages/i.test(
       tail,

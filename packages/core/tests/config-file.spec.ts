@@ -7,6 +7,9 @@
  * no config file writes nothing) live once on EngineAdapter and every engine
  * inherits them, per the binding coverage rule (finding 19): provider specs
  * reach core through the compiled lib and never register as core coverage.
+ * The last block pins the process-only placement of the write that finding 33
+ * ratified in TASK-017: a docker or compose plan carrying a configFile lands
+ * no write.
  */
 import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
@@ -176,6 +179,16 @@ class StampedAdapter extends JsonAdapter {
   }
 }
 
+/** The docker-capable shape: the same declaration on a docker engine. */
+class DockerConfigAdapter extends JsonAdapter {
+  override readonly id = 'dock'
+  override readonly supports = { docker: true, local: true }
+
+  protected override dockerImage(): string {
+    return 'img'
+  }
+}
+
 function configPlan(over: Partial<LaunchPlan> = {}): LaunchPlan {
   return {
     engineId: 'cfg',
@@ -280,5 +293,43 @@ describe('deployProcessPlan lands the plan config file', () => {
     const plain = await new PlainAdapter(WRITE_HOST).deploy(handBuilt, PLATFORM)
     expect(plain.ok).toBe(true)
     expect(fx.writes).toEqual([{ path: '/plain/plain.json', content: '{}' }])
+  })
+})
+
+// Finding 33's ratified contract (TASK-017): the config-file write belongs to
+// the process deploy only. The file exists to be read through the launched
+// process's own flag; a docker plan carries its settings in argv and env and
+// mounts nothing from the plugin config cache, and a compose plan carries them
+// in the compose file and its .env. These pins keep the write out of the
+// dispatcher: the two branches run their own rules (the positive call lines
+// below) and never touch the host's writeFile.
+describe('the config-file write belongs to the process deploy alone', () => {
+  it('runs no write for a docker plan that carries a config file', async () => {
+    resetFixture()
+    const plan = configPlan({
+      kind: 'docker',
+      containerName: 'dock-8080',
+      argv: ['docker', 'run', 'img'],
+      configFile: { path: '/cfg/cfg.json', content: '{}' },
+    })
+    const result = await new DockerConfigAdapter(WRITE_HOST).deploy(plan)
+    expect(result.ok).toBe(true)
+    expect(fx.calls).toEqual(['run docker pull img', 'spawn docker run img {}'])
+    expect(fx.writes).toEqual([])
+  })
+
+  it('runs no write for a compose plan that carries a config file', async () => {
+    resetFixture()
+    const plan = configPlan({
+      kind: 'compose',
+      composeFile: 'compose.yml',
+      configFile: { path: '/cfg/cfg.json', content: '{}' },
+    })
+    const result = await new JsonAdapter(WRITE_HOST).deploy(plan)
+    expect(result.ok).toBe(true)
+    expect(fx.calls).toEqual([
+      'run docker compose -f compose.yml --profile single up --pull always -d',
+    ])
+    expect(fx.writes).toEqual([])
   })
 })

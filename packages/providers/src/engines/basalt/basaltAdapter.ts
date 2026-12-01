@@ -33,7 +33,6 @@ import {
 import type {
   BeforeSpawnOptions,
   Config,
-  ConfigFileFormat,
   DeployResult,
   EngineAcquirer,
   EngineLaunchSignature,
@@ -195,14 +194,11 @@ export class BasaltAdapter extends EngineAdapter {
    * configFileName names the v2 config file the serve CLI reads through
    * --config; the base composes its landing path, renders the plan entry
    * through the configFileContent override, and writes it before the spawn.
+   * The base's json configFormat default is the format the serve CLI reads,
+   * so the adapter declares no format of its own.
    */
   protected override configFileName(): string {
     return BASALT_CONFIG_FILE
-  }
-
-  /** configFormat: the serve CLI reads a JSON document. */
-  protected override configFormat(): ConfigFileFormat {
-    return 'json'
   }
 
   constructor(host: LifecycleHost = nodeLifecycleHost, acquire: EngineAcquirer = syncEngineForDeploy) {
@@ -241,7 +237,10 @@ export class BasaltAdapter extends EngineAdapter {
     return ['text']
   }
 
-  /** signatureBinary: the local plan runs the basalt binary, the command-line marker the reserve probe matches on. */
+  /**
+   * signatureBinary: the local plan runs the basalt binary, the command-line
+   * marker the reserve probe matches on.
+   */
   protected override signatureBinary(): string {
     return 'basalt'
   }

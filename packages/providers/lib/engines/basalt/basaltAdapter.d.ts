@@ -18,7 +18,7 @@
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltAdapter
  */
 import { EngineAdapter } from '../../../../core/lib/index.js';
-import type { BeforeSpawnOptions, Config, ConfigFileFormat, DeployResult, EngineAcquirer, EngineLaunchSignature, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
+import type { BeforeSpawnOptions, Config, DeployResult, EngineAcquirer, EngineLaunchSignature, HealthCheckOptions, HealthResult, HardwareProfile, LaunchPlan, LifecycleHost, ParameterSpec } from '../../../../core/lib/index.js';
 export { BASALT_MODEL_FILE, BASALT_MODEL_REPO } from './basalt.ts';
 /**
  * The config file name the deploy step writes. It lands in the plugin's
@@ -54,10 +54,10 @@ export declare class BasaltAdapter extends EngineAdapter {
      * configFileName names the v2 config file the serve CLI reads through
      * --config; the base composes its landing path, renders the plan entry
      * through the configFileContent override, and writes it before the spawn.
+     * The base's json configFormat default is the format the serve CLI reads,
+     * so the adapter declares no format of its own.
      */
     protected configFileName(): string;
-    /** configFormat: the serve CLI reads a JSON document. */
-    protected configFormat(): ConfigFileFormat;
     constructor(host?: LifecycleHost, acquire?: EngineAcquirer);
     parameters(): readonly ParameterSpec[];
     modelRef(config: Config): {
@@ -65,7 +65,10 @@ export declare class BasaltAdapter extends EngineAdapter {
         name: string;
     };
     modelInput(config: Config): string[];
-    /** signatureBinary: the local plan runs the basalt binary, the command-line marker the reserve probe matches on. */
+    /**
+     * signatureBinary: the local plan runs the basalt binary, the command-line
+     * marker the reserve probe matches on.
+     */
     protected signatureBinary(): string;
     /**
      * signatureExtras: the serve CLI binds the port from the

@@ -102,7 +102,10 @@ export class InfernixAdapter extends EngineAdapter {
     return { id: artifact.modelId, name: artifact.modelId }
   }
 
-  /** signatureBinary: the local plan runs the infernix-serve binary (the .exe on Windows), the command-line marker the reserve probe matches on. */
+  /**
+   * signatureBinary: the local plan runs the infernix-serve binary (the .exe
+   * on Windows), the command-line marker the reserve probe matches on.
+   */
   protected override signatureBinary(): string {
     return 'infernix-serve'
   }

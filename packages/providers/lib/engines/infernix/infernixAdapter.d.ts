@@ -48,7 +48,10 @@ export declare class InfernixAdapter extends EngineAdapter {
         id: string;
         name: string;
     };
-    /** signatureBinary: the local plan runs the infernix-serve binary (the .exe on Windows), the command-line marker the reserve probe matches on. */
+    /**
+     * signatureBinary: the local plan runs the infernix-serve binary (the .exe
+     * on Windows), the command-line marker the reserve probe matches on.
+     */
     protected signatureBinary(): string;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**

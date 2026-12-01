@@ -1,5 +1,34 @@
-import { autoRebuildEnabled } from './adapter.ts'
+import { autoRebuildEnabled } from './deploy-steps.ts'
 import type { LaunchPlan } from './adapter.ts'
+
+/**
+ * The compose plan defaults the up and down lines fall back to when the plan
+ * names no compose file or profile. They are shared with the compose engine's
+ * renderLaunch (the Hyper-Qwen adapter stamps the same pair onto its plan), so
+ * a plan built from a bare config and the lines rendered from it can never
+ * disagree on the file or the default profile.
+ */
+export const COMPOSE_DEFAULT_FILE = 'docker-compose.yml'
+export const COMPOSE_DEFAULT_PROFILE = 'single'
+
+/**
+ * composeInvocation returns the `docker compose -f <file> <selection>` tokens
+ * the up and down lines share, and whether the selection came from the plan's
+ * card arguments. The user's compose arguments (the card's docker-tag field)
+ * override the default profile: the flags the up step runs before the required
+ * `up -d`. An empty field reads as "use the default profile", so the lines fall
+ * back to the engine's own default. One split and fallback feeds both lines, so
+ * the down step always names the file and selection the up step used.
+ */
+function composeInvocation(plan: LaunchPlan): { tokens: string[]; cardArgs: boolean } {
+  const cardArgs = plan.composeArgs?.split(/\s+/).filter((token) => token !== '') ?? []
+  const selection =
+    cardArgs.length > 0 ? cardArgs : ['--profile', plan.profile ?? COMPOSE_DEFAULT_PROFILE]
+  return {
+    tokens: ['docker', 'compose', '-f', plan.composeFile ?? COMPOSE_DEFAULT_FILE, ...selection],
+    cardArgs: cardArgs.length > 0,
+  }
+}
 
 /**
  * formatLaunchCommand renders a launch plan as the shell command string the
@@ -7,59 +36,43 @@ import type { LaunchPlan } from './adapter.ts'
  * or docker plan, or the `docker compose up` line for a compose plan. The
  * card's Logs section shows the line above the engine's own output, so a
  * user can read and copy the exact binary and arguments a launch started
- * with. The Hyper-Qwen deploy runs this same string, so the printed line and
+ * with. The compose deploy runs this same string, so the printed line and
  * the host command cannot drift. The optional autoRebuild is the card's Auto
  * Rebuild checkbox as the deploy reads it: absent or true renders the
  * default `--pull always` (the up step re-pulls the image), false renders
  * `--pull missing` (the up step starts the already-present image), the same
- * skip rule the pull-guarded docker adapters follow. Returns undefined when
- * the plan names no command (a non-compose plan with no argv).
+ * skip rule the pull-guarded docker deploy follows. The card-arguments
+ * branch carries its own flags and takes no pull clause. Returns undefined
+ * when the plan names no command (a non-compose plan with no argv).
  */
 export function formatLaunchCommand(
   plan: LaunchPlan,
   autoRebuild?: boolean,
 ): string | undefined {
   if (plan.kind === 'compose') {
-    // The user's compose arguments (the card's docker-tag field) override the
-    // default profile: the flags the up step runs before the required `up -d`.
-    // An empty field reads as "use the default profile", so the up step falls
-    // back to the engine's own default.
-    const composeArgs = plan.composeArgs?.split(/\s+/).filter((token) => token !== '')
-    if (composeArgs !== undefined && composeArgs.length > 0) {
-      return [
-        'docker',
-        'compose',
-        '-f',
-        plan.composeFile ?? 'docker-compose.yml',
-        ...composeArgs,
-        'up',
-        '-d',
-      ]
-        .map(quoteArg)
-        .join(' ')
-    }
-    // The compose defaults match the adapter's renderLaunch fallbacks, so a
-    // plan built from a bare config still spells a runnable command. Auto
-    // Rebuild off keeps the image acquisition out of the up step: compose
-    // starts the already-present image with the plan's parameters.
-    return [
-      'docker',
-      'compose',
-      '-f',
-      plan.composeFile ?? 'docker-compose.yml',
-      '--profile',
-      plan.profile ?? 'single',
-      'up',
-      '--pull',
-      autoRebuildEnabled(autoRebuild) ? 'always' : 'missing',
-      '-d',
-    ]
-      .map(quoteArg)
-      .join(' ')
+    const invocation = composeInvocation(plan)
+    // Auto Rebuild off keeps the image acquisition out of the up step:
+    // compose starts the already-present image with the plan's parameters.
+    const up = invocation.cardArgs
+      ? ['up', '-d']
+      : ['up', '--pull', autoRebuildEnabled(autoRebuild) ? 'always' : 'missing', '-d']
+    return [...invocation.tokens, ...up].map(quoteArg).join(' ')
   }
   const argv = plan.argv
   if (argv === undefined || argv.length === 0) return undefined
   return argv.map(quoteArg).join(' ')
+}
+
+/**
+ * formatComposeDownCommand renders the `docker compose down` line that stops a
+ * compose plan: the same file and selection tokens the up line ran (the
+ * plan's compose arguments, or the plan's profile over the engine default),
+ * with no pull clause and no quoting. The base stop runs it through auditRun
+ * for a compose plan, so the down step brings down exactly what the up step
+ * started.
+ */
+export function formatComposeDownCommand(plan: LaunchPlan): string {
+  return `${composeInvocation(plan).tokens.join(' ')} down`
 }
 
 /**

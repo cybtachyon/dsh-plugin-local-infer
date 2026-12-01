@@ -102,7 +102,7 @@ numeric order; the dependency list at the bottom governs ordering beyond that.
  - [x] [TASK-014-base-model-download](docs/PLAN-adapter-base-TASK-014-base-model-download.md)
  - [x] [TASK-015-base-config-file-support](docs/PLAN-adapter-base-TASK-015-base-config-file-support.md)
  - [x] [TASK-016-base-launch-signature](docs/PLAN-adapter-base-TASK-016-base-launch-signature.md)
- - [ ] [TASK-017-refactor-phase3](docs/PLAN-adapter-base-TASK-017-refactor-phase3.md)
+ - [x] [TASK-017-refactor-phase3](docs/PLAN-adapter-base-TASK-017-refactor-phase3.md)
 
 ### Phase 4 - Generalization and verification
 
@@ -229,7 +229,11 @@ mapping binds those tasks.
    phase-reading override by design, and its inline loop still re-runs the
    `pollHealth` fetch / 200 / delay / cap / `hasExited` rules beside the base
    loop: the loop duplication, with finding 17's widened value cycle, is a
-   TASK-017 review input.
+   TASK-017 review input. Reviewed and kept by TASK-017 (2026-12-01): the two
+   loops answer observably differently (Strata's early-exit result carries
+   `status` and its 200 result carries `state: 'ready'`, where the shared poll
+   returns neither), so unifying the loops is a behavior change this plan's
+   rules exclude; the full reason sits in the TASK-017 notes.
 5. Coverage reports 0% rows for type-only modules (`core/src/config.ts`,
    `core/src/parameter.ts`, `providers/src/engines/engineOs.ts`,
    `service/src/types.ts`) and barrels. No action; the thresholds pass.
@@ -300,6 +304,9 @@ mapping binds those tasks.
     every use is at call time, never in an initializer, and it grows with each
     base member. Owner: TASK-017, which either breaks it by moving the
     log-line builders to a leaf module or records why the cycle stays.
+    Closed by TASK-017 (2026-12-01): the two audit-rule builders moved to the
+    new `packages/core/src/run-log.ts` leaf, so `deploy-steps.ts` reads its
+    markers without an edge back into the base.
 18. (TASK-007) No gate type-checks `packages/*/tests`: the tsconfig projects
     cover `src/` only and the eslint config is not type-aware, so a spec
     fixture that violates a base contract compiles nothing and still runs
@@ -376,6 +383,12 @@ mapping binds those tasks.
     is the second edge the compose and docker base members add to the
     `adapter.ts` hub. Owner: TASK-017, whose remediation menu (move the log-line
     builders, or the formatters, to a leaf module) now has to cover both pairs.
+    Closed by TASK-017 (2026-12-01): `autoRebuildEnabled` moved to
+    `deploy-steps.ts`, the module whose gates it prices, so
+    `launch-command.ts` depends on `deploy-steps.ts` and on nothing in the
+    base but its `LaunchPlan` type. With finding 17's edge gone the core
+    module graph runs run-log, deploy-steps, launch-command, adapter in one
+    direction: a DAG at runtime, not a call-time-safe cycle any more.
 27. (TASK-013) The untyped-test debt of finding 18 now spans 20 fixture methods
     that override a base member which has gone concrete without the `override`
     keyword: `packages/core/tests/deps.spec.ts:128,162` and
@@ -418,7 +431,14 @@ mapping binds those tasks.
     Unreachable today: Basalt is the only engine that renders a `configFile`
     and it renders process plans only. Owner: TASK-017, which decides whether
     the write belongs in a shared step every deploy branch runs or the
-    process-only placement is recorded as the contract.
+    process-only placement is recorded as the contract. Ratified process-only
+    by TASK-017 (2026-12-01): the file exists to be read through the launched
+    process's own flag, a docker plan carries its settings in argv and env and
+    mounts nothing from the plugin config cache, and a compose plan carries
+    them in the compose file and its `.env`, so a dispatcher-level write would
+    land a file no container can see. `packages/core/tests/config-file.spec.ts`
+    pins the contract (a docker plan and a compose plan carrying a `configFile`
+    run their own rule and no `writeFile`).
 
 Drift rows 14-18 map as follows: the `withLogs` closure goes to TASK-012; the
 health-URL spelling and the docker argv plus `${engineId}-${port}`
@@ -870,6 +890,194 @@ Suite: 99 files, 1904 passed, 3 skipped.
 shifted to 950, 989, 999) still the pre-existing `deployProcessPlan` ones
 finding 28 owns). Tracked `lib` emit lands with the `src` changes; `git status
 --porcelain` is empty after the final `pnpm build`.
+
+## Phase 3 refactor notes (TASK-017, 2026-12-01)
+
+Review scope: the ten base-build-out commits `dde7cbf`, `1119742`, `a5ad27d`,
+`981cffa`, `c5b554e`, `5fcbf72`, `5c45ece`, `cdaf3b9`, `bd29f2d`, `ac709bf`
+(the interleaved `docs(plan):` commits excluded): `packages/core/src/adapter.ts`,
+`deploy-steps.ts`, `launch-command.ts`, the core barrel, the six
+`packages/providers/src/engines/*/*Adapter.ts`, and the specs that pin them.
+
+**Findings 17 and 26 closed: the core module graph is a DAG.** Two leaf
+extractions and one formatter move retire both value-cycle edges.
+
+1. New `packages/core/src/run-log.ts` (49 lines, zero imports) holds
+   `COMMAND_LOG_PREFIX`, `commandLogLine`, `URL_LOG_PREFIX`, and `urlLogLine`:
+   the two run-log audit rules. `deploy-steps.ts` reads the markers there, so
+   it no longer imports the adapter base (finding 17's back edge).
+2. `autoRebuildEnabled` moved from `adapter.ts` to `deploy-steps.ts`, the
+   module whose gates it prices (the docker pull, the compose `--pull` mode,
+   the checkout acquisition). `launch-command.ts` reads it there
+   (finding 26's edge).
+3. The compose down line moved to its up-line twin: `launch-command.ts`
+   exports `formatComposeDownCommand` over the same tokens the up line uses,
+   and the base `stop` only calls it, so the compose line rules have one home
+   outside the base.
+
+The runtime edges now run one way: run-log, then deploy-steps, then
+launch-command, then adapter. `deploy-steps.ts` and `launch-command.ts` still
+name the base's types, but through `import type`, erased at emit. The
+call-time-safety argument the two findings recorded stays true; it is now
+structural instead of a discipline every future base member has to remember.
+The core barrel's export names are unchanged; five rows changed source module
+(the four markers and `autoRebuildEnabled`) and three names joined the barrel
+(`formatComposeDownCommand`, `COMPOSE_DEFAULT_FILE`, `COMPOSE_DEFAULT_PROFILE`).
+
+**Finding 33 closed: the config-file write is the process deploy's, by
+contract.** The file exists to be read through the launched process's own flag
+(Basalt's `--config`). A docker plan carries its settings in argv and env and
+mounts nothing from the plugin config cache, and a compose plan carries them in
+the compose file and its `.env`, so a dispatcher-level write would land a host
+file no container can see. The `config-file.spec.ts` block `'the config-file
+write belongs to the process deploy alone'` pins it: a docker plan and a
+compose plan carrying a `configFile` run their own branch's host calls and never
+reach `writeFile`.
+
+**Multiple Sources of Truth, resolved in scope.** The compose up line and the
+compose down line each carried their own split of `plan.composeArgs`, their own
+`--profile <profile ?? 'single'>` fallback, and their own
+`composeFile ?? 'docker-compose.yml'` fallback, and the Hyper-Qwen `renderLaunch`
+carried the same two defaults a third time. `launch-command.ts` now holds one
+private `composeInvocation` (the shared `docker compose -f <file> <selection>`
+tokens plus the card-arguments arm flag) feeding both formatters, and
+`COMPOSE_DEFAULT_FILE` and `COMPOSE_DEFAULT_PROFILE` name the defaults the
+adapter's `renderLaunch` fallbacks read. After the merge each of these has one
+home: the Auto Rebuild gate, the two audit-line markers, the compose file and
+profile defaults, the compose token rule, and the down line. No second source
+survives in the ten commits' touched files.
+
+**Duplicate Code, resolved, with one kept.** The compose pair above is the
+resolved case, together with Basalt's `configFormat` override (an override
+returning the base's own `'json'` default: deleted, one fewer no-op). Kept:
+Strata's inline health loop (finding 4's leftover). Unifying it onto
+`pollHealth` is a behavior change in both directions: its early-exit result
+carries `status: last.status` and its 200 result carries `state: 'ready'`,
+where the shared poll returns neither, and its after-loop downloading verdict
+needs a per-attempt `strataPreReadyState` read of the tracked output that
+`pollHealth` has no seam for. Widening the shared loop would change the other
+five engines' results or add a hook with a single consumer. The parts both
+loops share already: `logHealthPoll`, `HEALTH_POLL_DEFAULT_MS`,
+`HEALTH_POLL_MAX_ATTEMPTS`, `delay`, and the pre-fetch state-read rule.
+
+**Bloaters: `adapter.ts` stays one class.** It is 1,005 lines (from 1,066):
+393 lines of shared vocabulary (the `LaunchPlan`, `LifecycleHost`,
+`DeployOptions`, progress, and result declarations the whole repo imports,
+which the extractions trimmed) and a 612-line `EngineAdapter` whose 42 members
+each hold one rule. Every *mechanic* it sequences already lives in a module
+(`deploy-steps.ts` 400, `launch-command.ts` 87, `run-log.ts` 49,
+`spec-render.ts`, `models.ts`). What is left on the class is ordering over
+adapter-owned state (`host`, `children`, `acquire`, `id`, and the policy
+flags). A `DeploySteps`/`HealthPoll`/`ConfigFile` collaborator would take that
+state as its first parameters on every call, which is the Data Clump the Phase
+2 notes postponed re-spelled as `this`-passing, and it would put a second
+surface over rules that already have one. The three moves this task did make
+all passed the test that separates them: none of the three reads adapter
+state.
+
+**Data Clumps: the `(plan, platform, onProgress, options)` threading kept.**
+The full four-parameter shape appears at three base members (`deploy`,
+`deployComposePlan`, `deployProcessPlan`); the docker rule takes
+`(plan, onProgress, options)` because the pull reads no platform, the pre-spawn
+hooks take `BeforeSpawnOptions` (options plus the progress sink), and the one
+collaborator that wanted the whole clump already has a named context type:
+`EngineAcquireRequest`, which carries platform, options, os, and onProgress. A
+`DeployContext` would duplicate that type or bundle the same fields twice, and
+the public `deploy(plan, platform, onProgress, options)` shape is fixed by the
+public-surface rule, so the outermost call site could not take the context
+anyway. Revisit in TASK-019 only if a fourth member needs the full clump.
+
+**Overengineering: two seams collapsed, the rest enumerated.** Removed:
+`EngineAdapter.composeDownCommand` (one caller, no override, body duplicating
+the up line's rule) and Basalt's `configFormat` override. Kept, each with its
+reason: `configFileName`, `configFormat`, `defaultPort`, `defaultBuildMode`,
+`requiresEngineDirectory`, and `launchBinaryInCheckout` are engine data
+declarations whose defaults are the shared value; `configFileContent` (one
+caller, one override) is the content-shape seam that keeps Basalt from
+re-composing the path and pair; `stopCommands` (one caller, one override) is
+the declaration that keeps Strata from owning a second `stop` body;
+`resolveProcessArgv` (one caller, no override) is where the shared
+`resolveLaunchArgv` rule binds the engine's `launchBinaryInCheckout` policy;
+the one-line `planKey`, `track`, `tracked`, and `untrack` are the children-map
+rule the base and the adapters share. None of them is a pass-through.
+
+**Leftover per-engine copies of base rules: none new.** Grepping every base
+member name under `packages/providers/src/engines/**` returns only the six
+`*Adapter.ts` override bodies and their hook declarations: no engine data
+module copies `planKey`, `trackChild`, the children map, `pollHealth`,
+`stopProcessPlan`, `resolveLaunchArgv`, a config-file step, the port or
+build-mode read, or a model download. The shared literals the pass did find are
+the ones the drift table already owns elsewhere: the ten
+`http://127.0.0.1:<port>/health` spellings and the three `${engineId}-${port}`
+container names (TASK-018 items 3 and 4), the two `artifactFor` fallbacks
+(TASK-018 item 2), and the four `hubCacheSnapshotFilePath(...) ?? file` triples
+in `renderLaunch` (TASK-018 item 6). Strata's poll loop is the finding-4 case
+recorded above.
+
+**Stale doc comments fixed.** The `LaunchStep` paragraph sat orphaned above
+`LAUNCH_STEPS`, with its own declaration after the tuple's: re-attached. The
+`signatureBinary` single-line comments TASK-016 left on Hyper-Qwen, Infernix,
+and Basalt ran past the 80-column comment rule: wrapped. `EngineAdapter.stop`'s
+doc and the Hyper-Qwen parity block named `composeDownCommand` as the down
+line's home: both name `formatComposeDownCommand`. Basalt's `configFileName`
+doc now states that the base `configFormat` default is its format, in place of
+the deleted override. Magic numbers: the 2,000-character output window
+`strataPreReadyState` reads is now `STRATA_STATE_TAIL_CHARS`, and the compose
+defaults are named constants; `HEALTH_POLL_*`, `COMMAND_DETAIL_TAIL`, and the
+run and sudo windows already sat beside their consumers, and the
+`--max-time 3` in Strata's discovery curl is the flag's own documented
+argument. **Shotgun Edits: none.** Each scope commit lands one rule, its six
+adapter deletions, the matching specs, and the emit (checked against every
+commit's file list). **Feature Envy: none** beyond the documented
+`LifecycleHost` bridges (`auditRun`, `pollHealth`, `StrataAdapter.discoverModel`
+streaming a curl), whose entire job is driving that collaborator.
+
+**Behavior-preservation proof.** The two-build probe form: one scenario script
+over the compiled `packages/*/lib`, run at HEAD `ac709bf` before any `src`
+edit, rerun after the rebuild. 378 scenarios (six engines x three host OSes x
+21 configs: bare, custom port, the registry keys, an unknown key, the four
+local-file suffixes, model directory default and override, the docker, local,
+binary, and an unrecognized build mode, the compose file and profile fields,
+vision, the dflash2 drafter). Each scenario records the `renderLaunch` plan
+(the Basalt `configFile` path and bytes included), the `launchSignature`
+object, `formatLaunchCommand` at Auto Rebuild absent, on, and off, and the
+recording host's `stop` call sequence for the bare plan and a plan carrying a
+pid (the compose down line, the named-container stop, `strata launch --stop`,
+and the pid tail), plus the compose and Strata-binary `deploy` results,
+phases, and host calls at all three Auto Rebuild settings: 0 diffs between the
+two runs. The probe script was deleted before the commit.
+
+**Red-before-green for the new pins.** Hoisting the config write into the
+dispatcher turns the two finding-33 pins red (and two existing process-write
+pins); adding a `--pull` clause to `formatComposeDownCommand` turns its pins
+and the compose stop-head pins red. Both mutations were reverted before the
+final run, which is green.
+
+**Test reconciliation.** `packages/core/tests/launch-command.spec.ts` 11 to 16
+tests (five `formatComposeDownCommand` pins: four moved from
+`deploy-compose.spec.ts`'s `composeDownCommand` block and one new pairing that
+pins the up and down lines naming the same file and selection);
+`deploy-compose.spec.ts` 16 to 12 (the moved block and its subclass seam);
+`config-file.spec.ts` 9 to 11. No base member was made concrete, so no
+`override` keyword was owed; the deleted `composeDownCommand` had exactly one
+spec-side seam, removed with its block. Suite: 99 files, 1,907 passed, 3
+skipped (from 1,904 passed); the parity spec ran unchanged with its 3 skips.
+
+**Gates at TASK-017 close** (`pnpm build` exit 0, verify-emit 620 artifacts,
+up 4 for the new `run-log` module; `pnpm test` green; `pnpm lint` clean;
+`pnpm test:coverage` clears the `vitest.config.ts` thresholds, all-files rollup
+statements 95.75 / branches 86.54 / functions 95.56 / lines 96.28;
+`packages/core/src/adapter.ts` 100/97.08/100/100: its three branch partials
+(lines shifted to 889, 928, 938) are still the pre-existing
+`deployProcessPlan` ones finding 28 owns, and its branch percentage moved from
+97.34 only because the deleted compose-down rule took covered branches out of
+the denominator, the partial count stayed three; `deploy-steps.ts`,
+`launch-command.ts`, and `run-log.ts` all 100/100/100/100). Final line counts:
+`packages/core/src/adapter.ts` 1,005, `run-log.ts` 49, `deploy-steps.ts` 400,
+`launch-command.ts` 87; adapters: NInfer 350, llama.cpp 226, Infernix 198,
+Strata 495, Basalt 421, Hyper-Qwen 108. Tracked `lib` emit lands with the
+`src` changes; `git status --porcelain` is empty after the final `pnpm build`.
+
 
 ## Dependencies
 

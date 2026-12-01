@@ -8,7 +8,13 @@
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
 
-import { EngineAdapter, customArgEnv, envFromSpecs } from '../../../../core/lib/index.js'
+import {
+  COMPOSE_DEFAULT_FILE,
+  COMPOSE_DEFAULT_PROFILE,
+  EngineAdapter,
+  customArgEnv,
+  envFromSpecs,
+} from '../../../../core/lib/index.js'
 import type {
   Config,
   EngineAcquirer,
@@ -53,7 +59,10 @@ export class HyperQwenAdapter extends EngineAdapter {
     return { id: 'hyperqwen', name: 'Hyper-Qwen' }
   }
 
-  /** signatureBinary: the compose host process is `docker compose ... up`, so the marker is the command, not an image. */
+  /**
+   * signatureBinary: the compose host process is `docker compose ... up`, so
+   * the marker is the command, not an image.
+   */
   protected override signatureBinary(): string {
     return 'docker compose'
   }
@@ -75,7 +84,7 @@ export class HyperQwenAdapter extends EngineAdapter {
     // the user's own overrides appended after them.
     const env = { ...envFromSpecs(HYPERQWEN_PARAMETERS, config), ...customArgEnv(config) }
     const composeFile =
-      typeof config.composeFile === 'string' ? config.composeFile : 'docker-compose.yml'
+      typeof config.composeFile === 'string' ? config.composeFile : COMPOSE_DEFAULT_FILE
     return {
       engineId: this.id,
       kind: 'compose',
@@ -87,7 +96,13 @@ export class HyperQwenAdapter extends EngineAdapter {
     }
   }
 
+  /**
+   * profile is the compose profile a config selects: the card's profile
+   * field, or the shared compose default the launch-command formatter
+   * falls back to (one constant, so the rendered plan and the formatter can
+   * never disagree on the default).
+   */
   private profile(config: Config): string {
-    return typeof config.profile === 'string' ? config.profile : 'single'
+    return typeof config.profile === 'string' ? config.profile : COMPOSE_DEFAULT_PROFILE
   }
 }

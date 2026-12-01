@@ -7,7 +7,7 @@
  * `docker compose down`.
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwenAdapter
  */
-import { EngineAdapter, customArgEnv, envFromSpecs } from '../../../../core/lib/index.js';
+import { COMPOSE_DEFAULT_FILE, COMPOSE_DEFAULT_PROFILE, EngineAdapter, customArgEnv, envFromSpecs, } from '../../../../core/lib/index.js';
 import { nodeLifecycleHost } from "../../adapters.js";
 import { syncEngineForDeploy } from "../../acquire.js";
 import { HYPERQWEN_PARAMETERS } from "./hyperqwen.js";
@@ -37,7 +37,10 @@ export class HyperQwenAdapter extends EngineAdapter {
         // the stable entry the registrar publishes until that data lands.
         return { id: 'hyperqwen', name: 'Hyper-Qwen' };
     }
-    /** signatureBinary: the compose host process is `docker compose ... up`, so the marker is the command, not an image. */
+    /**
+     * signatureBinary: the compose host process is `docker compose ... up`, so
+     * the marker is the command, not an image.
+     */
     signatureBinary() {
         return 'docker compose';
     }
@@ -56,7 +59,7 @@ export class HyperQwenAdapter extends EngineAdapter {
         // spec keys are the .env the compose file reads, and the custom rows are
         // the user's own overrides appended after them.
         const env = { ...envFromSpecs(HYPERQWEN_PARAMETERS, config), ...customArgEnv(config) };
-        const composeFile = typeof config.composeFile === 'string' ? config.composeFile : 'docker-compose.yml';
+        const composeFile = typeof config.composeFile === 'string' ? config.composeFile : COMPOSE_DEFAULT_FILE;
         return {
             engineId: this.id,
             kind: 'compose',
@@ -67,8 +70,14 @@ export class HyperQwenAdapter extends EngineAdapter {
             healthUrl: `http://127.0.0.1:${port}/health`,
         };
     }
+    /**
+     * profile is the compose profile a config selects: the card's profile
+     * field, or the shared compose default the launch-command formatter
+     * falls back to (one constant, so the rendered plan and the formatter can
+     * never disagree on the default).
+     */
     profile(config) {
-        return typeof config.profile === 'string' ? config.profile : 'single';
+        return typeof config.profile === 'string' ? config.profile : COMPOSE_DEFAULT_PROFILE;
     }
 }
 //# sourceMappingURL=hyperqwenAdapter.js.map

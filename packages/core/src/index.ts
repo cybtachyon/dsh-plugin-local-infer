@@ -63,7 +63,12 @@ export {
   launchRecordFromPlan,
   reLinkRecord,
 } from './launch-record.ts'
-export { formatLaunchCommand } from './launch-command.ts'
+export {
+  COMPOSE_DEFAULT_FILE,
+  COMPOSE_DEFAULT_PROFILE,
+  formatComposeDownCommand,
+  formatLaunchCommand,
+} from './launch-command.ts'
 export type {
   ProviderLaunchRecord,
   ReLinkInput,
@@ -100,13 +105,11 @@ export {
 } from './logs.ts'
 export {
   COMMAND_LOG_PREFIX,
-  EngineAdapter,
-  LAUNCH_STEPS,
   URL_LOG_PREFIX,
-  autoRebuildEnabled,
   commandLogLine,
   urlLogLine,
-} from './adapter.ts'
+} from './run-log.ts'
+export { EngineAdapter, LAUNCH_STEPS } from './adapter.ts'
 export type {
   BeforeSpawnOptions,
   BuildMode,
@@ -133,6 +136,7 @@ export {
   HEALTH_POLL_DEFAULT_MS,
   HEALTH_POLL_MAX_ATTEMPTS,
   auditRun,
+  autoRebuildEnabled,
   configContentWithModelPath,
   delay,
   downloadModelArtifact,

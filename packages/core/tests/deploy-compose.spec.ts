@@ -3,9 +3,10 @@
  * `deployComposePlan` up rule (the platform dockerTag stamp, the
  * `formatLaunchCommand` line with its Auto Rebuild `--pull` rule, the
  * rebuild-gated 'build' phase, the failed-up detail, and the handle-less
- * result) and the `composeDownCommand` down line the base `stop` runs for a
- * compose plan live once on EngineAdapter, and the compose engine inherits
- * them. The synthetic subclass here prices the rules the Hyper-Qwen `deploy`
+ * result) and the down line the base `stop` runs for a compose plan (the
+ * `formatComposeDownCommand` builder itself is pinned in
+ * launch-command.spec.ts since TASK-017 moved it off the base) live once in
+ * core, and the compose engine inherits them. The synthetic subclass here prices the rules the Hyper-Qwen `deploy`
  * and `stop` bodies deleted, per the binding coverage rule (finding 19):
  * provider specs reach core through the compiled lib and never register as
  * core coverage.
@@ -86,10 +87,6 @@ class ComposeAdapter extends EngineAdapter {
     options?: DeployOptions,
   ): Promise<DeployResult> {
     return this.deployComposePlan(plan, platform, onProgress, options)
-  }
-
-  downCommand(plan: LaunchPlan): string {
-    return this.composeDownCommand(plan)
   }
 
   trackedHandle(plan: LaunchPlan): ProcessHandle | undefined {
@@ -240,48 +237,6 @@ describe('the platform dockerTag stamps the plan compose arguments', () => {
       'run docker compose -f docker-compose.yml --profile single up --pull always -d',
       'run docker compose -f docker-compose.yml --profile keep up -d',
     ])
-  })
-})
-
-describe('composeDownCommand renders the down line from the plan', () => {
-  it('falls back to the plan profile when the plan carries no compose arguments', () => {
-    const adapter = new ComposeAdapter()
-    // An absent composeArgs (the empty card field) reads as the engine's
-    // default profile; an empty or whitespace-only field drops to nothing and
-    // takes the same fallback.
-    expect(adapter.downCommand(composePlan({ composeArgs: undefined }))).toBe(
-      'docker compose -f docker-compose.yml --profile single down',
-    )
-    expect(adapter.downCommand(composePlan({ composeArgs: '' }))).toBe(
-      'docker compose -f docker-compose.yml --profile single down',
-    )
-    expect(adapter.downCommand(composePlan({ composeArgs: '   ' }))).toBe(
-      'docker compose -f docker-compose.yml --profile single down',
-    )
-  })
-
-  it('joins the plan compose arguments verbatim when it carries them', () => {
-    const adapter = new ComposeAdapter()
-    // The down step runs the same flags the up step selected.
-    expect(adapter.downCommand(composePlan({ composeArgs: ' --profile  batch ' }))).toBe(
-      'docker compose -f docker-compose.yml --profile batch down',
-    )
-  })
-
-  it('falls back to the default compose file and profile when the plan names neither', () => {
-    const adapter = new ComposeAdapter()
-    expect(
-      adapter.downCommand(
-        composePlan({ composeFile: undefined, profile: undefined, composeArgs: undefined }),
-      ),
-    ).toBe('docker compose -f docker-compose.yml --profile single down')
-  })
-
-  it('reads a declared compose file and an explicit profile', () => {
-    const adapter = new ComposeAdapter()
-    expect(
-      adapter.downCommand(composePlan({ composeFile: '/src/hq/compose.yml', profile: 'batch' })),
-    ).toBe('docker compose -f /src/hq/compose.yml --profile batch down')
   })
 })
 

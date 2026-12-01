@@ -1,7 +1,8 @@
 /**
  * The deploy-step mechanics the engine adapters drive: the command audit
- * (`auditRun`), the tracked-children bookkeeping (`trackChild`), the launch
- * argv resolution (`resolveLaunchArgv`), the model-artifact download rule
+ * (`auditRun`), the Auto Rebuild acquisition gate (`autoRebuildEnabled`), the
+ * tracked-children bookkeeping (`trackChild`), the launch argv resolution
+ * (`resolveLaunchArgv`), the model-artifact download rule
  * (`modelDownloadEntry`, `downloadModelArtifact`, `modelArtifactFilePath`),
  * the pid-tail stop (`stopProcessPlan`), the health poll with its URL logging
  * and delay (`pollHealth`, `logHealthPoll`, `delay`) and the poll-to-start-
@@ -15,7 +16,7 @@
  */
 
 import { isAbsolute, join } from 'node:path'
-import { commandLogLine, urlLogLine } from './adapter.ts'
+import { commandLogLine, urlLogLine } from './run-log.ts'
 import type {
   CommandLogger,
   DeployResult,
@@ -93,6 +94,24 @@ export function resolveLaunchArgv(
     resolved[0] = join(engineDir, first)
   }
   return resolved
+}
+
+/**
+ * autoRebuildEnabled reports whether a launch's engine acquisition steps
+ * (the git sync with its conditional rebuild, the docker image pull, the
+ * Strata binary installer, the compose `--pull` mode, the Get steps'
+ * sync/build skip) run: the card's Auto Rebuild flag, with only an explicit
+ * false disabling them so the already-present checkout, image, or binary
+ * launches as-is. An absent flag (a CLI launch, a legacy caller) reads as
+ * enabled. Every guard prices the flag through this one predicate, so the
+ * absent-means-enabled rule cannot drift between adapters. It lives with the
+ * deploy steps it gates (the docker pull, the compose up line, the checkout
+ * acquisition), which is what keeps the launch-command formatter off the
+ * adapter base (the cycle edge TASK-013 finding 26 recorded, broken here by
+ * TASK-017).
+ */
+export function autoRebuildEnabled(autoRebuild?: boolean): boolean {
+  return autoRebuild !== false
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatLaunchCommand } from '../src/index.ts'
+import { formatComposeDownCommand, formatLaunchCommand } from '../src/index.ts'
 import type { LaunchPlan } from '../src/index.ts'
 
 function plan(overrides: Partial<LaunchPlan>): LaunchPlan {
@@ -129,5 +129,62 @@ describe('formatLaunchCommand', () => {
   it('reads a plan with no argv as no command', () => {
     expect(formatLaunchCommand(plan({}))).toBeUndefined()
     expect(formatLaunchCommand(plan({ argv: [] }))).toBeUndefined()
+  })
+})
+
+// The down line the base stop runs for a compose plan (moved off the
+// EngineAdapter base onto this module by TASK-017, so it shares the plan's
+// file and selection tokens with the up line above). deploy-compose.spec.ts
+// pins the stop call site; the fallback rules price here.
+describe('formatComposeDownCommand', () => {
+  const compose = (over: Partial<LaunchPlan>): LaunchPlan =>
+    plan({ engineId: 'hyperqwen', kind: 'compose', profile: 'single', ...over })
+
+  it('falls back to the plan profile when the plan carries no compose arguments', () => {
+    // An absent composeArgs (the empty card field) reads as the engine's
+    // default profile; an empty or whitespace-only field drops to nothing and
+    // takes the same fallback.
+    expect(formatComposeDownCommand(compose({ composeArgs: undefined }))).toBe(
+      'docker compose -f docker-compose.yml --profile single down',
+    )
+    expect(formatComposeDownCommand(compose({ composeArgs: '' }))).toBe(
+      'docker compose -f docker-compose.yml --profile single down',
+    )
+    expect(formatComposeDownCommand(compose({ composeArgs: '   ' }))).toBe(
+      'docker compose -f docker-compose.yml --profile single down',
+    )
+  })
+
+  it('joins the plan compose arguments verbatim when it carries them', () => {
+    // The down step runs the same flags the up step selected.
+    expect(formatComposeDownCommand(compose({ composeArgs: ' --profile  batch ' }))).toBe(
+      'docker compose -f docker-compose.yml --profile batch down',
+    )
+  })
+
+  it('falls back to the default compose file and profile when the plan names neither', () => {
+    expect(
+      formatComposeDownCommand(
+        compose({ composeFile: undefined, profile: undefined, composeArgs: undefined }),
+      ),
+    ).toBe('docker compose -f docker-compose.yml --profile single down')
+  })
+
+  it('reads a declared compose file and an explicit profile', () => {
+    expect(
+      formatComposeDownCommand(compose({ composeFile: '/src/hq/compose.yml', profile: 'batch' })),
+    ).toBe('docker compose -f /src/hq/compose.yml --profile batch down')
+  })
+
+  it('names the same file and profile the up line runs', () => {
+    // One split and fallback feed both lines, so the down step always names
+    // the file and selection the up step used.
+    const named = compose({ composeFile: 'compose.yml', composeArgs: '--profile batch' })
+    expect(formatComposeDownCommand(named)).toBe(
+      'docker compose -f compose.yml --profile batch down',
+    )
+    expect(formatLaunchCommand(named, false)).toBe(
+      'docker compose -f compose.yml --profile batch up -d',
+    )
   })
 })

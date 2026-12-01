@@ -32,7 +32,10 @@ export declare class HyperQwenAdapter extends EngineAdapter {
         id: string;
         name: string;
     };
-    /** signatureBinary: the compose host process is `docker compose ... up`, so the marker is the command, not an image. */
+    /**
+     * signatureBinary: the compose host process is `docker compose ... up`, so
+     * the marker is the command, not an image.
+     */
     protected signatureBinary(): string;
     /**
      * signatureExtras: the toEnv keys (SPEC, CTX, KV, ...) name the .env the
@@ -41,6 +44,12 @@ export declare class HyperQwenAdapter extends EngineAdapter {
      */
     protected signatureExtras(config: Config): Partial<EngineLaunchSignature>;
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
+    /**
+     * profile is the compose profile a config selects: the card's profile
+     * field, or the shared compose default the launch-command formatter
+     * falls back to (one constant, so the rendered plan and the formatter can
+     * never disagree on the default).
+     */
     private profile;
 }
 //# sourceMappingURL=hyperqwenAdapter.d.ts.map

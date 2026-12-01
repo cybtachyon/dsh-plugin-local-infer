@@ -599,9 +599,10 @@ describe('stop: no tracked child signals the plan pid', () => {
 describe('hyperqwen stop: the compose down runs before the pid tail (drift row 9)', () => {
   // The unified drift row 9 (pre-existing finding 6): Hyper-Qwen's compose
   // stop is the base stop now (TASK-013), so a compose plan gets the
-  // `composeDownCommand` line and then the shared stopProcessPlan tail that
-  // signals a pid the launch record stamped. TASK-013 un-skipped this block
-  // and it passed unchanged.
+  // `formatComposeDownCommand` line (moved off the base to the
+  // launch-command module by TASK-017) and then the shared stopProcessPlan
+  // tail that signals a pid the launch record stamped. TASK-013 un-skipped
+  // this block and it passed unchanged.
   it('hyperqwen: a plan carrying a pid is signalled through kill', async () => {
     const { host, state } = stubHost()
     const adapter = new HyperQwenAdapter(host)
