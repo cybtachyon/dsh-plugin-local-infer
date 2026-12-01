@@ -430,10 +430,13 @@ in-repo code imports those six names from providers.
 - TASK-008 depends on TASK-007 (base plumbing exists).
 - TASK-009 depends on TASK-007 and TASK-008.
 - TASK-010 depends on TASK-004 and TASK-007.
-- TASK-011 depends on TASK-007, TASK-008, and TASK-009 (the base `deploy`
-  dispatcher and `stop` exist); it leaves `deployProcessPlan` and
-  `deployComposePlan` abstract.
-- TASK-012 depends on TASK-011 (the dispatcher and the abstract process hook).
+- TASK-011 depends on TASK-007, TASK-008, and TASK-009. It lands the
+  `dockerImage()` declaration and the shared `deployDockerPlan` helper that the
+  docker-capable adapters delegate to; the `deploy` dispatcher itself arrives
+  with TASK-012, because a base dispatcher cannot coexist with adapters that
+  still own a full `deploy` override.
+- TASK-012 depends on TASK-011 and lands the `deploy` dispatcher plus
+  `deployProcessPlan`.
 - TASK-013 depends on TASK-011 (the compose hook) and TASK-009 (the base stop
   consumes `composeDownCommand`).
 - TASK-014 depends on TASK-011 and TASK-012 (the `beforeSpawn` seam).
