@@ -11,3 +11,7 @@ Move `packages/client/src/render/ProviderList.tsx` to
 
 **Definition of Done:** `pnpm typecheck`, `pnpm typecheck:tests` green; `npx vitest run
 packages/client/tests/providerlist.spec.ts` green; `pnpm build` output committed.
+
+**Follow-up (from TASK-004 review):** a bare `borderRadius: 6` is read by five files with no shared
+name. This task moves its owner's site; a later tier refactor task (008, 015, or 019) promotes it to
+a named radius token in `00-global/tokens.ts` if two or more final-tier owners remain.
