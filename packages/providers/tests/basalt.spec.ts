@@ -243,7 +243,7 @@ describe('Basalt Blackwell constraint', () => {
 describe('Basalt OS profiles', () => {
   it('spells the README CMake commands for the Linux and Windows routes', () => {
     // The Linux route is the CMake build alone; the serve/ server pip
-    // requirements ride the basaltPip prereq dep (fc68df6), not the build step.
+    // requirements ride the BASALT_PYTHON dep (fc68df6), not the build step.
     expect(BASALT_LINUX.buildSteps).toEqual([
       'cmake -S {dir} -B {dir}/build -DCMAKE_BUILD_TYPE=Release && cmake --build {dir}/build -j',
     ])

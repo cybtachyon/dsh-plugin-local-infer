@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { renderInstallString } from 'dsh-plugin-local-infer/core'
-import type { HardwareProfile } from 'dsh-plugin-local-infer/core'
+import type { HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core'
 import LocalInfer from 'dsh-plugin-local-infer/service'
 import { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineLocalDeps, engineModeDeps } from '../src/deps.ts'
 import { BASALT_PYTHON } from '../src/engines/basalt/basaltPython.ts'
+
+// Every dep the shipped plans compose (engine-owned deps included), deduped by
+// object identity, plus every catalog member. The whole-catalog invariants
+// below iterate this set so their reach keeps covering new deps as they spread
+// from SYSTEM_DEPS into engine-owned files (BASALT_PYTHON is the first).
+const ALL_DEPS: readonly SystemDep[] = [...new Set([
+  ...Object.values(SYSTEM_DEPS),
+  ...Object.values(ENGINE_DEP_PLANS).flatMap((plan) =>
+    [plan.docker, plan.binary, plan.local].flatMap(
+      (perOs) => perOs === undefined ? [] : Object.values(perOs).flatMap((deps) => deps ?? []),
+    ),
+  ),
+])]
 
 const APT: HardwareProfile = {
   os: 'linux',
@@ -20,7 +33,7 @@ const PACMAN: HardwareProfile = {
 
 describe('SystemDep install data', () => {
   it('carries a probe, a purpose, and at least one manager block for every dep', () => {
-    for (const dep of Object.values(SYSTEM_DEPS)) {
+    for (const dep of ALL_DEPS) {
       expect(dep.id.trim().length).toBeGreaterThan(0)
       expect(dep.purpose.trim().length).toBeGreaterThan(0)
       expect(typeof dep.requiresSudo).toBe('boolean')
@@ -124,7 +137,7 @@ describe('dep probes', () => {
       dockerAvailable: true,
       wsl2: false,
     }
-    for (const dep of Object.values(SYSTEM_DEPS)) {
+    for (const dep of ALL_DEPS) {
       expect(dep.detect).toBeTypeOf('function')
       const present = await dep.detect!(hw)
       expect(typeof present).toBe('boolean')
