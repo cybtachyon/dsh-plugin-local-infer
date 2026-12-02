@@ -3,14 +3,16 @@
  * ~/.dsh/local-infer/orchestrator.json, the shipped prompt.md default, and
  * the in-memory holder the system-prompt section and the settings routes
  * share. Every read sanitizes the file, so a by-hand edit never poisons the
- * injected prompt. Mirrors the sanitize-on-read discipline of
- * packages/ui/src/config.ts.
+ * injected prompt. The file mechanics (the path join, the sanitize-on-read
+ * file, the holder) come from ./file-store.js, which the per-chat mode store
+ * in ./session-mode.js reads the same way. Mirrors the sanitize-on-read
+ * discipline of packages/ui/src/config.ts.
  * @module dsh-plugin-local-infer/orchestrator/config
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { defineHolder, defineJsonFile, jsonRecord, localInferFile } from './file-store.js'
 
 /**
  * orchestratorConfigPath names the file this package owns. It sits in the
@@ -18,7 +20,7 @@ import { dirname, join } from 'node:path'
  * the plugin persists.
  */
 export function orchestratorConfigPath(): string {
-  return join(homedir(), '.dsh', 'local-infer', 'orchestrator.json')
+  return localInferFile('orchestrator.json')
 }
 
 /**
@@ -32,6 +34,17 @@ export const ORCHESTRATION_DIR_MODES = ['repo', 'temp', 'override'] as const
 
 /** OrchestratorDirMode is one member of ORCHESTRATION_DIR_MODES. */
 export type OrchestratorDirMode = (typeof ORCHESTRATION_DIR_MODES)[number]
+
+/**
+ * describeModeDomain joins a mode domain into the "a, b, or c" text a
+ * validation rejection names, so every rejection states the list its own
+ * domain array holds instead of a hand-copied one.
+ */
+export function describeModeDomain(modes: readonly string[]): string {
+  const head = modes.slice(0, -1)
+  const last = modes.at(-1) ?? ''
+  return head.length === 0 ? last : `${head.join(', ')}, or ${last}`
+}
 
 /**
  * ORCHESTRATION_DIR_IN_REPO is the literal the 'repo' mode expands to: the
@@ -141,12 +154,6 @@ export interface EffectiveOrchestratorConfig extends StoredOrchestratorConfig {
   saved: boolean
 }
 
-/** defaultStoredConfig answers a missing or broken file: defaults for all
- * three fields, 'repo' mode leading. */
-function defaultStoredConfig(): StoredOrchestratorConfig {
-  return { prompt: '', orchestrationDirMode: 'repo', orchestrationDirOverride: '' }
-}
-
 /**
  * sanitizeDirMode maps a read value into the domain: an off-domain or
  * missing value reads 'repo', the mode that keeps the shipped behavior.
@@ -158,57 +165,57 @@ function sanitizeDirMode(value: unknown): OrchestratorDirMode {
 }
 
 /**
- * readOrchestratorConfig reads the saved settings. A missing or broken file,
- * or an off-type field, reads as that field's default (empty prompt, 'repo'
- * mode, empty override), so a first open, an older file that predates the
- * directory fields, and a by-hand edit all land on the defaults instead of
- * throwing. The override is trimmed here, the one place the field is
+ * sanitizeStoredConfig maps any parsed file root into the stored shape. A
+ * missing or unparsable file arrives as undefined, and every field falls back
+ * to its own default (empty prompt, 'repo' mode, empty override), so a first
+ * open, an older file that predates the directory fields, and a by-hand edit
+ * all land on the defaults instead of throwing. These are the only defaults
+ * the store has. The override is trimmed here, the one place the field is
  * trimmed, so the GET answer and the resolved directory can never disagree
  * about padding.
  */
-export function readOrchestratorConfig(): StoredOrchestratorConfig {
-  const path = orchestratorConfigPath()
-  if (!existsSync(path)) {
-    return defaultStoredConfig()
-  }
-  try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as {
-      prompt?: unknown
-      orchestrationDirMode?: unknown
-      orchestrationDirOverride?: unknown
-    }
-    return {
-      prompt: typeof parsed.prompt === 'string' ? parsed.prompt : '',
-      orchestrationDirMode: sanitizeDirMode(parsed.orchestrationDirMode),
-      orchestrationDirOverride:
-        typeof parsed.orchestrationDirOverride === 'string'
-          ? parsed.orchestrationDirOverride.trim()
-          : '',
-    }
-  } catch {
-    return defaultStoredConfig()
+function sanitizeStoredConfig(json: unknown): StoredOrchestratorConfig {
+  const fields = jsonRecord(json)
+  return {
+    prompt: typeof fields.prompt === 'string' ? fields.prompt : '',
+    orchestrationDirMode: sanitizeDirMode(fields.orchestrationDirMode),
+    orchestrationDirOverride:
+      typeof fields.orchestrationDirOverride === 'string'
+        ? fields.orchestrationDirOverride.trim()
+        : '',
   }
 }
 
+// The settings file this module owns: the sanitizer above is its whole type
+// story, and the read, write, and path mechanics are the shared ones the
+// per-chat mode store reads too.
+const storedConfigFile = defineJsonFile<StoredOrchestratorConfig>({
+  path: orchestratorConfigPath,
+  sanitize: sanitizeStoredConfig,
+})
+
 /**
- * writeOrchestratorConfig persists all three fields, creating the directory
- * tree on first write the same way the ui config write does.
+ * readOrchestratorConfig reads the saved settings through the file store: a
+ * missing or broken file, or an off-type field, reads as that field's default
+ * the way sanitizeStoredConfig describes.
+ */
+export function readOrchestratorConfig(): StoredOrchestratorConfig {
+  return storedConfigFile.read()
+}
+
+/**
+ * writeOrchestratorConfig persists the settings through the file store,
+ * creating the directory tree on first write the same way the ui config write
+ * does. Only the three stored fields reach the file: a caller holding an
+ * EffectiveOrchestratorConfig (structurally assignable here) must not persist
+ * the holder's `saved` flag.
  */
 export function writeOrchestratorConfig(config: StoredOrchestratorConfig): void {
-  const path = orchestratorConfigPath()
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(
-    path,
-    JSON.stringify(
-      {
-        prompt: config.prompt,
-        orchestrationDirMode: config.orchestrationDirMode,
-        orchestrationDirOverride: config.orchestrationDirOverride,
-      },
-      null,
-      2,
-    ),
-  )
+  storedConfigFile.write({
+    prompt: config.prompt,
+    orchestrationDirMode: config.orchestrationDirMode,
+    orchestrationDirOverride: config.orchestrationDirOverride,
+  })
 }
 
 // Cache of the shipped prompt.md text: the file never changes while the
@@ -233,10 +240,12 @@ export function defaultOrchestratorPrompt(): string {
   return defaultPromptCache
 }
 
-// The effective config holder: null until the first read refreshes it from
-// the file, then the effective values until a setter persists new ones. One
+// The effective config holder: the shared null-until-first-read holder over the
+// stored file, with each stored config resolved by toEffectiveConfig. One
 // holder so the prompt and the directory setting share the refresh path.
-let effectiveConfig: EffectiveOrchestratorConfig | null = null
+const effectiveConfig = defineHolder<EffectiveOrchestratorConfig>(() =>
+  toEffectiveConfig(storedConfigFile.read()),
+)
 
 /**
  * getOrchestratorConfig returns the effective config: the saved values with
@@ -247,10 +256,7 @@ let effectiveConfig: EffectiveOrchestratorConfig | null = null
  * answer two reads of the same file that disagree.
  */
 export function getOrchestratorConfig(): EffectiveOrchestratorConfig {
-  if (effectiveConfig === null) {
-    effectiveConfig = toEffectiveConfig(readOrchestratorConfig())
-  }
-  return effectiveConfig
+  return effectiveConfig.get()
 }
 
 /**
@@ -282,23 +288,13 @@ export interface OrchestratorSettings {
  * the temp dir.
  */
 export function setOrchestratorSettings(settings: OrchestratorSettings): void {
-  const stored = readOrchestratorConfig()
-  writeOrchestratorConfig({
+  const stored = storedConfigFile.read()
+  storedConfigFile.write({
     prompt: settings.prompt ?? stored.prompt,
     orchestrationDirMode: settings.orchestrationDirMode ?? stored.orchestrationDirMode,
     orchestrationDirOverride: settings.orchestrationDirOverride ?? stored.orchestrationDirOverride,
   })
-  refreshEffectiveConfig()
-}
-
-/**
- * refreshEffectiveConfig re-reads the file through the sanitizer and installs
- * the result in the holder. Refreshing from the file (not the setter
- * arguments) keeps the holder equal to what any later read returns, even for
- * a value the sanitizer would rewrite.
- */
-function refreshEffectiveConfig(): void {
-  effectiveConfig = toEffectiveConfig(readOrchestratorConfig())
+  effectiveConfig.refresh() // re-reads the file, so a sanitizer rewrite never leaves the holder ahead of it
 }
 
 /**
@@ -307,9 +303,12 @@ function refreshEffectiveConfig(): void {
  * sentinel was set; the mode and override are already sanitized by the read.
  */
 function toEffectiveConfig(stored: StoredOrchestratorConfig): EffectiveOrchestratorConfig {
+  // The stored '' is the "no saved prompt" sentinel; it never reaches the
+  // effective prompt.
+  const saved = stored.prompt !== ''
   return {
-    prompt: stored.prompt === '' ? defaultOrchestratorPrompt() : stored.prompt,
-    saved: stored.prompt !== '',
+    prompt: saved ? stored.prompt : defaultOrchestratorPrompt(),
+    saved,
     orchestrationDirMode: stored.orchestrationDirMode,
     orchestrationDirOverride: stored.orchestrationDirOverride,
   }

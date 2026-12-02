@@ -8,15 +8,14 @@
  * unknown stored event only when its envelope is marked ignorable,
  * Session.append() cannot set that marker, and appendPluginRecord is
  * reserved for DSH's own packages and keeps those records only best effort
- * across a Session-format upgrade (TASK-000 A2). Mirrors the
- * sanitize-on-read discipline of the prompt store in ./config.js.
+ * across a Session-format upgrade (TASK-000 A2). The file, holder, and path
+ * mechanics come from ./file-store.js, the same shape the prompt store in
+ * ./config.js reads; only the sanitizer below is this domain's own.
  * @module dsh-plugin-local-infer/orchestrator/session-mode
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { getOrchestratorConfig, ORCHESTRATION_DIR_MODES } from './config.js'
+import { defineHolder, defineJsonFile, jsonRecord, localInferFile } from './file-store.js'
+import { describeModeDomain, getOrchestratorConfig, ORCHESTRATION_DIR_MODES } from './config.js'
 import type {
   EffectiveOrchestratorConfig,
   OrchestratorDirMode,
@@ -27,6 +26,7 @@ import type {
  * ORCHESTRATION_NONE is the per-chat mode that injects nothing: the
  * drop-down's "None" entry. It stays out of ORCHESTRATION_DIR_MODES because
  * it names no artifact directory, only the absence of the prompt.
+ * isOrchestrationInjected is the only comparison against it.
  */
 export const ORCHESTRATION_NONE = 'none'
 
@@ -45,9 +45,28 @@ export const ORCHESTRATION_SESSION_MODES = [
 export type OrchestratorSessionMode = OrchestratorDirMode | typeof ORCHESTRATION_NONE
 
 /**
- * MAX_TRACKED_SESSION_MODES bounds the persisted per-chat map. The map is
- * user data that outlives every chat it names, so an unbounded map is a
- * slow leak; past the cap the oldest keys drop first.
+ * ORCHESTRATION_NO_PICK is the text a payload carries for a chat that has
+ * never picked, so the control shows the package setting. In memory a chat
+ * with no pick is simply absent from the map (getOrchestratorSessionMode
+ * answers undefined); this constant names the wire form of that absence and
+ * is the only '' the per-chat store has.
+ */
+export const ORCHESTRATION_NO_PICK = ''
+
+/**
+ * ORCHESTRATION_SESSION_MODE_MESSAGE is the rejection sentence naming the
+ * per-chat domain, composed from the domain array. The setter's TypeError and
+ * the route's 400 both throw this one text.
+ */
+export const ORCHESTRATION_SESSION_MODE_MESSAGE = `mode must be ${describeModeDomain(
+  ORCHESTRATION_SESSION_MODES,
+)}`
+
+/**
+ * MAX_TRACKED_SESSION_MODES bounds the persisted per-chat map: the map is
+ * user data that outlives every chat it names, so an unbounded map is a slow
+ * leak. The map is keyed by chat id with no ordinal in it, so age is
+ * insertion order and dropOldestEntries retires the first keys.
  */
 export const MAX_TRACKED_SESSION_MODES = 200
 
@@ -57,7 +76,7 @@ export const MAX_TRACKED_SESSION_MODES = 200
  * holds everything the plugin persists.
  */
 export function orchestratorSessionModePath(): string {
-  return join(homedir(), '.dsh', 'local-infer', 'orchestrator-sessions.json')
+  return localInferFile('orchestrator-sessions.json')
 }
 
 /** isSessionMode reports whether a read value is one member of the domain. */
@@ -66,41 +85,40 @@ function isSessionMode(value: unknown): value is OrchestratorSessionMode {
 }
 
 /**
- * readOrchestratorSessionModes reads the whole per-chat map. A missing or
- * unparsable file, a non-object root, a non-string value, and an off-domain
- * value each read as "no entry" for that chat, never as a throw and never
- * as a mode, so a by-hand edit can only remove a pick, never poison an
- * injected prompt.
+ * sanitizeSessionModes maps any parsed file root into the per-chat map: a
+ * missing or unparsable file arrives as undefined, and a non-string or
+ * off-domain value drops that chat's entry while the rest survive, so a
+ * by-hand edit can only remove a pick, never poison an injected prompt.
  */
-export function readOrchestratorSessionModes(): Record<
-  string,
-  OrchestratorSessionMode
-> {
-  const path = orchestratorSessionModePath()
-  if (!existsSync(path)) {
-    return {}
-  }
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(path, 'utf8'))
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-      return {}
+function sanitizeSessionModes(json: unknown): Record<string, OrchestratorSessionMode> {
+  const modes: Record<string, OrchestratorSessionMode> = {}
+  for (const [sessionId, value] of Object.entries(jsonRecord(json))) {
+    if (isSessionMode(value)) {
+      modes[sessionId] = value
     }
-    const modes: Record<string, OrchestratorSessionMode> = {}
-    for (const [sessionId, value] of Object.entries(parsed)) {
-      if (typeof value === 'string' && isSessionMode(value)) {
-        modes[sessionId] = value
-      }
-    }
-    return modes
-  } catch {
-    return {}
   }
+  return modes
 }
 
-// The per-chat map holder: null until the first read pulls the file, then
-// the sanitized map until a setter persists a new entry and refreshes it
-// from the file. Same shape as the prompt store's effectiveConfig holder.
-let sessionModes: Record<string, OrchestratorSessionMode> | null = null
+// The side file this store owns, on the same file mechanics as the prompt
+// store.
+const sessionModesFile = defineJsonFile<Record<string, OrchestratorSessionMode>>({
+  path: orchestratorSessionModePath,
+  sanitize: sanitizeSessionModes,
+})
+
+// The per-chat map holder: the shared null-until-first-read holder over that
+// file, refreshed by the setter after each write.
+const sessionModes = defineHolder(() => sessionModesFile.read())
+
+/**
+ * readOrchestratorSessionModes reads the whole per-chat map through the file
+ * store, dropping every entry the sanitizer rejects (see
+ * sanitizeSessionModes).
+ */
+export function readOrchestratorSessionModes(): Record<string, OrchestratorSessionMode> {
+  return sessionModesFile.read()
+}
 
 /**
  * getOrchestratorSessionModes returns the whole per-chat map, the shape a
@@ -108,10 +126,7 @@ let sessionModes: Record<string, OrchestratorSessionMode> | null = null
  * neither the prompt seam nor the routes pay a per-call disk read.
  */
 export function getOrchestratorSessionModes(): Record<string, OrchestratorSessionMode> {
-  if (sessionModes === null) {
-    sessionModes = readOrchestratorSessionModes()
-  }
-  return sessionModes
+  return sessionModes.get()
 }
 
 /**
@@ -123,6 +138,21 @@ export function getOrchestratorSessionMode(
   sessionId: string,
 ): OrchestratorSessionMode | undefined {
   return getOrchestratorSessionModes()[sessionId]
+}
+
+/**
+ * dropOldestEntries trims the map in place to the newest `cap` entries.
+ * Insertion order is the age order: setOrchestratorSessionMode re-inserts a
+ * re-set chat last, so the keys it drops are the ones no recent pick touched.
+ */
+function dropOldestEntries(
+  modes: Record<string, OrchestratorSessionMode>,
+  cap: number,
+): void {
+  const keys = Object.keys(modes)
+  for (const key of keys.slice(0, Math.max(0, keys.length - cap))) {
+    delete modes[key]
+  }
 }
 
 /**
@@ -139,28 +169,33 @@ export function setOrchestratorSessionMode(
   mode: OrchestratorSessionMode,
 ): void {
   if (!isSessionMode(mode)) {
-    throw new TypeError(
-      `mode must be ${ORCHESTRATION_SESSION_MODES.slice(0, -1).join(', ')}, or ${
-        ORCHESTRATION_SESSION_MODES[ORCHESTRATION_SESSION_MODES.length - 1]
-      }`,
-    )
+    throw new TypeError(ORCHESTRATION_SESSION_MODE_MESSAGE)
   }
   if (sessionId === '') {
     throw new TypeError('sessionId must be a non-empty string')
   }
-  const modes = readOrchestratorSessionModes()
+  const modes = sessionModesFile.read()
   // delete first: re-insertion places a re-set chat last, the newest slot
-  // the eviction loop measures age from.
+  // dropOldestEntries measures age from.
   delete modes[sessionId]
   modes[sessionId] = mode
-  const keys = Object.keys(modes)
-  for (const key of keys.slice(0, Math.max(0, keys.length - MAX_TRACKED_SESSION_MODES))) {
-    delete modes[key]
-  }
-  const path = orchestratorSessionModePath()
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, JSON.stringify(modes, null, 2))
-  sessionModes = readOrchestratorSessionModes()
+  dropOldestEntries(modes, MAX_TRACKED_SESSION_MODES)
+  sessionModesFile.write(modes)
+  sessionModes.refresh()
+}
+
+/**
+ * isOrchestrationInjected answers whether a mode contributes any prompt text,
+ * and narrows it to the artifact-location modes that do: ORCHESTRATION_NONE is
+ * the only member of the domain that names no directory and injects nothing.
+ * The prompt seam's empty-text gate, the session-mode payload's `injected`
+ * field, and the config fold all read it, so this is the one place that
+ * decision lives.
+ */
+export function isOrchestrationInjected(
+  mode: OrchestratorSessionMode,
+): mode is OrchestratorDirMode {
+  return mode !== ORCHESTRATION_NONE
 }
 
 /**
@@ -187,9 +222,9 @@ export function resolveOrchestratorSessionMode(
  * orchestrationDirOverride kept as stored. It is the only place a per-chat
  * pick folds into the config view the token resolvers read, so
  * resolveOrchestrationDir and resolveOrchestrationCommitRule stay untouched.
- * ORCHESTRATION_NONE names no directory, so the view keeps the config's own
- * mode and stays well-formed for the resolvers; deciding whether to inject
- * anything for a None chat is the section provider's call, not this view's.
+ * A mode that injects nothing names no directory, so the view keeps the
+ * config's own mode and stays well-formed for the resolvers; deciding whether
+ * to inject anything for such a chat is the caller's call, not this view's.
  */
 export function withOrchestratorSessionMode(
   config: EffectiveOrchestratorConfig,
@@ -197,7 +232,7 @@ export function withOrchestratorSessionMode(
 ): StoredOrchestratorConfig {
   return {
     prompt: config.prompt,
-    orchestrationDirMode: mode === ORCHESTRATION_NONE ? config.orchestrationDirMode : mode,
+    orchestrationDirMode: isOrchestrationInjected(mode) ? mode : config.orchestrationDirMode,
     orchestrationDirOverride: config.orchestrationDirOverride,
   }
 }

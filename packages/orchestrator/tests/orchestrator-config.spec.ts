@@ -51,6 +51,27 @@ function ensureBuilt(): void {
 }
 
 /**
+ * strayCopy writes one emitted lib module into `dir` plus every sibling lib
+ * module it imports by a relative './name.js' specifier, each with its
+ * sourcemap pointer stripped so vite does not chase a map beside the copy.
+ * The copy is the whole module graph a bare `import` of it needs, so the
+ * stray-depth test keeps working as the package gains internal modules.
+ */
+function strayCopy(dir: string, moduleName: string): void {
+  const source = readFileSync(join(packageRoot, 'lib', moduleName), 'utf8').replace(
+    /^\/\/# sourceMappingURL=.*$/m,
+    '',
+  )
+  writeFileSync(join(dir, moduleName), source)
+  for (const match of source.matchAll(/from '(\.\/[^']+\.js)'/g)) {
+    const sibling = match[1]?.slice(2)
+    if (sibling !== undefined && !existsSync(join(dir, sibling))) {
+      strayCopy(dir, sibling)
+    }
+  }
+}
+
+/**
  * loadStore returns a fresh copy of the store module so each holder test
  * starts with an empty effective-prompt cache.
  */
@@ -126,6 +147,16 @@ describe('orchestrator config persistence', () => {
       orchestrationDirMode: 'repo',
       orchestrationDirOverride: '',
     })
+    // A file that parses but is not an object is a by-hand edit too, and
+    // reads the same all-defaults answer.
+    for (const root of ['null', '7', '"text"', '["repo"]', '{"prompt": 7}']) {
+      writeFileSync(path, root)
+      expect(readOrchestratorConfig()).toEqual({
+        prompt: '',
+        orchestrationDirMode: 'repo',
+        orchestrationDirOverride: '',
+      })
+    }
   })
 
   it('reads a file that predates the dir fields with the dir defaults', () => {
@@ -371,14 +402,12 @@ describe('defaultOrchestratorPrompt', () => {
   })
 
   it('yields the empty string when prompt.md is unreadable', async () => {
-    // A lone copy of the emitted module one dir deep has no ../prompt.md
-    // beside it, exercising the no-throw fallback from a foreign depth.
+    // A package copy one dir deep has no ../prompt.md beside it, exercising
+    // the no-throw fallback from a foreign depth.
     const scratch = mkdtempSync(join(tmpdir(), 'orchestrator-stray-'))
     const strayDir = join(scratch, 'pkg')
     mkdirSync(strayDir)
-    // Strip the sourcemap pointer so vite does not chase a map beside the copy.
-    const source = readFileSync(libConfigEntry, 'utf8').replace(/^\/\/# sourceMappingURL=.*$/m, '')
-    writeFileSync(join(strayDir, 'config.js'), source)
+    strayCopy(strayDir, 'config.js')
     const stray = await import(pathToFileURL(join(strayDir, 'config.js')).href)
     expect(stray.defaultOrchestratorPrompt()).toBe('')
     rmSync(scratch, { recursive: true, force: true })

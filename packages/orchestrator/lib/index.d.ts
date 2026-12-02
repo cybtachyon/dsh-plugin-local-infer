@@ -19,7 +19,7 @@
 import type { Context } from '@deepseek-ai/cordis';
 export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorSettings, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
 export type { EffectiveOrchestratorConfig, OrchestratorDirMode, OrchestratorSettings, StoredOrchestratorConfig, } from './config.js';
-export { getOrchestratorSessionMode, getOrchestratorSessionModes, orchestratorSessionModePath, ORCHESTRATION_NONE, ORCHESTRATION_SESSION_MODES, readOrchestratorSessionModes, resolveOrchestratorSessionMode, setOrchestratorSessionMode, withOrchestratorSessionMode, } from './session-mode.js';
+export { getOrchestratorSessionMode, getOrchestratorSessionModes, isOrchestrationInjected, orchestratorSessionModePath, ORCHESTRATION_NO_PICK, ORCHESTRATION_NONE, ORCHESTRATION_SESSION_MODES, readOrchestratorSessionModes, resolveOrchestratorSessionMode, setOrchestratorSessionMode, withOrchestratorSessionMode, } from './session-mode.js';
 export type { OrchestratorSessionMode } from './session-mode.js';
 export declare const name = "local-infer-orchestrator";
 export declare const inject: string[];

@@ -20,7 +20,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { getOrchestratorConfig, getOrchestratorPrompt, withOrchestrationTokens } from './config.js'
 import {
-  ORCHESTRATION_NONE,
+  isOrchestrationInjected,
   resolveOrchestratorSessionMode,
   withOrchestratorSessionMode,
 } from './session-mode.js'
@@ -52,7 +52,9 @@ export type {
 export {
   getOrchestratorSessionMode,
   getOrchestratorSessionModes,
+  isOrchestrationInjected,
   orchestratorSessionModePath,
+  ORCHESTRATION_NO_PICK,
   ORCHESTRATION_NONE,
   ORCHESTRATION_SESSION_MODES,
   readOrchestratorSessionModes,
@@ -167,6 +169,29 @@ function sessionIdOfScope(
 }
 
 /**
+ * orchestratorSectionText answers one prompt assembly's Orchestrator text: the
+ * empty text for an assembly scoped to anything but a live top-level agent, or
+ * for a chat whose own pick injects nothing (dsh-system-prompt's renderPrompt
+ * drops the empty text, the same mechanism serves both), and otherwise the
+ * effective prompt with both orchestration tokens expanded from that chat's
+ * own mode. Both gate answers read the same live registry, so the primary
+ * check and the mode lookup cannot disagree about which chat is asking.
+ */
+function orchestratorSectionText(
+  agents: AgentRegistryService | undefined,
+  scope: object | undefined,
+): string {
+  const mode = resolveOrchestratorSessionMode(sessionIdOfScope(agents, scope))
+  if (!isPrimaryAssembly(agents, scope) || !isOrchestrationInjected(mode)) {
+    return ''
+  }
+  return withOrchestrationTokens(
+    getOrchestratorPrompt(),
+    withOrchestratorSessionMode(getOrchestratorConfig(), mode),
+  )
+}
+
+/**
  * Mount the Orchestrator prompt. The scoped `agents` inject captures the
  * live agent registry that gates the prompt to primary agents and maps an
  * assembly's scope back to its chat id, so it is pulled first. The scoped
@@ -201,20 +226,7 @@ export function apply(ctx: Context): void {
       // Provider form re-reads the holders per assembly, so a settings
       // Save or a per-chat pick reaches the next assembly without a host
       // restart.
-      text: (assembly) => {
-        const scope = assembly?.scope
-        const mode = resolveOrchestratorSessionMode(sessionIdOfScope(agents, scope))
-        // A sub-agent assembly and a chat picked `none` both answer the
-        // empty text, which dsh-system-prompt's renderPrompt drops: the
-        // same mechanism the primary-agent gate uses.
-        if (!isPrimaryAssembly(agents, scope) || mode === ORCHESTRATION_NONE) {
-          return ''
-        }
-        return withOrchestrationTokens(
-          getOrchestratorPrompt(),
-          withOrchestratorSessionMode(getOrchestratorConfig(), mode),
-        )
-      },
+      text: (assembly) => orchestratorSectionText(agents, assembly?.scope),
     })
   })
   mountSeam(ctx, 'webServer', 'settings routes skipped', (scope) => {

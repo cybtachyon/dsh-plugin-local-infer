@@ -31,8 +31,8 @@
  * one JSON body.
  * @module dsh-plugin-local-infer/orchestrator/route
  */
-import { defaultOrchestratorPrompt, getOrchestratorConfig, ORCHESTRATION_DIR_MODES, resolveOrchestrationDir, setOrchestratorSettings, } from './config.js';
-import { getOrchestratorSessionMode, ORCHESTRATION_NONE, ORCHESTRATION_SESSION_MODES, resolveOrchestratorSessionMode, setOrchestratorSessionMode, withOrchestratorSessionMode, } from './session-mode.js';
+import { defaultOrchestratorPrompt, describeModeDomain, getOrchestratorConfig, ORCHESTRATION_DIR_MODES, resolveOrchestrationDir, setOrchestratorSettings, } from './config.js';
+import { getOrchestratorSessionMode, isOrchestrationInjected, ORCHESTRATION_NO_PICK, ORCHESTRATION_SESSION_MODE_MESSAGE, ORCHESTRATION_SESSION_MODES, resolveOrchestratorSessionMode, setOrchestratorSessionMode, withOrchestratorSessionMode, } from './session-mode.js';
 /**
  * RouteError is a route failure that carries its own HTTP status, so a
  * handler can answer a validation rejection with its own code instead of the
@@ -122,10 +122,10 @@ function orchestratorPayload() {
 function orchestratorSessionModePayload(sessionId) {
     const config = getOrchestratorConfig();
     const effectiveMode = resolveOrchestratorSessionMode(sessionId);
-    const injected = effectiveMode !== ORCHESTRATION_NONE;
+    const injected = isOrchestrationInjected(effectiveMode);
     return {
         sessionId,
-        sessionMode: getOrchestratorSessionMode(sessionId) ?? '',
+        sessionMode: getOrchestratorSessionMode(sessionId) ?? ORCHESTRATION_NO_PICK,
         configuredMode: config.orchestrationDirMode,
         effectiveMode,
         injected,
@@ -149,7 +149,7 @@ function readDirMode(value) {
     }
     if (typeof value !== 'string' ||
         !ORCHESTRATION_DIR_MODES.includes(value)) {
-        throw new RouteError(400, 'orchestrationDirMode must be repo, temp, or override');
+        throw new RouteError(400, `orchestrationDirMode must be ${describeModeDomain(ORCHESTRATION_DIR_MODES)}`);
     }
     return value;
 }
@@ -182,7 +182,7 @@ function readDirOverride(value) {
 function readSessionMode(value) {
     if (typeof value !== 'string' ||
         !ORCHESTRATION_SESSION_MODES.includes(value)) {
-        throw new RouteError(400, `mode must be ${ORCHESTRATION_SESSION_MODES.slice(0, -1).join(', ')}, or ${ORCHESTRATION_SESSION_MODES[ORCHESTRATION_SESSION_MODES.length - 1]}`);
+        throw new RouteError(400, ORCHESTRATION_SESSION_MODE_MESSAGE);
     }
     return value;
 }

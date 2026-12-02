@@ -3,8 +3,10 @@
  * ~/.dsh/local-infer/orchestrator.json, the shipped prompt.md default, and
  * the in-memory holder the system-prompt section and the settings routes
  * share. Every read sanitizes the file, so a by-hand edit never poisons the
- * injected prompt. Mirrors the sanitize-on-read discipline of
- * packages/ui/src/config.ts.
+ * injected prompt. The file mechanics (the path join, the sanitize-on-read
+ * file, the holder) come from ./file-store.js, which the per-chat mode store
+ * in ./session-mode.js reads the same way. Mirrors the sanitize-on-read
+ * discipline of packages/ui/src/config.ts.
  * @module dsh-plugin-local-infer/orchestrator/config
  */
 /**
@@ -23,6 +25,12 @@ export declare function orchestratorConfigPath(): string;
 export declare const ORCHESTRATION_DIR_MODES: readonly ["repo", "temp", "override"];
 /** OrchestratorDirMode is one member of ORCHESTRATION_DIR_MODES. */
 export type OrchestratorDirMode = (typeof ORCHESTRATION_DIR_MODES)[number];
+/**
+ * describeModeDomain joins a mode domain into the "a, b, or c" text a
+ * validation rejection names, so every rejection states the list its own
+ * domain array holds instead of a hand-copied one.
+ */
+export declare function describeModeDomain(modes: readonly string[]): string;
 /**
  * ORCHESTRATION_DIR_IN_REPO is the literal the 'repo' mode expands to: the
  * workspace root the agent's tools already resolve against.
@@ -97,18 +105,17 @@ export interface EffectiveOrchestratorConfig extends StoredOrchestratorConfig {
     saved: boolean;
 }
 /**
- * readOrchestratorConfig reads the saved settings. A missing or broken file,
- * or an off-type field, reads as that field's default (empty prompt, 'repo'
- * mode, empty override), so a first open, an older file that predates the
- * directory fields, and a by-hand edit all land on the defaults instead of
- * throwing. The override is trimmed here, the one place the field is
- * trimmed, so the GET answer and the resolved directory can never disagree
- * about padding.
+ * readOrchestratorConfig reads the saved settings through the file store: a
+ * missing or broken file, or an off-type field, reads as that field's default
+ * the way sanitizeStoredConfig describes.
  */
 export declare function readOrchestratorConfig(): StoredOrchestratorConfig;
 /**
- * writeOrchestratorConfig persists all three fields, creating the directory
- * tree on first write the same way the ui config write does.
+ * writeOrchestratorConfig persists the settings through the file store,
+ * creating the directory tree on first write the same way the ui config write
+ * does. Only the three stored fields reach the file: a caller holding an
+ * EffectiveOrchestratorConfig (structurally assignable here) must not persist
+ * the holder's `saved` flag.
  */
 export declare function writeOrchestratorConfig(config: StoredOrchestratorConfig): void;
 /**

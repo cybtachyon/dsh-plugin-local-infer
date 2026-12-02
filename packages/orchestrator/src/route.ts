@@ -36,6 +36,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { OrchestratorDirMode } from './config.js'
 import {
   defaultOrchestratorPrompt,
+  describeModeDomain,
   getOrchestratorConfig,
   ORCHESTRATION_DIR_MODES,
   resolveOrchestrationDir,
@@ -44,7 +45,9 @@ import {
 import type { OrchestratorSessionMode } from './session-mode.js'
 import {
   getOrchestratorSessionMode,
-  ORCHESTRATION_NONE,
+  isOrchestrationInjected,
+  ORCHESTRATION_NO_PICK,
+  ORCHESTRATION_SESSION_MODE_MESSAGE,
   ORCHESTRATION_SESSION_MODES,
   resolveOrchestratorSessionMode,
   setOrchestratorSessionMode,
@@ -238,22 +241,21 @@ function orchestratorPayload(): OrchestratorPayload {
  * OrchestratorSessionModePayload is the answer body both session-mode routes
  * share: one chat's own pick, the package setting, the mode the chat actually
  * runs, whether anything is injected for it, and the artifact location that
- * mode resolves to. `sessionMode` is `''` when the chat has never been
- * picked (the control then shows `configuredMode`); `configuredMode` and
- * `effectiveMode` never carry `''`, they always name a mode.
- * `effectiveMode` is resolveOrchestratorSessionMode's answer (the chat's
- * pick, else the package setting). `injected` is false exactly when
- * `effectiveMode` is ORCHESTRATION_NONE: the one place the "is anything
- * injected for this chat" answer is computed, so the control reads it
- * instead of deriving it. `orchestrationDir` is `''` when `injected` is
- * false (a None chat gets no directory to read), otherwise
+ * mode resolves to. `sessionMode` is ORCHESTRATION_NO_PICK when the chat has
+ * never been picked (the control then shows `configuredMode`);
+ * `configuredMode` and `effectiveMode` never carry it, they always name a
+ * mode. `effectiveMode` is resolveOrchestratorSessionMode's answer (the
+ * chat's pick, else the package setting). `injected` is
+ * isOrchestrationInjected's answer for that mode, so the control reads the
+ * host's decision instead of deriving it. `orchestrationDir` is '' when
+ * `injected` is false (a None chat gets no directory to read), otherwise
  * resolveOrchestrationDir over the chat's own mode;
  * `orchestrationDirOverride` is the stored override, `''` when unset, the
  * same meaning it carries in OrchestratorPayload.
  */
 interface OrchestratorSessionModePayload {
   sessionId: string
-  sessionMode: OrchestratorSessionMode | ''
+  sessionMode: OrchestratorSessionMode | typeof ORCHESTRATION_NO_PICK
   configuredMode: OrchestratorDirMode
   effectiveMode: OrchestratorSessionMode
   injected: boolean
@@ -264,10 +266,10 @@ interface OrchestratorSessionModePayload {
 function orchestratorSessionModePayload(sessionId: string): OrchestratorSessionModePayload {
   const config = getOrchestratorConfig()
   const effectiveMode = resolveOrchestratorSessionMode(sessionId)
-  const injected = effectiveMode !== ORCHESTRATION_NONE
+  const injected = isOrchestrationInjected(effectiveMode)
   return {
     sessionId,
-    sessionMode: getOrchestratorSessionMode(sessionId) ?? '',
+    sessionMode: getOrchestratorSessionMode(sessionId) ?? ORCHESTRATION_NO_PICK,
     configuredMode: config.orchestrationDirMode,
     effectiveMode,
     injected,
@@ -294,7 +296,10 @@ function readDirMode(value: unknown): OrchestratorDirMode | undefined {
     typeof value !== 'string' ||
     !ORCHESTRATION_DIR_MODES.includes(value as OrchestratorDirMode)
   ) {
-    throw new RouteError(400, 'orchestrationDirMode must be repo, temp, or override')
+    throw new RouteError(
+      400,
+      `orchestrationDirMode must be ${describeModeDomain(ORCHESTRATION_DIR_MODES)}`,
+    )
   }
   return value as OrchestratorDirMode
 }
@@ -331,12 +336,7 @@ function readSessionMode(value: unknown): OrchestratorSessionMode {
     typeof value !== 'string' ||
     !ORCHESTRATION_SESSION_MODES.includes(value as OrchestratorSessionMode)
   ) {
-    throw new RouteError(
-      400,
-      `mode must be ${ORCHESTRATION_SESSION_MODES.slice(0, -1).join(', ')}, or ${
-        ORCHESTRATION_SESSION_MODES[ORCHESTRATION_SESSION_MODES.length - 1]
-      }`,
-    )
+    throw new RouteError(400, ORCHESTRATION_SESSION_MODE_MESSAGE)
   }
   return value as OrchestratorSessionMode
 }
