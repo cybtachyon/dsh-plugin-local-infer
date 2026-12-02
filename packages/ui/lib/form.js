@@ -1,7 +1,7 @@
 /**
  * FormModel is the render model the Web panel draws from: sections grouped by
  * `group`, and a field per `ParameterSpec`. The model is pure data, so the
- * panel (Phase 8) renders it without touching the domain model, and the
+ * panel renders it without touching the domain model, and the
  * mapping from `form` kind to control kind stays unit-testable here.
  * @module dsh-plugin-local-infer/ui/form
  */

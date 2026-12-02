@@ -62,8 +62,8 @@ function portAppears(command, port) {
  */
 export const GPU_USAGE_BUSY_THRESHOLD = 0.75;
 /**
- * resolveOsReserve is the Phase 10 resolution order for the OS reserve, a
- * pure function of the probe results:
+ * resolveOsReserve is the resolution order for the OS reserve, a pure
+ * function of the probe results:
  * 1. The plugin launched the engine itself, so its footprint is already
  *    priced by the estimator and the reserve stays at the 3 GiB default.
  * 2. A foreign engine is detected by process signature, so the reserve

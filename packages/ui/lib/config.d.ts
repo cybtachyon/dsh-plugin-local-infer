@@ -13,7 +13,7 @@ import type { Config, ProviderLaunchRecord } from 'dsh-plugin-local-infer/core';
 export declare function localInferConfigPath(): string;
 /**
  * StoredPlatformConfig is the per-engine platform config the deploy step
- * consumes (§3.10): where the engine platform lives locally and the git repo
+ * consumes: where the engine platform lives locally and the git repo
  * that overrides the engine's default upstream. The map is keyed by engine id,
  * so the stored entry carries no id of its own; the route adds it when it
  * builds the EnginePlatformConfig the service registry stores.

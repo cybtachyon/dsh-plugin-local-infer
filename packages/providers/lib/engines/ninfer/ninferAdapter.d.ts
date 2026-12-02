@@ -86,7 +86,7 @@ export declare class NInferAdapter extends EngineAdapter {
     renderLaunch(config: Config, _hw: HardwareProfile): LaunchPlan;
     /**
      * The NInfer model artifacts, read at the plan's model key by the base
-     * `ensureModelDownloads` (TASK-014).
+     * `ensureModelDownloads`.
      */
     protected modelArtifacts(): Record<string, ModelArtifactRef>;
     /**

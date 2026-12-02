@@ -54,7 +54,7 @@ export const DEFAULT_OS_RESERVE_MIB = 3 * 1024;
 /**
  * resolveReserveMiB reads the OS-reserve budget: an explicit config MiB
  * value, else a config GiB value converted to MiB, else the dynamically
- * resolved reserve the options carry (the Phase 10 resolver's answer), else
+ * resolved reserve the options carry (the `resolveOsReserve` result), else
  * the 3 GiB default. The dynamic value is a finite non-negative MiB number;
  * anything else degrades to the default.
  */

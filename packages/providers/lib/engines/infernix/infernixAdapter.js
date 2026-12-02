@@ -136,9 +136,9 @@ export class InfernixAdapter extends EngineAdapter {
     }
     /**
      * The Infernix model artifacts, read at the plan's model key by the base
-     * `ensureModelDownloads` (TASK-014). The multi-file Flash-Next entry
-     * downloads its whole repo through the shared `modelDownloadEntry` rule, so
-     * the n-gram volume lands beside the shards the engine loads.
+     * `ensureModelDownloads`. The multi-file Flash-Next entry downloads its
+     * whole repo through the shared `modelDownloadEntry` rule, so the n-gram
+     * volume lands beside the shards the engine loads.
      */
     modelArtifacts() {
         return INFERNIX_MODEL_ARTIFACTS;

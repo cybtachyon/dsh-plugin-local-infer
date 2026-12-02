@@ -8,13 +8,12 @@
  * Providers register against the registries; the tool package and the UI call
  * the entry points. Registration is order-independent and a duplicate id is a
  * loud conflict, so hot-reload order never changes routing. `estimate` is
- * filled in by Phase 2 over the core estimator, `guidelines` by Phase 3 over
- * the core guideline engine, `deps`, `installString`, and `runInstall` by
- * Phase 4 over the core provisioner, `launch` and `stop` by Phase 5 over the
- * registered engine adapters, `registerModel` and `removeModel` by
- * Phase 6 over the dsh settings seam, and `resolveDefaults` and
- * `fetchPreset` by Phase 7 over the core defaults resolver and the
- * mod-search bridge.
+ * built over the core estimator, `guidelines` over the core guideline
+ * engine, `deps`, `installString`, and `runInstall` over the core
+ * provisioner, `launch` and `stop` over the registered engine adapters,
+ * `registerModel` and `removeModel` over the dsh settings seam, and
+ * `resolveDefaults` and `fetchPreset` over the core defaults resolver and
+ * the mod-search bridge.
  * @module dsh-plugin-local-infer/service
  */
 import { execFile, spawn } from 'node:child_process';
@@ -271,7 +270,7 @@ export class LocalInfer extends Service {
     }
     /**
      * estimate prices a config against the resolved VramModel and the detected
-     * hardware. The OS reserve resolves dynamically (the Phase 10 order:
+     * hardware. The OS reserve resolves dynamically (the resolution order:
      * explicit config value, then the plugin-launched / foreign-process /
      * GPU-usage probes), so the meter, the verdict, and the DSH contextWindow
      * all price the same usable budget. The result carries the reserve's
@@ -299,7 +298,7 @@ export class LocalInfer extends Service {
         return detectHardwareFromProbes(probes);
     }
     /**
-     * detectOsReserve runs the Phase 10 OS-reserve probes and resolves the
+     * detectOsReserve runs the OS-reserve probes and resolves the
      * reserve: the plugin-launched check against this service's launched
      * engines, the process-signature match of the running process table
      * against every registered adapter's launch signature (the engine binary
@@ -1489,7 +1488,7 @@ export class LocalInfer extends Service {
     /**
      * resolveReserveFor resolves the OS reserve an estimate prices: an explicit
      * config value (reserveMiB or reserveGiB) wins and reads as 'explicit'
-     * without running a probe, else the Phase 10 resolution over the probes
+     * without running a probe, else the resolution over the probes
      * (the plugin-launched check, the foreign-process match, the GPU-usage
      * reading). The answer is the single source the meter, the verdict, and
      * the DSH contextWindow price.

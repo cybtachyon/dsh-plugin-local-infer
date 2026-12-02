@@ -93,7 +93,7 @@ not gated; only verdict sentences that name a TASK id match.
 
 ### Phase C: regenerate and verify
 
- - [ ] [TASK-008-regenerate-mirrors](docs/PLAN-COMMENT-STRIP-TASK-008-regenerate-mirrors.md)
+ - [x] [TASK-008-regenerate-mirrors](docs/PLAN-COMMENT-STRIP-TASK-008-regenerate-mirrors.md)
  - [ ] [TASK-009-final-verify](docs/PLAN-COMMENT-STRIP-TASK-009-final-verify.md)
 
 ## Task dependencies

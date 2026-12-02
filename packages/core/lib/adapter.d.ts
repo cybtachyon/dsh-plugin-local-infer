@@ -518,8 +518,7 @@ export declare abstract class EngineAdapter {
      * healthUrl is the URL the health poll reads for an engine bound to a
      * port: loopback-only (`127.0.0.1`), never the wildcard interface, with
      * the engine's `/health` endpoint. renderLaunch stamps the result on the
-     * plan, so the plan's URL and the poll's URL are one spelling (the rule
-     * ten render branches used to carry, drift row 15).
+     * plan, so the plan's URL and the poll's URL are one spelling.
      */
     protected healthUrl(port: number): string;
     /**
@@ -542,8 +541,7 @@ export declare abstract class EngineAdapter {
      * containerName is the docker container a plan names for a port: the
      * `<engineId>-<port>` rule renderLaunch stamps onto the plan, and the
      * base stop signals the plan's name, so the launched container and the
-     * container the stop step targets are one spelling (the rule three render
-     * bodies used to carry, drift row 17).
+     * container the stop step targets are one spelling.
      */
     protected containerName(port: number): string;
     /**

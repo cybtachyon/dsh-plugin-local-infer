@@ -3,11 +3,6 @@
  * adapters (ninfer, hyperqwen, llamacpp, infernix, strata, basalt), the NInfer
  * VramModel, the built-in presets, the built-in guidelines, and the per-OS
  * SystemDep install command data. Each registers itself with `ctx.localInfer`.
- *
- * Phase 3 registers the NInfer measured VramModels and the built-in hardware
- * guidelines. The engine adapters land in Phase 5. Phase 7 registers the
- * built-in preset data (the NInfer measured and Hyper-Qwen profile presets)
- * that the defaults resolver resolves against.
  * @module dsh-plugin-local-infer/providers
  */
 import { createNodeLifecycleHost } from "./adapters.js";
@@ -26,7 +21,7 @@ export const name = 'local-infer-providers';
 export const inject = ['localInfer'];
 /**
  * The engine parameter surfaces, re-exported for the UI form renderer and the
- * Phase 5 adapters. NInfer's surface is CLI flags (`toArgv`); Hyper-Qwen's is
+ * engine adapters. NInfer's surface is CLI flags (`toArgv`); Hyper-Qwen's is
  * `.env` keys (`toEnv`).
  */
 export { CTX_OPTIONS, HYPERQWEN_PARAMETERS, KV_OPTIONS, SPEC_OPTIONS as HYPERQWEN_SPEC_OPTIONS, } from "./engines/hyperqwen/hyperqwen.js";

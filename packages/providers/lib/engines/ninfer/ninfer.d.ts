@@ -5,7 +5,7 @@
  * a behavior-first description, the group it renders under, and the `toArgv`
  * spelling that turns a value into a `ninfer-serve` CLI flag.
  *
- * The data is the surface; the `NInferAdapter` (Phase 5) composes it into a
+ * The data is the surface; the `NInferAdapter` composes it into a
  * `LaunchPlan`. Adding a flag here is a data edit, never a core rewire.
  * @module dsh-plugin-local-infer/providers/engines/ninfer/ninfer
  */

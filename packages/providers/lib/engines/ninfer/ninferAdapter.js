@@ -198,7 +198,7 @@ export class NInferAdapter extends EngineAdapter {
     }
     /**
      * The NInfer model artifacts, read at the plan's model key by the base
-     * `ensureModelDownloads` (TASK-014).
+     * `ensureModelDownloads`.
      */
     modelArtifacts() {
         return NINFER_MODEL_ARTIFACTS;

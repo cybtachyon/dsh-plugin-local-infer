@@ -2,7 +2,7 @@
  * WarningsModel is the render model the Web panel draws the red hardware
  * warnings from: a summary banner and the per-field inline warnings the form
  * places next to the anchored parameter. The model is pure data, so the
- * panel (Phase 8) renders it without touching the domain model, and the
+ * panel renders it without touching the domain model, and the
  * level-to-tone mapping stays unit-testable here. An `error` result renders
  * red; `warn` renders amber; `info` renders neutral.
  * @module dsh-plugin-local-infer/ui/warnings

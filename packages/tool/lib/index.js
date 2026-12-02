@@ -5,16 +5,16 @@
  * is long, estimate is fast), plus the system-prompt section that tells the
  * agent when to reach for them.
  *
- * In the scaffold this plugin is a no-op placeholder that injects the seam so
- * the bundle loads with zero tools. Phase 8 registers the four tools and the
- * prompt section.
+ * The plugin ships as a placeholder: it injects the seam and registers
+ * nothing, so the bundle loads with zero tools. The four tool entries and
+ * the prompt section described above are not implemented yet.
  * @module dsh-plugin-local-infer/tool
  */
 export const name = 'local-infer-tool';
 export const inject = ['localInfer'];
 /**
- * Mount the model-facing tools. The scaffold registers nothing so the bundle
- * stays loadable; the tool registrations land in Phase 8.
+ * Mount the model-facing tools. The body registers nothing yet, so the
+ * bundle loads with zero tools.
  */
 export function apply(ctx) {
     // Tools register their local_infer_* entries and prompt section here.

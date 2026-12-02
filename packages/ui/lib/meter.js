@@ -3,8 +3,8 @@
  * a to-scale segmented bar (weights / KV / overhead / workspace / free / OS
  * reserve) against the full card, the verdict, the largest-fitting-context
  * readout, and the source label that keeps a measured number from being read
- * as authoritative. The model is pure data, so the panel (Phase 8) renders
- * it without touching the domain model, and the mapping stays unit-testable
+ * as authoritative. The model is pure data, so the panel renders it
+ * without touching the domain model, and the mapping stays unit-testable
  * here.
  * @module dsh-plugin-local-infer/ui/meter
  */

@@ -66,8 +66,7 @@ export function resolveLaunchArgv(engineDir, argv, policy) {
  * absent-means-enabled rule cannot drift between adapters. It lives with the
  * deploy steps it gates (the docker pull, the compose up line, the checkout
  * acquisition), which is what keeps the launch-command formatter off the
- * adapter base (the cycle edge TASK-013 finding 26 recorded, broken here by
- * TASK-017).
+ * adapter base.
  */
 export function autoRebuildEnabled(autoRebuild) {
     return autoRebuild !== false;

@@ -5,10 +5,10 @@
  * `llama-server` CLI flag the `LlamaCppAdapter` passes onto the process or
  * the docker container.
  *
- * The data is the surface; the `LlamaCppAdapter` (Phase 9) composes it into a
+ * The data is the surface; the `LlamaCppAdapter` composes it into a
  * `LaunchPlan`. Adding a flag here is a data edit, never a core rewire. The
  * engine is not present on the reference host, so the surface is the
- * specified set the plan names, verified when the binary lands.
+ * specified set declared here, verified when the binary lands.
  * @module dsh-plugin-local-infer/providers/engines/llamacpp/llamacpp
  */
 /**

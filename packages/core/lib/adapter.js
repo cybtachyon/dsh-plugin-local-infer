@@ -192,8 +192,7 @@ export class EngineAdapter {
      * healthUrl is the URL the health poll reads for an engine bound to a
      * port: loopback-only (`127.0.0.1`), never the wildcard interface, with
      * the engine's `/health` endpoint. renderLaunch stamps the result on the
-     * plan, so the plan's URL and the poll's URL are one spelling (the rule
-     * ten render branches used to carry, drift row 15).
+     * plan, so the plan's URL and the poll's URL are one spelling.
      */
     healthUrl(port) {
         return `http://127.0.0.1:${port}/health`;
@@ -226,8 +225,7 @@ export class EngineAdapter {
      * containerName is the docker container a plan names for a port: the
      * `<engineId>-<port>` rule renderLaunch stamps onto the plan, and the
      * base stop signals the plan's name, so the launched container and the
-     * container the stop step targets are one spelling (the rule three render
-     * bodies used to carry, drift row 17).
+     * container the stop step targets are one spelling.
      */
     containerName(port) {
         return `${this.id}-${port}`;
@@ -501,9 +499,9 @@ export class EngineAdapter {
                 }
             }
         }
-        // Drift row 14: the identical build-log wrapper leaves the five adapters
-        // and lives here; an engine whose sync captured output rides it onto
-        // every later result, ok or failed.
+        // One build-log wrapper is shared by every adapter here; an engine
+        // whose sync captured output rides it onto every later result, ok or
+        // failed.
         const withLogs = (result) => buildLogs !== '' ? { ...result, logs: buildLogs } : result;
         const hookOptions = {
             ...options,
@@ -573,7 +571,7 @@ export class EngineAdapter {
         if (plan.kind === 'compose') {
             // The down head is gated on the plan kind, so an engine that never
             // renders a compose plan never runs one, and the stop keeps going to
-            // the handle kill or the pid tail below (finding 7's order).
+            // the handle kill or the pid tail below.
             await auditRun(this.host, formatComposeDownCommand(plan), log);
         }
         for (const command of this.stopCommands(plan)) {

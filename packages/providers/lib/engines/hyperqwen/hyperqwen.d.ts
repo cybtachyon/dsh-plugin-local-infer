@@ -3,7 +3,7 @@
  * Hyper-Qwen (vLLM) engine, sourced from `.env.example`,
  * `docker-compose.yml`, and the `single-user`/`batch` start scripts. The
  * concepts mirror the NInfer surface; the spelling is a `.env` key the
- * `HyperQwenAdapter` (Phase 5) writes into the compose environment.
+ * `HyperQwenAdapter` writes into the compose environment.
  * @module dsh-plugin-local-infer/providers/engines/hyperqwen/hyperqwen
  */
 import type { EnumOption, ParameterSpec } from 'dsh-plugin-local-infer/core';

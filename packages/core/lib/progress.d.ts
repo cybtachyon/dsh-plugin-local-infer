@@ -13,10 +13,10 @@
  * (`'files'` for the file-count bar, `'bytes'` for the byte bar), so a
  * readout renders the amounts in the unit the bar measured. The client
  * package mirrors this parser in
- * `packages/client/src/store/progress.ts` (the TASK-006 browser-side copy):
- * the core package is not browser-safe, so the client bundle keeps its own
- * copy and the two shapes (`HfProgress` and the client's `HfProgressShape`)
- * must stay in sync when a tqdm bar shape changes.
+ * `packages/client/src/store/progress.ts`: the core package is not
+ * browser-safe, so the client bundle keeps its own copy and the two shapes
+ * (`HfProgress` and the client's `HfProgressShape`) must stay in sync when a
+ * tqdm bar shape changes.
  * @module dsh-plugin-local-infer/core/progress
  */
 /**
