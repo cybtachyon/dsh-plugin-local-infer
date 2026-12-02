@@ -54,3 +54,27 @@ the single home for card copy.
 
 - Depends on: TASK-000 (A5, A6).
 - Gates: TASK-009.
+
+# Results
+
+- Key set added to `packages/client/src/text.ts`, translated in `zh` (typed
+  key parity enforced): `orchestratorModeNone`/`Repo`/`Temp`/`Override` (the
+  short option names, paired with the card's longer `orchestratorDir*`
+  strings), `orchestratorModeAria` (accessible-name base the control
+  composes with the option label), `orchestratorModeDirNote` (tooltip base
+  ending in a colon; the control appends the host-resolved path),
+  `orchestratorModeOffNote`, `orchestratorModeFromSettings` (tooltip-only
+  marker), and `orchestratorDirSessionNote` rendered in `OrchestratorCard`
+  under `orchestratorDirHelp` with the same `NOTE_STYLE`.
+- New pin `keeps the composer mode copy fixed` in `text.spec.ts` was seen
+  red against the pre-change `text.ts` (1 failed: "expected undefined to be
+  'None'"), green after.
+- Gates run: `npx tsc -b packages/client/tsconfig.json --force` and
+  `npx tsc -b packages/client/tsconfig.tests.json` clean; `npx vitest run
+  packages/client packages/ui` 43 files / 881 tests passed, covering
+  `text.spec.ts`, `card.spec.ts`, `mount-e2e.spec.ts`, `bundle.spec.ts`
+  freshness, and the `packages/ui/tests/client.spec.ts` pins (that spec
+  pins no orchestrator fragment, so no pin moved); `pnpm lint` clean.
+  Regenerated `packages/client/lib/**` and the rebuilt `dsh/client.js`
+  (163282 bytes, `verify-emit` intact) are committed with the `src` change.
+- No pre-existing issues discovered.

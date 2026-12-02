@@ -83,7 +83,8 @@ const FIELD_BLOCK_STYLE: CSSProperties = {
 }
 
 // The quiet note under a field: the restore-the-default rule, the supported
-// tokens line, and the three-line dir help, all read in the tertiary label.
+// tokens line, the three-line dir help, and the one-line note pointing the
+// setting at each chat's composer, all read in the tertiary label.
 // pre-line renders orchestratorDirHelp's newlines as its three lines; the
 // copy carries them and is never reflowed.
 const NOTE_STYLE: CSSProperties = {
@@ -202,6 +203,7 @@ export function orchestratorCard(
                 disabled: saving,
               })}
               <div style={NOTE_STYLE}>{t.orchestratorDirHelp}</div>
+              <div style={NOTE_STYLE}>{t.orchestratorDirSessionNote}</div>
             </div>
             <div style={FIELD_BLOCK_STYLE}>
               <label style={FIELD_LABEL_STYLE} htmlFor={DIR_OVERRIDE_ID}>

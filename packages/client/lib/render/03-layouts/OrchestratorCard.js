@@ -62,7 +62,8 @@ const FIELD_BLOCK_STYLE = {
     marginTop: 12,
 };
 // The quiet note under a field: the restore-the-default rule, the supported
-// tokens line, and the three-line dir help, all read in the tertiary label.
+// tokens line, the three-line dir help, and the one-line note pointing the
+// setting at each chat's composer, all read in the tertiary label.
 // pre-line renders orchestratorDirHelp's newlines as its three lines; the
 // copy carries them and is never reflowed.
 const NOTE_STYLE = {
@@ -161,7 +162,8 @@ export function orchestratorCard(_react, localeRef) {
                         onSelect: setDirModeDraft,
                         disabled: saving,
                     }),
-                    react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirHelp)),
+                    react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirHelp),
+                    react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirSessionNote)),
                 react.createElement("div", { style: FIELD_BLOCK_STYLE },
                     react.createElement("label", { style: FIELD_LABEL_STYLE, htmlFor: DIR_OVERRIDE_ID }, t.orchestratorDirOverrideLabel),
                     react.createElement(TextInput, { id: DIR_OVERRIDE_ID, value: dirOverrideValue,

@@ -161,6 +161,15 @@ declare const en: {
     orchestratorDirOverride: string;
     orchestratorDirOverrideLabel: string;
     orchestratorDirHelp: string;
+    orchestratorModeNone: string;
+    orchestratorModeRepo: string;
+    orchestratorModeTemp: string;
+    orchestratorModeOverride: string;
+    orchestratorModeAria: string;
+    orchestratorModeDirNote: string;
+    orchestratorModeOffNote: string;
+    orchestratorModeFromSettings: string;
+    orchestratorDirSessionNote: string;
 };
 export type TextTable = Record<keyof typeof en, string>;
 /** The card's copy tables, keyed by language. */

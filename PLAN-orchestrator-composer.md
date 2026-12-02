@@ -124,7 +124,7 @@ narrow-width rule, is recorded in full in
 
 ## Phase 2: Client (packages/client)
 
- - [ ] [TASK-006-labels](docs/PLAN-orchestrator-composer-TASK-006-labels.md)
+ - [x] [TASK-006-labels](docs/PLAN-orchestrator-composer-TASK-006-labels.md)
  - [ ] [TASK-007-session-mode-api](docs/PLAN-orchestrator-composer-TASK-007-session-mode-api.md)
  - [ ] [TASK-008-icon-select-pill](docs/PLAN-orchestrator-composer-TASK-008-icon-select-pill.md)
  - [ ] [TASK-009-composer-control](docs/PLAN-orchestrator-composer-TASK-009-composer-control.md)

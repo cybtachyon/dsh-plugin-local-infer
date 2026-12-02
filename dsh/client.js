@@ -712,7 +712,26 @@ var en = {
   // Three separate rendered lines, not one reflowed paragraph: the note
   // style renders this value with whiteSpace pre-line, so the newlines are
   // the line breaks.
-  orchestratorDirHelp: "In Repo is more portable and resumable.\nIn Temp adds less clutter but is difficult to port or resume.\nIf Override is not set, but selected, it will fall back to /tmp."
+  orchestratorDirHelp: "In Repo is more portable and resumable.\nIn Temp adds less clutter but is difficult to port or resume.\nIf Override is not set, but selected, it will fall back to /tmp.",
+  // The composer's per-chat mode drop-down copy. These are the short
+  // option names; the card's orchestratorDir* strings above keep the
+  // longer explanatory form.
+  orchestratorModeNone: "None",
+  orchestratorModeRepo: "In Repo",
+  orchestratorModeTemp: "In Temp",
+  orchestratorModeOverride: "In Override",
+  // The trigger's accessible-name base: the control composes it with
+  // the current option's label.
+  orchestratorModeAria: "Orchestrator mode for this chat",
+  // The tooltip base for a chat that is injecting: the control appends
+  // the directory the host resolved after the colon.
+  orchestratorModeDirNote: "Orchestration artifacts for this chat go to:",
+  orchestratorModeOffNote: "This chat gets no Orchestrator instructions.",
+  // Tooltip-only marker: the shown value is the plug-in setting, not a
+  // pick this chat made.
+  orchestratorModeFromSettings: "(from the plug-in settings)",
+  // The card note that points the setting at the composer seat.
+  orchestratorDirSessionNote: "Any chat can override this default from its own composer; a chat set to None gets no Orchestrator instructions."
 };
 var zh = {
   section: "\u5F15\u64CE\u8BBE\u7F6E",
@@ -866,7 +885,16 @@ var zh = {
   orchestratorDirTemp: "\u4E34\u65F6\u76EE\u5F55: /tmp \u4E2D\u4E0D\u6301\u4E45\u7684\u6587\u4EF6",
   orchestratorDirOverride: "\u8986\u76D6\u76EE\u5F55: \u4E00\u4E2A\u4E13\u7528\u76EE\u5F55:",
   orchestratorDirOverrideLabel: "\u7F16\u6392\u76EE\u5F55\u8986\u76D6",
-  orchestratorDirHelp: "\u4ED3\u5E93\u5185\u66F4\u53EF\u79FB\u690D\u3001\u53EF\u6062\u590D\u3002\n\u4E34\u65F6\u76EE\u5F55\u4EA7\u751F\u7684\u6742\u4E71\u66F4\u5C11, \u4F46\u96BE\u4EE5\u79FB\u690D\u6216\u6062\u590D\u3002\n\u82E5\u5DF2\u9009\u62E9\u8986\u76D6\u76EE\u5F55\u4F46\u672A\u8BBE\u7F6E, \u5C06\u56DE\u9000\u5230 /tmp\u3002"
+  orchestratorDirHelp: "\u4ED3\u5E93\u5185\u66F4\u53EF\u79FB\u690D\u3001\u53EF\u6062\u590D\u3002\n\u4E34\u65F6\u76EE\u5F55\u4EA7\u751F\u7684\u6742\u4E71\u66F4\u5C11, \u4F46\u96BE\u4EE5\u79FB\u690D\u6216\u6062\u590D\u3002\n\u82E5\u5DF2\u9009\u62E9\u8986\u76D6\u76EE\u5F55\u4F46\u672A\u8BBE\u7F6E, \u5C06\u56DE\u9000\u5230 /tmp\u3002",
+  orchestratorModeNone: "\u65E0",
+  orchestratorModeRepo: "\u4ED3\u5E93\u5185",
+  orchestratorModeTemp: "\u4E34\u65F6\u76EE\u5F55",
+  orchestratorModeOverride: "\u8986\u76D6\u76EE\u5F55",
+  orchestratorModeAria: "\u6B64\u804A\u5929\u7684\u7F16\u6392\u5668\u6A21\u5F0F",
+  orchestratorModeDirNote: "\u6B64\u804A\u5929\u7684\u7F16\u6392\u4EA7\u7269\u4FDD\u5B58\u81F3:",
+  orchestratorModeOffNote: "\u6B64\u804A\u5929\u4E0D\u4F1A\u83B7\u5F97\u4EFB\u4F55\u7F16\u6392\u5668\u6307\u4EE4\u3002",
+  orchestratorModeFromSettings: "(\u6765\u81EA\u63D2\u4EF6\u8BBE\u7F6E)",
+  orchestratorDirSessionNote: "\u4EFB\u4F55\u804A\u5929\u90FD\u53EF\u4EE5\u5728\u5176\u81EA\u5DF1\u7684\u8F93\u5165\u6846\u4E2D\u8986\u76D6\u6B64\u9ED8\u8BA4\u503C; \u8BBE\u7F6E\u4E3A\u201C\u65E0\u201D\u7684\u804A\u5929\u4E0D\u4F1A\u83B7\u5F97\u7F16\u6392\u5668\u6307\u4EE4\u3002"
 };
 var TEXT = { en, zh };
 function labels(active2) {
@@ -4553,7 +4581,7 @@ function orchestratorCard(_react, localeRef) {
       items: dirModeItems,
       onSelect: setDirModeDraft,
       disabled: saving
-    }), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirHelp)), /* @__PURE__ */ react.createElement("div", { style: FIELD_BLOCK_STYLE }, /* @__PURE__ */ react.createElement("label", { style: FIELD_LABEL_STYLE, htmlFor: DIR_OVERRIDE_ID }, t.orchestratorDirOverrideLabel), /* @__PURE__ */ react.createElement(
+    }), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirHelp), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirSessionNote)), /* @__PURE__ */ react.createElement("div", { style: FIELD_BLOCK_STYLE }, /* @__PURE__ */ react.createElement("label", { style: FIELD_LABEL_STYLE, htmlFor: DIR_OVERRIDE_ID }, t.orchestratorDirOverrideLabel), /* @__PURE__ */ react.createElement(
       TextInput,
       {
         id: DIR_OVERRIDE_ID,

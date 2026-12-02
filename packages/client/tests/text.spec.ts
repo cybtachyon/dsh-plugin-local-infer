@@ -97,4 +97,26 @@ describe('client text (text.ts)', () => {
       'Supported tokens: {{orchestration-dir}}, {{orchestration-commit-rule}}',
     )
   })
+
+  it('keeps the composer mode copy fixed', () => {
+    // The composer drop-down's short option names and its note lines are
+    // fixed by PLAN-orchestrator-composer (TASK-006); they pair with the
+    // card's longer orchestratorDir* strings pinned above.
+    expect(TEXT.en.orchestratorModeNone).toBe('None')
+    expect(TEXT.en.orchestratorModeRepo).toBe('In Repo')
+    expect(TEXT.en.orchestratorModeTemp).toBe('In Temp')
+    expect(TEXT.en.orchestratorModeOverride).toBe('In Override')
+    expect(TEXT.en.orchestratorModeAria).toBe('Orchestrator mode for this chat')
+    expect(TEXT.en.orchestratorModeDirNote).toBe(
+      'Orchestration artifacts for this chat go to:',
+    )
+    expect(TEXT.en.orchestratorModeOffNote).toBe(
+      'This chat gets no Orchestrator instructions.',
+    )
+    expect(TEXT.en.orchestratorModeFromSettings).toBe('(from the plug-in settings)')
+    expect(TEXT.en.orchestratorDirSessionNote).toBe(
+      'Any chat can override this default from its own composer; a chat set ' +
+        'to None gets no Orchestrator instructions.',
+    )
+  })
 })

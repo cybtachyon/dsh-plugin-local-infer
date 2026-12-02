@@ -180,6 +180,26 @@ const en = {
     // the line breaks.
     orchestratorDirHelp:
       'In Repo is more portable and resumable.\nIn Temp adds less clutter but is difficult to port or resume.\nIf Override is not set, but selected, it will fall back to /tmp.',
+    // The composer's per-chat mode drop-down copy. These are the short
+    // option names; the card's orchestratorDir* strings above keep the
+    // longer explanatory form.
+    orchestratorModeNone: 'None',
+    orchestratorModeRepo: 'In Repo',
+    orchestratorModeTemp: 'In Temp',
+    orchestratorModeOverride: 'In Override',
+    // The trigger's accessible-name base: the control composes it with
+    // the current option's label.
+    orchestratorModeAria: 'Orchestrator mode for this chat',
+    // The tooltip base for a chat that is injecting: the control appends
+    // the directory the host resolved after the colon.
+    orchestratorModeDirNote: 'Orchestration artifacts for this chat go to:',
+    orchestratorModeOffNote: 'This chat gets no Orchestrator instructions.',
+    // Tooltip-only marker: the shown value is the plug-in setting, not a
+    // pick this chat made.
+    orchestratorModeFromSettings: '(from the plug-in settings)',
+    // The card note that points the setting at the composer seat.
+    orchestratorDirSessionNote:
+      'Any chat can override this default from its own composer; a chat set to None gets no Orchestrator instructions.',
 }
 
 // The label table shape: every en key with a string value.
@@ -343,6 +363,16 @@ const zh: TextTable = {
     orchestratorDirOverrideLabel: '编排目录覆盖',
     orchestratorDirHelp:
       '仓库内更可移植、可恢复。\n临时目录产生的杂乱更少, 但难以移植或恢复。\n若已选择覆盖目录但未设置, 将回退到 /tmp。',
+    orchestratorModeNone: '无',
+    orchestratorModeRepo: '仓库内',
+    orchestratorModeTemp: '临时目录',
+    orchestratorModeOverride: '覆盖目录',
+    orchestratorModeAria: '此聊天的编排器模式',
+    orchestratorModeDirNote: '此聊天的编排产物保存至:',
+    orchestratorModeOffNote: '此聊天不会获得任何编排器指令。',
+    orchestratorModeFromSettings: '(来自插件设置)',
+    orchestratorDirSessionNote:
+      '任何聊天都可以在其自己的输入框中覆盖此默认值; 设置为“无”的聊天不会获得编排器指令。',
 }
 
 /** The card's copy tables, keyed by language. */
