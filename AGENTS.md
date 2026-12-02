@@ -54,6 +54,29 @@
     - `packages/client` is the source private workspace package
     - ESBuild bundles to lazy-CJS artifact `dsh/client.js`.
     - **bundle** is the tree-shaken compiled meta-package.
+    - `src/render` is the view in four numbered tiers:
+      - `00-global`: `tokens.ts` (every `--dsw-*` token named once, plus the
+        style objects more than one renderer reads) and `keyframes.ts` (the
+        `@keyframes` text a layout injects at the card root).
+      - `01-atoms`: the guarded primitives, inputs, and buttons.
+      - `02-components`: the panels, fields, banners, and rows.
+      - `03-layouts`: `Card.tsx` (the engine card) and `OrchestratorCard.tsx`
+        (the prompt editor).
+    - The seams sit directly under `render`, outside the numbered tiers:
+      `react.ts`, `primitives-seam.ts`, `locale.ts`. Any tier may read them;
+      they are the only files where `react` or the primitives appear as
+      values.
+    - Dependency direction: `01-atoms` reads `00-global` and the seams;
+      `02-components` adds `01-atoms`; only `03-layouts` composes tiers
+      below it. No barrel files: every file is imported by its own path.
+    - A style constant lives in the one file that reads it; a constant two
+      or more files read lives in `00-global/tokens.ts`.
+    - Outside `render`, the `src` root holds `index.ts`, `plugin.ts`,
+      `text.ts`, `api/`, `machine/`, and `store/`. `plugin.ts` is the only
+      importer from outside `render`: it reads the two layouts and the
+      seams.
+    - Nothing under `render` may add a runtime `require`: the bundle keeps
+      exactly two, both in `plugin.ts`.
 - **client build pipeline** `pnpm build`:
   - Runs `tsc -b --force` (type-checks and always re-emits every project's
     `lib`, so stale tsbuildinfo state or emptied outputs cannot survive it).

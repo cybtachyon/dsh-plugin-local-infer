@@ -116,4 +116,4 @@ Rules this refactor adds to the AGENTS.md baseline:
 ### Phase 5 - Verification and docs
 
 - [x] [TASK-020-verification-gate](docs/PLAN-atomic-render-TASK-020-verification-gate.md)
-- [ ] [TASK-021-document-render-tiers](docs/PLAN-atomic-render-TASK-021-document-render-tiers.md)
+- [x] [TASK-021-document-render-tiers](docs/PLAN-atomic-render-TASK-021-document-render-tiers.md)
