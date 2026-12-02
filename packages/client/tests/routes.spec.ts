@@ -110,6 +110,14 @@ describe('fetchSummary and fetchDeps (the GET routes)', () => {
     stubFetch(() => jsonResponse(503, {}))
     await expect(fetchDeps()).rejects.toThrow('HTTP 503')
   })
+
+  it('throws the sign-in message on a route-auth refusal', async () => {
+    // The webServer's route-auth gate answers a denied request with plain
+    // text before the handler runs (dsh-v0.2.3-alpha.3), so there is no
+    // route error field to read and the message names the sign-in instead.
+    stubFetch(() => new Response('unauthorized', { status: 401 }))
+    await expect(fetchSummary()).rejects.toThrow('require the DSH web GUI sign-in')
+  })
 })
 
 describe('the POST JSON routes', () => {

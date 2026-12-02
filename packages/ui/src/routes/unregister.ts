@@ -20,6 +20,7 @@ export function unregisterRoute(localInfer: LocalInferService): LocalInferRoute 
     name: 'local-infer-unregister',
     path: '/local-infer/unregister',
     method: 'POST',
+    auth: 'required',
     failStatus: 500,
     tooLargeMessage: 'unregister payload too large',
     run: async ({ body }, res) => {

@@ -23,6 +23,7 @@ export function installRoute(localInfer: LocalInferService): LocalInferRoute {
     name: 'local-infer-install',
     path: '/local-infer/install',
     method: 'POST',
+    auth: 'required',
     failStatus: 500,
     tooLargeMessage: 'install payload too large',
     run: async ({ body }, res) => {

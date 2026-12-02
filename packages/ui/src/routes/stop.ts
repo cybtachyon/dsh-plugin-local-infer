@@ -25,6 +25,7 @@ export function stopRoute(localInfer: LocalInferService): LocalInferRoute {
     name: 'local-infer-stop',
     path: '/local-infer/stop',
     method: 'POST',
+    auth: 'required',
     failStatus: 500,
     tooLargeMessage: 'stop payload too large',
     run: async ({ body }, res) => {

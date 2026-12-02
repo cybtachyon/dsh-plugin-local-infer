@@ -120,17 +120,19 @@ export class RouteResponder {
     }
 }
 /**
- * defineRoute is the template every route file builds on: it guards the
- * method (405), reads the bounded body (413, POST only), and maps the
- * handler's answer to a status: a RouteError carries its own status, any
- * other failure answers with the spec's failStatus. The route files carry
- * only the handler body.
+ * defineRoute is the template every route file builds on: it copies the
+ * spec's auth posture onto the route record (the webServer gates on it
+ * before the handler runs), guards the method (405), reads the bounded body
+ * (413, POST only), and maps the handler's answer to a status: a RouteError
+ * carries its own status, any other failure answers with the spec's
+ * failStatus. The route files carry only the handler body.
  */
 export function defineRoute(spec) {
     return {
         name: spec.name,
         kind: 'exact',
         path: spec.path,
+        auth: spec.auth,
         handler: async (req, res) => {
             if (req.method !== spec.method) {
                 res.writeHead(405).end();

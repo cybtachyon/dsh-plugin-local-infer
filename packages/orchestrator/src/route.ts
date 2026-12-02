@@ -55,14 +55,28 @@ import {
 } from './session-mode.js'
 
 /**
+ * WebAuthPolicy is the per-route authentication posture the dsh webServer
+ * enforces before a handler runs, copied from its `WebAuthPolicy` at
+ * dsh-v0.2.3-alpha.3 (ui's WebAuthPolicy is the other copy; the ui package
+ * is not a dependency here, so edit the two together). Older webServers
+ * never read the field (inert there). Both orchestrator route pairs
+ * declare 'required', matching every /local-infer route: the Web card and
+ * the composer control are their only consumers and ride the browser
+ * session cookie.
+ */
+export type WebAuthPolicy = 'anonymous' | 'required' | 'deny'
+
+/**
  * OrchestratorRoute is one webServer route definition the register step holds
- * by an effect: the stable name, the exact-match path, and the handler the web
- * server invokes per request.
+ * by an effect: the stable name, the exact-match path, the auth posture the
+ * webServer gates the request with, and the handler the web server invokes
+ * per request.
  */
 export interface OrchestratorRoute {
   name: string
   kind: 'exact'
   path: string
+  auth: WebAuthPolicy
   handler: (req: IncomingLike, res: OutgoingLike) => void | Promise<void>
 }
 
@@ -150,16 +164,17 @@ interface RouteInput {
 
 /**
  * RouteSpec is a route definition: the stable name, the exact-match path, the
- * method guard, the status an unexpected handler failure answers with, and
- * the handler. The object literal union keeps the invariant the guard
- * enforces: only a POST spec carries a 413 message, because only a POST spec
- * reads a body.
+ * method guard, the auth posture carried onto the route record, the status an
+ * unexpected handler failure answers with, and the handler. The object
+ * literal union keeps the invariant the guard enforces: only a POST spec
+ * carries a 413 message, because only a POST spec reads a body.
  */
 type RouteSpec =
   | {
       name: string
       path: string
       method: 'GET'
+      auth: WebAuthPolicy
       failStatus: number
       run(input: RouteInput, json: (status: number, body: unknown) => void): Promise<void>
     }
@@ -167,22 +182,26 @@ type RouteSpec =
       name: string
       path: string
       method: 'POST'
+      auth: WebAuthPolicy
       failStatus: number
       tooLargeMessage: string
       run(input: RouteInput, json: (status: number, body: unknown) => void): Promise<void>
     }
 
 /**
- * defineRoute is the local template both route specs build on: it guards the
- * method (405), reads the bounded body (413, POST only), and maps the
- * handler's answer to a status: a RouteError carries its own status, any
- * other failure answers with the spec's failStatus.
+ * defineRoute is the local template both route specs build on: it copies the
+ * spec's auth posture onto the route record (the webServer gates on it
+ * before the handler runs), guards the method (405), reads the bounded body
+ * (413, POST only), and maps the handler's answer to a status: a RouteError
+ * carries its own status, any other failure answers with the spec's
+ * failStatus.
  */
 function defineRoute(spec: RouteSpec): OrchestratorRoute {
   return {
     name: spec.name,
     kind: 'exact',
     path: spec.path,
+    auth: spec.auth,
     handler: async (req, res) => {
       if (req.method !== spec.method) {
         res.writeHead(405).end()
@@ -351,6 +370,7 @@ function orchestratorGetRoute(): OrchestratorRoute {
     name: 'local-infer-orchestrator',
     path: '/local-infer/orchestrator',
     method: 'GET',
+    auth: 'required',
     failStatus: 500,
     run: async (_input, json) => {
       json(200, orchestratorPayload())
@@ -373,6 +393,7 @@ function orchestratorSaveRoute(): OrchestratorRoute {
     name: 'local-infer-orchestrator-save',
     path: '/local-infer/orchestrator/save',
     method: 'POST',
+    auth: 'required',
     failStatus: 400,
     tooLargeMessage: 'orchestrator payload too large',
     run: async ({ body }, json) => {
@@ -400,6 +421,7 @@ function orchestratorSessionModeGetRoute(): OrchestratorRoute {
     name: 'local-infer-orchestrator-session-mode',
     path: '/local-infer/orchestrator/session-mode',
     method: 'GET',
+    auth: 'required',
     failStatus: 500,
     run: async ({ url }, json) => {
       const sessionId = url.searchParams.get('session')
@@ -423,6 +445,7 @@ function orchestratorSessionModeSaveRoute(): OrchestratorRoute {
     name: 'local-infer-orchestrator-session-mode-save',
     path: '/local-infer/orchestrator/session-mode/save',
     method: 'POST',
+    auth: 'required',
     failStatus: 400,
     tooLargeMessage: 'session-mode payload too large',
     run: async ({ body }, json) => {

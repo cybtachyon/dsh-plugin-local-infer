@@ -33,14 +33,27 @@
  */
 import type { Context } from '@deepseek-ai/cordis';
 /**
+ * WebAuthPolicy is the per-route authentication posture the dsh webServer
+ * enforces before a handler runs, copied from its `WebAuthPolicy` at
+ * dsh-v0.2.3-alpha.3 (ui's WebAuthPolicy is the other copy; the ui package
+ * is not a dependency here, so edit the two together). Older webServers
+ * never read the field (inert there). Both orchestrator route pairs
+ * declare 'required', matching every /local-infer route: the Web card and
+ * the composer control are their only consumers and ride the browser
+ * session cookie.
+ */
+export type WebAuthPolicy = 'anonymous' | 'required' | 'deny';
+/**
  * OrchestratorRoute is one webServer route definition the register step holds
- * by an effect: the stable name, the exact-match path, and the handler the web
- * server invokes per request.
+ * by an effect: the stable name, the exact-match path, the auth posture the
+ * webServer gates the request with, and the handler the web server invokes
+ * per request.
  */
 export interface OrchestratorRoute {
     name: string;
     kind: 'exact';
     path: string;
+    auth: WebAuthPolicy;
     handler: (req: IncomingLike, res: OutgoingLike) => void | Promise<void>;
 }
 /**

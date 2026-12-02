@@ -15,8 +15,9 @@ import { SUDO_CLI_NOTE } from 'dsh-plugin-local-infer/core'
 import type { DownloadModelOptions, DownloadResult, LaunchResult, LocalInferService } from 'dsh-plugin-local-infer/service'
 import { readConfig, writeConfig } from '../src/config.ts'
 import { CANCELED_LINE } from '../src/ops/engine.ts'
+import type { WebAuthPolicy } from '../src/route.ts'
 import { registerLocalInferRoute } from '../src/route.ts'
-import { EXPECTED_ROUTE_PATHS, wrongMethodFor } from './route-paths.ts'
+import { EXPECTED_ROUTES, EXPECTED_ROUTE_PATHS, wrongMethodFor } from './route-paths.ts'
 import { MODEL_DIR, TEST_DEP, fakeAdapter, pointHomeAt, stubGetHost, stubService } from './fixtures.ts'
 
 describe('route handlers over a fake web server', () => {
@@ -95,10 +96,18 @@ describe('route handlers over a fake web server', () => {
   }
 
   function registeredRoutes(service: LocalInferService, launchHost?: LifecycleHost) {
-    const routes: { path: string; handler: (req: unknown, res: unknown) => Promise<void> }[] = []
+    const routes: {
+      path: string
+      auth: WebAuthPolicy
+      handler: (req: unknown, res: unknown) => Promise<void>
+    }[] = []
     const scope = {
       webServer: {
-        register(route: { path: string; handler: (req: unknown, res: unknown) => Promise<void> }): () => void {
+        register(route: {
+          path: string
+          auth: WebAuthPolicy
+          handler: (req: unknown, res: unknown) => Promise<void>
+        }): () => void {
           routes.push(route)
           return () => {
             /* the effect disposer unregisters; the test owns the list */
@@ -216,6 +225,16 @@ describe('route handlers over a fake web server', () => {
       )
       expect(res.status).toBe(405)
     }
+  })
+
+  it('carries the expected auth posture on every route record', () => {
+    const routes = registeredRoutes(stubService([]))
+    // The webServer gates on the record's auth before the handler runs
+    // (dsh-v0.2.3-alpha.3); the shared route table pins the per-route
+    // posture, so a spec that drops or loosens an auth field fails here.
+    expect(routes.map((route) => route.auth)).toEqual(
+      EXPECTED_ROUTES.map((entry) => entry.auth),
+    )
   })
 
   it('streams the launch as NDJSON step events then a result event', async () => {

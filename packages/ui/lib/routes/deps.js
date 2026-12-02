@@ -18,6 +18,7 @@ export function depsRoute(localInfer) {
         name: 'local-infer-deps',
         path: '/local-infer/deps',
         method: 'GET',
+        auth: 'required',
         failStatus: 500,
         run: async ({ url }, res) => {
             res.json(200, await buildDeps(localInfer, depsRequestFromUrl(url)));

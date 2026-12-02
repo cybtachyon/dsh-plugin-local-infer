@@ -1285,10 +1285,29 @@ async function readNdjsonLines(body, onEvent) {
   }
   handleLine(buffer);
 }
+function routeFailureMessage(status, text) {
+  const routeError = routeErrorField(text);
+  if (routeError !== void 0) {
+    return routeError;
+  }
+  if (status === 401 || status === 403 || status === 503) {
+    return "HTTP " + String(status) + ": the host refused the request before the route ran; the /local-infer routes require the DSH web GUI sign-in";
+  }
+  const trimmed = text.trim();
+  return trimmed === "" ? "HTTP " + String(status) : trimmed;
+}
+function routeErrorField(text) {
+  try {
+    const body = JSON.parse(text);
+    return body !== null && typeof body === "object" ? body.error : void 0;
+  } catch {
+    return void 0;
+  }
+}
 async function readLaunchStream(response, onStep, onProgress, onSudo) {
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(text || "HTTP " + response.status);
+    throw new Error(routeFailureMessage(response.status, text));
   }
   if (response.body === null || typeof response.body.getReader !== "function") {
     return await response.json();
@@ -1310,7 +1329,7 @@ async function readLaunchStream(response, onStep, onProgress, onSudo) {
 async function readGetStream(response, onProgress) {
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(text || "HTTP " + response.status);
+    throw new Error(routeFailureMessage(response.status, text));
   }
   if (response.body === null || typeof response.body.getReader !== "function") {
     await response.text();
@@ -1330,7 +1349,7 @@ async function subscribeRunLogs(key, onEvent, signal) {
   });
   if (!response.ok) {
     const text = await response.text();
-    throw new Error(text || "HTTP " + response.status);
+    throw new Error(routeFailureMessage(response.status, text));
   }
   if (response.body === null || typeof response.body.getReader !== "function") {
     return;
@@ -1350,11 +1369,11 @@ function withQuery(path, query) {
 }
 async function getJson(path, query) {
   const response = await fetch(withQuery(path, query));
-  const json = await response.json();
+  const text = await response.text();
   if (!response.ok) {
-    throw new Error(json.error ?? "HTTP " + response.status);
+    throw new Error(routeFailureMessage(response.status, text));
   }
-  return json;
+  return JSON.parse(text);
 }
 async function post(path, body, signal) {
   return fetch(path, {
@@ -1366,11 +1385,11 @@ async function post(path, body, signal) {
 }
 async function postJson(path, body) {
   const response = await post(path, body);
-  const json = await response.json();
+  const text = await response.text();
   if (!response.ok) {
-    throw new Error(json.error ?? "HTTP " + response.status);
+    throw new Error(routeFailureMessage(response.status, text));
   }
-  return json;
+  return JSON.parse(text);
 }
 async function probeRoute(path) {
   try {

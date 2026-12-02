@@ -37,6 +37,7 @@ export function saveRoute(localInfer: LocalInferService): LocalInferRoute {
     name: 'local-infer-save',
     path: '/local-infer/save',
     method: 'POST',
+    auth: 'required',
     failStatus: 400,
     tooLargeMessage: 'config payload too large',
     run: async ({ body }, res) => {

@@ -26,6 +26,7 @@ export function getRoute(localInfer, getHost) {
         name: 'local-infer-get',
         path: '/local-infer/get',
         method: 'POST',
+        auth: 'required',
         failStatus: 400,
         tooLargeMessage: 'get payload too large',
         run: async ({ body }, res) => {

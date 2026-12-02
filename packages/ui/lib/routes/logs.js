@@ -29,6 +29,7 @@ export function logsRoute(localInfer) {
         name: 'local-infer-logs',
         path: '/local-infer/logs',
         method: 'GET',
+        auth: 'required',
         failStatus: 500,
         run: async ({ url }, res) => {
             res.ndjsonStream();

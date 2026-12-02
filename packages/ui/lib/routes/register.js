@@ -18,6 +18,7 @@ export function registerRoute(localInfer) {
         name: 'local-infer-register',
         path: '/local-infer/register',
         method: 'POST',
+        auth: 'required',
         failStatus: 500,
         tooLargeMessage: 'register payload too large',
         run: async ({ body }, res) => {

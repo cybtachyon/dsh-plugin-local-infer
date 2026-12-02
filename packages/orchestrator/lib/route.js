@@ -79,16 +79,19 @@ function writeJson(res, status, body) {
     res.end(JSON.stringify(body));
 }
 /**
- * defineRoute is the local template both route specs build on: it guards the
- * method (405), reads the bounded body (413, POST only), and maps the
- * handler's answer to a status: a RouteError carries its own status, any
- * other failure answers with the spec's failStatus.
+ * defineRoute is the local template both route specs build on: it copies the
+ * spec's auth posture onto the route record (the webServer gates on it
+ * before the handler runs), guards the method (405), reads the bounded body
+ * (413, POST only), and maps the handler's answer to a status: a RouteError
+ * carries its own status, any other failure answers with the spec's
+ * failStatus.
  */
 function defineRoute(spec) {
     return {
         name: spec.name,
         kind: 'exact',
         path: spec.path,
+        auth: spec.auth,
         handler: async (req, res) => {
             if (req.method !== spec.method) {
                 res.writeHead(405).end();
@@ -196,6 +199,7 @@ function orchestratorGetRoute() {
         name: 'local-infer-orchestrator',
         path: '/local-infer/orchestrator',
         method: 'GET',
+        auth: 'required',
         failStatus: 500,
         run: async (_input, json) => {
             json(200, orchestratorPayload());
@@ -217,6 +221,7 @@ function orchestratorSaveRoute() {
         name: 'local-infer-orchestrator-save',
         path: '/local-infer/orchestrator/save',
         method: 'POST',
+        auth: 'required',
         failStatus: 400,
         tooLargeMessage: 'orchestrator payload too large',
         run: async ({ body }, json) => {
@@ -243,6 +248,7 @@ function orchestratorSessionModeGetRoute() {
         name: 'local-infer-orchestrator-session-mode',
         path: '/local-infer/orchestrator/session-mode',
         method: 'GET',
+        auth: 'required',
         failStatus: 500,
         run: async ({ url }, json) => {
             const sessionId = url.searchParams.get('session');
@@ -265,6 +271,7 @@ function orchestratorSessionModeSaveRoute() {
         name: 'local-infer-orchestrator-session-mode-save',
         path: '/local-infer/orchestrator/session-mode/save',
         method: 'POST',
+        auth: 'required',
         failStatus: 400,
         tooLargeMessage: 'session-mode payload too large',
         run: async ({ body }, json) => {

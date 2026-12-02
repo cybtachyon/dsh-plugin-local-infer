@@ -16,6 +16,7 @@ export function chatTemplateRoute(localInfer) {
         name: 'local-infer-chat-template',
         path: '/local-infer/chat-template',
         method: 'POST',
+        auth: 'required',
         failStatus: 500,
         tooLargeMessage: 'chat template payload too large',
         run: async ({ body }, res) => {

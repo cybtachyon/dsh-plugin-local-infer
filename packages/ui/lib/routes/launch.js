@@ -27,6 +27,7 @@ export function launchRoute(localInfer, launchHost = nodeLifecycleHost) {
         name: 'local-infer-launch',
         path: '/local-infer/launch',
         method: 'POST',
+        auth: 'required',
         failStatus: 500,
         tooLargeMessage: 'launch payload too large',
         run: async ({ body }, res) => {

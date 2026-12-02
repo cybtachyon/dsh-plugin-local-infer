@@ -9,8 +9,9 @@
  * unregister, launch, stop, get, download, chat-template, provider-delete,
  * orchestrator-save, orchestrator-session-mode-save) mutate the host. A
  * JSON answer that is not OK throws with the route's error field, so the
- * caller's catch reads
- * the host's own message. The launch route streams NDJSON (a step event as
+ * caller's catch reads the host's own message; the webServer's route-auth
+ * refusal (401/403/503 without a JSON error field) throws a DSH web GUI
+ * sign-in message instead. The launch route streams NDJSON (a step event as
  * each phase begins, a sudo event when a sudo command waits for the password
  * on the host's CLI, a progress event when the Get-steps hf download's tqdm
  * output folds into a structured state, then a final result event), the
@@ -235,18 +236,19 @@ export declare function readNdjsonLines<T>(body: ReadableStream<Uint8Array>, onE
  * (absent callbacks ignore their events, so a caller that only reads the
  * steps and the result is untouched). A sudo line never clears a collected
  * result: each line carries exactly one event kind. A non-OK response throws
- * with the body text. A response with no streamable body (a host that cannot
- * stream) reads the whole body as the result JSON. A stream that ends without
- * a result event returns null, so the caller settles its control to failed.
+ * through routeFailureMessage. A response with no streamable body (a host
+ * that cannot stream) reads the whole body as the result JSON. A stream that
+ * ends without a result event returns null, so the caller settles its
+ * control to failed.
  */
 export declare function readLaunchStream(response: Response, onStep?: (step: string) => void, onProgress?: (progress: HfProgressShape) => void, onSudo?: () => void): Promise<LaunchResultEvent | null>;
 /**
  * readGetStream reads the get route's NDJSON answer and hands each progress
  * event to onProgress. The route carries no log lines anymore (the logs
  * route's stream is the run's one display path), so a line without a
- * progress state reads as nothing. A non-OK response throws with the body
- * text. A response with no streamable body (a host that cannot stream) has
- * no progress to hand and resolves quietly.
+ * progress state reads as nothing. A non-OK response throws through
+ * routeFailureMessage. A response with no streamable body (a host that
+ * cannot stream) has no progress to hand and resolves quietly.
  */
 export declare function readGetStream(response: Response, onProgress?: (progress: HfProgressShape) => void): Promise<void>;
 /**
@@ -255,11 +257,11 @@ export declare function readGetStream(response: Response, onProgress?: (progress
  * onEvent until the stream ends or the caller's signal aborts (its detach).
  * The key is the run-log key every run path shares; clientRunLogKey mirrors
  * the host's runLogKey rule so the card always names the buffer its own
- * requests write. A non-OK answer throws with the body text, and a body that
- * broke mid-stream rejects through readNdjsonLines' read; the store module
- * decides whether that break deserves its one reconnect (the stream may be
- * held across runs, so a clean end just resolves). The optional signal is the
- * pane's detach: the abort ends the in-flight body read.
+ * requests write. A non-OK answer throws through routeFailureMessage, and a
+ * body that broke mid-stream rejects through readNdjsonLines' read; the
+ * store module decides whether that break deserves its one reconnect (the
+ * stream may be held across runs, so a clean end just resolves). The optional
+ * signal is the pane's detach: the abort ends the in-flight body read.
  */
 export declare function subscribeRunLogs(key: string, onEvent: (event: RunLogsEvent) => void, signal?: AbortSignal): Promise<void>;
 /**

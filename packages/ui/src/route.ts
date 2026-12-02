@@ -48,15 +48,27 @@ import { summaryRoute } from './routes/summary.ts'
 import { unregisterRoute } from './routes/unregister.ts'
 
 /**
+ * WebAuthPolicy is the per-route authentication posture the dsh webServer
+ * enforces before a handler runs, copied from its `WebAuthPolicy` at
+ * dsh-v0.2.3-alpha.3. Older webServers never read the field (inert there).
+ * Every /local-infer route declares 'required': the Web card is their only
+ * consumer, it runs same-origin in the GUI and carries the browser session
+ * cookie, and no route answers anything a signed-out caller should read.
+ */
+export type WebAuthPolicy = 'anonymous' | 'required' | 'deny'
+
+/**
  * LocalInferRoute is one webServer route definition the register step holds
- * by an effect: the stable name, the exact-match path, and the handler the
- * web server invokes per request. The route files under ./routes/ each build
- * one of these through defineRoute.
+ * by an effect: the stable name, the exact-match path, the auth posture the
+ * webServer gates the request with, and the handler the web server invokes
+ * per request. The route files under ./routes/ each build one of these
+ * through defineRoute.
  */
 export interface LocalInferRoute {
   name: string
   kind: 'exact'
   path: string
+  auth: WebAuthPolicy
   handler: (req: IncomingLike, res: OutgoingLike) => void | Promise<void>
 }
 
@@ -197,16 +209,18 @@ export interface RouteInput {
 
 /**
  * RouteSpec is a route definition the register step holds by an effect: the
- * stable name, the exact-match path, the method guard, the status an
- * unexpected handler failure answers with, and the handler. The object
- * literal union keeps the invariant the guard enforces: only a POST spec
- * carries a 413 message, because only a POST spec reads a body.
+ * stable name, the exact-match path, the method guard, the auth posture
+ * carried onto the route record, the status an unexpected handler failure
+ * answers with, and the handler. The object literal union keeps the
+ * invariant the guard enforces: only a POST spec carries a 413 message,
+ * because only a POST spec reads a body.
  */
 export type RouteSpec =
   | {
       name: string
       path: string
       method: 'GET'
+      auth: WebAuthPolicy
       failStatus: number
       run(input: RouteInput, res: RouteResponder): Promise<void>
     }
@@ -214,23 +228,26 @@ export type RouteSpec =
       name: string
       path: string
       method: 'POST'
+      auth: WebAuthPolicy
       failStatus: number
       tooLargeMessage: string
       run(input: RouteInput, res: RouteResponder): Promise<void>
     }
 
 /**
- * defineRoute is the template every route file builds on: it guards the
- * method (405), reads the bounded body (413, POST only), and maps the
- * handler's answer to a status: a RouteError carries its own status, any
- * other failure answers with the spec's failStatus. The route files carry
- * only the handler body.
+ * defineRoute is the template every route file builds on: it copies the
+ * spec's auth posture onto the route record (the webServer gates on it
+ * before the handler runs), guards the method (405), reads the bounded body
+ * (413, POST only), and maps the handler's answer to a status: a RouteError
+ * carries its own status, any other failure answers with the spec's
+ * failStatus. The route files carry only the handler body.
  */
 export function defineRoute(spec: RouteSpec): LocalInferRoute {
   return {
     name: spec.name,
     kind: 'exact',
     path: spec.path,
+    auth: spec.auth,
     handler: async (req, res) => {
       if (req.method !== spec.method) {
         res.writeHead(405).end()

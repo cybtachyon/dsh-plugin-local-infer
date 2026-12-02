@@ -22,6 +22,7 @@ export function providerDeleteRoute(localInfer: LocalInferService): LocalInferRo
     name: 'local-infer-provider-delete',
     path: '/local-infer/provider-delete',
     method: 'POST',
+    auth: 'required',
     failStatus: 400,
     tooLargeMessage: 'payload too large',
     run: async ({ body }, res) => {

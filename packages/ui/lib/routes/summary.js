@@ -17,6 +17,7 @@ export function summaryRoute(localInfer) {
         name: 'local-infer-config',
         path: '/local-infer/summary',
         method: 'GET',
+        auth: 'required',
         failStatus: 500,
         run: async ({ url }, res) => {
             res.json(200, await buildSummary(localInfer, depsRequestFromUrl(url)));

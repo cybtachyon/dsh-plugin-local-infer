@@ -17,6 +17,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import type { WebAuthPolicy } from '../src/route.ts'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const promptPath = join(packageRoot, 'prompt.md')
@@ -26,6 +27,7 @@ interface RegisteredRoute {
   name: string
   kind: string
   path: string
+  auth: WebAuthPolicy
   handler: (req: unknown, res: unknown) => Promise<void>
 }
 
@@ -227,14 +229,23 @@ afterEach(() => {
 describe('orchestrator settings routes', () => {
   it('registers all four routes when the webServer seam is present', async () => {
     const { routes } = await mountRoutes()
-    expect(routes.map((route) => [route.name, route.kind, route.path])).toEqual([
-      ['local-infer-orchestrator', 'exact', '/local-infer/orchestrator'],
-      ['local-infer-orchestrator-save', 'exact', '/local-infer/orchestrator/save'],
-      ['local-infer-orchestrator-session-mode', 'exact', '/local-infer/orchestrator/session-mode'],
+    // Each entry names the route, its match kind, its path, and the auth
+    // posture the webServer gates on (every /local-infer route is
+    // 'required'; the decision sits on WebAuthPolicy in src/route.ts).
+    expect(routes.map((route) => [route.name, route.kind, route.path, route.auth])).toEqual([
+      ['local-infer-orchestrator', 'exact', '/local-infer/orchestrator', 'required'],
+      ['local-infer-orchestrator-save', 'exact', '/local-infer/orchestrator/save', 'required'],
+      [
+        'local-infer-orchestrator-session-mode',
+        'exact',
+        '/local-infer/orchestrator/session-mode',
+        'required',
+      ],
       [
         'local-infer-orchestrator-session-mode-save',
         'exact',
         '/local-infer/orchestrator/session-mode/save',
+        'required',
       ],
     ])
   })

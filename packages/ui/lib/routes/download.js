@@ -20,6 +20,7 @@ export function downloadRoute(localInfer) {
         name: 'local-infer-download',
         path: '/local-infer/download',
         method: 'POST',
+        auth: 'required',
         failStatus: 500,
         tooLargeMessage: 'download payload too large',
         run: async ({ body }, res) => {

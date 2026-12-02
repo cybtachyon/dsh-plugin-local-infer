@@ -1,29 +1,38 @@
 /**
- * The expected route table: the one list of paths and methods
- * registerLocalInferRoute serves. The route and bootstrap test files derive
- * the registered path order, the route count, and each route's wrong-method
- * complement from here, so adding a route edits this list in one place.
+ * The expected route table: the one list of paths, methods, and auth
+ * postures registerLocalInferRoute serves. The route and bootstrap test
+ * files derive the registered path order, the route count, each route's
+ * wrong-method complement, and its declared auth posture from here, so
+ * adding a route edits this list in one place.
  * @module dsh-plugin-local-infer/ui/tests/route-paths
  */
 
+import type { WebAuthPolicy } from '../src/route.ts'
+
 /**
  * EXPECTED_ROUTES lists the routes in registration order, each with the one
- * method it answers (every other method reads as a 405).
+ * method it answers (every other method reads as a 405) and the auth
+ * posture its record declares: every /local-infer route is 'required'
+ * (the decision and its reasoning sit on WebAuthPolicy in src/route.ts).
  */
-export const EXPECTED_ROUTES: ReadonlyArray<{ path: string; method: 'GET' | 'POST' }> = [
-  { path: '/local-infer/summary', method: 'GET' },
-  { path: '/local-infer/save', method: 'POST' },
-  { path: '/local-infer/provider-delete', method: 'POST' },
-  { path: '/local-infer/deps', method: 'GET' },
-  { path: '/local-infer/install', method: 'POST' },
-  { path: '/local-infer/download', method: 'POST' },
-  { path: '/local-infer/chat-template', method: 'POST' },
-  { path: '/local-infer/get', method: 'POST' },
-  { path: '/local-infer/launch', method: 'POST' },
-  { path: '/local-infer/stop', method: 'POST' },
-  { path: '/local-infer/logs', method: 'GET' },
-  { path: '/local-infer/register', method: 'POST' },
-  { path: '/local-infer/unregister', method: 'POST' },
+export const EXPECTED_ROUTES: ReadonlyArray<{
+  path: string
+  method: 'GET' | 'POST'
+  auth: WebAuthPolicy
+}> = [
+  { path: '/local-infer/summary', method: 'GET', auth: 'required' },
+  { path: '/local-infer/save', method: 'POST', auth: 'required' },
+  { path: '/local-infer/provider-delete', method: 'POST', auth: 'required' },
+  { path: '/local-infer/deps', method: 'GET', auth: 'required' },
+  { path: '/local-infer/install', method: 'POST', auth: 'required' },
+  { path: '/local-infer/download', method: 'POST', auth: 'required' },
+  { path: '/local-infer/chat-template', method: 'POST', auth: 'required' },
+  { path: '/local-infer/get', method: 'POST', auth: 'required' },
+  { path: '/local-infer/launch', method: 'POST', auth: 'required' },
+  { path: '/local-infer/stop', method: 'POST', auth: 'required' },
+  { path: '/local-infer/logs', method: 'GET', auth: 'required' },
+  { path: '/local-infer/register', method: 'POST', auth: 'required' },
+  { path: '/local-infer/unregister', method: 'POST', auth: 'required' },
 ]
 
 /**
