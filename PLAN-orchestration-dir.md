@@ -102,7 +102,7 @@ Asked and answered on 2026-12-01. The decisions, recorded in full in
 
 ## Phase 3: Verification and refactor
 
- - [ ] [TASK-009-client-tests](docs/PLAN-orchestration-dir-TASK-009-client-tests.md)
+ - [x] [TASK-009-client-tests](docs/PLAN-orchestration-dir-TASK-009-client-tests.md)
  - [ ] [TASK-010-full-verification](docs/PLAN-orchestration-dir-TASK-010-full-verification.md)
  - [ ] [TASK-011-refactor](docs/PLAN-orchestration-dir-TASK-011-refactor.md)
 

@@ -350,11 +350,17 @@ describe('the DSH mount E2E (the card under real React)', () => {
   })
 })
 
-// The orchestrator model both orchestrator routes answer.
+// The orchestrator model both orchestrator routes answer. The dir trio
+// mirrors the OrchestratorModel shape; orchestrationDir is a fixture echo
+// (the repo-mode resolution the host would answer), never asserted beyond
+// the card passing it to the empty-field placeholder.
 const ORCHESTRATOR_MODEL = {
   prompt: 'the effective prompt',
   defaultPrompt: 'the shipped default prompt',
   saved: false,
+  orchestrationDirMode: 'repo',
+  orchestrationDirOverride: '',
+  orchestrationDir: '.',
 }
 
 // installOrchestratorRoutes stubs the fetch the orchestrator card drives:
@@ -439,14 +445,125 @@ describe('the DSH mount E2E (the Orchestrator card under real React)', () => {
       (call) => String(call[0]) === '/local-infer/orchestrator/save',
     )
     expect(saveCall).toBeDefined()
+    // The save posts the whole settings state: the edited prompt, plus the
+    // two dir fields the untouched controls hold (the stored values). The
+    // mode key here is the pin that fails a card posting a save without it.
     expect(JSON.parse(String((saveCall![1] as RequestInit).body))).toEqual({
       prompt: 'edited prompt',
+      orchestrationDirMode: ORCHESTRATOR_MODEL.orchestrationDirMode,
+      orchestrationDirOverride: ORCHESTRATOR_MODEL.orchestrationDirOverride,
     })
     // The saved note confirms; the field keeps the saved text.
     expect(container.textContent).toContain(TEXT.en.saved)
     expect((container.querySelector('textarea') as HTMLTextAreaElement).value).toBe(
       'edited prompt',
     )
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('renders the dir drop-down with the three mode labels, selects the answered mode, and shows both help notes', async () => {
+    installOrchestratorRoutes(async (body) =>
+      json({ ...ORCHESTRATOR_MODEL, prompt: String(body.prompt), saved: true }),
+    )
+    const { container, root } = await mountAndRenderOrchestrator()
+    // The labels above the controls and the help copy under them render.
+    expect(container.textContent).toContain(TEXT.en.orchestratorDirLabel)
+    expect(container.textContent).toContain(TEXT.en.orchestratorDirOverrideLabel)
+    // The dir help keeps its three lines (the note style renders the value's
+    // newlines; textContent carries them raw), and the supported-tokens line
+    // under the prompt field renders too.
+    expect(container.textContent).toContain(TEXT.en.orchestratorDirHelp)
+    expect(container.textContent).toContain(TEXT.en.orchestratorPromptTokensHelp)
+    // The host seeds no primitives here, so the Select atom renders its
+    // native select fallback: three options with the requested labels, in
+    // order, with the mode the GET answered selected.
+    const select = container.querySelector('select')
+    expect(select).not.toBeNull()
+    expect(
+      Array.from(select!.querySelectorAll('option')).map((option) => option.textContent),
+    ).toEqual([
+      TEXT.en.orchestratorDirRepo,
+      TEXT.en.orchestratorDirTemp,
+      TEXT.en.orchestratorDirOverride,
+    ])
+    expect((select as HTMLSelectElement).value).toBe(ORCHESTRATOR_MODEL.orchestrationDirMode)
+    // The override input shows the resolved directory as its empty-field hint.
+    const input = container.querySelector('input[type="text"]')
+    expect(input).not.toBeNull()
+    expect((input as HTMLInputElement).placeholder).toBe(ORCHESTRATOR_MODEL.orchestrationDir)
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('posts the newly chosen dir mode on Save, with the untouched fields holding their stored values', async () => {
+    const fetchMock = installOrchestratorRoutes(async (body) =>
+      json({ ...ORCHESTRATOR_MODEL, prompt: String(body.prompt), saved: true }),
+    )
+    const { container, root } = await mountAndRenderOrchestrator()
+    // Choose In Temp. The native setter bypasses React's select value
+    // tracker, so the change event reads as a real user selection.
+    const select = container.querySelector('select') as HTMLSelectElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLSelectElement.prototype,
+        'value',
+      )!.set!
+      setter.call(select, 'temp')
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    const save = buttonByText(container, TEXT.en.save)
+    expect(save).toBeDefined()
+    await act(async () => {
+      save!.click()
+      await flush()
+    })
+    const saveCall = fetchMock.mock.calls.find(
+      (call) => String(call[0]) === '/local-infer/orchestrator/save',
+    )
+    expect(saveCall).toBeDefined()
+    const body = JSON.parse(String((saveCall![1] as RequestInit).body))
+    expect(body.orchestrationDirMode).toBe('temp')
+    // Untouched controls post the stored values, not empty strings.
+    expect(body.prompt).toBe(ORCHESTRATOR_MODEL.prompt)
+    expect(body.orchestrationDirOverride).toBe(ORCHESTRATOR_MODEL.orchestrationDirOverride)
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('posts the typed override path on Save', async () => {
+    const fetchMock = installOrchestratorRoutes(async (body) =>
+      json({ ...ORCHESTRATOR_MODEL, prompt: String(body.prompt), saved: true }),
+    )
+    const { container, root } = await mountAndRenderOrchestrator()
+    // Type the override path. The native setter bypasses React's value
+    // tracker, the same way the prompt textarea edit does.
+    const input = container.querySelector('input[type="text"]') as HTMLInputElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        'value',
+      )!.set!
+      setter.call(input, '/data/orch')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const save = buttonByText(container, TEXT.en.save)
+    expect(save).toBeDefined()
+    await act(async () => {
+      save!.click()
+      await flush()
+    })
+    const saveCall = fetchMock.mock.calls.find(
+      (call) => String(call[0]) === '/local-infer/orchestrator/save',
+    )
+    expect(saveCall).toBeDefined()
+    const body = JSON.parse(String((saveCall![1] as RequestInit).body))
+    expect(body.orchestrationDirOverride).toBe('/data/orch')
+    // The untouched drop-down still posts the stored mode.
+    expect(body.orchestrationDirMode).toBe(ORCHESTRATOR_MODEL.orchestrationDirMode)
     await act(async () => {
       root.unmount()
     })

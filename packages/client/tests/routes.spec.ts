@@ -406,11 +406,16 @@ describe('routeExists (the bootstrap probe)', () => {
 })
 
 describe('orchestratorRouteExists, fetchOrchestrator, and postOrchestratorSave', () => {
-  // ORCHESTRATOR answers both orchestrator routes carry.
+  // ORCHESTRATOR answers both orchestrator routes carry. The dir trio
+  // mirrors the OrchestratorModel shape: the stored mode and override plus
+  // the resolved orchestrationDir.
   const ORCHESTRATOR = {
     prompt: 'the effective prompt',
     defaultPrompt: 'the shipped default',
     saved: true,
+    orchestrationDirMode: 'repo',
+    orchestrationDirOverride: '',
+    orchestrationDir: '.',
   }
 
   it('reads any non-404 response as present, a 404 and a network failure as absent', async () => {
@@ -440,14 +445,22 @@ describe('orchestratorRouteExists, fetchOrchestrator, and postOrchestratorSave',
     await expect(fetchOrchestrator()).rejects.toThrow('prompt store unreadable')
   })
 
-  it('posts the edited prompt and answers the fresh model', async () => {
+  it('posts the edited prompt and the dir fields and answers the fresh model', async () => {
     stubFetch(() => jsonResponse(200, { ...ORCHESTRATOR, prompt: 'an edited prompt' }))
-    const model = await postOrchestratorSave({ prompt: 'an edited prompt' })
+    const model = await postOrchestratorSave({
+      prompt: 'an edited prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/data/orch',
+    })
     expect(model.prompt).toBe('an edited prompt')
     const call = (stubFetch as { calls?: { url: string; init?: RequestInit }[] }).calls?.[0]
     expect(call?.url).toBe('/local-infer/orchestrator/save')
     expect(call?.init?.method).toBe('POST')
-    expect(JSON.parse(String(call?.init?.body))).toEqual({ prompt: 'an edited prompt' })
+    expect(JSON.parse(String(call?.init?.body))).toEqual({
+      prompt: 'an edited prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/data/orch',
+    })
   })
 
   it('throws with the body error field on a failed save', async () => {

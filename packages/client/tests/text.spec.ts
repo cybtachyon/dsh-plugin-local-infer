@@ -73,4 +73,28 @@ describe('client text (text.ts)', () => {
     expect(TEXT.en.getting).toBe('Getting engine and model...')
     expect(TEXT.zh.getting).toBe('获取引擎和模型中…')
   })
+
+  it('keeps the orchestration dir copy fixed', () => {
+    // The drop-down copy, its three-line help, and the supported-tokens line
+    // are fixed by the request (PLAN-orchestration-dir), so the literals are
+    // pinned here rather than cross-checked against the render. The help's
+    // newlines are the line breaks the note style renders with pre-line.
+    expect(TEXT.en.orchestratorDirLabel).toBe(
+      'Default for storing orchestration markdown artifacts:',
+    )
+    expect(TEXT.en.orchestratorDirRepo).toBe(
+      'In Repo: As portable markdown files with docs commits',
+    )
+    expect(TEXT.en.orchestratorDirTemp).toBe('In Temp: /tmp files that do not persist')
+    expect(TEXT.en.orchestratorDirOverride).toBe('In Override: A dedicated directory:')
+    expect(TEXT.en.orchestratorDirOverrideLabel).toBe('Orchestration Directory Override')
+    expect(TEXT.en.orchestratorDirHelp).toBe(
+      'In Repo is more portable and resumable.\n' +
+        'In Temp adds less clutter but is difficult to port or resume.\n' +
+        'If Override is not set, but selected, it will fall back to /tmp.',
+    )
+    expect(TEXT.en.orchestratorPromptTokensHelp).toBe(
+      'Supported tokens: {{orchestration-dir}}, {{orchestration-commit-rule}}',
+    )
+  })
 })
