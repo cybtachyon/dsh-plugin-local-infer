@@ -28,12 +28,16 @@ card today. Add the composer seat and the inheritance rule.
 3. Mirror both steps in `docs/zh/README.md`.
 4. If the README carries a feature list or a table for the Orchestrator
    component, add the seat there too; do not add screenshots.
+5. Bring `AGENTS.md` in step with the render tree: its `00-global` bullet names
+   `tokens.ts` and `keyframes.ts`, and the client half now also carries
+   `inject-style.ts` (the one style-injection helper) and `session-modes.ts` (the
+   four-entry session table the composer seat renders). One line, same voice.
 
 # Definition of Done
 
 - Both READMEs describe the seat, the inheritance rule, the configured-default
   fallback, and the sub-agent boundary, in matching wording.
-- `git diff` shows only `README.md` and `docs/zh/README.md`.
+- `git diff` shows only `README.md`, `docs/zh/README.md`, and `AGENTS.md`.
 - The change is committed.
 
 # Dependencies
