@@ -37,10 +37,10 @@ export function separatorLine(label: string): string {
   return SEPARATOR_PREFIX + label + '\n'
 }
 
-// seedProcessLog removed with TASK-005: the host's beginRun seeds the run
-// (the "Launching...", "Getting engine and model..." separators) and the
-// run-log stream delivers that seed as runBegin/snapshot, so a client-side
-// seed would land the line twice.
+// The client never seeds a run's opening lines: the host's beginRun seeds
+// them (the "Launching...", "Getting engine and model..." separators) and
+// the run-log stream delivers that seed as runBegin/snapshot, so a
+// client-side seed would land each line twice.
 
 // appendProcessLog appends a line to the Logs buffer (the build separator,
 // the sudo note), keeping the existing buffer.

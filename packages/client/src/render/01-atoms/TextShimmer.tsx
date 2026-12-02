@@ -17,9 +17,7 @@ import { react } from '../react.ts'
 // The native TextShimmer fallback: a background-clip text gradient that
 // sweeps across the label, the running step chip's live read. The keyframe
 // (dsh-local-infer-shimmer) is injected by the global Keyframes element
-// (../00-global/keyframes.ts). The gradient peaks on the label-primary
-// ink; TASK-022 settled its #1d1d1f near-miss onto the shared
-// TOKEN_LABEL_PRIMARY read.
+// (../00-global/keyframes.ts). The gradient peaks on the label-primary ink.
 const SHIMMER_TEXT_STYLE: CSSProperties = {
   display: 'inline-block',
   background:

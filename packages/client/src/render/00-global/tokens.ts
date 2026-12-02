@@ -65,9 +65,8 @@ export const TOKEN_STROKE_L4 = 'var(--dsw-alias-border-l4, ' + TOKEN_STROKE + ')
 
 // The tertiary background fill: the quiet surface the Tag atom's quiet tone
 // and the install block read directly, and the layer-1 composite's nested
-// fallback. TASK-022 settled the two-spelling family (the direct reads were
-// rgba(128,128,128,0.08), the layer-1 nest 0.12) on the fill family's 0.12
-// alpha, the value every other fill fallback here already carries.
+// fallback. The 0.12 alpha matches every other fill fallback here, so one
+// quiet tint reads the same wherever the card applies it.
 export const TOKEN_BG_TERTIARY = 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))'
 
 /** The field fill: the layer-1 surface the inputs and tracks read. */
@@ -140,10 +139,8 @@ export const SECTION_STYLE: CSSProperties = {
 }
 
 // The command row pair: the breakable mono command line beside its control,
-// 4 px under the field it annotates (the model-status and chat-template
-// status rows both draw it; the pair was the two components' identical
-// local constants). The mono read goes through TOKEN_FONT_MONO (the fold
-// the TASK-008 review set for identical-string spellings: zero DOM change).
+// 4 px under the field it annotates. The model-status and chat-template
+// status rows both draw it, so the pair lives in the shared vocabulary.
 export const COMMAND_ROW_STYLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -161,11 +158,10 @@ export const COMMAND_TEXT_STYLE: CSSProperties = {
 
 // The compact radius: the 6 px round the buttons, the provider entry rows,
 // the logs pane, the meter bar, the unknown-engines box, and the install
-// block round to (were BUTTON_BASE's literal and the component-tier bare 6
-// reads). TASK-022 decided against a --dsw-radius-* read: the host scale
-// steps 4/8/12/16/20 px with no 6 px member (sm is 8), and promoting the
-// compact controls to 8 px would repaint every control to ease the shared
-// step. The bare value stays the card's deliberate between-step.
+// block round to. No --dsw-radius-* read: the host scale steps 4/8/12/16/20
+// px with no 6 px member (sm is 8), and promoting the compact controls to
+// 8 px would repaint every control to ease the shared step. The bare value
+// is the card's deliberate between-step.
 export const COMPACT_RADIUS = 6
 
 export const BUTTON_BASE: CSSProperties = {
@@ -183,12 +179,10 @@ export const GHOST_BUTTON: CSSProperties = {
 }
 
 // The danger ghost pair: the ghost button the failed-launch Logs controls
-// paint (the title-bar control and the provider entry row, the pair
-// TASK-010 hand-duplicated). The error color spreads last so the
-// --dsw-alias-label-error read wins over GHOST_BUTTON's color: 'inherit'
-// (TASK-022 fixed the order; the author's intent was always the error
-// paint, which the old order never let render, so the control's color is a
-// visible change).
+// paint (the title-bar control and the provider entry row). The error color
+// spreads last so the --dsw-alias-label-error read wins over GHOST_BUTTON's
+// color: 'inherit'; spread earlier it loses and the control paints in the
+// inherited color.
 export const DANGER_GHOST_BUTTON: CSSProperties = {
   ...GHOST_BUTTON,
   color: TOKEN_LABEL_ERROR,

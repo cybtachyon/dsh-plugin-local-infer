@@ -8,7 +8,7 @@
  * selection even while the value is still empty, so a fresh selection is
  * ready to type.
  *
- * The family split three ways (TASK-012): the absent-template hint is
+ * The related pieces sit in sibling files: the absent-template hint is
  * ./ChatTemplateStatusRow.tsx and the auto-download effect is
  * ./useChatTemplateAutoDownload.ts. Everything is defined at module level,
  * not inside a render function, so React keeps one hook state per field

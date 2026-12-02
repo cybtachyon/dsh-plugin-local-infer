@@ -9,11 +9,10 @@
  * `animation:` string resolves them by name, so a rename here must rename
  * there in the same change.
  *
- * The import of the react seam (settled in the TASK-004 review) is not an
- * upward tier import: the seams sit outside the numbered tiers so any tier,
- * this one included, renders through them (Questionnaire Q6). Keeping the
- * element beside the CSS it carries is what lets a layout render
- * <Keyframes /> without ever writing a <style>.
+ * The import of the react seam is not an upward tier import: the seams sit
+ * outside the numbered tiers so any tier, this one included, renders
+ * through them. Keeping the element beside the CSS it carries is what lets
+ * a layout render <Keyframes /> without ever writing a <style>.
  * @module dsh-plugin-local-infer/client/render/00-global/keyframes
  */
 import type { ReactNode } from 'react';

@@ -52,12 +52,11 @@ const FIELD_LABEL_STYLE: CSSProperties = {
 }
 
 // The prompt textarea keeps its own composite rather than deriving from
-// INPUT_STYLE: it is a multiline monospace blob, and INPUT_STYLE's 32px box,
-// inherited 14px font, and flex row sizing all fight that shape (the
-// deliberate difference the TASK-017 follow-up ruled on). The five field
-// token reads (radius, stroke, fill, label, mono) spell the shared
-// 00-global constants, so the card's field fills stay token-spelled in one
-// place.
+// INPUT_STYLE: it is a multiline monospace blob, and INPUT_STYLE's 32px
+// box, inherited 14px font, and flex row sizing all fight that shape. The
+// five field token reads (radius, stroke, fill, label, mono) spell the
+// shared 00-global constants, so the card's field fills stay
+// token-spelled in one place.
 const PROMPT_TEXTAREA_STYLE: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',

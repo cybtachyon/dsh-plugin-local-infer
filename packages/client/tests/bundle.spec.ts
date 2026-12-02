@@ -3,14 +3,14 @@
  * (scripts/build-client.mjs esbuild-bundles packages/client/src into the
  * lazy-CJS carrier): a commit that changes the card source without rebuilding
  * ships a stale card, which is exactly how the sudo half nearly shipped
- * unbundled (TASK-009 found the stale dsh/client.js). Freshness compares the
- * bundle's newest signal (a rebuild's working-tree mtime, or the last commit
- * that touched it) against the source's newest signal (the newest src-file
- * mtime, or the last commit that touched src). The bundle side reading
- * behind the source side means: run `pnpm build` and commit dsh/client.js.
- * A rebuild always lifts the bundle mtime, so a comment-only src change
- * clears with the routine rebuild; a fresh checkout passes because the
- * checkout's mtime postdates the newest commit on both sides.
+ * unbundled. Freshness compares the bundle's newest signal (a rebuild's
+ * working-tree mtime, or the last commit that touched it) against the
+ * source's newest signal (the newest src-file mtime, or the last commit
+ * that touched src). The bundle side reading behind the source side means:
+ * run `pnpm build` and commit dsh/client.js. A rebuild always lifts the
+ * bundle mtime, so a comment-only src change clears with the routine
+ * rebuild; a fresh checkout passes because the checkout's mtime postdates
+ * the newest commit on both sides.
  */
 import { execFileSync } from 'node:child_process'
 import { readdirSync, statSync } from 'node:fs'

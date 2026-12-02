@@ -95,13 +95,10 @@ const READOUT_STYLE = {
     color: TOKEN_LABEL_SECONDARY,
 };
 // The "Unknown Engine(s)" banner: the warning pair the card paints over a
-// foreign-engine footprint. TASK-022 settled its hand-spelled fill and
-// label (rgba(255,199,0,0.12) and #b45309, a different legacy warning hue
-// and a darker text tone) onto the shared TOKEN_FILL_WARNING and
-// TOKEN_LABEL_WARNING reads the verdict and guideline banners use. The
-// border-warning read is the vocabulary's only one: no tokens.ts member is
-// warranted for a single site, and its fallback hue now follows the
-// settled family.
+// foreign-engine footprint. The fill and label use the shared
+// TOKEN_FILL_WARNING and TOKEN_LABEL_WARNING reads the verdict and
+// guideline banners use. The border-warning read is the vocabulary's only
+// one: no tokens.ts member is warranted for a single site.
 const UNKNOWN_ENGINES_STYLE = {
     marginTop: 8,
     padding: '6px 8px',

@@ -23,10 +23,9 @@ import { first, nth } from './nth.ts'
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
 // resolveAtoms expands an atom or component element into the native element
-// it draws (the process buttons became atom elements in TASK-007; the
-// chat-template custom row draws through the TextInput atom and its note
-// line through StatusNote as of TASK-015), so the walks below keep reading
-// the native props the behavior contracts name.
+// it draws (the custom row renders through the TextInput atom and its note
+// line through StatusNote), so the walks below keep reading the native
+// props the behavior contracts name.
 function resolveAtoms(e: El): El {
   if (e.type === ProcessButton) {
     return el(ProcessButton(e.props as unknown as ProcessButtonProps))

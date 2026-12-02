@@ -8,9 +8,9 @@
  * protection. The card owner (Card.tsx) calls the hook; the effect re-fires
  * only when the repo changes, the way the hand-written card's effect did.
  *
- * A hook is not a component, so it owns this file and keeps its name
- * (TASK-012). Defined at module level, not inside a render function, so
- * React keeps the effect's place in the card's hook list.
+ * A hook is not a component, so it owns this file and keeps its name. It is
+ * defined at module level, not inside a render function, so React keeps the
+ * effect's place in the card's hook list.
  * @module dsh-plugin-local-infer/client/render/02-components/useChatTemplateAutoDownload
  */
 import type { CardStore } from '../../store/sync.ts';

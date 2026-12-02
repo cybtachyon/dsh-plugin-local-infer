@@ -75,11 +75,8 @@ const LOGS_PANE_STYLE: CSSProperties = {
 }
 
 // The read-only log view: a mono pane the drag handle sizes (the height
-// rides the store's ui.logs.height, applied at the call site). TASK-022
-// folded the last hand-spelled reads here into the vocabulary: the
-// TOKEN_STROKE hairline and the TOKEN_FONT_MONO family (the bare monospace
-// literal never followed the host's mono token; the log text itself is
-// color: 'inherit', so the pane has no label read of its own).
+// rides the store's ui.logs.height, applied at the call site). The log
+// text is color: 'inherit', so the pane carries no label read of its own.
 const LOGS_TEXTAREA_STYLE: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',

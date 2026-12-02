@@ -68,7 +68,7 @@ import { downloadTemplate } from "../../store/template.js";
 // legacy tokens stay as fallbacks for a host without the settings-card
 // family. The settings-card stroke and fill reads (and the background-
 // secondary nested in the fill) are the vocabulary's only ones: the card
-// frame alone paints them, so they stay literals here (TASK-022).
+// frame alone paints them, so they stay literals here.
 export const CARD_STYLE = {
     border: '0.5px solid var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')',
     borderRadius: TOKEN_RADIUS_XL,
@@ -358,8 +358,8 @@ export function card(_react, localeRef, _primitives) {
                     renderCheckbox({
                         checked: currentDraft.autoRebuild ?? false,
                         onChange: (next) => {
-                            // The checkbox rides the draft (TASK-007 owns its tests):
-                            // it persists with the provider on the next Save.
+                            // The checkbox rides the draft: it persists with the
+                            // provider on the next Save.
                             store.dispatch({
                                 type: 'draft/edit',
                                 draft: { ...currentDraft, autoRebuild: next },

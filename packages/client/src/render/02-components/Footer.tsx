@@ -13,8 +13,8 @@ import type { TextTable } from '../../text.ts'
 import { react } from '../react.ts'
 import { renderButton } from '../01-atoms/Button.tsx'
 
-// Footer alone reads this: the Orchestrator card used to import it to
-// right-align a Save-only row and renders this component now (TASK-017).
+// Footer alone reads this style, so it is declared here rather than in
+// 00-global/tokens.ts.
 const FOOTER_STYLE: CSSProperties = {
   display: 'flex',
   justifyContent: 'flex-end',

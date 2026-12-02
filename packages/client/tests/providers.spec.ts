@@ -699,10 +699,10 @@ describe('the provider list drivers (store/providers.ts)', () => {
     })
 
     it('sends the draft override through the stored keys with the entry providerId', async () => {
-      // The draft-aware launch (TASK-03): the title bar's Launch while the
-      // form edits this entry runs the draft's engine, config, platform
-      // entry, and Auto Rebuild checkbox through the same top-level keys,
-      // and the launch record still targets the entry.
+      // The draft-aware launch: the title bar's Launch while the form
+      // edits this entry runs the draft's engine, config, platform entry,
+      // and Auto Rebuild checkbox through the same top-level keys, and the
+      // launch record still targets the entry.
       const { store } = makeStore()
       const provider = providerWith({ autoRebuild: false })
       store.dispatch({

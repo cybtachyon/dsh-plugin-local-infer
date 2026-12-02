@@ -26,9 +26,7 @@ const DEPS_ROW_STYLE = {
     marginTop: 2,
 };
 // The install block is a copy/paste target, so it gets a monospace pre with
-// its own copy button. Its background reads the shared TOKEN_BG_TERTIARY
-// fill (TASK-022 settled the 0.08-versus-0.12 background-tertiary family on
-// the vocabulary's 0.12).
+// its own copy button.
 const INSTALL_BLOCK_STYLE = {
     margin: '8px 0',
     padding: 8,

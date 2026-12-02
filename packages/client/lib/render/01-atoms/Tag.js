@@ -25,10 +25,7 @@ const TAG_BASE_STYLE = {
     whiteSpace: 'nowrap',
 };
 // The native Tag fallback's tone layer: the semantic fill and label the four
-// step tones read as. TASK-022 completed the fill family here: the info
-// tone's --dsw-alias-fill-accent read became TOKEN_FILL_ACCENT (the fourth
-// label/fill pair), and the quiet fill joined the TOKEN_BG_TERTIARY
-// vocabulary read.
+// step tones read as, each pair built from the shared token reads.
 const TAG_TONE_STYLES = {
     success: {
         color: TOKEN_LABEL_SUCCESS,

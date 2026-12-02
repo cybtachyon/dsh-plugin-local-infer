@@ -37,10 +37,8 @@ export function renderStateDot(state: StateDotState): ReactNode {
     ongoing: '…',
     idle: '○',
   }
-  // The fallback glyph colors, all four semantic states on the shared token
-  // vocabulary. TASK-022 joined the done glyph to TOKEN_LABEL_SUCCESS (its
-  // legacy #34c38f fallback, the color Tag's success tone reads): every
-  // state now follows the host's label tokens.
+  // The fallback glyph colors: every state reads the shared label token
+  // vocabulary, so the dots follow the host's label colors.
   const color: Record<StateDotState, string> = {
     done: TOKEN_LABEL_SUCCESS,
     warning: TOKEN_LABEL_WARNING,

@@ -23,10 +23,8 @@ const UNSURE_BANNER_STYLE: CSSProperties = {
   border: '1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))',
 }
 
-// The message line: the wrapped sentence. TASK-022 settled the
-// 0.8-versus-0.85 label-primary pair on TOKEN_LABEL_PRIMARY's fallback;
-// the banner body is card-top lead text, the same role the card frame
-// colors with the constant.
+// The message line: the wrapped sentence. The banner body is card-top lead
+// text, the same role the card frame colors with TOKEN_LABEL_PRIMARY.
 const MESSAGE_STYLE: CSSProperties = {
   fontSize: 12,
   lineHeight: 1.5,
@@ -35,9 +33,8 @@ const MESSAGE_STYLE: CSSProperties = {
 }
 
 // The kill-commands box: the read-only mono text area, vertically
-// resizable. TASK-022 folded its hand-spelled font-mono read (the bare
-// monospace fallback) into TOKEN_FONT_MONO, the family the install block
-// and the command rows already read.
+// resizable, reading the shared TOKEN_FONT_MONO family like the install
+// block and the command rows.
 const KILL_COMMANDS_STYLE: CSSProperties = {
   marginTop: 8,
   width: '100%',

@@ -23,11 +23,11 @@ export function injectStyles() {
     }
     const style = document.createElement('style');
     style.id = STYLE_ELEMENT_ID;
-    // TASK-022 ruling: the injected CSS joins the token vocabulary, composed
-    // from the shared constants (the whitespace they carry is inert in CSS).
-    // The literals left inline are single-site host tokens: the
-    // bg-module-platform pill fill, the interactive-bg-hover state, and the
-    // focus-ring pair (nested on state-business-primary). No tokens.ts
+    // The injected CSS is composed from the shared token constants so each
+    // token string is named once repo-wide (the whitespace they carry is
+    // inert in CSS). The literals left inline are single-site host tokens:
+    // the bg-module-platform pill fill, the interactive-bg-hover state, and
+    // the focus-ring pair (nested on state-business-primary). No tokens.ts
     // members are warranted for reads this atom alone makes.
     style.textContent = [
         '.dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:' +

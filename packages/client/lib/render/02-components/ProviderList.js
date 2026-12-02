@@ -37,17 +37,15 @@ const PROVIDER_LIST_STYLE = {
     gap: 6,
 };
 // The plain-text "New provider" label the control falls back to while the
-// form is already in new mode. TASK-022 settled the spelling here: the
-// secondary token name is authoritative (a host with the token has always
-// rendered the secondary color), so the stray tertiary fallback literal
-// joins the TOKEN_LABEL_SECONDARY vocabulary read.
+// form is already in new mode. The secondary label read matches the color
+// the seeded control paints on a host that has the token.
 const NEW_PROVIDER_LABEL_STYLE = {
     fontSize: 12,
     color: TOKEN_LABEL_SECONDARY,
 };
 // One provider entry: the bordered card row the dot, title, and controls
-// sit in. TASK-022 folded its near-miss hairline (rgba(127,127,127,0.25))
-// into TOKEN_STROKE: one stroke for every 1 px sub-box in the card.
+// sit in. TOKEN_STROKE is the one stroke every 1 px sub-box in the card
+// draws.
 const ENTRY_ROW_STYLE = {
     display: 'flex',
     alignItems: 'center',

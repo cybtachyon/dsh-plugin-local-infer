@@ -87,19 +87,19 @@ describe('client render styles (render/00-global/tokens.ts, render/01-atoms, and
     expect(PRIMARY_BUTTON.border).toBe('none')
   })
 
-  it('paints the danger ghost with the error label, the spread fix (TASK-022)', () => {
-    // The error color must win over GHOST_BUTTON's color: 'inherit' (the
-    // old order let the ghost paint and the Logs control's error read
-    // never rendered).
+  it('paints the danger ghost with the error label over the inherited color', () => {
+    // The spread order is the contract: the error color must win over
+    // GHOST_BUTTON's color: 'inherit' or the Logs controls paint inherited.
     expect(DANGER_GHOST_BUTTON.color).toBe('var(--dsw-alias-label-error, #ff3b30)')
     expect(GHOST_BUTTON.color).toBe('inherit')
     expect(DANGER_GHOST_BUTTON.border).toBe(BUTTON_BASE.border)
     expect(DANGER_GHOST_BUTTON.background).toBe('transparent')
   })
 
-  it('composes the background-tertiary family at one fallback (TASK-022)', () => {
-    // One spelling for --dsw-alias-background-tertiary (the family settled
-    // on the 0.12 fill alpha), composed into the layer-1 composite.
+  it('composes the background-tertiary family at one fallback', () => {
+    // One spelling for --dsw-alias-background-tertiary, at the 0.12 fill
+    // alpha the fill fallback family shares, composed into the layer-1
+    // composite.
     expect(TOKEN_BG_TERTIARY).toBe('var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))')
     expect(TOKEN_FILL_LAYER_1).toBe(
       'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))',

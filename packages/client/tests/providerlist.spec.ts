@@ -37,10 +37,9 @@ const t = TEXT.en
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
 // resolveProcess expands a ProcessButton atom element into the native
-// control it draws (the process buttons became atom elements in TASK-007),
-// so the throbber reads (disabled, aria-label, label text) keep reaching
-// buttons. Other component elements (the row's EntryLaunchButton) stay
-// unexpanded, the way the row tests expect.
+// control it draws, so the throbber reads (disabled, aria-label, label
+// text) keep reaching buttons. Other component elements (the row's
+// EntryLaunchButton) stay unexpanded, the way the row tests expect.
 function resolveProcess(e: El): El {
   return e.type === ProcessButton ? el(ProcessButton(e.props as unknown as ProcessButtonProps)) : e
 }

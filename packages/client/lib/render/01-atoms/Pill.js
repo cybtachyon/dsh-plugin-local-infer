@@ -26,7 +26,6 @@ const PILL_BUTTON_STYLE = {
     fontSize: 11,
     lineHeight: 1,
     cursor: 'pointer',
-    // TASK-022 folded the byte-identical TOKEN_STROKE spelling into the read.
     border: '1px solid ' + TOKEN_STROKE,
     background: 'transparent',
     color: 'inherit',

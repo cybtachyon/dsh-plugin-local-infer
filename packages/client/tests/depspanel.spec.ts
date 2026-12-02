@@ -16,8 +16,8 @@ import { ProcessButton, type ProcessButtonProps } from '../src/render/01-atoms/P
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
 // resolveProcess expands a ProcessButton atom element into the native
-// control it draws (the process buttons became atom elements in TASK-007),
-// so the control-row reads (text, disabled, onClick) keep reaching buttons.
+// control it draws, so the control-row reads (text, disabled, onClick)
+// keep reaching buttons.
 function resolveProcess(e: El): El {
   return e.type === ProcessButton ? el(ProcessButton(e.props as unknown as ProcessButtonProps)) : e
 }
