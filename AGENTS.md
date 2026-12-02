@@ -47,7 +47,9 @@
 - **orchestrator** is the editable Orchestrator Prompt component: a prompt
   persisted under `~/.dsh/local-infer`, defaulted from the shipped
   `prompt.md`, and injected into the system prompt while the component is
-  enabled.
+  enabled. One chat can override the mode that prompt expands for itself: the
+  picks persist to `~/.dsh/local-infer/orchestrator-sessions.json`, and a chat
+  set to `none` gets no prompt section at all.
 - **tool** registers the model-facing tools:
   - **ui** carries the web routes (`/local-infer/*`) and the render models.
   - **client** is the browser card source:
@@ -56,12 +58,16 @@
     - **bundle** is the tree-shaken compiled meta-package.
     - `src/render` is the view in four numbered tiers:
       - `00-global`: `tokens.ts` (every `--dsw-*` token named once, plus the
-        style objects more than one renderer reads) and `keyframes.ts` (the
-        `@keyframes` text a layout injects at the card root).
+        style objects more than one renderer reads), `keyframes.ts` (the
+        `@keyframes` text a layout injects at the card root), `inject-style.ts`
+        (the once-per-document style-element write the CSS-owning atoms share),
+        and `session-modes.ts` (the four-row per-chat mode table the composer
+        seat renders).
       - `01-atoms`: the guarded primitives, inputs, and buttons.
       - `02-components`: the panels, fields, banners, and rows.
-      - `03-layouts`: `Card.tsx` (the engine card) and `OrchestratorCard.tsx`
-        (the prompt editor).
+      - `03-layouts`: `Card.tsx` (the engine card), `OrchestratorCard.tsx`
+        (the prompt editor), and `OrchestrationModeControl.tsx` (the composer's
+        per-chat mode drop-down).
     - The seams sit directly under `render`, outside the numbered tiers:
       `react.ts`, `primitives-seam.ts`, `locale.ts`. Any tier may read them;
       they are the only files where `react` or the primitives appear as
@@ -73,7 +79,7 @@
       or more files read lives in `00-global/tokens.ts`.
     - Outside `render`, the `src` root holds `index.ts`, `plugin.ts`,
       `text.ts`, `api/`, `machine/`, and `store/`. `plugin.ts` is the only
-      importer from outside `render`: it reads the two layouts and the
+      importer from outside `render`: it reads the three layouts and the
       seams.
     - Nothing under `render` may add a runtime `require`: the bundle keeps
       exactly two, both in `plugin.ts`.
