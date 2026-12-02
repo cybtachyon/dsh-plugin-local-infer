@@ -28,14 +28,18 @@ emit. Restart evidence must be physical: the `dsh web` process start time
 2. Skip any install: the symlink install above means the workspace already is the
    installed bundle. Record the two probes above (settings route 200, session-mode
    route 404) as the before-state.
-3. Ask the user to restart the harness process, or to toggle the
-   `local-infer-orchestrator` component off and on from the Plugins page, so the
-   new routes and the new prompt resolution are the ones in memory. Never restart
-   the process yourself: this session runs inside it. Then re-probe
+3. The parent agent will have already asked the user to toggle the
+   `local-infer-orchestrator` component off and on from the Plugins page, which
+   loads the new `lib/` into the running process. Prefer that to a process restart:
+   this agent session runs inside the `dsh web` process, so a restart ends it.
+   Never restart or toggle anything yourself, and do not call `plugin_manager`: the
+   profile is a symlink install, so there is nothing to install, and approvals are
+   disabled in this session. Re-probe
    `GET /local-infer/orchestrator/session-mode?session=<a live chat id>` against
-   the GUI origin and record the process start time. If the user does not restart,
-   write the gap in Results: the Vitest suites stay the proof of record and no GUI
-   claim is made.
+   the GUI origin, and record the answer plus the `dsh web` process start time
+   (`ps -o lstart= -p <pid>`) as the physical evidence. If the route still answers
+   404, the toggle did not happen: write that as a gap, skip the page checks that
+   depend on it, and stop there.
 4. Refresh the page and check the composer: the new drop-down sits beside the
    permission control; the four options carry their glyphs; a chat with no pick
    shows the package setting. Narrow the window until the composer row is under
