@@ -22,3 +22,10 @@ committed.
 **Follow-up (from TASK-001 review):** `Card.tsx:382`, `:685`, and `:700` diverge from `tokens.ts`
 (label-error duplicated by hand, label-primary `rgba(0,0,0,0.8)`, font-mono bare `monospace`).
 Hand them to TASK-022, which runs next.
+
+**Follow-ups (from the TASK-018 sweep):**
+- `packages/client/tests/styles.spec.ts` is named after the deleted `src/styles.ts`, and its `describe`
+  label still lists that module. Rename the file for what it now pins (the `00-global` token and style
+  surface) and sync the label; the test tree stays flat.
+- `00-global/tokens.ts` keeps a "formerly styles.ts" provenance comment. Drop it here or leave it for
+  the TASK-021 docs pass, and say which.
