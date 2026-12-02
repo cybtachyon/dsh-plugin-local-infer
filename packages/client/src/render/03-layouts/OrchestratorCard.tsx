@@ -3,10 +3,11 @@
  * configuration page renders.
  *
  * The card owns its own small state (no card store): it loads the model from
- * GET /local-infer/orchestrator on mount, binds the textarea to the local
- * edit (the model's prompt until the first keystroke), and posts the edit to
- * POST /local-infer/orchestrator/save. The save route answers with the fresh
- * model, so the card re-reads prompt and defaultPrompt from one response. An
+ * GET /local-infer/orchestrator on mount, binds the textarea, the
+ * orchestration-dir drop-down, and the override field to their local edits
+ * (each reads the model until its first keystroke), and posts the whole
+ * state to POST /local-infer/orchestrator/save. The save route answers with
+ * the fresh model, so the card re-reads every field from one response. An
  * empty saved prompt clears the override back to the shipped prompt.md
  * default (the route's rule), which is what the note under the field says.
  *
@@ -28,6 +29,8 @@ import {
   TOKEN_RADIUS_MD,
   TOKEN_STROKE_L4,
 } from '../00-global/tokens.ts'
+import { renderSelect } from '../01-atoms/Select.tsx'
+import { TextInput } from '../01-atoms/TextInput.tsx'
 import { Footer } from '../02-components/Footer.tsx'
 import { StatusNote } from '../02-components/StatusNote.tsx'
 import { labels } from '../../text.ts'
@@ -73,14 +76,29 @@ const PROMPT_TEXTAREA_STYLE: CSSProperties = {
   resize: 'vertical',
 }
 
-// The quiet note under the field: the restore-the-default rule read in the
-// tertiary label.
+// The stacked field block under another: the 12 px rhythm the card frame's
+// gap uses, so the drop-down, the override, and the prompt read as one stack.
+const FIELD_BLOCK_STYLE: CSSProperties = {
+  marginTop: 12,
+}
+
+// The quiet note under a field: the restore-the-default rule, the supported
+// tokens line, and the three-line dir help, all read in the tertiary label.
+// pre-line renders orchestratorDirHelp's newlines as its three lines; the
+// copy carries them and is never reflowed.
 const NOTE_STYLE: CSSProperties = {
   fontSize: 11,
   lineHeight: 1.4,
   marginTop: 4,
   color: TOKEN_LABEL_TERTIARY,
+  whiteSpace: 'pre-line',
 }
+
+// The label association: each stacked label carries its control's element
+// id through htmlFor, so a screen reader names the control from the label.
+// The ids are stable per control (this card has one of each).
+const DIR_MODE_ID = 'dsh-li-orch-dir-mode'
+const DIR_OVERRIDE_ID = 'dsh-li-orch-dir-override'
 
 /**
  * orchestratorCard builds the Orchestrator card component. It has the same
@@ -107,10 +125,15 @@ export function orchestratorCard(
     // The textarea's local edit: null until the user types, so the field
     // reads the server model before the first keystroke.
     const [draft, setDraft] = react.useState<string | null>(null)
+    // The drop-down's and the override field's local edits: the same null
+    // rule, one draft per setting.
+    const [dirModeDraft, setDirModeDraft] = react.useState<string | null>(null)
+    const [dirOverrideDraft, setDirOverrideDraft] = react.useState<string | null>(null)
     const [saving, setSaving] = react.useState(false)
     const [note, setNote] = react.useState<SaveNote | null>(null)
 
-    // The initial load of { prompt, defaultPrompt, saved }.
+    // The initial load of the model: prompt, shipped default, saved flag,
+    // and the three orchestration-dir fields.
     react.useEffect(() => {
       fetchOrchestrator().then(setModel, (error: unknown) => {
         setLoadError(String((error as Error)?.message ?? error))
@@ -118,13 +141,31 @@ export function orchestratorCard(
     }, [])
 
     const value = draft !== null ? draft : (model?.prompt ?? '')
+    // The displayed setting values: the draft when edited, else the model's
+    // stored value ('' stands for a model that has not answered one).
+    const dirModeValue = dirModeDraft ?? (model?.orchestrationDirMode ?? '')
+    const dirOverrideValue = dirOverrideDraft ?? (model?.orchestrationDirOverride ?? '')
+    const dirModeItems = [
+      { id: 'repo', label: t.orchestratorDirRepo },
+      { id: 'temp', label: t.orchestratorDirTemp },
+      { id: 'override', label: t.orchestratorDirOverride },
+    ]
     const onSave = (): void => {
       setSaving(true)
       setNote(null)
-      postOrchestratorSave({ prompt: value }).then(
+      postOrchestratorSave({
+        prompt: value,
+        // The save posts the whole settings state: the draft when edited,
+        // the model's stored value otherwise (an edited-and-reverted control
+        // posts the stored value, which is what the route would keep).
+        orchestrationDirMode: dirModeDraft ?? model?.orchestrationDirMode,
+        orchestrationDirOverride: dirOverrideDraft ?? model?.orchestrationDirOverride,
+      }).then(
         (fresh) => {
           setModel(fresh)
           setDraft(null)
+          setDirModeDraft(null)
+          setDirOverrideDraft(null)
           setSaving(false)
           setNote({ kind: 'ok', message: '' })
         },
@@ -143,6 +184,36 @@ export function orchestratorCard(
         ) : (
           <div>
             <div>
+              <label style={FIELD_LABEL_STYLE} htmlFor={DIR_MODE_ID}>
+                {t.orchestratorDirLabel}
+              </label>
+              {renderSelect({
+                id: DIR_MODE_ID,
+                value: dirModeValue,
+                label:
+                  dirModeItems.find((item) => item.id === dirModeValue)?.label ??
+                  t.orchestratorDirRepo,
+                items: dirModeItems,
+                onSelect: setDirModeDraft,
+                disabled: saving,
+              })}
+              <div style={NOTE_STYLE}>{t.orchestratorDirHelp}</div>
+            </div>
+            <div style={FIELD_BLOCK_STYLE}>
+              <label style={FIELD_LABEL_STYLE} htmlFor={DIR_OVERRIDE_ID}>
+                {t.orchestratorDirOverrideLabel}
+              </label>
+              <TextInput
+                id={DIR_OVERRIDE_ID}
+                value={dirOverrideValue}
+                // The resolved directory shows as the empty-field hint: it is
+                // the fallback the mode uses when the override saves empty.
+                placeholder={model.orchestrationDir}
+                disabled={saving}
+                onChange={setDirOverrideDraft}
+              />
+            </div>
+            <div style={FIELD_BLOCK_STYLE}>
               <label style={FIELD_LABEL_STYLE}>{t.orchestratorPrompt}</label>
               <textarea
                 style={PROMPT_TEXTAREA_STYLE}
@@ -154,6 +225,7 @@ export function orchestratorCard(
                 }
               />
               <div style={NOTE_STYLE}>{t.orchestratorDefaultNote}</div>
+              <div style={NOTE_STYLE}>{t.orchestratorPromptTokensHelp}</div>
             </div>
             <Footer savePending={saving} onSave={onSave} t={t} />
             {note === null ? null : (

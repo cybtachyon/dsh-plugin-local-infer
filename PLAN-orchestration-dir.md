@@ -98,7 +98,7 @@ Asked and answered on 2026-12-01. The decisions, recorded in full in
 
  - [x] [TASK-006-labels](docs/PLAN-orchestration-dir-TASK-006-labels.md)
  - [x] [TASK-007-api-model](docs/PLAN-orchestration-dir-TASK-007-api-model.md)
- - [ ] [TASK-008-card-ui](docs/PLAN-orchestration-dir-TASK-008-card-ui.md)
+ - [x] [TASK-008-card-ui](docs/PLAN-orchestration-dir-TASK-008-card-ui.md)
 
 ## Phase 3: Verification and refactor
 

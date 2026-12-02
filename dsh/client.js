@@ -4481,12 +4481,18 @@ var PROMPT_TEXTAREA_STYLE = {
   colorScheme: "light dark",
   resize: "vertical"
 };
+var FIELD_BLOCK_STYLE = {
+  marginTop: 12
+};
 var NOTE_STYLE = {
   fontSize: 11,
   lineHeight: 1.4,
   marginTop: 4,
-  color: TOKEN_LABEL_TERTIARY
+  color: TOKEN_LABEL_TERTIARY,
+  whiteSpace: "pre-line"
 };
+var DIR_MODE_ID = "dsh-li-orch-dir-mode";
+var DIR_OVERRIDE_ID = "dsh-li-orch-dir-override";
 function orchestratorCard(_react, localeRef) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
   return function OrchestratorCard() {
@@ -4495,6 +4501,8 @@ function orchestratorCard(_react, localeRef) {
     const [model, setModel] = react.useState(null);
     const [loadError, setLoadError] = react.useState("");
     const [draft, setDraft] = react.useState(null);
+    const [dirModeDraft, setDirModeDraft] = react.useState(null);
+    const [dirOverrideDraft, setDirOverrideDraft] = react.useState(null);
     const [saving, setSaving] = react.useState(false);
     const [note, setNote] = react.useState(null);
     react.useEffect(() => {
@@ -4503,13 +4511,29 @@ function orchestratorCard(_react, localeRef) {
       });
     }, []);
     const value = draft !== null ? draft : model?.prompt ?? "";
+    const dirModeValue = dirModeDraft ?? (model?.orchestrationDirMode ?? "");
+    const dirOverrideValue = dirOverrideDraft ?? (model?.orchestrationDirOverride ?? "");
+    const dirModeItems = [
+      { id: "repo", label: t.orchestratorDirRepo },
+      { id: "temp", label: t.orchestratorDirTemp },
+      { id: "override", label: t.orchestratorDirOverride }
+    ];
     const onSave = () => {
       setSaving(true);
       setNote(null);
-      postOrchestratorSave({ prompt: value }).then(
+      postOrchestratorSave({
+        prompt: value,
+        // The save posts the whole settings state: the draft when edited,
+        // the model's stored value otherwise (an edited-and-reverted control
+        // posts the stored value, which is what the route would keep).
+        orchestrationDirMode: dirModeDraft ?? model?.orchestrationDirMode,
+        orchestrationDirOverride: dirOverrideDraft ?? model?.orchestrationDirOverride
+      }).then(
         (fresh) => {
           setModel(fresh);
           setDraft(null);
+          setDirModeDraft(null);
+          setDirOverrideDraft(null);
           setSaving(false);
           setNote({ kind: "ok", message: "" });
         },
@@ -4519,7 +4543,23 @@ function orchestratorCard(_react, localeRef) {
         }
       );
     };
-    return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t.orchestratorSection), model === null ? /* @__PURE__ */ react.createElement("div", null, loadError !== "" ? loadError : t.loading) : /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("label", { style: FIELD_LABEL_STYLE }, t.orchestratorPrompt), /* @__PURE__ */ react.createElement(
+    return /* @__PURE__ */ react.createElement("div", { style: CARD_STYLE }, /* @__PURE__ */ react.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t.orchestratorSection), model === null ? /* @__PURE__ */ react.createElement("div", null, loadError !== "" ? loadError : t.loading) : /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("div", null, /* @__PURE__ */ react.createElement("label", { style: FIELD_LABEL_STYLE, htmlFor: DIR_MODE_ID }, t.orchestratorDirLabel), renderSelect({
+      id: DIR_MODE_ID,
+      value: dirModeValue,
+      label: dirModeItems.find((item) => item.id === dirModeValue)?.label ?? t.orchestratorDirRepo,
+      items: dirModeItems,
+      onSelect: setDirModeDraft,
+      disabled: saving
+    }), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDirHelp)), /* @__PURE__ */ react.createElement("div", { style: FIELD_BLOCK_STYLE }, /* @__PURE__ */ react.createElement("label", { style: FIELD_LABEL_STYLE, htmlFor: DIR_OVERRIDE_ID }, t.orchestratorDirOverrideLabel), /* @__PURE__ */ react.createElement(
+      TextInput,
+      {
+        id: DIR_OVERRIDE_ID,
+        value: dirOverrideValue,
+        placeholder: model.orchestrationDir,
+        disabled: saving,
+        onChange: setDirOverrideDraft
+      }
+    )), /* @__PURE__ */ react.createElement("div", { style: FIELD_BLOCK_STYLE }, /* @__PURE__ */ react.createElement("label", { style: FIELD_LABEL_STYLE }, t.orchestratorPrompt), /* @__PURE__ */ react.createElement(
       "textarea",
       {
         style: PROMPT_TEXTAREA_STYLE,
@@ -4528,7 +4568,7 @@ function orchestratorCard(_react, localeRef) {
         disabled: saving,
         onChange: (event) => setDraft(event.target.value)
       }
-    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement(Footer, { savePending: saving, onSave, t }), note === null ? null : /* @__PURE__ */ react.createElement(
+    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDefaultNote), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorPromptTokensHelp)), /* @__PURE__ */ react.createElement(Footer, { savePending: saving, onSave, t }), note === null ? null : /* @__PURE__ */ react.createElement(
       StatusNote,
       {
         text: note.kind === "ok" ? t.saved : note.message,

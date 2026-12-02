@@ -3,10 +3,11 @@
  * configuration page renders.
  *
  * The card owns its own small state (no card store): it loads the model from
- * GET /local-infer/orchestrator on mount, binds the textarea to the local
- * edit (the model's prompt until the first keystroke), and posts the edit to
- * POST /local-infer/orchestrator/save. The save route answers with the fresh
- * model, so the card re-reads prompt and defaultPrompt from one response. An
+ * GET /local-infer/orchestrator on mount, binds the textarea, the
+ * orchestration-dir drop-down, and the override field to their local edits
+ * (each reads the model until its first keystroke), and posts the whole
+ * state to POST /local-infer/orchestrator/save. The save route answers with
+ * the fresh model, so the card re-reads every field from one response. An
  * empty saved prompt clears the override back to the shipped prompt.md
  * default (the route's rule), which is what the note under the field says.
  *
