@@ -84,20 +84,25 @@ export async function readNdjsonLines(body, onEvent) {
     handleLine(buffer);
 }
 /**
+ * The statuses the webServer's route-auth gate answers in plain text before
+ * a handler runs (dsh-v0.2.3-alpha.3): 401 unauthenticated, 403 refused,
+ * 503 gate unavailable. Every /local-infer route requires the GUI's browser
+ * session cookie, so one of these on a card request means signed-out.
+ */
+const ROUTE_AUTH_REFUSAL_STATUSES = [401, 403, 503];
+/**
  * routeFailureMessage builds the message a failed route answer throws with.
  * A JSON failure answer carries the route's own error field, so the caller's
- * catch reads the host's own message. The webServer's route-auth gate
- * answers 401/403/503 in plain text before the handler runs
- * (dsh-v0.2.3-alpha.3), so such a refusal (no JSON error field) names the
- * sign-in it wants: every /local-infer route requires the GUI's browser
- * session cookie. Anything else throws with the body text or the status.
+ * catch reads the host's own message. A route-auth refusal (no JSON error
+ * field) names the sign-in it wants. Anything else throws with the body
+ * text or the status.
  */
 function routeFailureMessage(status, text) {
     const routeError = routeErrorField(text);
     if (routeError !== undefined) {
         return routeError;
     }
-    if (status === 401 || status === 403 || status === 503) {
+    if (ROUTE_AUTH_REFUSAL_STATUSES.includes(status)) {
         return ('HTTP ' +
             String(status) +
             ': the host refused the request before the route ran; the ' +
@@ -105,6 +110,18 @@ function routeFailureMessage(status, text) {
     }
     const trimmed = text.trim();
     return trimmed === '' ? 'HTTP ' + String(status) : trimmed;
+}
+/**
+ * assertRouteOk throws through routeFailureMessage when a route answer is
+ * not OK, reading the refusal body for the message. It stays before the
+ * body is otherwise taken: the stream readers call it before reading
+ * response.body, the JSON readers before parsing.
+ */
+async function assertRouteOk(response) {
+    if (response.ok) {
+        return;
+    }
+    throw new Error(routeFailureMessage(response.status, await response.text()));
 }
 // routeErrorField reads the { error } field a failed /local-infer route
 // answers with, or undefined for a body that is not that JSON (the route-auth
@@ -125,16 +142,13 @@ function routeErrorField(text) {
  * (absent callbacks ignore their events, so a caller that only reads the
  * steps and the result is untouched). A sudo line never clears a collected
  * result: each line carries exactly one event kind. A non-OK response throws
- * through routeFailureMessage. A response with no streamable body (a host
+ * through assertRouteOk. A response with no streamable body (a host
  * that cannot stream) reads the whole body as the result JSON. A stream that
  * ends without a result event returns null, so the caller settles its
  * control to failed.
  */
 export async function readLaunchStream(response, onStep, onProgress, onSudo) {
-    if (!response.ok) {
-        const text = await response.text();
-        throw new Error(routeFailureMessage(response.status, text));
-    }
+    await assertRouteOk(response);
     if (response.body === null || typeof response.body.getReader !== 'function') {
         return (await response.json());
     }
@@ -160,14 +174,11 @@ export async function readLaunchStream(response, onStep, onProgress, onSudo) {
  * event to onProgress. The route carries no log lines anymore (the logs
  * route's stream is the run's one display path), so a line without a
  * progress state reads as nothing. A non-OK response throws through
- * routeFailureMessage. A response with no streamable body (a host that
+ * assertRouteOk. A response with no streamable body (a host that
  * cannot stream) has no progress to hand and resolves quietly.
  */
 export async function readGetStream(response, onProgress) {
-    if (!response.ok) {
-        const text = await response.text();
-        throw new Error(routeFailureMessage(response.status, text));
-    }
+    await assertRouteOk(response);
     if (response.body === null || typeof response.body.getReader !== 'function') {
         // Drain the body so the connection closes; there is no log path to feed.
         await response.text();
@@ -185,7 +196,7 @@ export async function readGetStream(response, onProgress) {
  * onEvent until the stream ends or the caller's signal aborts (its detach).
  * The key is the run-log key every run path shares; clientRunLogKey mirrors
  * the host's runLogKey rule so the card always names the buffer its own
- * requests write. A non-OK answer throws through routeFailureMessage, and a
+ * requests write. A non-OK answer throws through assertRouteOk, and a
  * body that broke mid-stream rejects through readNdjsonLines' read; the
  * store module decides whether that break deserves its one reconnect (the
  * stream may be held across runs, so a clean end just resolves). The optional
@@ -197,10 +208,7 @@ export async function subscribeRunLogs(key, onEvent, signal) {
     const response = await fetch('/local-infer/logs?' + params.toString(), {
         ...(signal !== undefined ? { signal } : {}),
     });
-    if (!response.ok) {
-        const text = await response.text();
-        throw new Error(routeFailureMessage(response.status, text));
-    }
+    await assertRouteOk(response);
     if (response.body === null || typeof response.body.getReader !== 'function') {
         // A host that cannot stream has nothing to hand the live pane; the
         // store's quiet end (and the summary's lastLogs) covers it.
@@ -222,14 +230,11 @@ function withQuery(path, query) {
     return suffix ? path + '?' + suffix : path;
 }
 // getJson reads a GET route's typed JSON answer. A non-OK response throws
-// through routeFailureMessage.
+// through assertRouteOk.
 async function getJson(path, query) {
     const response = await fetch(withQuery(path, query));
-    const text = await response.text();
-    if (!response.ok) {
-        throw new Error(routeFailureMessage(response.status, text));
-    }
-    return JSON.parse(text);
+    await assertRouteOk(response);
+    return JSON.parse(await response.text());
 }
 // post sends a JSON POST body to a /local-infer route and returns the raw
 // response, so the stream readers can take it from there. The optional signal
@@ -244,22 +249,19 @@ async function post(path, body, signal) {
     });
 }
 // postJson sends a JSON POST body and parses the typed JSON answer. A
-// non-OK response throws through routeFailureMessage.
+// non-OK response throws through assertRouteOk.
 async function postJson(path, body) {
     const response = await post(path, body);
-    const text = await response.text();
-    if (!response.ok) {
-        throw new Error(routeFailureMessage(response.status, text));
-    }
-    return JSON.parse(text);
+    await assertRouteOk(response);
+    return JSON.parse(await response.text());
 }
 // probeRoute answers the bootstrap's presence check for one route: any
 // response other than a 404 proves the route exists. The rule stays exact on
 // authenticated hosts by design: the webServer answers the pathname lookup
 // before the auth gate (dsh-v0.2.3-alpha.3), so only an unmounted route
 // reads as a 404. A mounted route probed without a live session reads as
-// present (401/403/503), the card mounts, and its first data call throws the
-// routeFailureMessage sign-in message. A network failure (the host is
+// present (401/403/503), the card mounts, and its first data call throws
+// assertRouteOk's sign-in message. A network failure (the host is
 // unreachable) reads as absent.
 async function probeRoute(path) {
     try {

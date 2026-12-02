@@ -236,7 +236,7 @@ export declare function readNdjsonLines<T>(body: ReadableStream<Uint8Array>, onE
  * (absent callbacks ignore their events, so a caller that only reads the
  * steps and the result is untouched). A sudo line never clears a collected
  * result: each line carries exactly one event kind. A non-OK response throws
- * through routeFailureMessage. A response with no streamable body (a host
+ * through assertRouteOk. A response with no streamable body (a host
  * that cannot stream) reads the whole body as the result JSON. A stream that
  * ends without a result event returns null, so the caller settles its
  * control to failed.
@@ -247,7 +247,7 @@ export declare function readLaunchStream(response: Response, onStep?: (step: str
  * event to onProgress. The route carries no log lines anymore (the logs
  * route's stream is the run's one display path), so a line without a
  * progress state reads as nothing. A non-OK response throws through
- * routeFailureMessage. A response with no streamable body (a host that
+ * assertRouteOk. A response with no streamable body (a host that
  * cannot stream) has no progress to hand and resolves quietly.
  */
 export declare function readGetStream(response: Response, onProgress?: (progress: HfProgressShape) => void): Promise<void>;
@@ -257,7 +257,7 @@ export declare function readGetStream(response: Response, onProgress?: (progress
  * onEvent until the stream ends or the caller's signal aborts (its detach).
  * The key is the run-log key every run path shares; clientRunLogKey mirrors
  * the host's runLogKey rule so the card always names the buffer its own
- * requests write. A non-OK answer throws through routeFailureMessage, and a
+ * requests write. A non-OK answer throws through assertRouteOk, and a
  * body that broke mid-stream rejects through readNdjsonLines' read; the
  * store module decides whether that break deserves its one reconnect (the
  * stream may be held across runs, so a clean end just resolves). The optional
