@@ -41,13 +41,14 @@ Carried-in risks to resolve here so they are not raised again in Phase 3:
   `TOKEN_LABEL_TERTIARY`, so the two carets sit one step apart side by side in the
   same row. Either add the caption token to `00-global/tokens.ts` and use it, or
   record why the card's tertiary reads better next to the host control.
-- The atom types its return as `unknown`, which is why
-  `OrchestrationModeControl.tsx` composes it through `react.createElement` instead
-  of JSX (JSX needs a `ReactNode`-returning component; `01-atoms/Select.tsx` has
-  the same constraint with `SelectPill`). Decide one way for both atoms: type our
-  own atoms' returns as `ReactNode` so layouts read as JSX, or keep `unknown` and
-  keep the createElement idiom consistent. Do not leave the two layouts on
-  different idioms.
+- The atom returns `unknown`, so `OrchestrationModeControl.tsx` composes it with
+  `react.createElement(IconSelectPill, {...}) as ReactNode` rather than JSX (under
+  the client's classic `jsx: react` an `unknown`-returning function is not a JSX
+  element type, `TS2786`). That is this repo's settled convention for the guarded
+  atoms: `01-atoms/Select.tsx` does the same with `SelectPill`, and the card cannot
+  switch to the automatic JSX runtime because `react` is a frozen-table external.
+  Keep the convention; do not churn the atom's return type. If a third composition
+  appears, factor the shared `h`-style helper instead of repeating the cast.
 - The tier rule: `03-layouts/OrchestrationModeControl.tsx` may read `00-global`,
   `01-atoms`, `02-components`, and the seams; nothing under `render` may add a
   runtime `require`, and the bundle keeps exactly two, both in `plugin.ts`.
