@@ -9,7 +9,7 @@
  * re-price, and a null model (no summary yet) renders nothing.
  * @module dsh-plugin-local-infer/client/render/02-components/Meter
  */
-import { COMPACT_RADIUS, TOKEN_FILL_WARNING, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_WARNING, TOKEN_STROKE, } from "../00-global/tokens.js";
+import { COMPACT_RADIUS, TOKEN_FILL_WARNING, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_WARNING, TOKEN_STROKE, TOKEN_STROKE_WARN, } from "../00-global/tokens.js";
 import { react } from "../react.js";
 // The meter's segment palette. The bar reads against the full card the way
 // the NInfer calculator draws it, with the OS reserve at the far end.
@@ -96,16 +96,16 @@ const READOUT_STYLE = {
 };
 // The "Unknown Engine(s)" banner: the warning pair the card paints over a
 // foreign-engine footprint. The fill and label use the shared
-// TOKEN_FILL_WARNING and TOKEN_LABEL_WARNING reads the verdict and
-// guideline banners use. The border-warning read is the vocabulary's only
-// one: no tokens.ts member is warranted for a single site.
+// TOKEN_FILL_WARNING and TOKEN_LABEL_WARNING reads the verdict and guideline
+// banners use; the border is TOKEN_STROKE_WARN, the warning-tinted hairline
+// constant (token names are spelled once in 00-global/tokens.ts).
 const UNKNOWN_ENGINES_STYLE = {
     marginTop: 8,
     padding: '6px 8px',
     borderRadius: COMPACT_RADIUS,
     fontSize: 12,
     background: TOKEN_FILL_WARNING,
-    border: '1px solid var(--dsw-alias-border-warning, rgba(255,159,10,0.4))',
+    border: '1px solid ' + TOKEN_STROKE_WARN,
     color: TOKEN_LABEL_WARNING,
 };
 /**

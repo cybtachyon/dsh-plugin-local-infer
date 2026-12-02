@@ -5,24 +5,20 @@
  * banner renders nothing.
  * @module dsh-plugin-local-infer/client/render/02-components/GuidelineBanner
  */
-import { TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_LABEL_ERROR, TOKEN_LABEL_WARNING, } from "../00-global/tokens.js";
+import { TOKEN_BG_MODULE, TOKEN_FILL_ERROR, TOKEN_FILL_WARNING, TOKEN_LABEL_ERROR, TOKEN_LABEL_WARNING, } from "../00-global/tokens.js";
 import { react } from "../react.js";
 // The guideline warning banner. The tone follows the worst level the
 // warning model carries: red for an error, amber for a warning, neutral
 // for info, the same contract the warnings render model tests pin. The
-// neutral fill is the fill-quaternary read, the vocabulary's only one:
-// no tokens.ts member is warranted for a single site.
+// neutral fill is TOKEN_BG_MODULE, the module-platform fill constant
+// (token names are spelled once in 00-global/tokens.ts).
 export function WARNING_BANNER_STYLE(tone) {
     return {
         padding: '8px 12px',
         borderRadius: 8,
         fontSize: 12,
         lineHeight: 1.5,
-        background: tone === 'red'
-            ? TOKEN_FILL_ERROR
-            : tone === 'amber'
-                ? TOKEN_FILL_WARNING
-                : 'var(--dsw-alias-fill-quaternary, rgba(128,128,128,0.08))',
+        background: tone === 'red' ? TOKEN_FILL_ERROR : tone === 'amber' ? TOKEN_FILL_WARNING : TOKEN_BG_MODULE,
         color: tone === 'red'
             ? TOKEN_LABEL_ERROR
             : tone === 'amber'
