@@ -66,6 +66,11 @@ Carried-in risks to resolve here so they are not raised again in Phase 3:
 
 - Each risk above is either fixed or recorded as not present, in the Results
   section at the bottom of this file.
+- No source or test comment names a plan artifact: the two lines in
+  `03-layouts/OrchestrationModeControl.tsx` that read "the mount is TASK-010" and
+  "(TASK-000 A4)" are rewritten to state the reason, and
+  `grep -rn "TASK-0\|PLAN-" packages/*/src packages/*/tests` answers nothing. A
+  reader must not need this plan or the git log to understand a comment.
 - `npx vitest run packages/client/tests` is green.
 - The regenerated `packages/client/lib/**` and the rebuilt `dsh/client.js` are
   committed with the refactor, and the require-count rule above is re-checked.
