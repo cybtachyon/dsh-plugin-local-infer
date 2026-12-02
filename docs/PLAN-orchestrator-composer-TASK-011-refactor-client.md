@@ -49,9 +49,18 @@ Carried-in risks to resolve here so they are not raised again in Phase 3:
   switch to the automatic JSX runtime because `react` is a frozen-table external.
   Keep the convention; do not churn the atom's return type. If a third composition
   appears, factor the shared `h`-style helper instead of repeating the cast.
+- `orchestrationModeControl(react, localeRef)` takes a `react` it never reads (the
+  component uses the `render/react.ts` seam), kept only for symmetry with `card()`
+  and `orchestratorCard()`. Keep the three factory shapes identical or change all
+  three; do not leave one outlier.
 - The tier rule: `03-layouts/OrchestrationModeControl.tsx` may read `00-global`,
   `01-atoms`, `02-components`, and the seams; nothing under `render` may add a
   runtime `require`, and the bundle keeps exactly two, both in `plugin.ts`.
+- Any change to a mount function or a slot registration must land with
+  `packages/client/tests/carrier.spec.ts` in the same commit: it drives the BUILT
+  `dsh/client.js` and pins every `slots.inject` name by exact array equality plus
+  the primitives-seed `require` count, one per mount function. Run it only after
+  `node scripts/build-client.mjs`, or it tests the old artifact.
 
 # Definition of Done
 
