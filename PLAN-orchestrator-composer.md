@@ -135,7 +135,7 @@ narrow-width rule, is recorded in full in
  - [x] [TASK-006-labels](docs/PLAN-orchestrator-composer-TASK-006-labels.md)
  - [x] [TASK-007-session-mode-api](docs/PLAN-orchestrator-composer-TASK-007-session-mode-api.md)
  - [x] [TASK-008-icon-select-pill](docs/PLAN-orchestrator-composer-TASK-008-icon-select-pill.md)
- - [ ] [TASK-009-composer-control](docs/PLAN-orchestrator-composer-TASK-009-composer-control.md)
+ - [x] [TASK-009-composer-control](docs/PLAN-orchestrator-composer-TASK-009-composer-control.md)
  - [ ] [TASK-010-slot-registration](docs/PLAN-orchestrator-composer-TASK-010-slot-registration.md)
  - [ ] [TASK-011-refactor-client](docs/PLAN-orchestrator-composer-TASK-011-refactor-client.md)
 
