@@ -1,7 +1,7 @@
 /**
  * FormModel is the render model the Web panel draws from: sections grouped by
  * `group`, and a field per `ParameterSpec`. The model is pure data, so the
- * panel (Phase 8) renders it without touching the domain model, and the
+ * panel renders it without touching the domain model, and the
  * mapping from `form` kind to control kind stays unit-testable here.
  * @module dsh-plugin-local-infer/ui/form
  */
@@ -18,8 +18,8 @@ import type {
 /**
  * The control kinds the panel switches on: checkbox, dropdown, slider plus
  * number input, text, a directory/file picker, and a dropdown plus free-text
- * combo. The mapping from `ParameterForm` to a control is the form-type
- * awareness the plan requires; a new form kind is a new control, never a new
+ * combo. The mapping from `ParameterForm` to a control is what makes the
+ * form form-type-aware; a new form kind is a new control, never a new
  * renderer branch per engine.
  *
  * A slider control carries `slider` (false renders the number entry without

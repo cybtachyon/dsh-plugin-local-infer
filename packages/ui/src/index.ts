@@ -6,7 +6,7 @@
  * engine lifecycle controls (build / deploy / stop).
  *
  * The render models (form, meter, warnings) are pure data the panel draws
- * from; Phase 8 wires them into one panel with the lifecycle controls.
+ * from; the summary view model composes them with the lifecycle controls.
  * @module dsh-plugin-local-infer/ui
  */
 
@@ -20,8 +20,8 @@ export const inject = ['localInfer']
 
 /**
  * The form-type-aware render model: `renderForm` maps a `ParameterSpec` list
- * and a `Config` to the sections and fields the panel draws. The panel lands
- * in Phase 8; the model is pure data the renderer tests assert on directly.
+ * and a `Config` to the sections and fields the panel draws. The model is
+ * pure data the renderer tests assert on directly.
  */
 export {
   GENERAL_GROUP,

@@ -81,7 +81,7 @@ not gated; only verdict sentences that name a TASK id match.
  - [x] [TASK-001-core-src](docs/PLAN-COMMENT-STRIP-TASK-001-core-src.md)
  - [x] [TASK-010-core-adapter-src](docs/PLAN-COMMENT-STRIP-TASK-010-core-adapter-src.md)
  - [x] [TASK-002-providers-src](docs/PLAN-COMMENT-STRIP-TASK-002-providers-src.md)
- - [ ] [TASK-003-service-ui-tool-src](docs/PLAN-COMMENT-STRIP-TASK-003-service-ui-tool-src.md)
+ - [x] [TASK-003-service-ui-tool-src](docs/PLAN-COMMENT-STRIP-TASK-003-service-ui-tool-src.md)
  - [x] [TASK-004-orchestrator](docs/PLAN-COMMENT-STRIP-TASK-004-orchestrator.md) (closed by Questionnaire: no changes)
 
 ### Phase B: test trees
