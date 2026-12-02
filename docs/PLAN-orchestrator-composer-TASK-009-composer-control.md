@@ -35,10 +35,18 @@ glyphs, and posts a pick back.
 3. Keep one fetch per session: an effect keyed on `sessionId` calls
    `fetchOrchestratorSessionMode`, and an epoch counter captured per effect run
    drops an answer that arrived after the session changed or after unmount.
-4. Build the option list in `ORCHESTRATION_SESSION_MODES` order (None first),
-   spelled as one table of id, label key, and glyph, mapped through
-   `getPrimitivesComponent`. A mode whose glyph the host seed lacks renders
-   without an icon, which is also what stops its label collapsing.
+4. Build the option list in the host's `ORCHESTRATION_SESSION_MODES` order (None
+   first), spelled as one local table of id, label key, and glyph, mapped through
+   `getPrimitivesComponent`. Spell the order locally: this bundle must not
+   value-import `dsh-plugin-local-infer/orchestrator`, whose module graph pulls
+   `node:fs` and `node:path` into the browser artifact; the existing pattern is a
+   comment naming the host declaration the local list mirrors (the same way
+   `OrchestratorCard.tsx` spells `dirModeItems`). A mode whose glyph the host seed
+   lacks renders without an icon, which is also what stops its label collapsing.
+   Carry the glyph into each `Menu` row through the item's `icon` field: a `Menu`
+   item takes `icon?: ReactNode` and `MenuItemButton` renders it (installed
+   `lib/index.js:3903`, drawn at :3917), which is how the permission control's
+   rows get their glyphs. There is no `artwork` row prop.
 5. The trigger value is the pending pick while a save is in flight, else
    `sessionMode` when it is not the `''` sentinel, else `configuredMode`. Comment
    that last step: a chat with no pick of its own shows the plug-in setting, and no

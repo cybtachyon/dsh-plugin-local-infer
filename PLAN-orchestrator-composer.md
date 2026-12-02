@@ -39,10 +39,18 @@ restart leaves each chat showing its own pick.
   `@container (width<=460px)` with a `:has(.triggerIcon)` guard, which keeps the
   label when no glyph is available.
 - Glyphs available in the installed `@deepseek-ai/dsh-client-ui-primitives`
-  icon set: `IconBranchOutlineRegular`, `IconClockOutlineRegular`,
-  `IconFolderOpenOutlineRegular`, `IconArchiveOffOutlineRegular`,
-  `IconTrashOutlineRegular`, `IconWorkspaceTreeOutlineRegular` (each also with a
-  `Medium` weight).
+  icon set, confirmed against the export list in its built `lib/index.js`:
+  `IconBranchOutlineRegular`, `IconClockOutlineRegular`,
+  `IconFolderOpenOutlineRegular`, `IconCloseCircleFillRegular` (each also with a
+  `Medium` weight). There is no `IconCloseCircleOutlineRegular` in the runtime
+  exports, only the `Fill` pair. The shell's frozen platform module table carries
+  the whole primitives package (`staticLinked`, listed in
+  `packages/client/web/src/platform.ts`), so these glyphs reach a plugin card, and
+  this repo's card already draws `IconChevronDownOutlineRegular` through that
+  seam.
+- Menu row glyphs: a `Menu` item takes `icon?: ReactNode` and `MenuItemButton`
+  renders it (installed `lib/index.js:3903`, drawn at :3917), which is how the
+  permission control's rows carry their glyphs. There is no `artwork` row prop.
 - Host per-assembly context: `AssembleContext` carries `scope?: ScopeKey` only;
   `assembleContextFor(agent)` passes the Agent itself as the scope, and the
   public `Agent` type carries `readonly id: SessionId`. `ctx.agents` answers

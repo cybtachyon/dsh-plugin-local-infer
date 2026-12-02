@@ -54,10 +54,19 @@ control's 14px:
 
 | Option | Glyph |
 | --- | --- |
-| None | `IconCloseCircleOutlineRegular` (a slashed circle: nothing injected) |
+| None | `IconCloseCircleFillRegular` (a filled circle with a knocked-out cross: nothing injected) |
 | In Repo | `IconBranchOutlineRegular` (version control) |
 | In Temp | `IconClockOutlineRegular` (short-lived) |
 | In Override | `IconFolderOpenOutlineRegular` (a dedicated directory) |
+
+The four names were re-checked against the runtime export list in the installed
+package's built `lib/index.js`. The name first written here for the None row,
+`IconCloseCircleOutlineRegular`, does not exist in the runtime exports (only the
+`Fill` pair does), so `IconCloseCircleFillRegular` stands. The glyphs do reach a
+plugin card: the shell's frozen platform module table carries the whole
+primitives package (`staticLinked`), and this repo's card already draws
+`IconChevronDownOutlineRegular` through that seam. A `Menu` row takes its glyph
+through the item's `icon` field, which `MenuItemButton` renders.
 
 The `None` glyph is the "inactive" mark: the control draws it in the dimmed label
 token so a chat with orchestration off reads as off.
