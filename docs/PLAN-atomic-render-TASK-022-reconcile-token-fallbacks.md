@@ -83,3 +83,16 @@ enumerated above, plus the two named candidates from the TASK-010 addendum (`BOX
 `--dsw-alias-fill-quaternary` read keeps a site comment (the vocabulary's only such read: no member
 warranted for one site); `OrchestratorCard.tsx` keeps its identical literals for TASK-017 to fold
 with the layout tier.
+
+**Added by the TASK-019 pass:**
+- `02-components/LogsPanel.tsx` carries a bare `monospace` fallback and `02-components/UnsureBanner.tsx`
+  carries `rgba(0,0,0,0.8)` for `--dsw-alias-label-primary` plus a bare `monospace` `font-mono`
+  fallback. Both are the last unowned hand-spellings from the TASK-001 review.
+- The Logs-button `GHOST_BUTTON` spread-order defect is yours to settle and fix: the author's intent is
+  the error paint (the comment and the `aria-label` both say so), so reorder the spread so the error
+  color wins, in both `02-components/LifecycleControl.tsx` and
+  `02-components/ProviderList.tsx` (`ENTRY_LOGS_BUTTON_STYLE`), and name the host token each reads.
+- `02-components/RegisterRow.tsx` composes its register-failed note the way the download note used to:
+  it prefixes `t.registerFailed` onto a cell detail `performRegister` already prefixed, so a refusal
+  renders "Register failed: Register failed: ...", and it gates the timeout on the `'timeout'`
+  literal instead of `ACTION_TIMEOUT_DETAIL`. Fix it to the ack-note rule TASK-019 settled.
