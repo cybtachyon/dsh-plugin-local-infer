@@ -34,6 +34,15 @@ export interface PrimitivesModule {
   // native fallback keeps a host without the seed rendering.
   Pill?: unknown
   IconChevronDownOutlineRegular?: unknown
+  // The chat-mode row glyphs the composer control draws. The installed
+  // primitives seed (0.2.1-alpha.3) exports all four, so a host that provides
+  // the seed draws them; a host whose seed does not exports nothing, the
+  // member falls back to null, and the control renders its rows and trigger
+  // label without a glyph.
+  IconCloseCircleFillRegular?: unknown
+  IconBranchOutlineRegular?: unknown
+  IconClockOutlineRegular?: unknown
+  IconFolderOpenOutlineRegular?: unknown
 }
 
 // The seed surface the card draws with react.createElement. The host module

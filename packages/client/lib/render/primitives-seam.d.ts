@@ -20,6 +20,10 @@ export interface PrimitivesModule {
     TextShimmer?: unknown;
     Pill?: unknown;
     IconChevronDownOutlineRegular?: unknown;
+    IconCloseCircleFillRegular?: unknown;
+    IconBranchOutlineRegular?: unknown;
+    IconClockOutlineRegular?: unknown;
+    IconFolderOpenOutlineRegular?: unknown;
 }
 type SeedComponent = ComponentType<Record<string, unknown>>;
 /**

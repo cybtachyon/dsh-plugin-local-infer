@@ -35,6 +35,13 @@ export const TOKEN_LABEL_SECONDARY = 'var(--dsw-alias-label-secondary, rgba(0,0,
 /** The tertiary label text color: section headers and annotation lines. */
 export const TOKEN_LABEL_TERTIARY = 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))';
 /**
+ * The dimmed label text color: the state a disabled host control drops its
+ * label to (the permission trigger's :disabled rule reads it). The theme
+ * pairs neutral-bluish-200 for light with 750 for dark, a step below
+ * tertiary; the literal keeps a pre-family host on a readable tint.
+ */
+export const TOKEN_LABEL_DIMMED = 'var(--dsw-alias-label-dimmed, rgba(127,127,127,0.45))';
+/**
  * The error text color: over-budget verdicts and failed states. The
  * state-error family carries the theme's light/dark pair; the legacy
  * label-error alias (undefined on the theme) stays as the pre-family value.
@@ -120,6 +127,13 @@ export const TOKEN_FONT_MONO = 'var(--dsh-font-family-code, var(--dsh-font-famil
  * 8 px literal only bites on a host without the radius scale.
  */
 export const TOKEN_RADIUS_MD = 'var(--dsw-radius-md, 8px)';
+/**
+ * The compact control radius: the composer-row triggers round to sm, the step
+ * the host's own permission trigger reads (--dsw-radius-sm is 8 px on the
+ * theme). The 6 px literal is the card's between-step (COMPACT_RADIUS) and
+ * bites only on a host without the radius scale.
+ */
+export const TOKEN_RADIUS_SM = 'var(--dsw-radius-sm, 6px)';
 /**
  * The card radius: the frame a card and its panels round to. The host
  * defines xl at 20 px and the card already renders it; the 12 px literal is
