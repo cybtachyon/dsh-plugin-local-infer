@@ -2,6 +2,12 @@ import * as reactModule from 'react'
 import type { LocalInferSummary } from 'dsh-plugin-local-infer/ui'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { LogsPanel } from '../src/render/02-components/LogsPanel.tsx'
+import {
+  TOKEN_ACCENT,
+  TOKEN_LABEL_ERROR,
+  TOKEN_LABEL_SUCCESS,
+  TOKEN_LABEL_TERTIARY,
+} from '../src/render/00-global/tokens.ts'
 import { setPrimitivesModule } from '../src/render/primitives-seam.ts'
 import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import { cardReducer } from '../src/store/reducer.ts'
@@ -459,17 +465,17 @@ describe('the Logs section (render/02-components/LogsPanel.tsx)', () => {
     expect(chips.length).toBe(6)
     // The completed steps (deps, clone, build) read as success.
     for (const index of [0, 1, 2]) {
-      expect(tagTone(chips[index]!)).toBe('var(--dsw-alias-label-success, #34c38f)')
+      expect(tagTone(chips[index]!)).toBe(TOKEN_LABEL_SUCCESS)
     }
     // The running model step reads as info and wraps its label in the shimmer.
-    expect(tagTone(chips[3]!)).toBe('var(--dsw-alias-accent, #0a84ff)')
+    expect(tagTone(chips[3]!)).toBe(TOKEN_ACCENT)
     const modelTag = children(chips[3]!)[0]!
     const shimmer = children(modelTag)[0]!
     expect(String((shimmer.props.style as Record<string, unknown>).animation)).toContain(
       'dsh-local-infer-shimmer',
     )
     // The not-started template step reads as quiet.
-    expect(tagTone(chips[4]!)).toBe('var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))')
+    expect(tagTone(chips[4]!)).toBe(TOKEN_LABEL_TERTIARY)
     // The Cancel pill (the native pill button fallback) sits after the chips.
     const pill = chips[5]!
     expect(pill.type).toBe('button')
@@ -497,10 +503,10 @@ describe('the Logs section (render/02-components/LogsPanel.tsx)', () => {
     // The completed steps read as success; the failed model step reads as
     // danger; the not-started template step reads as quiet.
     for (const index of [0, 1, 2]) {
-      expect(tagTone(chips[index]!)).toBe('var(--dsw-alias-label-success, #34c38f)')
+      expect(tagTone(chips[index]!)).toBe(TOKEN_LABEL_SUCCESS)
     }
-    expect(tagTone(chips[3]!)).toBe('var(--dsw-alias-label-error, #ff3b30)')
-    expect(tagTone(chips[4]!)).toBe('var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))')
+    expect(tagTone(chips[3]!)).toBe(TOKEN_LABEL_ERROR)
+    expect(tagTone(chips[4]!)).toBe(TOKEN_LABEL_TERTIARY)
   })
 
   it('hides the step chips with no run in flight', () => {

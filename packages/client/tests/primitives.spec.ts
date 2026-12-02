@@ -23,7 +23,12 @@ import { react as shim } from '../src/render/react.ts'
 import { SelectPill } from '../src/render/01-atoms/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import type { GetProgressState } from '../src/store/progress.ts'
-import { GHOST_BUTTON, PRIMARY_BUTTON } from '../src/render/00-global/tokens.ts'
+import {
+  GHOST_BUTTON,
+  PRIMARY_BUTTON,
+  TOKEN_ACCENT,
+  TOKEN_LABEL_ERROR,
+} from '../src/render/00-global/tokens.ts'
 
 // A renderer returns a React element (a plain object) or null. The tests
 // inspect the element's type and props without a renderer, so no react-dom is
@@ -132,7 +137,8 @@ describe('client primitive renderers (render/01-atoms)', () => {
     expect(e.props.children).toBe('failed')
     const style = e.props.style as Record<string, unknown>
     expect(style.borderRadius).toBe(10)
-    expect(style.color).toBe('var(--dsw-alias-label-error, #ff3b30)')
+    // The danger tone reads the error label token.
+    expect(style.color).toBe(TOKEN_LABEL_ERROR)
   })
 
   it('renderTextShimmer draws the seed TextShimmer when present', () => {
@@ -174,7 +180,7 @@ describe('client primitive renderers (render/01-atoms)', () => {
     expect(e.type).toBe('input')
     expect(e.props.type).toBe('checkbox')
     const style = e.props.style as Record<string, unknown>
-    expect(style.accentColor).toBe('var(--dsw-alias-accent, #0a84ff)')
+    expect(style.accentColor).toBe(TOKEN_ACCENT)
     expect(style.colorScheme).toBe('light dark')
     expect(style.opacity).toBe(1)
     const off = el(renderCheckbox({ checked: false, disabled: true, onChange: () => {} }))
@@ -349,7 +355,7 @@ describe('the progress strip renderer (renderProgressStrip)', () => {
     expect(fill.props.style).toEqual({
       height: '100%',
       width: '42%',
-      background: 'var(--dsw-alias-accent, #0a84ff)',
+      background: TOKEN_ACCENT,
     })
   })
 

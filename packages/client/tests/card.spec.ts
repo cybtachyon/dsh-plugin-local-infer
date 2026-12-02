@@ -10,7 +10,11 @@ import {
 } from '../src/store/useCardStore.ts'
 import { clearInFlightRuns, trackGetAbort } from '../src/store/abort.ts'
 import type { CardDraft } from '../src/store/types.ts'
-import { PRIMARY_BUTTON, SUDO_STATE_LABEL_COLOR } from '../src/render/00-global/tokens.ts'
+import {
+  PRIMARY_BUTTON,
+  SUDO_STATE_LABEL_COLOR,
+  TOKEN_LABEL_WARNING,
+} from '../src/render/00-global/tokens.ts'
 import { TEXT } from '../src/text.ts'
 import { nth } from './nth.ts'
 
@@ -1179,7 +1183,7 @@ describe('the card composer (src/render/03-layouts/Card.tsx)', () => {
     )
     expect(line).toBeDefined()
     expect((line?.props?.style as Record<string, unknown> | undefined)?.color).toBe(
-      'var(--dsw-alias-label-warning, #ff9f0a)',
+      TOKEN_LABEL_WARNING,
     )
   })
 

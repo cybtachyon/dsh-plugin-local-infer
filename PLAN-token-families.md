@@ -118,7 +118,7 @@ Phase 1 - Record and baseline
 Phase 2 - Rewrite
 
 - [x] [TASK-003-rewrite-token-constants](docs/PLAN-token-families-TASK-003-rewrite-token-constants.md)
-- [ ] [TASK-004-update-pinned-specs](docs/PLAN-token-families-TASK-004-update-pinned-specs.md)
+- [x] [TASK-004-update-pinned-specs](docs/PLAN-token-families-TASK-004-update-pinned-specs.md)
 - [ ] [TASK-005-refactor-token-tier](docs/PLAN-token-families-TASK-005-refactor-token-tier.md)
 
 Phase 3 - Gate and ship
