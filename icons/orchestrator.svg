@@ -1,0 +1,48 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none"
+  xmlns="http://www.w3.org/2000/svg" role="img"
+  aria-label="Local Inference orchestrator: the engine circles under an orbit">
+  <!--
+    The opt-in Orchestrator component: an orbit carries the injected prompt components
+    around the engine circles it coordinates.
+  -->
+  <defs>
+    <clipPath id="local-infer-orchestrator-disc">
+      <circle cx="18" cy="18" r="12.8"/>
+    </clipPath>
+    <mask id="local-infer-orchestrator-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="36" height="36">
+      <rect width="36" height="36" fill="#000000"/>
+      <circle cx="18" cy="12.0" r="6.8" fill="#FFFFFF"/>
+      <circle cx="24.0" cy="18" r="6.8" fill="#FFFFFF"/>
+      <circle cx="18" cy="24.0" r="6.8" fill="#FFFFFF"/>
+      <circle cx="12.0" cy="18" r="6.8" fill="#FFFFFF"/>
+      <circle cx="18" cy="18" r="2.8" fill="#000000"/>
+      <g stroke="#000000" stroke-width="2.2">
+        <line x1="16.02" y1="16.02" x2="4.00" y2="4.00"/>
+        <line x1="19.98" y1="19.98" x2="32.00" y2="32.00"/>
+        <line x1="16.02" y1="19.98" x2="4.00" y2="32.00"/>
+        <line x1="19.98" y1="16.02" x2="32.00" y2="4.00"/>
+      </g>
+    </mask>
+    <linearGradient id="local-infer-orchestrator-sweep" x1="12" y1="12" x2="6" y2="25" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4176E6"/>
+      <stop offset="1" stop-color="#4868B2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="18" cy="18" r="15.4" stroke="#7AAAFF" stroke-width="1.4" stroke-opacity="0.5"/>
+  <g fill-opacity="0.9">
+    <circle cx="18" cy="33.4" r="1.9" fill="#4176E6"/>
+    <circle cx="4.67" cy="10.3" r="1.9" fill="#5686FE"/>
+    <circle cx="31.33" cy="10.3" r="1.9" fill="#4868B2"/>
+  </g>
+  <g transform="translate(18 18) scale(0.88) translate(-18 -18)">
+    <circle cx="18" cy="18" r="12.8" fill="#B7C8FE" fill-opacity="0.45"/>
+    <g clip-path="url(#local-infer-orchestrator-disc)">
+      <g mask="url(#local-infer-orchestrator-cut)">
+        <circle cx="18" cy="12.0" r="6.8" fill="#7AAAFF"/>
+        <circle cx="24.0" cy="18" r="6.8" fill="#5686FE"/>
+        <circle cx="18" cy="24.0" r="6.8" fill="#4176E6"/>
+        <circle cx="12.0" cy="18" r="6.8" fill="url(#local-infer-orchestrator-sweep)"/>
+      </g>
+    </g>
+  </g>
+</svg>

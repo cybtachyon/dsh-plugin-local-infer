@@ -1,0 +1,14 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none"
+  xmlns="http://www.w3.org/2000/svg" role="img"
+  aria-label="Local Inference providers: four overlapping engine circles">
+  <!--
+    The engine adapters before the cut: four whole circles that overlap, so the blend
+    reads darker wherever two engines share ground.
+  -->
+  <g fill-opacity="0.55">
+    <circle cx="18" cy="12.0" r="7.3999999999999995" fill="#7AAAFF"/>
+    <circle cx="24.0" cy="18" r="7.3999999999999995" fill="#5686FE"/>
+    <circle cx="18" cy="24.0" r="7.3999999999999995" fill="#4176E6"/>
+    <circle cx="12.0" cy="18" r="7.3999999999999995" fill="#4868B2"/>
+  </g>
+</svg>

@@ -43,6 +43,7 @@
   "exports": {
     ".": "./dsh/host.js",
     "./client": "./dsh/client.js",
+    "./icon": "./icon.svg",
     "./core": {
       "types": "./packages/core/lib/index.d.ts",
       "default": "./packages/core/lib/index.js"
@@ -51,27 +52,34 @@
       "types": "./packages/service/lib/index.d.ts",
       "default": "./packages/service/lib/index.js"
     },
+    "./service/icon": "./icons/service.svg",
     "./providers": {
       "types": "./packages/providers/lib/index.d.ts",
       "default": "./packages/providers/lib/index.js"
     },
+    "./providers/icon": "./icons/providers.svg",
     "./tool": {
       "types": "./packages/tool/lib/index.d.ts",
       "default": "./packages/tool/lib/index.js"
     },
+    "./tool/icon": "./icons/tool.svg",
     "./ui": {
       "types": "./packages/ui/lib/index.d.ts",
       "default": "./packages/ui/lib/index.js"
     },
+    "./ui/icon": "./icons/ui.svg",
     "./orchestrator": {
       "types": "./packages/orchestrator/lib/index.d.ts",
       "default": "./packages/orchestrator/lib/index.js"
     },
+    "./orchestrator/icon": "./icons/orchestrator.svg",
     "./orchestrator/locale/en.json": "./packages/orchestrator/locale/en.json",
     "./package.json": "./package.json"
   },
   "files": [
     "cordis.patch.yml",
+    "icon.svg",
+    "icons/*.svg",
     "docs/zh/README.md",
     "docs/screenshot-20261014.png",
     "dsh/client.js",
