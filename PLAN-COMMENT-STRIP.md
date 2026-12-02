@@ -31,7 +31,12 @@ not gated; only verdict sentences that name a TASK id match.
   They regenerate from `src/` via `pnpm build` and `pnpm typecheck:tests`.
 - The lowercase word "plan" in its deploy/launch/compose-plan domain sense is
   correct vocabulary and stays. `packages/core/tests/plan-pieces.spec.ts` is
-  a domain filename and stays.
+  a domain filename and stays. Exception (2026-12-01, TASK-002 finding): a
+  lowercase "plan" that names this repo's retired build plan is in scope;
+  `llamacpp.ts` "the specified set the plan names" was fixed to "the
+  specified set declared here". TASK-009 gives every surviving `the plan`
+  reading one editorial pass to confirm each denotes a deploy/launch/compose
+  plan.
 
 ## Editing rules (apply to every task)
 
