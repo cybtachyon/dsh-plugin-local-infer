@@ -12,12 +12,19 @@ understand why an edit is safe. Definition of Done: the strict grep gate
 Task-specific gates (repo gates like `pnpm build` / `pnpm test` / `pnpm lint`
 are in AGENTS.md and are not restated here).
 
-Strict grep gate (run from repo root; empty output after the two Questionnaire
-exclusions is the pass):
+Strict grep gate (run from repo root; empty output after the exemptions is
+the pass):
 
 ```bash
-git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|PLAN_|Phase [0-9]+ (exit|review)|exit criterion' | grep -v 'orchestrator/prompt.md' | grep -v 'PLAN_POLICY'
+git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|PLAN_|\bPhase [0-9]+|drift row [0-9]+|finding [0-9]+' | grep -v 'orchestrator/prompt.md' | grep -v 'PLAN_POLICY' | grep -v 'PLAN-COMMENT-STRIP'
 ```
+
+Gate exemptions (2026-12-01 rulings): the Questionnaire two (`prompt.md`
+content, the `PLAN_POLICY` identifier) plus the plan artifacts themselves,
+which Finalize deletes. Gate widened on 2026-12-01 after TASK-001: bare
+plan-phase narrative and `drift row`/`finding` ids now match. "Verdict" is a
+domain word in this codebase (`VerdictBanner`, estimator verdicts) and is
+not gated; only verdict sentences that name a TASK id match.
 
 - Generated mirrors are never hand-edited: `packages/*/lib/**`,
   `.typecheck-tests/**` (git-ignored), `dsh/client.js`, and `*.map` files.
@@ -29,9 +36,10 @@ git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|P
 ## Editing rules (apply to every task)
 
 - R1 Target: uppercase artifact references in comments, JSDoc blocks, and
-  `describe`/`it` titles: `TASK-007`, `TASK 005`, `PLAN-DRAFT-LAUNCH`,
-  `Phase 0 exit criterion`, and plan shorthand that only makes sense with a
-  task file ("finding 17", "drift row 8", "TASK-012's verdict").
+  `describe`/`it` titles: `TASK-007`, `TASK 005`, `PLAN-DRAFT-LAUNCH`, bare
+  plan-phase narrative (`Phase 5 adapters`, `the Phase 10 probes`, `Phase 0
+  exit criterion`), and plan shorthand that only makes sense with a task
+  file ("finding 17", "drift row 8", "TASK-012's verdict").
 - R2 Preserve the claim: when a comment cites a task as the origin of a rule,
   rewrite it to state the rule itself in the present tense. Keep dates only
   when the date carries meaning.
@@ -66,6 +74,7 @@ git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|P
 ### Phase A: src packages (disjoint files, one task per package group)
 
  - [x] [TASK-001-core-src](docs/PLAN-COMMENT-STRIP-TASK-001-core-src.md)
+ - [ ] [TASK-010-core-adapter-src](docs/PLAN-COMMENT-STRIP-TASK-010-core-adapter-src.md)
  - [ ] [TASK-002-providers-src](docs/PLAN-COMMENT-STRIP-TASK-002-providers-src.md)
  - [ ] [TASK-003-service-ui-tool-src](docs/PLAN-COMMENT-STRIP-TASK-003-service-ui-tool-src.md)
  - [x] [TASK-004-orchestrator](docs/PLAN-COMMENT-STRIP-TASK-004-orchestrator.md) (closed by Questionnaire: no changes)
@@ -83,9 +92,11 @@ git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|P
 
 ## Task dependencies
 
-- TASK-001..007 are pairwise file-disjoint but run sequentially: they share
-  one git index and each commits its own paths.
-- TASK-008 depends on all of TASK-001..007.
+- TASK-001, 002, 003, 005, 006, 007, and 010 are pairwise file-disjoint but
+  run sequentially: they share one git index and each commits its own paths.
+  (TASK-010 was added 2026-12-01 after the gate widening surfaced
+  `drift row`/`finding` ids in `packages/core/src/adapter.ts`.)
+- TASK-008 depends on all other open tasks.
 - TASK-009 depends on TASK-008.
 
 Note: no `Refactor:` tasks are injected. Every commit in this plan changes

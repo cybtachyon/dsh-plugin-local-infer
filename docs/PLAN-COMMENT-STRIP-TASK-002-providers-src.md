@@ -24,3 +24,10 @@ Follow Editing rules R1-R7 and the strict grep gate in
 
 Definition of Done: the strict gate is empty for these files; rules held; the
 exact paths committed; `git status --porcelain` empty for them.
+
+Gate widening addendum (2026-12-01): also strip bare plan-phase narrative
+here, known hits in `engines.ts` ("concrete EngineAdapter (Phase 5)"),
+`index.ts` (header "Phase 3 registers... Phase 5... Phase 7"),
+`engines/hyperqwen/hyperqwen.ts`, `engines/llamacpp/llamacpp.ts`, and
+`engines/ninfer/ninfer.ts` ("(Phase 5)"/"(Phase 9) composes it"). Rewrite
+to the present-tense composition fact (R2/R3).

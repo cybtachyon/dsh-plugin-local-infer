@@ -18,3 +18,13 @@ Follow Editing rules R1-R7 and the strict grep gate in
 
 Definition of Done: the strict gate is empty for these files; rules held; the
 exact paths committed; `git status --porcelain` empty for them.
+
+Gate widening addendum (2026-12-01): also strip bare plan-phase narrative
+here, known hits: `service/src/index.ts` header ("filled in by Phase 2 over
+the core estimator", Phases 3-7 in the same sentence; "(the Phase 10
+order:"; "runs the Phase 10 OS-reserve probes"; "the Phase 10 resolution
+over the probes"), `tool/src/index.ts` ("Phase 8 registers the four tools";
+"tool registrations land in Phase 8"), and `ui/src/{form,index,meter,
+warnings}.ts` ("panel (Phase 8)", "Phase 8 wires them", "in Phase 8").
+Delete the phase clauses when the sentence already names what wires or
+renders what (R3); keep any real ordering fact (R2).

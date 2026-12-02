@@ -28,3 +28,10 @@ Follow Editing rules R1-R7 and the strict grep gate in
 
 Definition of Done: the strict gate is empty for these files; rules held; the
 exact paths committed; `git status --porcelain` empty for them.
+
+Gate widening addendum (2026-12-01): the widened gate now also catches bare
+`Phase N` narrative and `drift row N`/`finding N` ids, known hits:
+`adapters.spec.ts:2879` ("the Phase 10 process-match data" in a describe
+title), `providers.spec.ts:29` ("Phase 7 registers the built-in presets"),
+and ~13 `drift row`/`finding` ids in `adapter-parity.spec.ts` plus
+`strata.spec.ts`. Name the behavior instead of the id (R2) or drop it (R3).

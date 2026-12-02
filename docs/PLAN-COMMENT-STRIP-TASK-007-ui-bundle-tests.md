@@ -26,3 +26,12 @@ Follow Editing rules R1-R7 and the strict grep gate in
 
 Definition of Done: the strict gate is empty for these files; rules held; the
 exact paths committed; `git status --porcelain` empty for them.
+
+Gate widening addendum (2026-12-01): scope now also includes
+`packages/service/tests/local-infer.spec.ts` (added after the widened gate
+surfaced its plan narrative): describe titles "ctx.localInfer launch and
+stop (Phase 5)", "model registration (Phase 6)", "OS reserve (Phase 10)"
+lose the parenthetical (R5), and comments "Phase 10 live probes", "the
+Phase 2 meter", "the Phase 10 probes raising the reserve" rewrite to the
+present-tense probe/meter fact (R2/R3). `bundle.spec.ts:37` ("Phase 0 exit
+criterion, five rows since TASK-006") was already in scope above.
