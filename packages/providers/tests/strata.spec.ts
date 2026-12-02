@@ -177,7 +177,7 @@ describe('Strata source-build launch argv', () => {
 })
 
 describe('Strata stop commands', () => {
-  // The TASK-009 finding 1 pin: the base stop runs the `stopCommands` lines,
+  // The base stop runs the `stopCommands` lines,
   // and Strata names `strata launch --stop` for the binary plan only. A
   // source-build plan carries no strata command, so the base stop signals
   // the tracked process or the record pid instead (neither here: the plan

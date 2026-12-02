@@ -26,9 +26,9 @@ describe('local-infer-providers scaffold', () => {
       'strata',
       'basalt',
     ])
-    // Phase 7 registers the built-in presets: the two NInfer measured presets,
-    // the three Hyper-Qwen tiers (distinct by label, one isDefault), and the
-    // Basalt Blackwell long-context preset per model (wildcard class).
+    // The plugin registers the built-in presets: the two NInfer measured
+    // presets, the three Hyper-Qwen tiers (distinct by label, one isDefault),
+    // and the Basalt Blackwell long-context preset per model (wildcard class).
     expect(ctx.localInfer.registeredPresets()).toHaveLength(7)
     expect(
       ctx.localInfer

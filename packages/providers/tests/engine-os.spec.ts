@@ -97,9 +97,9 @@ describe('EngineOsProfile', () => {
 })
 
 describe('engine OS mode dep declarations', () => {
-  // The per-engine dep plans currently spell these lists centrally in deps.ts;
-  // TASK-005 rewires the derivation to read them from these profile fields, so
-  // these pins hold the ids and order through the move.
+  // The per-engine dep plans derive these lists from these profile fields
+  // through deps.ts, so these pins hold the ids and order the profiles
+  // declare.
   it('declares the docker runtime plus the GPU toolkit plus the hf CLI for ninfer and hyperqwen', () => {
     const expected = ['docker', 'nvidia-container-toolkit', 'hf-cli']
     expect(depIds(NINFER_LINUX.dockerDeps)).toEqual(expected)

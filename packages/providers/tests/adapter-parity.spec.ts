@@ -2,27 +2,22 @@
  * adapter-parity.spec.ts pins the shared behavior of every engine adapter
  * through the public surface (constructor with a stub LifecycleHost, then
  * deploy, healthCheck, stop), so a migration that changes one engine's shared
- * behavior fails here instead of shipping a silent drift (TASK-002).
+ * behavior fails here instead of shipping a silent drift.
  *
  * Reading rules for this file:
- * - Every enabled assertion holds at the TASK-001 baseline commit. A new
- *   drift goes into a skipped ('<engine> drift: <what>') describe block
- *   whose comment cites the drift it pins and the task that owns the
- *   unification; that task un-skips the block deliberately once the engine
- *   joins the shared flow. No drift skip remains: drift row 5 retired with
- *   TASK-002 (its wrapper-join half lives in the shared RESOLVING_CASES
- *   table and its gate premise is pinned by the strata engine-directory
- *   block), and drift row 8 closed with TASK-003 (the hyperqwen
- *   healthCheck block carries the closed TASK-010 verdict in its comment).
+ * - A newly found drift goes into a skipped ('<engine> drift: <what>')
+ *   describe block whose comment names the behavior it pins and the change
+ *   that owns the unification; that change un-skips the block deliberately
+ *   once the engine joins the shared flow. No drift skip remains: every
+ *   engine follows the shared flow now.
  * - Command assertions read the stub host's recorded run() strings, never a
  *   `$ <command>` log line: auditRun hands commandLogLine's `$ ` prefix only
  *   to the log sink, so what reaches host.run carries no prefix.
- * - HyperQwen renders compose plans only (its compose deploy and stop joined
- *   the shared base flow with TASK-013), so the process and docker tables
+ * - HyperQwen renders compose plans only, so the process and docker tables
  *   exclude it. It appears in the healthCheck 200 case (it inherits the base
- *   healthCheck since TASK-010), in the row 9 stop block (un-skipped by
- *   TASK-013), and in the row 8 healthCheck block (TASK-003 enabled the
- *   closed TASK-010 verdict as the full-cap compose-poll rule).
+ *   healthCheck), in the hyperqwen compose-stop block, and in the hyperqwen
+ *   healthCheck block that pins the full-cap compose-poll rule for a deploy
+ *   that tracks no child.
  * - The stub host mirrors the one in adapters.spec.ts (that file keeps it
  *   module-local); it adds the writeFile step the Basalt config write needs
  *   and a spawn handle whose hasExited reports the child settled, for the
@@ -342,16 +337,13 @@ describe('process deploy: the launch binary resolves against the engine director
   // launchBinaryInCheckout: Strata's OS wrapper is a bare name that only
   // lives in the checkout, so the shared rule joins it too. Each fixture
   // names its engine's build-tree relative (or checkout-bare) binary here.
-  // llama.cpp and Infernix joined the table in the TASK-007 review pass:
-  // their latent relative-binary cases (drift row 5, pre-existing finding
-  // 3: both used to spawn raw plan.argv) were carried by two near-clone
-  // blocks TASK-012 un-skipped; the table's loop is that rule's one
-  // spelling now.
+  // llama.cpp and Infernix once spawned raw plan.argv; their latent
+  // relative-binary cases run through this loop, the rule's one spelling.
   const RESOLVING_CASES = [
     { engine: NINFER, relativeBinary: join('build-windows', 'apps', 'Release', 'ninfer-serve.exe') },
     { engine: BASALT, relativeBinary: join('bin', 'basalt') },
-    // Unified by TASK-012 (drift row 5, finding 1): the wrapper join left
-    // Strata's hand-inlined join for the shared launchBinaryInCheckout rule.
+    // Strata's wrapper join goes through the shared launchBinaryInCheckout
+    // rule, not a hand-inlined join in the adapter.
     { engine: STRATA, relativeBinary: 'setup.sh' },
     { engine: LLAMACPP, relativeBinary: join('build', 'bin', 'llama-server') },
     { engine: INFERNIX, relativeBinary: join('build', 'bin', 'infernix-serve') },
@@ -379,18 +371,16 @@ describe('process deploy: the launch binary resolves against the engine director
   }
 })
 
-describe('strata deploy: the source build gates the engine directory (drift row 5)', () => {
-  // Drift row 5 closed. TASK-012's verdict: Strata declares
-  // requiresEngineDirectory, the flag finding 1's owning design names. A
-  // source build's launch command is a bare wrapper name inside the checkout
-  // (setup.sh, START-HERE.bat on Windows: strataLinux.ts, strataWindows.ts),
-  // and spawn resolves a bare name against the PATH, never the cwd, so a
-  // source plan without the platform's engine directory can only ENOENT; the
+describe('strata deploy: the source build gates the engine directory', () => {
+  // Strata declares requiresEngineDirectory, and a source build's launch
+  // command is a bare wrapper name inside the checkout (setup.sh,
+  // START-HERE.bat on Windows: strataLinux.ts, strataWindows.ts). Spawn
+  // resolves a bare name against the PATH, never the cwd, so a source plan
+  // without the platform's engine directory can only ENOENT: the
   // engine-directory failure is the honest result. The base
   // deployProcessPlan gate answers with that detail before any acquisition,
-  // command, or spawn, and TASK-002 pins it as behavior here. The retired
-  // block's wrapper-join half lives in the shared RESOLVING_CASES table
-  // above.
+  // command, or spawn. The wrapper-join half of this behavior lives in the
+  // shared RESOLVING_CASES table above.
   it('strata: a source build with no engine directory hard-fails with the base detail and runs nothing', async () => {
     const { host, state } = stubHost()
     const adapter = STRATA.adapter(host)
@@ -479,13 +469,10 @@ describe('docker deploy: the spawned container is tracked and dropped on exit', 
 })
 
 describe('infernix deploy: the spawned process is tracked and dropped on exit', () => {
-  // The unified drift row 2 (pre-existing finding 2): Infernix now spawns
-  // through the base track seam (trackChild), so the entry drops when the
-  // child ends and a later stop signals nothing rather than a possibly
-  // recycled pid. TASK-007 landed the seam and joined Infernix to the rule
-  // the other four engines already followed; the block above
-  // ('docker deploy: the spawned container is tracked and dropped on
-  // exit') is this case's docker twin.
+  // Infernix spawns through the base track seam (trackChild), so the entry
+  // drops when the child ends and a later stop signals nothing rather than a
+  // possibly recycled pid. The block above ('docker deploy: the spawned
+  // container is tracked and dropped on exit') is this case's docker twin.
   it('infernix: the stop after the tracked child exits signals no handle again', async () => {
     const { host, state } = stubHost()
     const adapter = INFERNIX.adapter(host)
@@ -501,8 +488,7 @@ describe('infernix deploy: the spawned process is tracked and dropped on exit', 
 
 describe('stop: a docker plan stops the named container', () => {
   // HyperQwen is excluded by capability, not drift: it renders compose plans
-  // only and stops through the base compose down (drift row 7, unified by
-  // TASK-013).
+  // only and stops through the base compose down.
   for (const engine of DOCKER_ENGINES) {
     const docker = engine.docker!
     it(`${engine.id}: stop runs docker stop with the plan's container name`, async () => {
@@ -548,13 +534,11 @@ describe('stop: no tracked child signals the plan pid', () => {
   }
 })
 
-describe('hyperqwen stop: the compose down runs before the pid tail (drift row 9)', () => {
-  // The unified drift row 9 (pre-existing finding 6): Hyper-Qwen's compose
-  // stop is the base stop now (TASK-013), so a compose plan gets the
-  // `formatComposeDownCommand` line (moved off the base to the
-  // launch-command module by TASK-017) and then the shared stopProcessPlan
-  // tail that signals a pid the launch record stamped. TASK-013 un-skipped
-  // this block and it passed unchanged.
+describe('hyperqwen stop: the compose down runs before the pid tail', () => {
+  // Hyper-Qwen's compose stop is the base stop, so a compose plan gets the
+  // `formatComposeDownCommand` line (a launch-command module export, not a
+  // base-method detail) and then the shared stopProcessPlan tail that
+  // signals a pid the launch record stamped.
   it('hyperqwen: a plan carrying a pid is signalled through kill', async () => {
     const { host, state } = stubHost()
     const adapter = new HyperQwenAdapter(host)
@@ -567,9 +551,9 @@ describe('hyperqwen stop: the compose down runs before the pid tail (drift row 9
 describe('healthCheck: a 200 answer reads as ready', () => {
   // One case per engine over the same assertions: the five local engines
   // poll on their process plan, and Hyper-Qwen rides the loop on its
-  // compose plan (it inherits the base healthCheck since TASK-010, and the
-  // compose deploy spawns no child, so the poll never reads a tracked
-  // handle; the early-exit half is pinned by the drift row 8 blocks).
+  // compose plan (it inherits the base healthCheck, and the compose deploy
+  // spawns no child, so the poll never reads a tracked handle; the
+  // early-exit half is pinned by the tracked-child blocks below).
   const HEALTH_CASES: readonly {
     id: string
     adapter: (host: LifecycleHost) => EngineAdapter
@@ -600,16 +584,16 @@ describe('healthCheck: a 200 answer reads as ready', () => {
 describe('healthCheck: a settled tracked child ends the poll as failed', () => {
   // The shared poll reads the tracked handle's hasExited before the fetch, so
   // a child that crashed reports failed at once, without polling the URL.
-  // (Drift row 8, unified by TASK-010: NInfer, llama.cpp, and Infernix now
-  // run the base healthCheck with the tracked handle riding in; Strata keeps
-  // its download-phase override and Basalt its verdict-mapping override. The
-  // observable contract below is the rule all five now share.)
+  // NInfer, llama.cpp, and Infernix run the base healthCheck with the
+  // tracked handle riding in; Strata keeps its download-phase override and
+  // Basalt its verdict-mapping override. The observable contract below is
+  // the rule all five share.
   const TRACKED_ENGINES = [
     { engine: NINFER, plan: () => NINFER.processPlan() },
     { engine: LLAMACPP, plan: () => LLAMACPP.processPlan() },
     { engine: INFERNIX, plan: () => INFERNIX.processPlan() },
-    // The docker plan keeps this case off Strata's engineDirectory gate
-    // (drift row 5); the tracking and the poll read the same map.
+    // The docker plan keeps this case off Strata's engineDirectory gate; the
+    // tracking and the poll read the same map.
     { engine: STRATA, plan: () => STRATA.docker!.plan() },
     { engine: BASALT, plan: () => BASALT.processPlan() },
   ] as const
@@ -632,22 +616,21 @@ describe('healthCheck: a settled tracked child ends the poll as failed', () => {
   }
 })
 
-describe('hyperqwen healthCheck: the poll never sees a tracked handle (drift row 8)', () => {
-  // Drift row 8 closed. TASK-010's verdict (2026-11-30): Hyper-Qwen inherits
-  // the base healthCheck, and the base passes this.tracked(plan) into
-  // pollHealth, but the early-exit branch has no code path for this engine:
-  // its deploy runs `docker compose up` through auditRun (the base
-  // deployComposePlan), never host.spawn, so the children map stays empty
-  // and the compose engine has no tracked child to ride the poll. TASK-003
-  // enables the closed verdict as this case: the shared early-exit rule
-  // stays pinned by the TRACKED_ENGINES block above, and this compose
-  // complement pins the consequence for this engine: the poll always reads
-  // a missing handle, so it runs the attempt cap and settles with the
-  // timeout verdict even when the host's spawn handles would report settled.
+describe('hyperqwen healthCheck: the poll never sees a tracked handle', () => {
+  // Hyper-Qwen inherits the base healthCheck, and the base passes
+  // this.tracked(plan) into pollHealth, but the early-exit branch has no
+  // code path for this engine: its deploy runs `docker compose up` through
+  // auditRun (the base deployComposePlan), never host.spawn, so the children
+  // map stays empty and the compose engine has no tracked child to ride the
+  // poll. The shared early-exit rule stays pinned by the TRACKED_ENGINES
+  // block above, and this compose complement pins the consequence for this
+  // engine: the poll always reads a missing handle, so it runs the attempt
+  // cap and settles with the timeout verdict even when the host's spawn
+  // handles would report settled.
   it('hyperqwen: a compose deploy tracks no handle, so the poll runs the full cap to the timeout verdict', async () => {
     const { host, state } = stubHost()
-    // The settled-handle flag is the retired skip's premise: it can only act
-    // through a tracked child, and a compose deploy spawns none.
+    // The settled-handle flag can only act through a tracked child, and a
+    // compose deploy spawns none.
     state.spawnExited = true
     state.fetchStatus = 503
     const adapter = new HyperQwenAdapter(host)

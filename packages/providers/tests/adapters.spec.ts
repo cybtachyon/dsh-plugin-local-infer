@@ -1192,7 +1192,7 @@ describe('NInferAdapter.deploy', () => {
   it('runs the shared compose up for a compose plan it never renders and skips the download when no artifact is named', async () => {
     const { host, state } = stubHost()
     const adapter = new NInferAdapter(host)
-    // The base dispatcher routes a compose plan to deployComposePlan (TASK-013):
+    // The base dispatcher routes a compose plan to deployComposePlan:
     // the plan kind picks the rule, so a plan of this kind runs the compose
     // up line through the shared formatter and audit run even on an engine
     // whose renderLaunch never produces one.
@@ -1609,7 +1609,7 @@ describe('HyperQwenAdapter', () => {
   })
 })
 
-describe('deploy target migration (TASK 005)', () => {
+describe('deploy target migration', () => {
   it('every spec in ENGINES carries a deploy target', () => {
     for (const engine of ENGINES) {
       for (const spec of engine.parameters) {
@@ -1619,7 +1619,7 @@ describe('deploy target migration (TASK 005)', () => {
   })
 })
 
-describe('deploy multi-target (TASK 018)', () => {
+describe('deploy multi-target', () => {
   it('the Strata docker plan carries the shared-spec env vars and the binary plan spells the flags', () => {
     const { host } = stubHost()
     const adapter = new StrataAdapter(host)
@@ -1991,7 +1991,7 @@ describe('LlamaCppAdapter', () => {
     const result = await adapter.deploy(plan)
     expect(result.ok).toBe(false)
     expect(result.detail).toContain('docker pull failed')
-    // The base dispatcher's compose branch is the shared up rule (TASK-013):
+    // The base dispatcher's compose branch is the shared up rule:
     // the plan kind picks it, so a compose plan runs the compose up line even
     // on an engine whose renderLaunch never produces one.
     state.runOk = true
@@ -2876,7 +2876,7 @@ describe('createNodeLifecycleHost (the debug-mode command logger)', () => {
   })
 })
 
-describe('adapter launchSignature (the Phase 10 process-match data)', () => {
+describe('adapter launchSignature (the process-match data)', () => {
   it('NInfer: the local signature is the ninfer-serve binary and the config port', () => {
     const adapter = new NInferAdapter()
     const signature = adapter.launchSignature({ port: 18020 })

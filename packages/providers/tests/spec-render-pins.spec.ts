@@ -48,7 +48,7 @@ describe('engine surface render (env)', () => {
   })
 })
 
-describe('deploy target migration (TASK 005)', () => {
+describe('deploy target migration', () => {
   // The pre-migration helpers keyed off the toArgv / toEnv presence. These
   // references capture that legacy behavior so the migration is proven
   // output-preserving without hardcoding every spelling.

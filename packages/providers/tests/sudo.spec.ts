@@ -1,5 +1,5 @@
 /**
- * The lifecycle host's sudo wiring (TASK-003): createNodeLifecycleHost's
+ * The lifecycle host's sudo wiring: createNodeLifecycleHost's
  * optional sudo hook around core's guardSudoCommand. No test runs a real sudo
  * or waits a real clock: node:child_process is mocked (execFile answers the
  * probe, exec and spawn hand back fake children) and vitest's fake timers
