@@ -27,7 +27,7 @@
  * the require fallback in the mount functions.
  * @module dsh-plugin-local-infer/client/plugin
  */
-import { card } from "./Card.js";
+import { card } from "./render/03-layouts/Card.js";
 import { orchestratorCard } from "./OrchestratorCard.js";
 import { orchestratorRouteExists, routeExists } from "./api/routes.js";
 import { setPrimitivesModule } from "./render/primitives-seam.js";

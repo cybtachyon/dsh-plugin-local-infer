@@ -29,7 +29,7 @@
  */
 
 import type { Context } from '@deepseek-ai/cordis'
-import { card } from './Card.tsx'
+import { card } from './render/03-layouts/Card.tsx'
 import { orchestratorCard } from './OrchestratorCard.tsx'
 import { orchestratorRouteExists, routeExists } from './api/routes.ts'
 import { type LocaleRef, type LocaleService } from './render/locale.ts'

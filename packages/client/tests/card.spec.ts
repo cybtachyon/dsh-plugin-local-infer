@@ -1,7 +1,7 @@
 import * as reactModule from 'react'
 import type { DepsModel, LocalInferSummary } from 'dsh-plugin-local-infer/ui'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { card } from '../src/Card.tsx'
+import { card } from '../src/render/03-layouts/Card.tsx'
 import type { LocaleRef } from '../src/render/locale.ts'
 import {
   setReactModule,
@@ -470,7 +470,7 @@ beforeAll(() => {
   setReactModule(reactModule as unknown as ReactLike)
 })
 
-describe('the card composer (src/Card.tsx)', () => {
+describe('the card composer (src/render/03-layouts/Card.tsx)', () => {
   it('the card factory returns a component', () => {
     const Component = card(null, localeRef('en'), null)
     expect(typeof Component).toBe('function')

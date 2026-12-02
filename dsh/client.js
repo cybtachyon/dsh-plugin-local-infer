@@ -120,19 +120,6 @@ var PRIMARY_BUTTON = {
 };
 var SUDO_STATE_LABEL_COLOR = "var(--dsw-alias-state-warn-primary, " + TOKEN_LABEL_WARNING + ")";
 
-// packages/client/src/styles.ts
-var CARD_STYLE = {
-  border: "0.5px solid var(--dsw-alias-settings-card-stroke, " + TOKEN_STROKE + ")",
-  borderRadius: TOKEN_RADIUS_XL,
-  background: "var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))",
-  padding: 16,
-  display: "flex",
-  flexDirection: "column",
-  gap: 12,
-  fontSize: 13,
-  color: TOKEN_LABEL_PRIMARY
-};
-
 // packages/client/src/machine/launch.ts
 var LAUNCH_PHASE_STATES = ["prereqs", "download", "build", "launch"];
 var LAUNCH_HEALTH_DEADLINE_MS = 15e4;
@@ -4087,7 +4074,18 @@ function performDownload(store, t) {
   });
 }
 
-// packages/client/src/Card.tsx
+// packages/client/src/render/03-layouts/Card.tsx
+var CARD_STYLE = {
+  border: "0.5px solid var(--dsw-alias-settings-card-stroke, " + TOKEN_STROKE + ")",
+  borderRadius: TOKEN_RADIUS_XL,
+  background: "var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))",
+  padding: 16,
+  display: "flex",
+  flexDirection: "column",
+  gap: 12,
+  fontSize: 13,
+  color: TOKEN_LABEL_PRIMARY
+};
 function card(_react, localeRef, _primitives) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
   return function Card() {

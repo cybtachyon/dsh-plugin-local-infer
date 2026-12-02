@@ -17,3 +17,12 @@ packages/client/tests/plugin.spec.ts` green; `pnpm build` output committed.
 **Follow-up (from TASK-004 review):** a bare `borderRadius: 6` is read by five files with no shared
 name. This task moves its owner's site; a later tier refactor task (008, 015, or 019) promotes it to
 a named radius token in `00-global/tokens.ts` if two or more final-tier owners remain.
+
+**Follow-up (from TASK-016):** the layout keeps three composition derivations that a later pass may
+hand down: the `engineEntry`/`buildModes`/`buildMode` resolution and the `modelItems` build feeding
+the `LabeledSelect` props (each derived once, no duplicate owner today), and the download-cell
+status-note text concatenation (`downloaded`/`downloadFailed` plus the detail clause) rendered beside
+`ModelStatusRow`. TASK-019 decides whether either folds into a component.
+
+**Follow-up (from TASK-016):** `OrchestratorCard.tsx` reads `CARD_STYLE` from `03-layouts/Card.tsx`
+until TASK-017 moves it into the tier, where the import becomes a sibling read.

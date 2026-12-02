@@ -20,12 +20,15 @@
  * 308/310). The card owns the store
  * binding, the field-edit callbacks (the draft edits and the debounced
  * re-price), and the action wiring (the save, discard, register, unregister,
- * launch, stop, download, and chat-template drivers).
- * @module dsh-plugin-local-infer/client/Card
+ * launch, stop, download, and chat-template drivers). The card frame style
+ * (CARD_STYLE) is declared here, in the layout tier; the Orchestrator card
+ * reads it from this module.
+ * @module dsh-plugin-local-infer/client/render/03-layouts/Card
  */
-import type { ReactNode } from 'react';
-import { type PrimitivesModule } from './render/primitives-seam.ts';
-import { type LocaleRef } from './render/locale.ts';
+import type { CSSProperties, ReactNode } from 'react';
+import { type PrimitivesModule } from '../primitives-seam.ts';
+import { type LocaleRef } from '../locale.ts';
+export declare const CARD_STYLE: CSSProperties;
 /**
  * card builds the browser card component factory. It has the same
  * (react, localeRef, primitives) shape as the placeholder the bootstrap used,

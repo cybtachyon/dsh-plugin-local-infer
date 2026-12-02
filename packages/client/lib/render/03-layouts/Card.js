@@ -20,45 +20,63 @@
  * 308/310). The card owns the store
  * binding, the field-edit callbacks (the draft edits and the debounced
  * re-price), and the action wiring (the save, discard, register, unregister,
- * launch, stop, download, and chat-template drivers).
- * @module dsh-plugin-local-infer/client/Card
+ * launch, stop, download, and chat-template drivers). The card frame style
+ * (CARD_STYLE) is declared here, in the layout tier; the Orchestrator card
+ * reads it from this module.
+ * @module dsh-plugin-local-infer/client/render/03-layouts/Card
  */
-import { CARD_STYLE } from "./styles.js";
-import { Keyframes } from "./render/00-global/keyframes.js";
-import { labels } from "./text.js";
-import { renderCheckbox } from "./render/01-atoms/Checkbox.js";
-import { CardHeader } from "./render/02-components/CardHeader.js";
-import { ChatTemplateStatusRow } from "./render/02-components/ChatTemplateStatusRow.js";
-import { CustomArgsPanel } from "./render/02-components/CustomArgsPanel.js";
-import { DepsPanel } from "./render/02-components/DepsPanel.js";
-import { EnginePlatformSection } from "./render/02-components/EnginePlatformSection.js";
-import { Footer } from "./render/02-components/Footer.js";
-import { FormSections } from "./render/02-components/FormSections.js";
-import { GuidelineBanner } from "./render/02-components/GuidelineBanner.js";
-import { LabeledSelect } from "./render/02-components/LabeledSelect.js";
-import { LifecycleControl } from "./render/02-components/LifecycleControl.js";
-import { LoadingNotice } from "./render/02-components/LoadingNotice.js";
-import { LogsPanel } from "./render/02-components/LogsPanel.js";
-import { MeasureHint } from "./render/02-components/MeasureHint.js";
-import { Meter } from "./render/02-components/Meter.js";
-import { ModelDirectoryRow } from "./render/02-components/ModelDirectoryRow.js";
-import { ModelStatusRow } from "./render/02-components/ModelStatusRow.js";
-import { ProviderList } from "./render/02-components/ProviderList.js";
-import { RegisterRow } from "./render/02-components/RegisterRow.js";
-import { StatusNote } from "./render/02-components/StatusNote.js";
-import { UnsureBanner } from "./render/02-components/UnsureBanner.js";
-import { VerdictBanner } from "./render/02-components/VerdictBanner.js";
-import { useChatTemplateAutoDownload } from "./render/02-components/useChatTemplateAutoDownload.js";
-import { localeStores } from "./render/locale.js";
-import { react } from "./render/react.js";
-import { useCardStore } from "./store/useCardStore.js";
-import { deriveLifecycleControl, deriveProviderFormMode } from "./store/derive.js";
-import { repriceAll } from "./store/deps.js";
-import { retargetRunLogs } from "./store/logs-stream.js";
-import { openEntryLogs, performDraftLaunch, performDraftStop, performEntryLaunch, performEntryStop, } from "./store/providers.js";
-import { performDiscard, performDownload, performRegister, performSave, performUnregister, } from "./store/actions.js";
-import { performGetCancel } from "./store/deps.js";
-import { downloadTemplate } from "./store/template.js";
+import { TOKEN_LABEL_PRIMARY, TOKEN_RADIUS_XL, TOKEN_STROKE } from "../00-global/tokens.js";
+import { Keyframes } from "../00-global/keyframes.js";
+import { labels } from "../../text.js";
+import { renderCheckbox } from "../01-atoms/Checkbox.js";
+import { CardHeader } from "../02-components/CardHeader.js";
+import { ChatTemplateStatusRow } from "../02-components/ChatTemplateStatusRow.js";
+import { CustomArgsPanel } from "../02-components/CustomArgsPanel.js";
+import { DepsPanel } from "../02-components/DepsPanel.js";
+import { EnginePlatformSection } from "../02-components/EnginePlatformSection.js";
+import { Footer } from "../02-components/Footer.js";
+import { FormSections } from "../02-components/FormSections.js";
+import { GuidelineBanner } from "../02-components/GuidelineBanner.js";
+import { LabeledSelect } from "../02-components/LabeledSelect.js";
+import { LifecycleControl } from "../02-components/LifecycleControl.js";
+import { LoadingNotice } from "../02-components/LoadingNotice.js";
+import { LogsPanel } from "../02-components/LogsPanel.js";
+import { MeasureHint } from "../02-components/MeasureHint.js";
+import { Meter } from "../02-components/Meter.js";
+import { ModelDirectoryRow } from "../02-components/ModelDirectoryRow.js";
+import { ModelStatusRow } from "../02-components/ModelStatusRow.js";
+import { ProviderList } from "../02-components/ProviderList.js";
+import { RegisterRow } from "../02-components/RegisterRow.js";
+import { StatusNote } from "../02-components/StatusNote.js";
+import { UnsureBanner } from "../02-components/UnsureBanner.js";
+import { VerdictBanner } from "../02-components/VerdictBanner.js";
+import { useChatTemplateAutoDownload } from "../02-components/useChatTemplateAutoDownload.js";
+import { localeStores } from "../locale.js";
+import { react } from "../react.js";
+import { useCardStore } from "../../store/useCardStore.js";
+import { deriveLifecycleControl, deriveProviderFormMode } from "../../store/derive.js";
+import { repriceAll } from "../../store/deps.js";
+import { retargetRunLogs } from "../../store/logs-stream.js";
+import { openEntryLogs, performDraftLaunch, performDraftStop, performEntryLaunch, performEntryStop, } from "../../store/providers.js";
+import { performDiscard, performDownload, performRegister, performSave, performUnregister, } from "../../store/actions.js";
+import { performGetCancel } from "../../store/deps.js";
+import { downloadTemplate } from "../../store/template.js";
+// The card frame reads the DSH settings-card tokens the Plugins page
+// cards use (0.5px stroke, xl radius, the settings-card fill), so the
+// bundle's config card sits in the page with the inventory cards. The
+// legacy tokens stay as fallbacks for a host without the settings-card
+// family.
+export const CARD_STYLE = {
+    border: '0.5px solid var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')',
+    borderRadius: TOKEN_RADIUS_XL,
+    background: 'var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))',
+    padding: 16,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+    fontSize: 13,
+    color: TOKEN_LABEL_PRIMARY,
+};
 /**
  * card builds the browser card component factory. It has the same
  * (react, localeRef, primitives) shape as the placeholder the bootstrap used,

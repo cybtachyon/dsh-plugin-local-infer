@@ -17,7 +17,7 @@
  * not the host form.
  * @module dsh-plugin-local-infer/client/OrchestratorCard
  */
-import { CARD_STYLE } from "./styles.js";
+import { CARD_STYLE } from "./render/03-layouts/Card.js";
 import { FOOTER_STYLE } from "./render/02-components/Footer.js";
 import { labels } from "./text.js";
 import { renderButton } from "./render/primitives.js";

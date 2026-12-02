@@ -20,62 +20,82 @@
  * 308/310). The card owns the store
  * binding, the field-edit callbacks (the draft edits and the debounced
  * re-price), and the action wiring (the save, discard, register, unregister,
- * launch, stop, download, and chat-template drivers).
- * @module dsh-plugin-local-infer/client/Card
+ * launch, stop, download, and chat-template drivers). The card frame style
+ * (CARD_STYLE) is declared here, in the layout tier; the Orchestrator card
+ * reads it from this module.
+ * @module dsh-plugin-local-infer/client/render/03-layouts/Card
  */
 
-import type { ReactNode } from 'react'
-import { CARD_STYLE } from './styles.ts'
-import { Keyframes } from './render/00-global/keyframes.ts'
-import { labels } from './text.ts'
-import { renderCheckbox } from './render/01-atoms/Checkbox.tsx'
-import { CardHeader } from './render/02-components/CardHeader.tsx'
-import { ChatTemplateStatusRow } from './render/02-components/ChatTemplateStatusRow.tsx'
-import { CustomArgsPanel } from './render/02-components/CustomArgsPanel.tsx'
-import { DepsPanel } from './render/02-components/DepsPanel.tsx'
-import { EnginePlatformSection } from './render/02-components/EnginePlatformSection.tsx'
-import type { OnValue } from './render/02-components/Field.tsx'
-import { Footer } from './render/02-components/Footer.tsx'
-import { FormSections } from './render/02-components/FormSections.tsx'
-import { GuidelineBanner } from './render/02-components/GuidelineBanner.tsx'
-import { LabeledSelect } from './render/02-components/LabeledSelect.tsx'
-import { LifecycleControl } from './render/02-components/LifecycleControl.tsx'
-import { LoadingNotice } from './render/02-components/LoadingNotice.tsx'
-import { LogsPanel } from './render/02-components/LogsPanel.tsx'
-import { MeasureHint } from './render/02-components/MeasureHint.tsx'
-import { Meter } from './render/02-components/Meter.tsx'
-import { ModelDirectoryRow } from './render/02-components/ModelDirectoryRow.tsx'
-import { ModelStatusRow } from './render/02-components/ModelStatusRow.tsx'
-import { ProviderList } from './render/02-components/ProviderList.tsx'
-import { RegisterRow } from './render/02-components/RegisterRow.tsx'
-import { StatusNote } from './render/02-components/StatusNote.tsx'
-import { UnsureBanner } from './render/02-components/UnsureBanner.tsx'
-import { VerdictBanner } from './render/02-components/VerdictBanner.tsx'
-import { useChatTemplateAutoDownload } from './render/02-components/useChatTemplateAutoDownload.ts'
-import { type PrimitivesModule } from './render/primitives-seam.ts'
-import { localeStores, type LocaleRef } from './render/locale.ts'
-import { react } from './render/react.ts'
-import { useCardStore } from './store/useCardStore.ts'
-import type { CardDraft } from './store/types.ts'
-import { deriveLifecycleControl, deriveProviderFormMode } from './store/derive.ts'
-import { repriceAll } from './store/deps.ts'
-import { retargetRunLogs } from './store/logs-stream.ts'
+import type { CSSProperties, ReactNode } from 'react'
+import { TOKEN_LABEL_PRIMARY, TOKEN_RADIUS_XL, TOKEN_STROKE } from '../00-global/tokens.ts'
+import { Keyframes } from '../00-global/keyframes.ts'
+import { labels } from '../../text.ts'
+import { renderCheckbox } from '../01-atoms/Checkbox.tsx'
+import { CardHeader } from '../02-components/CardHeader.tsx'
+import { ChatTemplateStatusRow } from '../02-components/ChatTemplateStatusRow.tsx'
+import { CustomArgsPanel } from '../02-components/CustomArgsPanel.tsx'
+import { DepsPanel } from '../02-components/DepsPanel.tsx'
+import { EnginePlatformSection } from '../02-components/EnginePlatformSection.tsx'
+import type { OnValue } from '../02-components/Field.tsx'
+import { Footer } from '../02-components/Footer.tsx'
+import { FormSections } from '../02-components/FormSections.tsx'
+import { GuidelineBanner } from '../02-components/GuidelineBanner.tsx'
+import { LabeledSelect } from '../02-components/LabeledSelect.tsx'
+import { LifecycleControl } from '../02-components/LifecycleControl.tsx'
+import { LoadingNotice } from '../02-components/LoadingNotice.tsx'
+import { LogsPanel } from '../02-components/LogsPanel.tsx'
+import { MeasureHint } from '../02-components/MeasureHint.tsx'
+import { Meter } from '../02-components/Meter.tsx'
+import { ModelDirectoryRow } from '../02-components/ModelDirectoryRow.tsx'
+import { ModelStatusRow } from '../02-components/ModelStatusRow.tsx'
+import { ProviderList } from '../02-components/ProviderList.tsx'
+import { RegisterRow } from '../02-components/RegisterRow.tsx'
+import { StatusNote } from '../02-components/StatusNote.tsx'
+import { UnsureBanner } from '../02-components/UnsureBanner.tsx'
+import { VerdictBanner } from '../02-components/VerdictBanner.tsx'
+import { useChatTemplateAutoDownload } from '../02-components/useChatTemplateAutoDownload.ts'
+import { type PrimitivesModule } from '../primitives-seam.ts'
+import { localeStores, type LocaleRef } from '../locale.ts'
+import { react } from '../react.ts'
+import { useCardStore } from '../../store/useCardStore.ts'
+import type { CardDraft } from '../../store/types.ts'
+import { deriveLifecycleControl, deriveProviderFormMode } from '../../store/derive.ts'
+import { repriceAll } from '../../store/deps.ts'
+import { retargetRunLogs } from '../../store/logs-stream.ts'
 import {
   openEntryLogs,
   performDraftLaunch,
   performDraftStop,
   performEntryLaunch,
   performEntryStop,
-} from './store/providers.ts'
+} from '../../store/providers.ts'
 import {
   performDiscard,
   performDownload,
   performRegister,
   performSave,
   performUnregister,
-} from './store/actions.ts'
-import { performGetCancel } from './store/deps.ts'
-import { downloadTemplate } from './store/template.ts'
+} from '../../store/actions.ts'
+import { performGetCancel } from '../../store/deps.ts'
+import { downloadTemplate } from '../../store/template.ts'
+
+// The card frame reads the DSH settings-card tokens the Plugins page
+// cards use (0.5px stroke, xl radius, the settings-card fill), so the
+// bundle's config card sits in the page with the inventory cards. The
+// legacy tokens stay as fallbacks for a host without the settings-card
+// family.
+export const CARD_STYLE: CSSProperties = {
+  border: '0.5px solid var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')',
+  borderRadius: TOKEN_RADIUS_XL,
+  background:
+    'var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))',
+  padding: 16,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 12,
+  fontSize: 13,
+  color: TOKEN_LABEL_PRIMARY,
+}
 
 /**
  * card builds the browser card component factory. It has the same
