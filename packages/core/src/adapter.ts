@@ -638,8 +638,7 @@ export abstract class EngineAdapter {
    * healthUrl is the URL the health poll reads for an engine bound to a
    * port: loopback-only (`127.0.0.1`), never the wildcard interface, with
    * the engine's `/health` endpoint. renderLaunch stamps the result on the
-   * plan, so the plan's URL and the poll's URL are one spelling (the rule
-   * ten render branches used to carry, drift row 15).
+   * plan, so the plan's URL and the poll's URL are one spelling.
    */
   protected healthUrl(port: number): string {
     return `http://127.0.0.1:${port}/health`
@@ -675,8 +674,7 @@ export abstract class EngineAdapter {
    * containerName is the docker container a plan names for a port: the
    * `<engineId>-<port>` rule renderLaunch stamps onto the plan, and the
    * base stop signals the plan's name, so the launched container and the
-   * container the stop step targets are one spelling (the rule three render
-   * bodies used to carry, drift row 17).
+   * container the stop step targets are one spelling.
    */
   protected containerName(port: number): string {
     return `${this.id}-${port}`
@@ -1062,7 +1060,7 @@ export abstract class EngineAdapter {
     if (plan.kind === 'compose') {
       // The down head is gated on the plan kind, so an engine that never
       // renders a compose plan never runs one, and the stop keeps going to
-      // the handle kill or the pid tail below (finding 7's order).
+      // the handle kill or the pid tail below.
       await auditRun(this.host, formatComposeDownCommand(plan), log)
     }
     for (const command of this.stopCommands(plan)) {
