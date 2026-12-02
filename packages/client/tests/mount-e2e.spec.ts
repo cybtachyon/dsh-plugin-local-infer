@@ -626,3 +626,149 @@ describe('the DSH mount E2E (the Orchestrator card under real React)', () => {
     })
   })
 })
+
+// The per-chat view the session-mode routes answer: chat-1 has its own 'repo'
+// pick over the configured 'temp'.
+const SESSION_MODE_MODEL = {
+  sessionId: 'chat-1',
+  sessionMode: 'repo',
+  configuredMode: 'temp',
+  effectiveMode: 'repo',
+  injected: true,
+  orchestrationDir: '/repo/orchestration',
+  orchestrationDirOverride: '',
+}
+
+// installSessionModeRoutes stubs the fetch the composer seat drives: the
+// session-mode GET answers the chat's view (the caller's model), the save
+// POST answers the pick applied to it ('none' settles injected false with no
+// directory), the orchestrator probe answers 200 (the component is enabled),
+// and the summary probe 404s (only the orchestrator component is enabled in
+// this scenario).
+function installSessionModeRoutes(
+  getModel: Record<string, unknown> = SESSION_MODE_MODEL,
+): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn(
+    async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+      const url = String(input)
+      const path = url.split('?')[0]
+      if (path === '/local-infer/orchestrator' && init?.method !== 'POST') {
+        return json(ORCHESTRATOR_MODEL)
+      }
+      if (path === '/local-infer/orchestrator/session-mode' && init?.method !== 'POST') {
+        return json(getModel)
+      }
+      if (path === '/local-infer/orchestrator/session-mode/save') {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+        const mode = String(body.mode)
+        return json({
+          ...SESSION_MODE_MODEL,
+          sessionMode: mode,
+          effectiveMode: mode,
+          injected: mode !== 'none',
+          orchestrationDir: mode === 'none' ? '' : SESSION_MODE_MODEL.orchestrationDir,
+        })
+      }
+      return json({ error: 'no such route' }, 404)
+    },
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+
+// mountAndRenderSeat runs the bootstrap against the mocked host and mounts
+// the component the conversation.input.left registration carries, with the
+// chat props the session-scoped slot hands it, the same way the shell's slot
+// host renders a composer entry for the active chat.
+async function mountAndRenderSeat(sessionId?: string): Promise<{
+  container: HTMLDivElement
+  root: Root
+}> {
+  const { ctx, registrations } = mockHost()
+  apply(ctx as Parameters<typeof apply>[0])
+  await flush()
+  const reg = registrations.find((entry) => entry.name === 'conversation.input.left')
+  expect(reg?.component).toBeTypeOf('function')
+  expect(reg?.id).toBe('local-infer-orchestration-mode')
+  expect(reg?.order).toBe(100)
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  await act(async () => {
+    root.render(
+      reactModule.createElement(
+        reg!.component as reactModule.FunctionComponent<{ sessionId?: string | undefined }>,
+        { sessionId },
+      ),
+    )
+    await flush()
+  })
+  return { container, root }
+}
+
+describe('the DSH mount E2E (the composer chat-mode seat under real React)', () => {
+  it('renders the chat pick with the four mode rows and posts a pick through the save route', async () => {
+    const fetchMock = installSessionModeRoutes()
+    const { container, root } = await mountAndRenderSeat('chat-1')
+    // The host seeds no primitives here, so the control renders its native
+    // select fallback: the four mode rows in the host's order, with this
+    // chat's own pick selected (over the configured mode the settings carry).
+    const select = container.querySelector('select') as HTMLSelectElement
+    expect(select).not.toBeNull()
+    expect(
+      Array.from(select.querySelectorAll('option')).map((option) => option.textContent),
+    ).toEqual([
+      TEXT.en.orchestratorModeNone,
+      TEXT.en.orchestratorModeRepo,
+      TEXT.en.orchestratorModeTemp,
+      TEXT.en.orchestratorModeOverride,
+    ])
+    expect(select.value).toBe('repo')
+    // Pick In Temp. The native setter bypasses React's select value tracker,
+    // the same way the orchestrator card's drop-down edit does.
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        window.HTMLSelectElement.prototype,
+        'value',
+      )!.set!
+      setter.call(select, 'temp')
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await flush()
+    })
+    const saveCall = fetchMock.mock.calls.find(
+      (call) => String(call[0]) === '/local-infer/orchestrator/session-mode/save',
+    )
+    expect(saveCall).toBeDefined()
+    expect(JSON.parse(String((saveCall![1] as RequestInit).body))).toEqual({
+      session: 'chat-1',
+      mode: 'temp',
+    })
+    // The save answer replaces the whole view: the seat now shows the pick.
+    expect(select.value).toBe('temp')
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('shows the mode selected in the plug-in settings for a chat with no pick of its own', async () => {
+    // The '' sentinel is the host's "no pick" answer for this chat.
+    installSessionModeRoutes({ ...SESSION_MODE_MODEL, sessionMode: '', effectiveMode: 'temp' })
+    const { container, root } = await mountAndRenderSeat('chat-1')
+    const select = container.querySelector('select') as HTMLSelectElement
+    expect(select).not.toBeNull()
+    expect(select.value).toBe('temp')
+    await act(async () => {
+      root.unmount()
+    })
+  })
+
+  it('renders nothing while no chat is seated, and mounts and unmounts cleanly', async () => {
+    installSessionModeRoutes()
+    const { container, root } = await mountAndRenderSeat()
+    // No chat to read or pick for, so the composer shows no chip.
+    expect(container.innerHTML).toBe('')
+    await act(async () => {
+      root.unmount()
+    })
+  })
+})

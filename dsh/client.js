@@ -37,6 +37,7 @@ var TOKEN_LABEL_PRIMARY = "var(--dsw-alias-label-primary, rgba(0,0,0,0.85))";
 var TOKEN_LABEL_PRIMARY_INHERIT = "var(--dsw-alias-label-primary, inherit)";
 var TOKEN_LABEL_SECONDARY = "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))";
 var TOKEN_LABEL_TERTIARY = "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))";
+var TOKEN_LABEL_DIMMED = "var(--dsw-alias-label-dimmed, rgba(127,127,127,0.45))";
 var TOKEN_LABEL_ERROR = "var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #ff3b30))";
 var TOKEN_LABEL_WARNING = "var(--dsw-alias-state-warn-primary, var(--dsw-alias-label-warning, #ff9f0a))";
 var TOKEN_LABEL_SUCCESS = "var(--dsw-alias-state-success-primary, var(--dsw-alias-label-success, #34c38f))";
@@ -56,6 +57,7 @@ var TOKEN_FILL_CARD = "var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-la
 var TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, " + TOKEN_BG_TERTIARY + ")";
 var TOKEN_FONT_MONO = "var(--dsh-font-family-code, var(--dsh-font-family-code-default, ui-monospace, monospace))";
 var TOKEN_RADIUS_MD = "var(--dsw-radius-md, 8px)";
+var TOKEN_RADIUS_SM = "var(--dsw-radius-sm, 6px)";
 var TOKEN_RADIUS_XL = "var(--dsw-radius-xl, 12px)";
 var TOKEN_FOCUS_RING_WIDTH = "var(--dsw-focus-ring-width, 2px)";
 var TOKEN_FOCUS_RING_COLOR = "var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #0a84ff))";
@@ -1425,6 +1427,19 @@ function fetchOrchestrator() {
 }
 function postOrchestratorSave(request) {
   return postJson("/local-infer/orchestrator/save", request);
+}
+function fetchOrchestratorSessionMode(sessionId) {
+  const params = new URLSearchParams();
+  params.set("session", sessionId);
+  return getJson(
+    "/local-infer/orchestrator/session-mode?" + params.toString()
+  );
+}
+function postOrchestratorSessionMode(request) {
+  return postJson(
+    "/local-infer/orchestrator/session-mode/save",
+    request
+  );
 }
 
 // packages/client/src/store/abort.ts
@@ -4609,9 +4624,217 @@ function orchestratorCard(_react, localeRef) {
   };
 }
 
+// packages/client/src/render/01-atoms/IconSelectPill.tsx
+var STYLE_ELEMENT_ID2 = "dsh-local-infer-icon-select-styles";
+var TRIGGER_CLASS = "dsh-li-icon-select-trigger";
+var ICON_CLASS = "dsh-li-icon-select-icon";
+var LABEL_CLASS = "dsh-li-icon-select-label";
+var QUIET_CLASS = "dsh-li-icon-select-quiet";
+var CHEVRON_CLASS = "dsh-li-icon-select-chevron";
+var CHEVRON_OPEN_CLASS = "dsh-li-icon-select-chevron-open";
+function injectStyles2() {
+  if (typeof document === "undefined" || document.getElementById(STYLE_ELEMENT_ID2)) {
+    return;
+  }
+  const style = document.createElement("style");
+  style.id = STYLE_ELEMENT_ID2;
+  style.textContent = [
+    ".dsh-li-icon-select-trigger{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px 0 8px;border:none;outline:none;background:transparent;cursor:pointer;min-width:0;max-width:220px;border-radius:" + TOKEN_RADIUS_SM + ";color:" + TOKEN_LABEL_SECONDARY + ";font:inherit;font-size:13px;font-weight:500;line-height:20px}",
+    ".dsh-li-icon-select-trigger:hover:not(:disabled){background:" + TOKEN_BG_HOVER + "}",
+    // The host trigger carries the ring as a box-shadow (the row already owns
+    // the outline slot), the same chain as the primitives' focus ring.
+    ".dsh-li-icon-select-trigger:focus-visible{box-shadow:0 0 0 " + TOKEN_FOCUS_RING_WIDTH + " " + TOKEN_FOCUS_RING_COLOR + "}",
+    ".dsh-li-icon-select-trigger:disabled{cursor:default}",
+    ".dsh-li-icon-select-quiet{color:" + TOKEN_LABEL_DIMMED + "}",
+    // The 14 px glyph box the host's icon artwork is drawn into.
+    "." + ICON_CLASS + "{flex:none;display:inline-flex}",
+    "." + ICON_CLASS + " svg{width:14px;height:14px}",
+    // The ellipsis guard: a long option label truncates instead of pushing
+    // the chevron out of the composer row.
+    "." + LABEL_CLASS + "{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".dsh-li-icon-select-chevron{flex:none;display:inline-flex;color:" + TOKEN_LABEL_TERTIARY + ";transition:transform .12s}",
+    "." + CHEVRON_OPEN_CLASS + "{transform:rotate(180deg)}",
+    // The narrow-row collapse. The composer row is the container, not an
+    // ancestor this atom owns: the host's InputBar .row declares
+    // container-type: inline-size, so the same 460 px threshold the
+    // permission control queries applies to this plugin entry seated in that
+    // row. :has() is the guard that keeps the label: with no glyph rendered
+    // (a host seed without the icon) the trigger has no icon child to test,
+    // so the label stays and the control keeps its text.
+    "@container (width<=460px){." + TRIGGER_CLASS + ":has(." + ICON_CLASS + ") ." + LABEL_CLASS + "{display:none}}"
+  ].join("\n");
+  document.head.appendChild(style);
+}
+function IconSelectPill(props) {
+  injectStyles2();
+  const [open, setOpen] = react.useState(false);
+  const trigger = /* @__PURE__ */ react.createElement(
+    "button",
+    {
+      type: "button",
+      className: TRIGGER_CLASS + (props.quiet ? " " + QUIET_CLASS : ""),
+      "aria-label": props.ariaLabel,
+      title: props.title,
+      disabled: props.disabled,
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      onClick: () => {
+        if (!props.disabled) {
+          setOpen(!open);
+        }
+      }
+    },
+    props.Glyph ? /* @__PURE__ */ react.createElement("span", { className: ICON_CLASS, "aria-hidden": "true" }, /* @__PURE__ */ react.createElement(props.Glyph, null)) : null,
+    /* @__PURE__ */ react.createElement("span", { className: LABEL_CLASS }, props.label),
+    props.Chevron ? /* @__PURE__ */ react.createElement(
+      "span",
+      {
+        className: CHEVRON_CLASS + (open ? " " + CHEVRON_OPEN_CLASS : ""),
+        "aria-hidden": "true"
+      },
+      /* @__PURE__ */ react.createElement(props.Chevron, null)
+    ) : null
+  );
+  return /* @__PURE__ */ react.createElement(
+    props.Menu,
+    {
+      open,
+      onClose: () => {
+        setOpen(false);
+      },
+      items: props.items.map((item) => ({
+        id: item.id,
+        label: item.label,
+        // A row carries its own glyph only when one was supplied: the Menu
+        // reads `icon` as a ReactNode, so an absent glyph must stay absent
+        // rather than become a null icon slot.
+        ...item.Glyph !== void 0 ? { icon: /* @__PURE__ */ react.createElement(item.Glyph, null) } : {}
+      })),
+      selectedId: props.selectedId,
+      onSelect: (id) => {
+        props.onSelect(id);
+        setOpen(false);
+      },
+      side: "top",
+      portal: true,
+      anchor: trigger
+    }
+  );
+}
+
+// packages/client/src/render/03-layouts/OrchestrationModeControl.tsx
+var MODE_ROWS = [
+  { id: "none", labelKey: "orchestratorModeNone", glyph: "IconCloseCircleFillRegular" },
+  { id: "repo", labelKey: "orchestratorModeRepo", glyph: "IconBranchOutlineRegular" },
+  { id: "temp", labelKey: "orchestratorModeTemp", glyph: "IconClockOutlineRegular" },
+  {
+    id: "override",
+    labelKey: "orchestratorModeOverride",
+    glyph: "IconFolderOpenOutlineRegular"
+  }
+];
+function orchestrationModeControl(_react, localeRef) {
+  const { subscribeLocale, readLocale } = localeStores(localeRef);
+  return function OrchestrationModeControl(props) {
+    const active2 = react.useSyncExternalStore(subscribeLocale, readLocale, readLocale);
+    const t = labels(active2);
+    const sessionId = props.sessionId;
+    const [model, setModel] = react.useState(null);
+    const [pending, setPending] = react.useState(null);
+    const epochRef = react.useRef(0);
+    react.useEffect(() => {
+      if (sessionId === void 0) {
+        return;
+      }
+      const epoch = epochRef.current += 1;
+      fetchOrchestratorSessionMode(sessionId).then(
+        (fresh) => {
+          if (epochRef.current === epoch) {
+            setModel(fresh);
+            setPending(null);
+          }
+        },
+        (error) => {
+          if (epochRef.current !== epoch) {
+            return;
+          }
+          console.error(`[local-infer] orchestrator session mode read failed: ${error}`);
+        }
+      );
+      return () => {
+        epochRef.current += 1;
+      };
+    }, [sessionId]);
+    const settled = model !== null && model.sessionId === sessionId ? model : null;
+    if (sessionId === void 0 || settled === null) {
+      return null;
+    }
+    const items = MODE_ROWS.map((row) => ({
+      id: row.id,
+      label: t[row.labelKey],
+      Glyph: getPrimitivesComponent(row.glyph) ?? void 0
+    }));
+    const pendingMode = pending !== null && pending.session === sessionId ? pending.mode : null;
+    const noPickOfOwn = settled.sessionMode === "";
+    const shownMode = pendingMode ?? (noPickOfOwn ? settled.configuredMode : settled.sessionMode);
+    const shown = items.find((item) => item.id === shownMode);
+    const shownLabel = shown === void 0 ? shownMode : shown.label;
+    const shownFromSettings = pendingMode === null && noPickOfOwn;
+    const onPick = (mode) => {
+      const epoch = epochRef.current;
+      setPending({ session: sessionId, mode });
+      postOrchestratorSessionMode({ session: sessionId, mode }).then(
+        (fresh) => {
+          if (epochRef.current === epoch) {
+            setModel(fresh);
+            setPending(null);
+          }
+        },
+        (error) => {
+          if (epochRef.current !== epoch) {
+            return;
+          }
+          setPending(null);
+          console.error(`[local-infer] orchestrator session mode save failed: ${error}`);
+        }
+      );
+    };
+    const title = settled.injected ? t.orchestratorModeDirNote + " " + settled.orchestrationDir + (shownFromSettings ? " " + t.orchestratorModeFromSettings : "") : t.orchestratorModeOffNote;
+    const Menu = getPrimitivesComponent("Menu");
+    if (Menu === null) {
+      return renderSelect({
+        value: shownMode,
+        label: shownLabel,
+        items,
+        onSelect: onPick,
+        disabled: pendingMode !== null
+      });
+    }
+    return react.createElement(IconSelectPill, {
+      Menu,
+      Chevron: getPrimitivesComponent("IconChevronDownOutlineRegular") ?? void 0,
+      Glyph: shown === void 0 ? void 0 : shown.Glyph,
+      items,
+      selectedId: shownMode,
+      label: shownLabel,
+      // The trigger names itself after the shown option, the way the
+      // permission control's trigger does.
+      ariaLabel: t.orchestratorModeAria + ": " + shownLabel,
+      title,
+      disabled: pendingMode !== null,
+      // The dimmed trigger is the host's own answer: injected false means
+      // this chat gets no Orchestrator instructions at all.
+      quiet: !settled.injected,
+      onSelect: onPick
+    });
+  };
+}
+
 // packages/client/src/plugin.ts
 var PACKAGE_NAME = "dsh-plugin-local-infer";
 var ORCHESTRATOR_ROW_CONFIG_KEY = PACKAGE_NAME + "#local-infer-orchestrator";
+var COMPOSER_LEFT_SLOT = "conversation.input.left";
+var ORCHESTRATION_MODE_CONTROL_ID = "local-infer-orchestration-mode";
 function registerCard(ctx) {
   if (typeof ctx.inject !== "function") {
     return;
@@ -4634,6 +4857,7 @@ function registerCard(ctx) {
     });
     mountWhenRouteExists("orchestrator settings card", orchestratorRouteExists, () => {
       mountOrchestratorCard(scope, localeRef);
+      mountOrchestrationModeControl(scope, localeRef);
     });
   });
 }
@@ -4684,6 +4908,16 @@ function mountOrchestratorCard(ctx, localeRef) {
     ctx.slots.register(
       { name: "plugins.row.config", key: ORCHESTRATOR_ROW_CONFIG_KEY },
       Card
+    );
+  });
+}
+function mountOrchestrationModeControl(ctx, localeRef) {
+  const modules = requireRuntimeModules();
+  const Control = orchestrationModeControl(modules.react, localeRef);
+  ctx.slots.inject(COMPOSER_LEFT_SLOT, () => {
+    ctx.slots.register(
+      { name: COMPOSER_LEFT_SLOT, id: ORCHESTRATION_MODE_CONTROL_ID, order: 100 },
+      Control
     );
   });
 }

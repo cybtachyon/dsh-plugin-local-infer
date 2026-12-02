@@ -1,6 +1,6 @@
 /**
  * The browser card bootstrap: apply, registerCard, mountWhenRouteExists,
- * mountCard, and mountOrchestratorCard.
+ * mountCard, mountOrchestratorCard, and mountOrchestrationModeControl.
  *
  * dsh web users have no terminal, so the local-inference config (engine,
  * model, parameters) had no way in from the browser. The card is contributed
@@ -11,13 +11,18 @@
  * /local-infer/save), which owns ~/.dsh/local-infer/config.json, so the
  * browser never sees a value it did not store.
  *
- * The Orchestrator card is a second, independent mount: it is probed on its
- * own route (GET /local-infer/orchestrator, mounted only while the
- * disabled-by-default orchestrator component row is enabled) and registered
- * into the `plugins.row.config` slot under the
+ * The Orchestrator half is two registrations behind one probe: the component
+ * is probed on its own route (GET /local-infer/orchestrator, mounted only
+ * while the disabled-by-default orchestrator component row is enabled), and
+ * the probe answers exactly when the component is enabled, so it keeps the
+ * card, the composer seat, and the component's enablement in lockstep. The
+ * card registers into the `plugins.row.config` slot under the
  * `dsh-plugin-local-infer#local-infer-orchestrator` key, the configuration
- * cell of that row. It shares the card's runtime-externals resolution but
- * not its store, its routes, or its slot.
+ * cell of that row; the seat registers the per-chat mode control into the
+ * session-scoped `conversation.input.left` list, the compact-control seat the
+ * host's InputBar renders beside the permission control. They share the
+ * card's runtime-externals resolution but not its store, its routes, or their
+ * slots.
  *
  * React and @deepseek-ai/dsh-client-ui-primitives come from the shell's
  * frozen platform module table (PLATFORM_MODULES), the same baseline every
@@ -29,6 +34,7 @@
  */
 import { card } from "./render/03-layouts/Card.js";
 import { orchestratorCard } from "./render/03-layouts/OrchestratorCard.js";
+import { orchestrationModeControl } from "./render/03-layouts/OrchestrationModeControl.js";
 import { orchestratorRouteExists, routeExists } from "./api/routes.js";
 import { setPrimitivesModule } from "./render/primitives-seam.js";
 import { setReactModule } from "./store/useCardStore.js";
@@ -43,6 +49,15 @@ const PACKAGE_NAME = 'dsh-plugin-local-infer';
 // one winner per cell, so a second card cannot share the Engine card's
 // cell; a component row's configuration lives in plugins.row.config.
 const ORCHESTRATOR_ROW_CONFIG_KEY = PACKAGE_NAME + '#local-infer-orchestrator';
+// The composer's compact-controls seat: the session-scoped list slot the
+// host's InputBar renders in the tool row right after the permission control,
+// so a registered entry lands beside it (the entry's standard props carry the
+// chat's sessionId, which is the key the control reads and picks for).
+const COMPOSER_LEFT_SLOT = 'conversation.input.left';
+// The seat's registration id. Slot entries are keyed by id, so the id is the
+// plugin's own: a shipped entry never collides with, and never replaces, a
+// host or another plugin's entry.
+const ORCHESTRATION_MODE_CONTROL_ID = 'local-infer-orchestration-mode';
 /**
  * registerCard wires the card into the host through the two optional seams,
  * each on its own scoped inject so a closure only runs where its service
@@ -71,13 +86,16 @@ function registerCard(ctx) {
         mountWhenRouteExists('settings card', routeExists, () => {
             mountCard(scope, localeRef);
         });
-        // The orchestrator card is probed on its own: its routes belong to the
+        // The orchestrator half is probed on its own: its routes belong to the
         // disabled-by-default orchestrator component row, and only an enabled
         // component mounts GET /local-infer/orchestrator, so the probe reads
         // the component's enablement. The ui row and the orchestrator row
-        // toggle independently, hence the separate probe.
+        // toggle independently, hence the separate probe. The composer seat
+        // rides this same probe: its routes belong to the same component, so
+        // one probe keeps card, seat, and enablement in lockstep.
         mountWhenRouteExists('orchestrator settings card', orchestratorRouteExists, () => {
             mountOrchestratorCard(scope, localeRef);
+            mountOrchestrationModeControl(scope, localeRef);
         });
     });
 }
@@ -169,6 +187,22 @@ function mountOrchestratorCard(ctx, localeRef) {
     const Card = orchestratorCard(modules.react, localeRef);
     ctx.slots.inject('plugins.row.config', () => {
         ctx.slots.register({ name: 'plugins.row.config', key: ORCHESTRATOR_ROW_CONFIG_KEY }, Card);
+    });
+}
+/**
+ * mountOrchestrationModeControl resolves the two runtime externals and
+ * registers the per-chat Orchestrator-mode control into the composer's
+ * `conversation.input.left` slot: the session-scoped list the host's InputBar
+ * renders in the tool row beside the permission control, whose standard entry
+ * props carry the chat's sessionId (the control reads and picks for that
+ * chat). The order follows the slot's documented example. A react-absent host
+ * rethrows to mountWhenRouteExists, which logs the skip line.
+ */
+function mountOrchestrationModeControl(ctx, localeRef) {
+    const modules = requireRuntimeModules();
+    const Control = orchestrationModeControl(modules.react, localeRef);
+    ctx.slots.inject(COMPOSER_LEFT_SLOT, () => {
+        ctx.slots.register({ name: COMPOSER_LEFT_SLOT, id: ORCHESTRATION_MODE_CONTROL_ID, order: 100 }, Control);
     });
 }
 /**

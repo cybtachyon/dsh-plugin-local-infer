@@ -173,18 +173,20 @@ describe('dsh/client.js browser carrier', () => {
     expect(slotNames).toEqual([])
   })
 
-  it('mounts both cards and registers every slot when both probes succeed', async () => {
+  it('mounts both cards and the composer seat, registering every slot, when both probes succeed', async () => {
     const { slotNames, ctx } = mountScope()
     stubFetch(200)
     loadPlugin().apply(ctx)
     // The mounts run in microtasks after their probes resolve; the main card
-    // probes first, so it registers first, and the Orchestrator card adds the
-    // plugins.row.config registration for its component row.
+    // probes first, so it registers first, and the enabled orchestrator
+    // component adds both of its registrations: the plugins.row.config card
+    // and the conversation.input.left composer seat.
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(slotNames).toEqual([
       'plugins.bundle.config',
       'settings.plugin.item',
       'plugins.row.config',
+      'conversation.input.left',
     ])
   })
 
@@ -194,8 +196,10 @@ describe('dsh/client.js browser carrier', () => {
     stubFetch(200)
     loadPlugin({ required }).apply(ctx)
     await new Promise((resolve) => setTimeout(resolve, 0))
-    // Both card mounts resolve the seed through the injected require.
+    // All three mounts (Engine card, Orchestrator card, composer seat)
+    // resolve the seed through the injected require.
     expect(required).toEqual([
+      '@deepseek-ai/dsh-client-ui-primitives',
       '@deepseek-ai/dsh-client-ui-primitives',
       '@deepseek-ai/dsh-client-ui-primitives',
     ])
@@ -210,6 +214,7 @@ describe('dsh/client.js browser carrier', () => {
       'plugins.bundle.config',
       'settings.plugin.item',
       'plugins.row.config',
+      'conversation.input.left',
     ])
   })
 })

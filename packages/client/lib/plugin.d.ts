@@ -1,6 +1,6 @@
 /**
  * The browser card bootstrap: apply, registerCard, mountWhenRouteExists,
- * mountCard, and mountOrchestratorCard.
+ * mountCard, mountOrchestratorCard, and mountOrchestrationModeControl.
  *
  * dsh web users have no terminal, so the local-inference config (engine,
  * model, parameters) had no way in from the browser. The card is contributed
@@ -11,13 +11,18 @@
  * /local-infer/save), which owns ~/.dsh/local-infer/config.json, so the
  * browser never sees a value it did not store.
  *
- * The Orchestrator card is a second, independent mount: it is probed on its
- * own route (GET /local-infer/orchestrator, mounted only while the
- * disabled-by-default orchestrator component row is enabled) and registered
- * into the `plugins.row.config` slot under the
+ * The Orchestrator half is two registrations behind one probe: the component
+ * is probed on its own route (GET /local-infer/orchestrator, mounted only
+ * while the disabled-by-default orchestrator component row is enabled), and
+ * the probe answers exactly when the component is enabled, so it keeps the
+ * card, the composer seat, and the component's enablement in lockstep. The
+ * card registers into the `plugins.row.config` slot under the
  * `dsh-plugin-local-infer#local-infer-orchestrator` key, the configuration
- * cell of that row. It shares the card's runtime-externals resolution but
- * not its store, its routes, or its slot.
+ * cell of that row; the seat registers the per-chat mode control into the
+ * session-scoped `conversation.input.left` list, the compact-control seat the
+ * host's InputBar renders beside the permission control. They share the
+ * card's runtime-externals resolution but not its store, its routes, or their
+ * slots.
  *
  * React and @deepseek-ai/dsh-client-ui-primitives come from the shell's
  * frozen platform module table (PLATFORM_MODULES), the same baseline every

@@ -50,3 +50,56 @@ host's permission control.
 
 - Depends on: TASK-009.
 - Gates: TASK-011, TASK-012.
+
+# Results
+
+- `packages/client/src/plugin.ts` adds the seat slot constant
+  `COMPOSER_LEFT_SLOT` (`conversation.input.left`) and the plugin's own
+  registration id `ORCHESTRATION_MODE_CONTROL_ID`
+  (`local-infer-orchestration-mode`) beside the existing constants, and
+  `mountOrchestrationModeControl` beside `mountOrchestratorCard`: it resolves
+  the two runtime externals, builds the control through
+  `orchestrationModeControl`, and registers `{ name, id, order: 100 }` inside
+  `ctx.slots.inject('conversation.input.left', ...)`. The order follows the
+  host's documented example for this slot (the
+  `dsh-cordis-client-runner` inspect declarations, which register a list
+  entry as `{ name, id, order: 100, label }`; the slot itself is a kind
+  `list`, scope `session` entry the host InputBar renders after the `.modes`
+  span holding permission and plan). A react-absent host keeps rethrowing
+  into `mountWhenRouteExists`, which logs the skip line.
+- The seat mounts inside the existing `mountWhenRouteExists('orchestrator
+  settings card', orchestratorRouteExists, ...)` callback, so one probe keeps
+  the card, the seat, and the component's enablement in lockstep; a disabled
+  component registers neither. The module doc comment now reads the
+  Orchestrator half as two registrations behind one probe.
+- `plugin.spec.ts`: with the orchestrator probe answering, the captured
+  registrations pin as the Engine card's pair plus `plugins.row.config` plus
+  `conversation.input.left`, and the seat registration carries its own id and
+  `order: 100`. A 404 probe and a rejecting probe pin the Engine card's two
+  alone (exact equality proves card and seat both absent). With the main
+  route absent, the two orchestrator-side entries still mount alone.
+- `mount-e2e.spec.ts` adds a third describe (3 cases) that mounts the
+  `conversation.input.left` registration's component through `createRoot`
+  with the chat props the session-scoped slot hands it (the registration's id
+  and order re-pin at the mount-path level): the primitives-free host draws
+  the native select with the four mode rows in host order and the chat's own
+  pick selected; picking In Temp posts `{ session: 'chat-1', mode: 'temp' }`
+  and the save answer settles the seat to the pick; a chat with no pick of
+  its own (the `''` sentinel) shows the configured mode; no seated chat
+  renders nothing. All cases ride mount, model-swap, pick, and unmount under
+  react-dom act, so a hook-count change would throw.
+- `carrier.spec.ts` (the built-artifact suite, outside the task's read list
+  but pinned to the same mounts): both slot-name arrays grow
+  `conversation.input.left`, and the primitives-seed require walk grows to
+  the three mounts.
+- Seen red before green, whole-change revert with the bundle rebuilt: three
+  plugin.spec, three carrier.spec, and all three mount-e2e seat cases fail
+  (9 failed / 19 passed). The 404 and rejection cases are absence pins that
+  pass both ways on their own; the positive exact-equality cases in the same
+  files carry the presence witness.
+- Gates: `pnpm build` clean, and the bundle grows 163282 to 172893 bytes:
+  the control enters the artifact, ending the tree-shake freshness condition
+  TASK-008 and TASK-009 recorded. `pnpm typecheck`, `pnpm typecheck:tests`,
+  and `pnpm lint` clean; `pnpm test` 104 files / 2067 tests passed;
+  `verify-emit` 776 artifacts intact.
+- No host file changed.

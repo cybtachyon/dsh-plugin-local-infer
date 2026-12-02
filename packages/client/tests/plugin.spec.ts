@@ -4,11 +4,13 @@ import { apply, inject } from 'dsh-plugin-local-infer/client'
 /**
  * The bootstrap source (plugin.ts) drives apply through the two optional
  * seams (the locale and slots scoped injects) and, on a successful route
- * probe, mounts the card into both slots. The orchestrator card rides a
+ * probe, mounts the card into both slots. The orchestrator half rides a
  * second, independent probe issued in the same slots inject: its route
  * belongs to the disabled-by-default orchestrator component row, and it
- * registers into plugins.row.config (the keyed plugins.bundle.config cell is
- * the Engine card's alone). This suite drives the source
+ * mounts two registrations behind that one probe (the card into
+ * plugins.row.config, the keyed plugins.bundle.config cell being the Engine
+ * card's alone, and the composer chat-mode control into
+ * conversation.input.left). This suite drives the source
  * directly: react resolves from the repo's devDependency (the DSH shell's
  * React 18), and the primitives seed is absent here, so its require falls
  * back to null and the card keeps its native controls. The carrier suite
@@ -138,6 +140,7 @@ describe('client bootstrap source (plugin.ts)', () => {
       'plugins.bundle.config',
       'settings.plugin.item',
       'plugins.row.config',
+      'conversation.input.left',
     ])
   })
 
@@ -165,59 +168,71 @@ describe('client bootstrap source (plugin.ts)', () => {
     ])
   })
 
-  it('registers the orchestrator card into plugins.row.config when its route exists', async () => {
+  it('registers the orchestrator card and the composer seat when its route exists', async () => {
     const registrations: unknown[] = []
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 200)
     apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    // The main card mounts first (its probe is issued first), then the
-    // orchestrator card into its own slot; the two cards never share a cell.
+    // The main card mounts first (its probe is issued first), then the two
+    // orchestrator registrations behind the one probe; the cards never share
+    // a cell, and the seat takes the composer's own list slot.
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
       'settings.plugin.item',
       'plugins.row.config',
+      'conversation.input.left',
     ])
     const rowReg = (registrations as { name: string; key?: string }[]).find(
       (r) => r.name === 'plugins.row.config',
     )
     expect(rowReg?.key).toBe('dsh-plugin-local-infer#local-infer-orchestrator')
+    // The seat carries the plugin's own id: slot entries key by id, and a
+    // shipped name must never replace another registrant's entry.
+    const seatReg = (registrations as { name: string; id?: string; order?: number }[]).find(
+      (r) => r.name === 'conversation.input.left',
+    )
+    expect(seatReg?.id).toBe('local-infer-orchestration-mode')
+    expect(seatReg?.order).toBe(100)
   })
 
-  it('skips the orchestrator card when its route 404s (component disabled)', async () => {
+  it('skips the orchestrator card and the composer seat when its route 404s (component disabled)', async () => {
     const registrations: unknown[] = []
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 404)
     apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
+    // Only the Engine card's two registrations: the disabled component
+    // contributes neither the settings card nor the composer seat.
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
       'settings.plugin.item',
     ])
   })
 
-  it('skips the orchestrator card when its probe hits a network failure', async () => {
+  it('skips the orchestrator card and the composer seat when its probe hits a network failure', async () => {
     const registrations: unknown[] = []
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(200, 0)
     apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
+    // A rejected probe reads as absent, so nothing orchestrator-side mounts.
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
       'settings.plugin.item',
     ])
   })
 
-  it('mounts the orchestrator card without the main card route (rows toggle independently)', async () => {
+  it('mounts the orchestrator card and seat without the main card route (rows toggle independently)', async () => {
     const registrations: unknown[] = []
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
     stubRoutes(404, 200)
     apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(names(registrations)).toEqual(['plugins.row.config'])
+    expect(names(registrations)).toEqual(['plugins.row.config', 'conversation.input.left'])
   })
 })
