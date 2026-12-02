@@ -37,8 +37,23 @@ Text-area help text (fixed by the request): `Supported tokens: {{orchestration-d
 - `pnpm build` first: the `tsconfig.tests.json` projects typecheck against the
   committed `lib/`, not `src/`. Run `node scripts/build-format.mjs` before
   staging if a forced tests-project build churned `lib/` newlines.
-- `packages/orchestrator/lib/**` and `dsh/client.js` are tracked; commit the
-  regenerated emit with the source change.
+- `packages/orchestrator/lib/**`, `packages/client/lib/**`, and `dsh/client.js`
+  are all tracked; commit the regenerated emit in the same commit as the `src`
+  change it belongs to. `packages/bundle` emits no `lib`.
+- A client `src` edit is not done until `dsh/client.js` is rebuilt:
+  `packages/client/tests/bundle.spec.ts` fails when the committed bundle is
+  older than `packages/client/src` (per side, the newer of working-tree mtime
+  and the last commit touching the path). Rebuild with
+  `node scripts/build-client.mjs && node scripts/build-format.mjs`, once before
+  the commit and once after, since the `src` side also reads the just-landed
+  commit's timestamp. Never `touch` the bundle to fake freshness.
+- A targeted `tsc -b packages/client/tsconfig.tests.json` re-emits roughly
+  eighty unnormalized newline diffs across `packages/client/lib/**`; run
+  `node scripts/build-format.mjs` before staging so only the real emit lands.
+- Repo-wide `pnpm build`, `pnpm typecheck`, and `pnpm typecheck:tests` drag
+  every package's project, so they are safe only while one agent owns the whole
+  tree. Concurrent tasks use per-package `tsc -b` and `vitest run`, and leave
+  the repo-wide gates to TASK-010.
 - Host-side behavior (the prompt section, the routes) loads into the host
   process at startup: a page refresh does not prove it. Verification is the
   Vitest specs in `packages/orchestrator/tests/`, not the browser.
