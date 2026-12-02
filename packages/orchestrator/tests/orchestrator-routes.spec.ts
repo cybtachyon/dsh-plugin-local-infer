@@ -1,13 +1,14 @@
 /**
- * The Orchestrator settings routes tests: the routes register when a
- * webServer seam is present and are skipped silently when absent, and the
- * handlers answer over the fake req/res harness adapted from
+ * The Orchestrator settings and session-mode routes tests: the routes
+ * register when a webServer seam is present and are skipped silently when
+ * absent, and the handlers answer over the fake req/res harness adapted from
  * packages/ui/tests/route.spec.ts (method guard, save-to-get round trip,
  * blank-prompt clearing, the artifact-location setting round trip and its
- * resolved-directory answers, the validation and body-size rejections, and
- * the non-404 probe answer the client mount check relies on). os.homedir()
- * keys the saved settings file, so each test points HOME at a scratch dir and
- * never touches the real one.
+ * resolved-directory answers, the validation and body-size rejections, the
+ * non-404 probe answer the client mount check relies on, and the per-chat
+ * session-mode GET/POST precedence, `none` answers, and validation).
+ * os.homedir() keys the saved settings and sessions files, so each test
+ * points HOME at a scratch dir and never touches the real one.
  */
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -81,6 +82,10 @@ async function mountRoutes(
   vi.resetModules()
   const mod = await import('../src/index.ts')
   const routes: RegisteredRoute[] = []
+  // The host webServer table throws on a second route at the same (kind,
+  // path) seat; the fake mirrors that so a plan-shaped two-methods-one-path
+  // registration fails here instead of only on a live host.
+  const seats = new Set<string>()
   let disposeEffect: (() => void) | undefined
   const scope = {
     webServer: {
@@ -88,8 +93,14 @@ async function mountRoutes(
         if (options.throwOnRegister === true) {
           throw new Error('webServer refuses the route')
         }
+        const seat = `${route.kind} ${route.path}`
+        if (seats.has(seat)) {
+          throw new Error(`fake webServer: duplicate ${seat}`)
+        }
+        seats.add(seat)
         routes.push(route)
         return () => {
+          seats.delete(seat)
           const index = routes.indexOf(route)
           if (index >= 0) {
             routes.splice(index, 1)
@@ -155,6 +166,43 @@ function savedFile(): Record<string, unknown> {
   return JSON.parse(readFileSync(join(home, '.dsh', 'local-infer', 'orchestrator.json'), 'utf8'))
 }
 
+/**
+ * sessionsFile reads the per-chat mode file the session-mode save route
+ * wrote, the same persistence pin savedFile gives the settings route.
+ */
+function sessionsFile(): Record<string, unknown> {
+  return JSON.parse(
+    readFileSync(join(home, '.dsh', 'local-infer', 'orchestrator-sessions.json'), 'utf8'),
+  )
+}
+
+/**
+ * getSessionMode runs one session-mode GET (query carries the full
+ * `?session=...` text, or '' for the missing-parameter case) and answers the
+ * fake res.
+ */
+async function getSessionMode(routes: RegisteredRoute[], query: string) {
+  const res = fakeRes()
+  await routeByPath(routes, '/local-infer/orchestrator/session-mode').handler(
+    fakeReq('GET', `/local-infer/orchestrator/session-mode${query}`),
+    res,
+  )
+  return res
+}
+
+/**
+ * postSessionMode runs one session-mode save body through the save route and
+ * answers the fake res.
+ */
+async function postSessionMode(routes: RegisteredRoute[], body: unknown) {
+  const res = fakeRes()
+  await routeByPath(routes, '/local-infer/orchestrator/session-mode/save').handler(
+    fakeReq('POST', '/local-infer/orchestrator/session-mode/save', JSON.stringify(body)),
+    res,
+  )
+  return res
+}
+
 let home: string
 
 /** The artifact-location setting a fresh store answers: In-Repo and unset. */
@@ -177,11 +225,17 @@ afterEach(() => {
 })
 
 describe('orchestrator settings routes', () => {
-  it('registers both routes when the webServer seam is present', async () => {
+  it('registers all four routes when the webServer seam is present', async () => {
     const { routes } = await mountRoutes()
     expect(routes.map((route) => [route.name, route.kind, route.path])).toEqual([
       ['local-infer-orchestrator', 'exact', '/local-infer/orchestrator'],
       ['local-infer-orchestrator-save', 'exact', '/local-infer/orchestrator/save'],
+      ['local-infer-orchestrator-session-mode', 'exact', '/local-infer/orchestrator/session-mode'],
+      [
+        'local-infer-orchestrator-session-mode-save',
+        'exact',
+        '/local-infer/orchestrator/session-mode/save',
+      ],
     ])
   })
 
@@ -202,14 +256,14 @@ describe('orchestrator settings routes', () => {
     error.mockRestore()
   })
 
-  it('unregisters both routes when the effect disposes', async () => {
+  it('unregisters all four routes when the effect disposes', async () => {
     const { routes, dispose } = await mountRoutes()
-    expect(routes.length).toBe(2)
+    expect(routes.length).toBe(4)
     dispose()
     expect(routes).toEqual([])
   })
 
-  it('answers 405 for the wrong method on both routes', async () => {
+  it('answers 405 for the wrong method on every route', async () => {
     const { routes } = await mountRoutes()
     const getRes = fakeRes()
     await routeByPath(routes, '/local-infer/orchestrator').handler(
@@ -223,6 +277,18 @@ describe('orchestrator settings routes', () => {
       saveRes,
     )
     expect(saveRes.status).toBe(405)
+    const sessionGetRes = fakeRes()
+    await routeByPath(routes, '/local-infer/orchestrator/session-mode').handler(
+      fakeReq('POST', '/local-infer/orchestrator/session-mode?session=chat-a', '{}'),
+      sessionGetRes,
+    )
+    expect(sessionGetRes.status).toBe(405)
+    const sessionSaveRes = fakeRes()
+    await routeByPath(routes, '/local-infer/orchestrator/session-mode/save').handler(
+      fakeReq('GET', '/local-infer/orchestrator/session-mode/save'),
+      sessionSaveRes,
+    )
+    expect(sessionSaveRes.status).toBe(405)
   })
 
   it('answers the GET with the default prompt and saved false before any save', async () => {
@@ -440,5 +506,92 @@ describe('orchestrator settings routes', () => {
     expect(res.status).toBe(413)
     expect(JSON.parse(res.body).error).toContain('too large')
     expect(req.destroyed).toBe(true)
+  })
+
+  it('answers the session-mode GET with the stored pick over the configured mode', async () => {
+    const { routes } = await mountRoutes()
+    // The package setting is Override so the stored pick (repo) and the
+    // configured fallback (override) are visibly different values.
+    await postSave(routes, {
+      prompt: 'p',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    await postSessionMode(routes, { session: 'chat-a', mode: 'repo' })
+    expect(JSON.parse((await getSessionMode(routes, '?session=chat-a')).body)).toEqual({
+      sessionId: 'chat-a',
+      sessionMode: 'repo',
+      configuredMode: 'override',
+      effectiveMode: 'repo',
+      injected: true,
+      orchestrationDir: '.',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    // A never-picked chat answers the configured mode with sessionMode ''.
+    expect(JSON.parse((await getSessionMode(routes, '?session=chat-b')).body)).toEqual({
+      sessionId: 'chat-b',
+      sessionMode: '',
+      configuredMode: 'override',
+      effectiveMode: 'override',
+      injected: true,
+      orchestrationDir: '/srv/plans',
+      orchestrationDirOverride: '/srv/plans',
+    })
+  })
+
+  it('reports injected false and an empty orchestrationDir for a chat stored none', async () => {
+    const { routes } = await mountRoutes()
+    await postSave(routes, {
+      prompt: 'p',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    const res = await postSessionMode(routes, { session: 'chat-a', mode: 'none' })
+    expect(res.status).toBe(200)
+    // The save answers the same payload the GET builds, so the control
+    // re-renders from the one response.
+    const payload = {
+      sessionId: 'chat-a',
+      sessionMode: 'none',
+      configuredMode: 'override',
+      effectiveMode: 'none',
+      injected: false,
+      orchestrationDir: '',
+      orchestrationDirOverride: '/srv/plans',
+    }
+    expect(JSON.parse(res.body)).toEqual(payload)
+    expect(JSON.parse((await getSessionMode(routes, '?session=chat-a')).body)).toEqual(payload)
+    expect(sessionsFile()).toMatchObject({ 'chat-a': 'none' })
+  })
+
+  it('rejects a session-mode GET with a missing or empty session parameter', async () => {
+    const { routes } = await mountRoutes()
+    const missing = await getSessionMode(routes, '')
+    expect(missing.status).toBe(400)
+    expect(JSON.parse(missing.body).error).toContain('session query parameter must be a')
+    const empty = await getSessionMode(routes, '?session=')
+    expect(empty.status).toBe(400)
+    expect(JSON.parse(empty.body).error).toContain('session query parameter must be a')
+  })
+
+  it('rejects a session-mode save with an off-domain mode and stores nothing', async () => {
+    const { routes } = await mountRoutes()
+    // Store one valid pick first, so "stores nothing" pins against a file
+    // that exists rather than against a missing one.
+    await postSessionMode(routes, { session: 'chat-b', mode: 'temp' })
+    const res = await postSessionMode(routes, { session: 'chat-a', mode: 'scratch' })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body).error).toContain('mode must be none, repo, temp, or override')
+    expect(sessionsFile()).toEqual({ 'chat-b': 'temp' })
+  })
+
+  it('rejects a session-mode save with a missing or empty session', async () => {
+    const { routes } = await mountRoutes()
+    const missing = await postSessionMode(routes, { mode: 'repo' })
+    expect(missing.status).toBe(400)
+    expect(JSON.parse(missing.body).error).toContain('session must be a non-empty string')
+    const empty = await postSessionMode(routes, { session: '', mode: 'repo' })
+    expect(empty.status).toBe(400)
+    expect(JSON.parse(empty.body).error).toContain('session must be a non-empty string')
   })
 })

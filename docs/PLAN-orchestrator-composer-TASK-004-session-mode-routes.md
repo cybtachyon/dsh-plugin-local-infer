@@ -58,3 +58,24 @@ guard, bounded body, JSON answer, effect-owned registration) stays in one file.
 
 - Depends on: TASK-001, TASK-002.
 - Gates: TASK-007, TASK-009.
+
+# Results
+
+- The POST seats at `/local-infer/orchestrator/session-mode/save`, not at the
+  GET path the step 3 header shorthand suggested: the installed
+  `@deepseek-ai/dsh-host-webserver` table holds one handler per exact path and
+  `register()` throws `webserver: duplicate exact route` on a second
+  registration at one path, so the two methods cannot share a seat. The
+  `/save` suffix matches the `local-infer-orchestrator-session-mode-save`
+  name the same step gives and the existing
+  `local-infer-orchestrator-save` convention. TASK-007 must post to
+  `/local-infer/orchestrator/session-mode/save`, not to "the same path" as
+  its GET.
+- The spec's fake webServer now mirrors the host's duplicate-seat throw, so a
+  two-methods-one-path registration fails the suite instead of only a live
+  host.
+- Gates run: the new specs seen red before the implementation (8 failures),
+  then `npx vitest run packages/orchestrator/tests` 99 passed; `npx tsc -b
+  packages/orchestrator/tsconfig.json --force` clean with the regenerated
+  `lib/route.*` committed; `npx tsc -b packages/orchestrator/tsconfig.tests.json`
+  clean; `pnpm lint` clean.

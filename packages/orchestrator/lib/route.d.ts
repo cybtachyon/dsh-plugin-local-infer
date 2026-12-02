@@ -11,7 +11,14 @@
  * the same payload. The prompt text the routes carry keeps its
  * {{orchestration-dir}} and {{orchestration-commit-rule}} tokens unexpanded:
  * the expansion happens only where the system-prompt section is assembled.
- * The routes are held by an effect, so they go when the component does.
+ * The per-chat session-mode routes add GET
+ * /local-infer/orchestrator/session-mode (answers one chat's mode view for
+ * the chat named by the required `session` query parameter) and POST
+ * /local-infer/orchestrator/session-mode/save (persists one chat's pick and
+ * answers the same payload). The save rides its own /save path rather than
+ * the GET path: the webServer route table holds one handler per exact path,
+ * so the two methods cannot share one seat. The routes are held by an
+ * effect, so they go when the component does.
  *
  * The HTTP plumbing is a minimal local mirror of the ui package's defineRoute
  * template (method guard 405, bounded body 413, JSON answer). The ui package
@@ -20,7 +27,7 @@
  * service, providers, and core packages) into a component that ships disabled
  * and must stay loadable headless, so the shared shape is copied rather than
  * imported, and the two copies change together by hand. The stream helpers
- * the ui template carries are dropped; these two routes only ever answer with
+ * the ui template carries are dropped; these routes only ever answer with
  * one JSON body.
  * @module dsh-plugin-local-infer/orchestrator/route
  */
@@ -54,10 +61,10 @@ interface OutgoingLike {
     end(body?: string): void;
 }
 /**
- * registerOrchestratorRoutes registers the GET and save routes on the web
- * server and holds them by an effect, so a component switch off removes them
- * before the next switch on re-registers. The scoped context carries the
- * webServer.
+ * registerOrchestratorRoutes registers the settings GET and save routes
+ * plus the session-mode GET and save routes on the web server and holds
+ * them by an effect, so a component switch off removes them before the next
+ * switch on re-registers. The scoped context carries the webServer.
  */
 export declare function registerOrchestratorRoutes(scope: Context & {
     webServer: WebServerService;
