@@ -9,7 +9,9 @@
  * The prompt store (saved file, shipped default, effective-config holder),
  * the orchestration-dir resolvers, and the orchestration-token expansion
  * live in ./config.js and are re-exported here as the single source of
- * truth the system-prompt seam and the settings routes pull from.
+ * truth the system-prompt seam and the settings routes pull from. The
+ * per-chat mode store (orchestrator-sessions.json, one picked mode per
+ * chat) lives in ./session-mode.js and is re-exported the same way.
  * @module dsh-plugin-local-infer/orchestrator
  */
 
@@ -40,6 +42,16 @@ export type {
   OrchestratorSettings,
   StoredOrchestratorConfig,
 } from './config.js'
+export {
+  getOrchestratorSessionMode,
+  getOrchestratorSessionModes,
+  orchestratorSessionModePath,
+  ORCHESTRATION_NONE,
+  ORCHESTRATION_SESSION_MODES,
+  readOrchestratorSessionModes,
+  setOrchestratorSessionMode,
+} from './session-mode.js'
+export type { OrchestratorSessionMode } from './session-mode.js'
 
 export const name = 'local-infer-orchestrator'
 
