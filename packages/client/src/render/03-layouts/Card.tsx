@@ -27,7 +27,12 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { TOKEN_LABEL_PRIMARY, TOKEN_RADIUS_XL, TOKEN_STROKE } from '../00-global/tokens.ts'
+import {
+  TOKEN_FILL_CARD,
+  TOKEN_LABEL_PRIMARY,
+  TOKEN_RADIUS_XL,
+  TOKEN_STROKE_CARD,
+} from '../00-global/tokens.ts'
 import { Keyframes } from '../00-global/keyframes.ts'
 import { labels } from '../../text.ts'
 import { renderCheckbox } from '../01-atoms/Checkbox.tsx'
@@ -83,15 +88,12 @@ import { downloadTemplate } from '../../store/template.ts'
 // The card frame reads the DSH settings-card tokens the Plugins page
 // cards use (0.5px stroke, xl radius, the settings-card fill), so the
 // bundle's config card sits in the page with the inventory cards. The
-// legacy tokens stay as fallbacks for a host without the settings-card
-// family. The settings-card stroke and fill reads (and the background-
-// secondary nested in the fill) are the vocabulary's only ones: the card
-// frame alone paints them, so they stay literals here.
+// frame reads come from TOKEN_STROKE_CARD and TOKEN_FILL_CARD: every
+// token name is spelled once in 00-global/tokens.ts.
 export const CARD_STYLE: CSSProperties = {
-  border: '0.5px solid var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')',
+  border: '0.5px solid ' + TOKEN_STROKE_CARD,
   borderRadius: TOKEN_RADIUS_XL,
-  background:
-    'var(--dsw-alias-settings-card-fill, var(--dsw-alias-background-secondary, rgba(128,128,128,0.06)))',
+  background: TOKEN_FILL_CARD,
   padding: 16,
   display: 'flex',
   flexDirection: 'column',

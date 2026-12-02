@@ -1,25 +1,33 @@
 /**
  * The design-token vocabulary and the broadly-applied styles the card tree
- * draws from: every --dsw-* token string the renderers repeat is named here
- * once, and the style objects two or more renderers read are built from those
- * names.
+ * draws from: every --dsw-* and --dsh-* token name the renderers use is
+ * spelled here once, and the style objects two or more renderers read are
+ * built from those names.
  *
- * Every token carries a legacy fallback, so the card sits in the page with the
- * host's own controls and the bundle keeps rendering on a host without the
- * newer token family. The constants are plain data (the react import is
- * type-only and erased at bundle time), so the artifact stays free of a third
- * platform require.
+ * Each token leads with the family the installed theme defines, so the host's
+ * light/dark pair renders, and nests the older alias or a literal a
+ * pre-family host still resolves; the state fills carry no legacy fallback,
+ * they mix a percentage of a defined state primary instead (the host Tag
+ * recipe), a mode-derived value. The card keeps sitting in with the host's
+ * own controls on either kind of host. The constants are plain data (the
+ * react import is type-only and erased at bundle time), so the artifact
+ * stays free of a third platform require.
  * @module dsh-plugin-local-infer/client/render/00-global/tokens
  */
 
 import type { CSSProperties } from 'react'
 
-// The token vocabulary. A token string is written once here and composed by
-// the styles below; a nested fallback keeps the older token family as the
-// value a pre-family host still resolves.
+// The token vocabulary. A token name is spelled once here and composed by
+// the styles below; the nested alias or literal keeps a pre-family host on a
+// readable value, and the state color mixes read a defined primary directly.
 
-/** The single accent color: primary fills, active controls, progress. */
-export const TOKEN_ACCENT = 'var(--dsw-alias-accent, #0a84ff)'
+/**
+ * The single accent color: primary fills, active controls, progress.
+ * business-primary is the family the theme pairs for light and dark (the
+ * legacy accent alias is undefined there, so it alone rendered the literal).
+ */
+export const TOKEN_ACCENT =
+  'var(--dsw-alias-state-business-primary, var(--dsw-alias-accent, #0a84ff))'
 
 /** The lead label text color. */
 export const TOKEN_LABEL_PRIMARY = 'var(--dsw-alias-label-primary, rgba(0,0,0,0.85))'
@@ -36,50 +44,138 @@ export const TOKEN_LABEL_SECONDARY = 'var(--dsw-alias-label-secondary, rgba(0,0,
 /** The tertiary label text color: section headers and annotation lines. */
 export const TOKEN_LABEL_TERTIARY = 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))'
 
-/** The error text color: over-budget verdicts and failed states. */
-export const TOKEN_LABEL_ERROR = 'var(--dsw-alias-label-error, #ff3b30)'
+/**
+ * The error text color: over-budget verdicts and failed states. The
+ * state-error family carries the theme's light/dark pair; the legacy
+ * label-error alias (undefined on the theme) stays as the pre-family value.
+ */
+export const TOKEN_LABEL_ERROR =
+  'var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #ff3b30))'
 
-/** The warning text color: fitting-but-tight verdicts and pending states. */
-export const TOKEN_LABEL_WARNING = 'var(--dsw-alias-label-warning, #ff9f0a)'
+/**
+ * The warning text color: fitting-but-tight verdicts and pending states.
+ * The state-warn family is the theme's defined warn step; the legacy
+ * label-warning alias stays as the pre-family value.
+ */
+export const TOKEN_LABEL_WARNING =
+  'var(--dsw-alias-state-warn-primary, var(--dsw-alias-label-warning, #ff9f0a))'
 
-/** The success text color: satisfied requirement rows. */
-export const TOKEN_LABEL_SUCCESS = 'var(--dsw-alias-label-success, #34c38f)'
+/**
+ * The success text color: satisfied requirement rows. The state-success
+ * family is the theme's defined success step; the legacy label-success
+ * alias stays as the pre-family value.
+ */
+export const TOKEN_LABEL_SUCCESS =
+  'var(--dsw-alias-state-success-primary, var(--dsw-alias-label-success, #34c38f))'
+
+// The state fills: the background behind a state label. Each mixes a
+// percentage of the theme's state primary with transparent (the host Tag
+// tone recipe) instead of naming a fill alias: the fill-* aliases are
+// undefined on the theme, and a mix follows the light/dark pair.
 
 /** The error fill: the background behind an error label. */
-export const TOKEN_FILL_ERROR = 'var(--dsw-alias-fill-error, rgba(255,59,48,0.12))'
+export const TOKEN_FILL_ERROR =
+  'color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent)'
 
 /** The warning fill: the background behind a warning label. */
-export const TOKEN_FILL_WARNING = 'var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))'
+export const TOKEN_FILL_WARNING =
+  'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent)'
 
 /** The success fill: the background behind a success label. */
-export const TOKEN_FILL_SUCCESS = 'var(--dsw-alias-fill-success, rgba(52,195,143,0.12))'
+export const TOKEN_FILL_SUCCESS =
+  'color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent)'
 
 /** The accent fill: the background behind the accent-painted info chip. */
-export const TOKEN_FILL_ACCENT = 'var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))'
+export const TOKEN_FILL_ACCENT =
+  'color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, transparent)'
 
-/** The hairline stroke a card, field, or button outlines itself with. */
-export const TOKEN_STROKE = 'var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))'
+/**
+ * The hairline stroke a card, field, or button outlines itself with. l3 is
+ * the step the primitives' Button ghost border reads, so the card's outlines
+ * sit in the host's border scale.
+ */
+export const TOKEN_STROKE =
+  'var(--dsw-alias-border-l3, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))'
 
 /** The field stroke: the layer-4 hairline, falling back to the card stroke. */
 export const TOKEN_STROKE_L4 = 'var(--dsw-alias-border-l4, ' + TOKEN_STROKE + ')'
 
+/**
+ * The warning-tinted hairline: the Unknown Engines banner's border. 40% of
+ * the mode's warn-primary keeps the alpha the site's border-warning literal
+ * carried.
+ */
+export const TOKEN_STROKE_WARN =
+  'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent)'
+
+/**
+ * The quiet hairline: the UnsureBanner box's border. l2 light is within a
+ * hair of the 8% black the site's stroke-secondary literal carried.
+ */
+export const TOKEN_STROKE_QUIET =
+  'var(--dsw-alias-border-l2, var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08)))'
+
 // The tertiary background fill: the quiet surface the Tag atom's quiet tone
-// and the install block read directly, and the layer-1 composite's nested
-// fallback. The 0.12 alpha matches every other fill fallback here, so one
-// quiet tint reads the same wherever the card applies it.
-export const TOKEN_BG_TERTIARY = 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))'
+// and the install block read directly, and the layer-1 and module composites'
+// nested fallback. bg-layer-3 is the theme's opaque surface pair, so the
+// quiet surface reads as a layer rather than a gray tint.
+export const TOKEN_BG_TERTIARY =
+  'var(--dsw-alias-bg-layer-3, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))'
+
+// The module-platform fill: the SelectPill body and the neutral tone the
+// guideline and unsure banners share. bg-module-platform is what the
+// primitives' Tag quiet tone reads. One constant for three sites: the
+// banners' pre-family grays unify onto this chain, the deliberate cost.
+export const TOKEN_BG_MODULE = 'var(--dsw-alias-bg-module-platform, ' + TOKEN_BG_TERTIARY + ')'
+
+// The hover fill: the SelectPill's hover state, the step the primitives'
+// Button ghost hover reads.
+export const TOKEN_BG_HOVER = 'var(--dsw-alias-interactive-bg-hover, rgba(128,128,128,0.16))'
+
+/** The card frame stroke: the settings-card hairline the Plugins page cards read. */
+export const TOKEN_STROKE_CARD = 'var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')'
+
+/**
+ * The card frame fill: the settings-card surface the Plugins page cards
+ * read. settings-card-fill is defined as bg-layer-2, so that is the nested
+ * fallback (the dead background-secondary alias never resolved).
+ */
+export const TOKEN_FILL_CARD =
+  'var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.06)))'
 
 /** The field fill: the layer-1 surface the inputs and tracks read. */
 export const TOKEN_FILL_LAYER_1 = 'var(--dsw-alias-bg-layer-1, ' + TOKEN_BG_TERTIARY + ')'
 
-/** The monospace family: code blocks, install strings, and command values. */
-export const TOKEN_FONT_MONO = 'var(--dsw-alias-font-mono, ui-monospace, monospace)'
+/**
+ * The monospace family: code blocks, install strings, and command values.
+ * --dsh-font-family-code is the user-override slot the theme nests
+ * code-default under (its own text-family idiom); the old alias-font-mono
+ * name is undefined on the theme.
+ */
+export const TOKEN_FONT_MONO =
+  'var(--dsh-font-family-code, var(--dsh-font-family-code-default, ui-monospace, monospace))'
 
-/** The control radius: inputs, selects, and compact rows. */
+/**
+ * The control radius: inputs, selects, and compact rows. The host's md is
+ * 12 px and the primitives' Input atom rounds with --dsw-radius-md too, so
+ * the host's scale wins and the card's inputs match the host's field. The
+ * 8 px literal only bites on a host without the radius scale.
+ */
 export const TOKEN_RADIUS_MD = 'var(--dsw-radius-md, 8px)'
 
-/** The card radius: the frame a card and its panels round to. */
+/**
+ * The card radius: the frame a card and its panels round to. The host
+ * defines xl at 20 px and the card already renders it; the 12 px literal is
+ * inert except on a host without the radius scale.
+ */
 export const TOKEN_RADIUS_XL = 'var(--dsw-radius-xl, 12px)'
+
+// The focus ring pair: the outline the SelectPill selector paints on
+// keyboard focus. This is the exact chain the primitives' RiskConfirmation
+// uses, so the card's ring can never disagree with a host control's.
+export const TOKEN_FOCUS_RING_WIDTH = 'var(--dsw-focus-ring-width, 2px)'
+export const TOKEN_FOCUS_RING_COLOR =
+  'var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #0a84ff))'
 
 /**
  * The dim level the card's dirty gate puts on a disabled control. Read by
@@ -180,7 +276,7 @@ export const GHOST_BUTTON: CSSProperties = {
 
 // The danger ghost pair: the ghost button the failed-launch Logs controls
 // paint (the title-bar control and the provider entry row). The error color
-// spreads last so the --dsw-alias-label-error read wins over GHOST_BUTTON's
+// spreads last so the TOKEN_LABEL_ERROR read wins over GHOST_BUTTON's
 // color: 'inherit'; spread earlier it loses and the control paints in the
 // inherited color.
 export const DANGER_GHOST_BUTTON: CSSProperties = {

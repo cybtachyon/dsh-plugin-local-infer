@@ -8,19 +8,24 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { LocalInferSummary } from 'dsh-plugin-local-infer/ui'
-import { TOKEN_FONT_MONO, TOKEN_LABEL_PRIMARY } from '../00-global/tokens.ts'
+import {
+  TOKEN_BG_MODULE,
+  TOKEN_FONT_MONO,
+  TOKEN_LABEL_PRIMARY,
+  TOKEN_STROKE_QUIET,
+} from '../00-global/tokens.ts'
 import { react } from '../react.ts'
 
-// The banner box: a secondary surface under the card's own fill. The
-// surface-secondary and stroke-secondary reads are the vocabulary's only
-// ones (this banner alone paints the box): no tokens.ts members are
-// warranted for single-site tokens.
+// The banner box: a secondary surface under the card's own fill. The box
+// reads TOKEN_BG_MODULE (the module-platform fill the SelectPill and the
+// guideline banner share) and TOKEN_STROKE_QUIET: token names are spelled
+// once in 00-global/tokens.ts.
 const UNSURE_BANNER_STYLE: CSSProperties = {
   marginBottom: 12,
   padding: 12,
   borderRadius: 8,
-  backgroundColor: 'var(--dsw-alias-surface-secondary, rgba(0,0,0,0.04))',
-  border: '1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))',
+  backgroundColor: TOKEN_BG_MODULE,
+  border: '1px solid ' + TOKEN_STROKE_QUIET,
 }
 
 // The message line: the wrapped sentence. The banner body is card-top lead

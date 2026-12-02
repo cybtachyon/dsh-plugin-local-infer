@@ -13,7 +13,10 @@
 import type { ComponentType } from 'react'
 import {
   DISABLED_OPACITY,
-  TOKEN_BG_TERTIARY,
+  TOKEN_BG_HOVER,
+  TOKEN_BG_MODULE,
+  TOKEN_FOCUS_RING_COLOR,
+  TOKEN_FOCUS_RING_WIDTH,
   TOKEN_LABEL_PRIMARY,
   TOKEN_LABEL_TERTIARY,
   TOKEN_RADIUS_MD,
@@ -55,21 +58,23 @@ export function injectStyles(): void {
   const style = document.createElement('style')
   style.id = STYLE_ELEMENT_ID
   // The injected CSS is composed from the shared token constants so each
-  // token string is named once repo-wide (the whitespace they carry is
-  // inert in CSS). The literals left inline are single-site host tokens:
-  // the bg-module-platform pill fill, the interactive-bg-hover state, and
-  // the focus-ring pair (nested on state-business-primary). No tokens.ts
-  // members are warranted for reads this atom alone makes.
+  // token name is spelled once repo-wide (the whitespace they carry is inert
+  // in CSS): TOKEN_BG_MODULE for the pill fill, TOKEN_BG_HOVER for the hover
+  // state, and the TOKEN_FOCUS_RING_* pair for the focus outline.
   style.textContent = [
     '.dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:' +
       TOKEN_RADIUS_MD +
-      ';background:var(--dsw-alias-bg-module-platform,' +
-      TOKEN_BG_TERTIARY +
-      ');font:inherit;font-size:14px;line-height:22px;color:' +
+      ';background:' +
+      TOKEN_BG_MODULE +
+      ';font:inherit;font-size:14px;line-height:22px;color:' +
       TOKEN_LABEL_PRIMARY +
       ';cursor:pointer}',
-    '.dsh-li-selector:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,0.16))}',
-    '.dsh-li-selector:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#0a84ff));outline-offset:2px}',
+    '.dsh-li-selector:hover:not(:disabled){background:' + TOKEN_BG_HOVER + '}',
+    '.dsh-li-selector:focus-visible{outline:' +
+      TOKEN_FOCUS_RING_WIDTH +
+      ' solid ' +
+      TOKEN_FOCUS_RING_COLOR +
+      ';outline-offset:2px}',
     '.dsh-li-selector:disabled{opacity:' + DISABLED_OPACITY + ';cursor:default}',
     '.dsh-li-selector-chevron{flex:none;color:' + TOKEN_LABEL_TERTIARY + '}',
   ].join('\n')
