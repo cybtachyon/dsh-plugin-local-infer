@@ -36,9 +36,13 @@ describe('isDshDebugMode', () => {
     expect(isDshDebugMode(ctx)).toBe(false)
   })
 
-  it('reads the DSH logger patch (levels.default 3) as debug', () => {
+  it('ignores the untyped logger levels.default shape (only the typed level gates)', () => {
+    // The gate reads the typed facade level (LoggerService.Intercept is
+    // { name?, level? } at every supported cordis). The old hand-rolled
+    // intercept-chain walk also honored this untyped shape; the facade never
+    // did, so the shape now reads as not-debug.
     const ctx = new Context().intercept('logger', { levels: { default: 3 } })
-    expect(isDshDebugMode(ctx)).toBe(true)
+    expect(isDshDebugMode(ctx)).toBe(false)
   })
 
   it('reads the plain logger level config (level 3) as debug', () => {
@@ -47,7 +51,7 @@ describe('isDshDebugMode', () => {
   })
 
   it('reads a non-debug logger level as not-debug', () => {
-    const ctx = new Context().intercept('logger', { levels: { default: 1 } })
+    const ctx = new Context().intercept('logger', { level: 1 })
     expect(isDshDebugMode(ctx)).toBe(false)
   })
 })
@@ -61,7 +65,7 @@ describe('createDshDebugLogger', () => {
 
   it('emits through the cordis logger when DSH is in debug mode', () => {
     const seen: string[] = []
-    const ctx = new Context().intercept('logger', { levels: { default: 3 } })
+    const ctx = new Context().intercept('logger', { level: 3 })
     // An exporter at the debug threshold captures the command messages the
     // debug logger emits, mirroring how DSH surfaces debug output.
     ctx.logger.exporter({

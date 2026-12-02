@@ -5,7 +5,7 @@
  * engine adapters use to capture the full build-to-launch command sequence.
  * @module dsh-plugin-local-infer/providers/debug
  */
-import { Context } from '@deepseek-ai/cordis';
+import type { Context } from '@deepseek-ai/cordis';
 import { type DebugLogger } from '../../core/lib/index.js';
 /**
  * createFileDebugLogger returns a DebugLogger that appends each command to the

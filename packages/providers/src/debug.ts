@@ -9,7 +9,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { Context, symbols } from '@deepseek-ai/cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import {
   createCommandDebugLogger,
   isHarnessLogDebug,
@@ -18,7 +18,9 @@ import {
 } from '../../core/lib/index.js'
 
 /**
- * The cordis logger level that enables debug mode: LoggerLevel.DEBUG.
+ * The cordis logger level that enables debug mode: LoggerLevel.DEBUG. The
+ * DEBUG number is unchanged across the cordis lines the supported hosts
+ * vendor, so the `level >= 3` gate survives the INFO/WARN numeric swap.
  */
 const DEBUG_LEVEL = 3
 
@@ -60,31 +62,20 @@ export function createFileDebugLogger(path: string = COMMAND_LOG_PATH): DebugLog
 }
 
 /**
- * readDshLoggerLevel reads the effective DSH logger level from the context. It
- * checks the Logger facade's `level` (the `logger: { level: N }` config) and
- * the resolved intercept config's `levels.default` (the DSH logger patch's
- * `logger: { levels: { default: 3 } }`), walking the intercept prototype chain
- * the same way the LoggerService merges its config. An absent level reads as
- * undefined, which the caller treats as not-debug.
+ * readDshLoggerLevel reads the effective DSH logger level from the Logger
+ * facade (`logger: { level: N }` config surfaced as `ctx.logger().level`).
+ * The facade resolves the same intercept config the LoggerService merges,
+ * and cordis keeps that read stable across its own intercept-resolution
+ * moves (the dsh-v0.2.3-era `locate(...).fiber.inject` refactor), so the
+ * plugin never touches cordis internals. An absent level reads as undefined,
+ * which the caller treats as not-debug.
  */
 function readDshLoggerLevel(ctx: Context): number | undefined {
   const facade = ctx.logger
-  if (typeof facade === 'function') {
-    const level = facade().level
-    if (level !== undefined) return level
+  if (typeof facade !== 'function') {
+    return undefined
   }
-  let level: number | undefined
-  let intercept: object | null = ctx[symbols.intercept] as unknown as object | null
-  while (intercept !== null) {
-    const loggerConfig = (intercept as Record<string, unknown>).logger as
-      | { level?: number; levels?: { default?: number } }
-      | undefined
-    if (loggerConfig !== undefined) {
-      level = loggerConfig.level ?? loggerConfig.levels?.default ?? level
-    }
-    intercept = Object.getPrototypeOf(intercept)
-  }
-  return level
+  return facade().level
 }
 
 /**

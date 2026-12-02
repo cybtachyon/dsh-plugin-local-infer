@@ -8,10 +8,11 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { symbols } from '@deepseek-ai/cordis';
 import { createCommandDebugLogger, isHarnessLogDebug, NOOP_DEBUG_LOGGER, } from '../../core/lib/index.js';
 /**
- * The cordis logger level that enables debug mode: LoggerLevel.DEBUG.
+ * The cordis logger level that enables debug mode: LoggerLevel.DEBUG. The
+ * DEBUG number is unchanged across the cordis lines the supported hosts
+ * vendor, so the `level >= 3` gate survives the INFO/WARN numeric swap.
  */
 const DEBUG_LEVEL = 3;
 /**
@@ -52,30 +53,20 @@ export function createFileDebugLogger(path = COMMAND_LOG_PATH) {
     };
 }
 /**
- * readDshLoggerLevel reads the effective DSH logger level from the context. It
- * checks the Logger facade's `level` (the `logger: { level: N }` config) and
- * the resolved intercept config's `levels.default` (the DSH logger patch's
- * `logger: { levels: { default: 3 } }`), walking the intercept prototype chain
- * the same way the LoggerService merges its config. An absent level reads as
- * undefined, which the caller treats as not-debug.
+ * readDshLoggerLevel reads the effective DSH logger level from the Logger
+ * facade (`logger: { level: N }` config surfaced as `ctx.logger().level`).
+ * The facade resolves the same intercept config the LoggerService merges,
+ * and cordis keeps that read stable across its own intercept-resolution
+ * moves (the dsh-v0.2.3-era `locate(...).fiber.inject` refactor), so the
+ * plugin never touches cordis internals. An absent level reads as undefined,
+ * which the caller treats as not-debug.
  */
 function readDshLoggerLevel(ctx) {
     const facade = ctx.logger;
-    if (typeof facade === 'function') {
-        const level = facade().level;
-        if (level !== undefined)
-            return level;
+    if (typeof facade !== 'function') {
+        return undefined;
     }
-    let level;
-    let intercept = ctx[symbols.intercept];
-    while (intercept !== null) {
-        const loggerConfig = intercept.logger;
-        if (loggerConfig !== undefined) {
-            level = loggerConfig.level ?? loggerConfig.levels?.default ?? level;
-        }
-        intercept = Object.getPrototypeOf(intercept);
-    }
-    return level;
+    return facade().level;
 }
 /**
  * isDshDebugMode reports whether DSH is in debug mode: the HARNESS_LOG_LEVEL
