@@ -14,3 +14,8 @@ Delete the migration scaffolding now that every tier reads the new tree:
 **Definition of Done:** `grep -rn "client/styles.ts\|render/primitives" packages scripts` reports
 only intentional hits; `pnpm build`, `pnpm lint` green; `git status` shows no untracked stale `lib`
 paths; `npx vitest run packages/client/tests` green.
+
+**Scope shrunk by TASK-016:** `packages/client/src/styles.ts` and its `lib` emit are already gone
+(the last reader, `CARD_STYLE`, moved with the card composer). What remains here: delete
+`packages/client/src/render/primitives.tsx` (the re-export shim) once `OrchestratorCard.tsx` reads the
+atoms, clear any other file left at the `render/` root besides the three seams, and run the grep sweep.
