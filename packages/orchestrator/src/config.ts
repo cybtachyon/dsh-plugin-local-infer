@@ -84,6 +84,40 @@ export function resolveOrchestrationCommitRule(config: StoredOrchestratorConfig)
 }
 
 /**
+ * ORCHESTRATION_TOKENS is the single source of truth for the prompt tokens
+ * this package expands: each key is the literal as written in the prompt,
+ * paired with the resolver computing its value, so a third token is one
+ * row. The commit rule expands before the directory: only the directory
+ * value can carry arbitrary user text, and each token expands in a single
+ * pass, so a token literal inside a value is left as written.
+ */
+export const ORCHESTRATION_TOKENS = {
+  '{{orchestration-commit-rule}}': resolveOrchestrationCommitRule,
+  '{{orchestration-dir}}': resolveOrchestrationDir,
+} as const
+
+/**
+ * withOrchestrationTokens returns prompt with every occurrence of each
+ * token literal in ORCHESTRATION_TOKENS replaced by its resolved value.
+ * Applied to the effective prompt when the system-prompt section is
+ * assembled; the saved text and the routes keep the tokens unexpanded.
+ * Each token is split on the literal and rejoined once, never a regular
+ * expression (the literals carry braces a pattern would escape) and never
+ * a recursive pass, so a resolved value that itself contains a token
+ * literal stays as written.
+ */
+export function withOrchestrationTokens(
+  prompt: string,
+  config: StoredOrchestratorConfig,
+): string {
+  let expanded = prompt
+  for (const [token, resolveValue] of Object.entries(ORCHESTRATION_TOKENS)) {
+    expanded = expanded.split(token).join(resolveValue(config))
+  }
+  return expanded
+}
+
+/**
  * StoredOrchestratorConfig is the whole persisted shape: the saved prompt
  * (empty string carries "no saved prompt" so the holder falls back to the
  * shipped default), plus the orchestration artifact-location setting.

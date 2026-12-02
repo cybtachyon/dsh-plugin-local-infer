@@ -71,6 +71,35 @@ export function resolveOrchestrationCommitRule(config) {
         ? ORCHESTRATION_COMMIT_RULES['in-repo']
         : ORCHESTRATION_COMMIT_RULES['outside-repo'];
 }
+/**
+ * ORCHESTRATION_TOKENS is the single source of truth for the prompt tokens
+ * this package expands: each key is the literal as written in the prompt,
+ * paired with the resolver computing its value, so a third token is one
+ * row. The commit rule expands before the directory: only the directory
+ * value can carry arbitrary user text, and each token expands in a single
+ * pass, so a token literal inside a value is left as written.
+ */
+export const ORCHESTRATION_TOKENS = {
+    '{{orchestration-commit-rule}}': resolveOrchestrationCommitRule,
+    '{{orchestration-dir}}': resolveOrchestrationDir,
+};
+/**
+ * withOrchestrationTokens returns prompt with every occurrence of each
+ * token literal in ORCHESTRATION_TOKENS replaced by its resolved value.
+ * Applied to the effective prompt when the system-prompt section is
+ * assembled; the saved text and the routes keep the tokens unexpanded.
+ * Each token is split on the literal and rejoined once, never a regular
+ * expression (the literals carry braces a pattern would escape) and never
+ * a recursive pass, so a resolved value that itself contains a token
+ * literal stays as written.
+ */
+export function withOrchestrationTokens(prompt, config) {
+    let expanded = prompt;
+    for (const [token, resolveValue] of Object.entries(ORCHESTRATION_TOKENS)) {
+        expanded = expanded.split(token).join(resolveValue(config));
+    }
+    return expanded;
+}
 /** defaultStoredConfig answers a missing or broken file: defaults for all
  * three fields, 'repo' mode leading. */
 function defaultStoredConfig() {

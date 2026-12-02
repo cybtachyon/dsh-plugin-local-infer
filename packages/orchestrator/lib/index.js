@@ -6,15 +6,15 @@
  * orchestration instructions belong to the agent that delegates work, and
  * sub-agents do their focused work without them.
  *
- * The prompt store (saved file, shipped default, effective-config holder)
- * and the orchestration-dir resolvers live in ./config.js and are
- * re-exported here as the single source of truth the system-prompt seam and
- * the settings routes pull from.
+ * The prompt store (saved file, shipped default, effective-config holder),
+ * the orchestration-dir resolvers, and the orchestration-token expansion
+ * live in ./config.js and are re-exported here as the single source of
+ * truth the system-prompt seam and the settings routes pull from.
  * @module dsh-plugin-local-infer/orchestrator
  */
-import { getOrchestratorPrompt } from './config.js';
+import { getOrchestratorConfig, getOrchestratorPrompt, withOrchestrationTokens } from './config.js';
 import { registerOrchestratorRoutes } from './route.js';
-export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorDirSettings, setOrchestratorPrompt, writeOrchestratorConfig, } from './config.js';
+export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorDirSettings, setOrchestratorPrompt, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
 export const name = 'local-infer-orchestrator';
 // No required top-level services: the `agents`, `systemPrompt`, and
 // `webServer` seams are pulled with scoped injects in their own effects, so
@@ -80,12 +80,16 @@ export function apply(ctx) {
         systemPrompt.section({
             name: 'orchestrator',
             order: orchestratorSectionOrder,
-            // The prompt is user-editable text: a stray {{var}} stays literal
-            // instead of failing every later prompt assembly.
+            // dsh-system-prompt interpolates nothing here: this package expands
+            // {{orchestration-dir}} and {{orchestration-commit-rule}} itself,
+            // and every other {{var}} in the user's text stays literal instead
+            // of failing every later prompt assembly.
             interpolate: false,
             // Provider form re-reads the holder per assembly, so a settings
             // Save reaches the next assembly without a host restart.
-            text: (assembly) => isPrimaryAssembly(agents, assembly?.scope) ? getOrchestratorPrompt() : '',
+            text: (assembly) => isPrimaryAssembly(agents, assembly?.scope)
+                ? withOrchestrationTokens(getOrchestratorPrompt(), getOrchestratorConfig())
+                : '',
         });
     });
     mountSeam(ctx, 'webServer', 'settings routes skipped', (scope) => {

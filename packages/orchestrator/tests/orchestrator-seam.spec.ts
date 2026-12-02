@@ -2,8 +2,8 @@
  * The systemPrompt seam tests: a scoped inject whose seam never arrives
  * registers nothing and never throws, and a recording systemPrompt service
  * receives exactly one global `orchestrator` section whose text provider
- * follows the effective-prompt holder, so a Save reaches the next assembly
- * without a restart. The gate tests pin the primary-agent rule: the section
+ * follows the effective-prompt holder and expands the two orchestration
+ * tokens, so a Save reaches the next assembly without a restart. The gate tests pin the primary-agent rule: the section
  * text lands for an assembly scoped to a live root agent, and an assembly
  * scoped to anything else lands empty; a registry-free profile and a
  * zero-arg assembly keep receiving the prompt. os.homedir() keys the saved
@@ -20,8 +20,23 @@ import { Context } from '@deepseek-ai/cordis'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const promptPath = join(packageRoot, 'prompt.md')
-// Shipped prompt.md text: the single expectation for every un-saved assembly.
+// Shipped prompt.md text: raw, and expanded below into the single
+// expectation for every un-saved assembly.
 const shippedPrompt = readFileSync(promptPath, 'utf8')
+// The two token literals the package expands, and the two default-mode
+// values, mirrored as literals here: the expected expansion is computed
+// from these, never imported from the module under test.
+const DIR_TOKEN = '{{orchestration-dir}}'
+const COMMIT_TOKEN = '{{orchestration-commit-rule}}'
+const IN_REPO_COMMIT_RULE = 'Commit them to repository version control.'
+const OUTSIDE_REPO_COMMIT_RULE =
+  'Leave them out of version control: they live outside the repository.'
+// The shipped prompt with both tokens expanded for the default repo mode.
+const expandedShippedPrompt = shippedPrompt
+  .split(COMMIT_TOKEN)
+  .join(IN_REPO_COMMIT_RULE)
+  .split(DIR_TOKEN)
+  .join('.')
 
 /** One section handed to the recording systemPrompt service. */
 interface RecordedSection {
@@ -168,7 +183,7 @@ describe('systemPrompt seam', () => {
     // A provider, evaluated per assembly: before any save it resolves to
     // the shipped prompt.md default.
     expect(typeof section?.text).toBe('function')
-    expect(textFor(section)).toBe(shippedPrompt)
+    expect(textFor(section)).toBe(expandedShippedPrompt)
   })
 
   it('follows the holder after a setOrchestratorPrompt update', async () => {
@@ -176,7 +191,7 @@ describe('systemPrompt seam', () => {
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
     const [section] = sections
-    expect(textFor(section)).toBe(shippedPrompt)
+    expect(textFor(section)).toBe(expandedShippedPrompt)
     mod.setOrchestratorPrompt('edited orchestrator prompt')
     expect(textFor(section)).toBe('edited orchestrator prompt')
   })
@@ -195,11 +210,69 @@ describe('systemPrompt seam', () => {
   })
 })
 
+describe('orchestration token expansion', () => {
+  it('expands the directory to the in-repo dot and the rule to its sentence', async () => {
+    const mod = await loadFresh()
+    const { scope, sections } = makeSeamScope()
+    mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
+    const text = textFor(sections[0])
+    expect(text).not.toContain(DIR_TOKEN)
+    expect(text).not.toContain(COMMIT_TOKEN)
+    // The directory token's homes in the shipped text read '.' and './docs'.
+    expect(text).toContain('in `.` containing')
+    expect(text).toContain('./docs/PLAN-')
+    expect(text).toContain(IN_REPO_COMMIT_RULE)
+  })
+
+  it('leaves the other template literals untouched', async () => {
+    const mod = await loadFresh()
+    const { scope, sections } = makeSeamScope()
+    mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
+    const text = textFor(sections[0])
+    expect(text).toContain('{{1OR2WORD-SLUG}}')
+    expect(text).toContain('{{SHORT-DESC-SLUG}}')
+    expect(text).toContain('{{N}}')
+  })
+
+  it('changes both expansions in the next assembly after a dir-settings save', async () => {
+    const mod = await loadFresh()
+    const { scope, sections } = makeSeamScope()
+    mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
+    expect(textFor(sections[0])).toBe(expandedShippedPrompt)
+    mod.setOrchestratorDirSettings('temp', '')
+    const text = textFor(sections[0])
+    expect(text).not.toBe(expandedShippedPrompt)
+    expect(text).not.toContain(DIR_TOKEN)
+    expect(text).not.toContain(COMMIT_TOKEN)
+    expect(text).toContain(tmpdir())
+    expect(text).toContain(OUTSIDE_REPO_COMMIT_RULE)
+  })
+
+  it('expands a token that appears twice in both places', async () => {
+    const mod = await loadFresh()
+    const { scope, sections } = makeSeamScope()
+    mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
+    mod.setOrchestratorPrompt(`first ${DIR_TOKEN} second ${DIR_TOKEN} end`)
+    expect(textFor(sections[0])).toBe('first . second . end')
+  })
+
+  it('does not re-expand a token literal inside an override path', async () => {
+    const mod = await loadFresh()
+    const { scope, sections } = makeSeamScope()
+    mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
+    mod.setOrchestratorPrompt(`x ${DIR_TOKEN} y`)
+    mod.setOrchestratorDirSettings('override', `A${DIR_TOKEN}B`)
+    // One pass only: the token inside the resolved value stays as written
+    // instead of looping forever.
+    expect(textFor(sections[0])).toBe(`x A${DIR_TOKEN}B y`)
+  })
+})
+
 describe('primary-agent gate', () => {
   it('returns the prompt for an assembly scoped to a root agent', async () => {
     const rootAgent = { agent: 'primary' }
     const { sections } = await mountGate([rootAgent])
-    expect(textFor(sections[0], rootAgent)).toBe(shippedPrompt)
+    expect(textFor(sections[0], rootAgent)).toBe(expandedShippedPrompt)
   })
 
   it('returns an empty text for an assembly scoped to a sub-agent', async () => {
@@ -212,12 +285,12 @@ describe('primary-agent gate', () => {
     const mod = await loadFresh()
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
-    expect(textFor(sections[0], { agent: 'unregistered' })).toBe(shippedPrompt)
+    expect(textFor(sections[0], { agent: 'unregistered' })).toBe(expandedShippedPrompt)
   })
 
   it('returns the prompt for a zero-arg assembly while the registry is present', async () => {
     const { sections } = await mountGate([{ agent: 'primary' }])
-    expect(textFor(sections[0])).toBe(shippedPrompt)
+    expect(textFor(sections[0])).toBe(expandedShippedPrompt)
   })
 
   it('re-reads roots() per assembly instead of caching the first answer', async () => {
@@ -225,6 +298,6 @@ describe('primary-agent gate', () => {
     const { sections, rootAgents } = await mountGate([])
     expect(textFor(sections[0], lateAgent)).toBe('')
     rootAgents.push(lateAgent)
-    expect(textFor(sections[0], lateAgent)).toBe(shippedPrompt)
+    expect(textFor(sections[0], lateAgent)).toBe(expandedShippedPrompt)
   })
 })
