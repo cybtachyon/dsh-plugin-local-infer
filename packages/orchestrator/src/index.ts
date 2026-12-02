@@ -94,16 +94,25 @@ export interface SystemPromptService {
 
 /**
  * AgentRegistryService narrows the dsh-agent service named `agents` to the
- * two members this package uses. dsh-agent is not a dependency here, so the
+ * one member this package uses. dsh-agent is not a dependency here, so the
  * scoped inject casts the scope locally (same pattern as the
- * SystemPromptService narrowing above).
+ * SystemPromptService narrowing above). `session.header.origin` replaces the
+ * `roots()` query dsh-agent removed at dsh-v0.2.3-alpha.3: the documented
+ * migration (upgrade guide subagent-runtime-ownership) filters `list()` by
+ * `origin !== 'subagent'`, and `list()`, `Agent.session`, and the optional
+ * `origin` header field all exist at the older hosts too, so one filter
+ * serves both host lines.
  */
 export interface AgentRegistryService {
-  /** All live top-level (primary) agents, in registration order. */
-  roots(): readonly object[]
   /** All live agents, primary and sub-agent, in registration order. The
-   * public Agent type carries `id`, which is the chat's session id. */
-  list(): readonly { readonly id: string }[]
+   * public Agent type carries `id` (the chat's session id) and `session`,
+   * whose durable header classifies a sub-agent child through `origin`. */
+  list(): readonly {
+    readonly id: string
+    readonly session: {
+      readonly header: { readonly origin?: 'subagent' | 'side' }
+    }
+  }[]
 }
 
 // The section placement: the deployment persona prefix sits at 0 and the
@@ -138,16 +147,23 @@ function mountSeam(
  * isPrimaryAssembly reports whether a prompt assembly should receive the
  * Orchestrator prompt. Returns true when the `agents` seam never arrived
  * (no agent runtime: nothing to exclude), when `scope` is undefined (a
- * global unscoped assembly), or when the scope is one of the live
- * top-level agents; the agent object itself is the ScopeKey. Returns false
- * only for a definitively non-root scope: the empty text the gate then
- * contributes is dropped by dsh-system-prompt's renderPrompt.
+ * global unscoped assembly), or when the scope is a live agent the registry
+ * does not classify as a sub-agent (an absent `origin` is an ordinary
+ * Session); the agent object itself is the ScopeKey. Returns false only for
+ * a definitively sub-agent scope: the empty text the gate then contributes
+ * is dropped by dsh-system-prompt's renderPrompt.
  */
 function isPrimaryAssembly(
   agents: AgentRegistryService | undefined,
   scope: object | undefined,
 ): boolean {
-  return agents === undefined || scope === undefined || agents.roots().includes(scope)
+  return (
+    agents === undefined ||
+    scope === undefined ||
+    agents
+      .list()
+      .some((agent) => agent === scope && agent.session.header.origin !== 'subagent')
+  )
 }
 
 /**
@@ -170,12 +186,13 @@ function sessionIdOfScope(
 
 /**
  * orchestratorSectionText answers one prompt assembly's Orchestrator text: the
- * empty text for an assembly scoped to anything but a live top-level agent, or
- * for a chat whose own pick injects nothing (dsh-system-prompt's renderPrompt
- * drops the empty text, the same mechanism serves both), and otherwise the
- * effective prompt with both orchestration tokens expanded from that chat's
- * own mode. Both gate answers read the same live registry, so the primary
- * check and the mode lookup cannot disagree about which chat is asking.
+ * empty text for an assembly scoped to a live sub-agent or an unregistered
+ * scope, or for a chat whose own pick injects nothing (dsh-system-prompt's
+ * renderPrompt drops the empty text, the same mechanism serves both), and
+ * otherwise the effective prompt with both orchestration tokens expanded from
+ * that chat's own mode. Both gate answers read the same live registry, so the
+ * primary check and the mode lookup cannot disagree about which chat is
+ * asking.
  */
 function orchestratorSectionText(
   agents: AgentRegistryService | undefined,

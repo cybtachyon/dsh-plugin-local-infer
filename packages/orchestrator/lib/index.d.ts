@@ -47,17 +47,26 @@ export interface SystemPromptService {
 }
 /**
  * AgentRegistryService narrows the dsh-agent service named `agents` to the
- * two members this package uses. dsh-agent is not a dependency here, so the
+ * one member this package uses. dsh-agent is not a dependency here, so the
  * scoped inject casts the scope locally (same pattern as the
- * SystemPromptService narrowing above).
+ * SystemPromptService narrowing above). `session.header.origin` replaces the
+ * `roots()` query dsh-agent removed at dsh-v0.2.3-alpha.3: the documented
+ * migration (upgrade guide subagent-runtime-ownership) filters `list()` by
+ * `origin !== 'subagent'`, and `list()`, `Agent.session`, and the optional
+ * `origin` header field all exist at the older hosts too, so one filter
+ * serves both host lines.
  */
 export interface AgentRegistryService {
-    /** All live top-level (primary) agents, in registration order. */
-    roots(): readonly object[];
     /** All live agents, primary and sub-agent, in registration order. The
-     * public Agent type carries `id`, which is the chat's session id. */
+     * public Agent type carries `id` (the chat's session id) and `session`,
+     * whose durable header classifies a sub-agent child through `origin`. */
     list(): readonly {
         readonly id: string;
+        readonly session: {
+            readonly header: {
+                readonly origin?: 'subagent' | 'side';
+            };
+        };
     }[];
 }
 /**

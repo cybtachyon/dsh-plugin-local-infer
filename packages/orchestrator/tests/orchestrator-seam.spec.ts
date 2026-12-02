@@ -116,35 +116,47 @@ function textFor(section: RecordedSection | undefined, scope?: object): string {
 
 /**
  * LiveAgent is one entry the fake registry answers: `id` is the member the
- * per-chat mode lookup reads, and the object's identity is the scope a
- * prompt assembly hands over.
+ * per-chat mode lookup reads, `session.header.origin` is the member the
+ * primary gate reads (absent for an ordinary live Agent, 'subagent' for a
+ * sub-agent child), and the object's identity is the scope a prompt
+ * assembly hands over.
  */
 interface LiveAgent {
   id: string
+  session: { header: { origin?: 'subagent' | 'side' } }
+}
+
+/** liveAgent builds one ordinary fake registry entry with the given id. */
+function liveAgent(id: string): LiveAgent {
+  return { id, session: { header: {} } }
+}
+
+/** liveSubAgent builds one sub-agent fake registry entry with the given id. */
+function liveSubAgent(id: string): LiveAgent {
+  return { id, session: { header: { origin: 'subagent' } } }
 }
 
 /**
  * mountGate mounts the plugin in a gate profile: the `agents` and
  * `systemPrompt` seams both arrive, `webServer` stays absent, and the
- * registry answers roots() with `rootAgents` and list() with those entries
- * plus `subAgents`. Returns the fresh module, the recorded sections, and the
- * mutable roots list.
+ * registry answers list() with `primaryAgents` plus `subAgents`, the
+ * entries' own `session.header.origin` carrying the classification. Returns
+ * the fresh module, the recorded sections, and the mutable primary list.
  */
-async function mountGate(rootAgents: LiveAgent[], subAgents: LiveAgent[] = []) {
+async function mountGate(primaryAgents: LiveAgent[], subAgents: LiveAgent[] = []) {
   const mod = await loadFresh()
   const { scope: promptScope, sections } = makeSeamScope()
-  // Fake `agents` service: both views read the caller's arrays live, so a
-  // gate test can flip registry membership between section.text() calls.
+  // Fake `agents` service: the registry view reads the caller's arrays live,
+  // so a gate test can flip registry membership between section.text() calls.
   const agentsScope = {
     agents: {
-      roots: () => rootAgents,
-      list: () => [...rootAgents, ...subAgents],
+      list: () => [...primaryAgents, ...subAgents],
     },
   }
   mod.apply(
     withFakeInject(fireForAll({ agents: agentsScope, systemPrompt: promptScope })),
   )
-  return { mod, sections, rootAgents }
+  return { mod, sections, primaryAgents }
 }
 
 /**
@@ -290,15 +302,15 @@ describe('orchestration token expansion', () => {
 })
 
 describe('primary-agent gate', () => {
-  it('returns the prompt for an assembly scoped to a root agent', async () => {
-    const rootAgent = { id: 'chat-primary' }
+  it('returns the prompt for an assembly scoped to a primary agent', async () => {
+    const rootAgent = liveAgent('chat-primary')
     const { sections } = await mountGate([rootAgent])
     expect(textFor(sections[0], rootAgent)).toBe(expandedShippedPrompt)
   })
 
   it('returns an empty text for an assembly scoped to a sub-agent', async () => {
-    const subAgent = { id: 'chat-sub' }
-    const { sections } = await mountGate([{ id: 'chat-primary' }], [subAgent])
+    const subAgent = liveSubAgent('chat-sub')
+    const { sections } = await mountGate([liveAgent('chat-primary')], [subAgent])
     expect(textFor(sections[0], subAgent)).toBe('')
   })
 
@@ -310,22 +322,22 @@ describe('primary-agent gate', () => {
   })
 
   it('returns the prompt for a zero-arg assembly while the registry is present', async () => {
-    const { sections } = await mountGate([{ id: 'chat-primary' }])
+    const { sections } = await mountGate([liveAgent('chat-primary')])
     expect(textFor(sections[0])).toBe(expandedShippedPrompt)
   })
 
-  it('re-reads roots() per assembly instead of caching the first answer', async () => {
-    const lateAgent = { id: 'chat-late' }
-    const { sections, rootAgents } = await mountGate([])
+  it('re-reads list() per assembly instead of caching the first answer', async () => {
+    const lateAgent = liveAgent('chat-late')
+    const { sections, primaryAgents } = await mountGate([])
     expect(textFor(sections[0], lateAgent)).toBe('')
-    rootAgents.push(lateAgent)
+    primaryAgents.push(lateAgent)
     expect(textFor(sections[0], lateAgent)).toBe(expandedShippedPrompt)
   })
 })
 
 describe('per-chat orchestration mode', () => {
   it('expands a chat stored temp to the temp dir and the outside-repo rule', async () => {
-    const chat = { id: 'chat-temp' }
+    const chat = liveAgent('chat-temp')
     const { mod, sections } = await mountGate([chat])
     mod.setOrchestratorSessionMode(chat.id, 'temp')
     const text = textFor(sections[0], chat)
@@ -336,8 +348,8 @@ describe('per-chat orchestration mode', () => {
   })
 
   it('answers the empty text for a chat stored none while its neighbour keeps the prompt', async () => {
-    const quiet = { id: 'chat-none' }
-    const loud = { id: 'chat-open' }
+    const quiet = liveAgent('chat-none')
+    const loud = liveAgent('chat-open')
     const { mod, sections } = await mountGate([quiet, loud])
     mod.setOrchestratorSessionMode(quiet.id, 'none')
     expect(textFor(sections[0], quiet)).toBe('')
@@ -347,7 +359,7 @@ describe('per-chat orchestration mode', () => {
   })
 
   it('keeps expanding the package setting for a chat that never picked', async () => {
-    const chat = { id: 'chat-unpicked' }
+    const chat = liveAgent('chat-unpicked')
     const { mod, sections } = await mountGate([chat])
     mod.setOrchestratorSettings({ orchestrationDirMode: 'temp', orchestrationDirOverride: '' })
     const text = textFor(sections[0], chat)
@@ -356,8 +368,8 @@ describe('per-chat orchestration mode', () => {
   })
 
   it('gives each of two chats in one profile its own expansion', async () => {
-    const repoChat = { id: 'chat-repo' }
-    const tempChat = { id: 'chat-temp' }
+    const repoChat = liveAgent('chat-repo')
+    const tempChat = liveAgent('chat-temp')
     const { mod, sections } = await mountGate([repoChat, tempChat])
     mod.setOrchestratorSessionMode(tempChat.id, 'temp')
     mod.setOrchestratorSessionMode(repoChat.id, 'repo')
@@ -371,8 +383,8 @@ describe('per-chat orchestration mode', () => {
   })
 
   it('keeps a sub-agent assembly empty even when its own id carries a pick', async () => {
-    const subAgent = { id: 'chat-sub' }
-    const { mod, sections } = await mountGate([{ id: 'chat-primary' }], [subAgent])
+    const subAgent = liveSubAgent('chat-sub')
+    const { mod, sections } = await mountGate([liveAgent('chat-primary')], [subAgent])
     mod.setOrchestratorSessionMode(subAgent.id, 'temp')
     // The primary-agent gate outranks a stored mode: the pick is real, so a
     // mode-only check would expand here.
@@ -380,7 +392,7 @@ describe('per-chat orchestration mode', () => {
   })
 
   it('never lets one chat pick leak into another chat that has no entry', async () => {
-    const chat = { id: 'chat-mine' }
+    const chat = liveAgent('chat-mine')
     const { mod, sections } = await mountGate([chat])
     mod.setOrchestratorSessionMode('chat-other', 'temp')
     // Only this chat's own id can decide its expansion, so it still reads

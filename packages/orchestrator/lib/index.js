@@ -52,13 +52,18 @@ function mountSeam(ctx, service, skipped, mount) {
  * isPrimaryAssembly reports whether a prompt assembly should receive the
  * Orchestrator prompt. Returns true when the `agents` seam never arrived
  * (no agent runtime: nothing to exclude), when `scope` is undefined (a
- * global unscoped assembly), or when the scope is one of the live
- * top-level agents; the agent object itself is the ScopeKey. Returns false
- * only for a definitively non-root scope: the empty text the gate then
- * contributes is dropped by dsh-system-prompt's renderPrompt.
+ * global unscoped assembly), or when the scope is a live agent the registry
+ * does not classify as a sub-agent (an absent `origin` is an ordinary
+ * Session); the agent object itself is the ScopeKey. Returns false only for
+ * a definitively sub-agent scope: the empty text the gate then contributes
+ * is dropped by dsh-system-prompt's renderPrompt.
  */
 function isPrimaryAssembly(agents, scope) {
-    return agents === undefined || scope === undefined || agents.roots().includes(scope);
+    return (agents === undefined ||
+        scope === undefined ||
+        agents
+            .list()
+            .some((agent) => agent === scope && agent.session.header.origin !== 'subagent'));
 }
 /**
  * sessionIdOfScope answers the live agent's `id` (its chat's session id) when
@@ -76,12 +81,13 @@ function sessionIdOfScope(agents, scope) {
 }
 /**
  * orchestratorSectionText answers one prompt assembly's Orchestrator text: the
- * empty text for an assembly scoped to anything but a live top-level agent, or
- * for a chat whose own pick injects nothing (dsh-system-prompt's renderPrompt
- * drops the empty text, the same mechanism serves both), and otherwise the
- * effective prompt with both orchestration tokens expanded from that chat's
- * own mode. Both gate answers read the same live registry, so the primary
- * check and the mode lookup cannot disagree about which chat is asking.
+ * empty text for an assembly scoped to a live sub-agent or an unregistered
+ * scope, or for a chat whose own pick injects nothing (dsh-system-prompt's
+ * renderPrompt drops the empty text, the same mechanism serves both), and
+ * otherwise the effective prompt with both orchestration tokens expanded from
+ * that chat's own mode. Both gate answers read the same live registry, so the
+ * primary check and the mode lookup cannot disagree about which chat is
+ * asking.
  */
 function orchestratorSectionText(agents, scope) {
     const mode = resolveOrchestratorSessionMode(sessionIdOfScope(agents, scope));
