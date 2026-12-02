@@ -68,12 +68,11 @@ describe('client render styles (render/00-global/tokens.ts, render/01-atoms, and
   })
 
   it('paints the sudo wait control label with the state-warn token pair', () => {
-    // The pair: the label leads with the defined state-warn step itself, so
-    // a host with the family renders the light/dark warn color before the
-    // TOKEN_LABEL_WARNING chain is even read.
-    expect(SUDO_STATE_LABEL_COLOR).toBe(
-      'var(--dsw-alias-state-warn-primary, ' + TOKEN_LABEL_WARNING + ')',
-    )
+    // The label color is the shared warning chain itself: that chain leads
+    // with the defined state-warn step, so a host with the family renders
+    // its light/dark warn color first. The chain's exact string is pinned
+    // in the vocabulary spec below.
+    expect(SUDO_STATE_LABEL_COLOR).toBe(TOKEN_LABEL_WARNING)
   })
 
   it('paints the help button as an accent fill when active', () => {

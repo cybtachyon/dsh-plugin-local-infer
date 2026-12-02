@@ -291,10 +291,10 @@ export const PRIMARY_BUTTON: CSSProperties = {
   border: 'none',
 }
 
-// The "Sudo needed" control label: the state-warn token pair both
-// renderers paint on the Launch control's text while the host waits for a
-// password on the launching terminal (the title-bar control and the
-// provider entry's Launch button). The legacy warning token and literal
-// stay as fallbacks for a host without the state-warn family.
-export const SUDO_STATE_LABEL_COLOR =
-  'var(--dsw-alias-state-warn-primary, ' + TOKEN_LABEL_WARNING + ')'
+// The "Sudo needed" control label: the warning color both renderers paint
+// on the Launch control's text while the host waits for a password on the
+// launching terminal (the title-bar control and the provider entry's Launch
+// button). It reads the shared warning chain directly: that chain already
+// leads with state-warn-primary, so re-nesting it here would add an inner
+// fallback that can never resolve.
+export const SUDO_STATE_LABEL_COLOR = TOKEN_LABEL_WARNING
