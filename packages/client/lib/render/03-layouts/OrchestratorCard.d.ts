@@ -15,15 +15,17 @@
  * host renders the component with its own props (view, form), which this
  * card ignores: the prompt persists through the orchestrator's own routes,
  * not the host form.
- * @module dsh-plugin-local-infer/client/OrchestratorCard
+ * @module dsh-plugin-local-infer/client/render/03-layouts/OrchestratorCard
  */
 import type { ReactNode } from 'react';
-import { type LocaleRef } from './render/locale.ts';
+import { type LocaleRef } from '../locale.ts';
 /**
  * orchestratorCard builds the Orchestrator card component. It has the same
  * (react, localeRef) factory shape as the main card(), so the bootstrap
  * resolves the runtime externals once per mount path and hands them in the
- * same way; the button draws the primitives seed through the shared seam.
+ * same way. The Save row is the shared Footer (no discard driver: this
+ * card has no stored draft to roll back, the save route answers with the
+ * fresh model) and the settled save note is the shared StatusNote.
  */
 export declare function orchestratorCard(_react: unknown, localeRef: LocaleRef): () => ReactNode;
 //# sourceMappingURL=OrchestratorCard.d.ts.map

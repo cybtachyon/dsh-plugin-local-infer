@@ -15,17 +15,26 @@
  * host renders the component with its own props (view, form), which this
  * card ignores: the prompt persists through the orchestrator's own routes,
  * not the host form.
- * @module dsh-plugin-local-infer/client/OrchestratorCard
+ * @module dsh-plugin-local-infer/client/render/03-layouts/OrchestratorCard
  */
 
 import type { CSSProperties, ReactNode } from 'react'
-import { CARD_STYLE } from './render/03-layouts/Card.tsx'
-import { FOOTER_STYLE } from './render/02-components/Footer.tsx'
-import { labels } from './text.ts'
-import { renderButton } from './render/primitives.tsx'
-import { react } from './render/react.ts'
-import { fetchOrchestrator, postOrchestratorSave, type OrchestratorModel } from './api/routes.ts'
-import { localeStores, type LocaleRef } from './render/locale.ts'
+import {
+  TOKEN_FILL_LAYER_1,
+  TOKEN_FONT_MONO,
+  TOKEN_LABEL_PRIMARY_INHERIT,
+  TOKEN_LABEL_SECONDARY,
+  TOKEN_LABEL_TERTIARY,
+  TOKEN_RADIUS_MD,
+  TOKEN_STROKE_L4,
+} from '../00-global/tokens.ts'
+import { Footer } from '../02-components/Footer.tsx'
+import { StatusNote } from '../02-components/StatusNote.tsx'
+import { labels } from '../../text.ts'
+import { fetchOrchestrator, postOrchestratorSave, type OrchestratorModel } from '../../api/routes.ts'
+import { localeStores, type LocaleRef } from '../locale.ts'
+import { react } from '../react.ts'
+import { CARD_STYLE } from './Card.tsx'
 
 // One settled save note: 'ok' reads the saved label, 'error' the host's own
 // message. Any other interaction clears it.
@@ -38,45 +47,49 @@ interface SaveNote {
 // float beside a multi-line field).
 const FIELD_LABEL_STYLE: CSSProperties = {
   display: 'block',
-  color: 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
+  color: TOKEN_LABEL_SECONDARY,
   marginBottom: 4,
 }
 
-// The prompt textarea reads the Input atom's field tokens (like INPUT_STYLE)
-// with the monospace stack the card's other editable blobs use, so the
-// prompt text keeps its layout in both themes.
+// The prompt textarea keeps its own composite rather than deriving from
+// INPUT_STYLE: it is a multiline monospace blob, and INPUT_STYLE's 32px box,
+// inherited 14px font, and flex row sizing all fight that shape (the
+// deliberate difference the TASK-017 follow-up ruled on). The five field
+// token reads (radius, stroke, fill, label, mono) spell the shared
+// 00-global constants, so the card's field fills stay token-spelled in one
+// place.
 const PROMPT_TEXTAREA_STYLE: CSSProperties = {
   width: '100%',
   boxSizing: 'border-box',
   minHeight: 160,
   padding: 8,
-  borderRadius: 'var(--dsw-radius-md, 8px)',
-  border:
-    '0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))',
-  background:
-    'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))',
-  color: 'var(--dsw-alias-label-primary, inherit)',
-  fontFamily: 'var(--dsw-alias-font-mono, ui-monospace, monospace)',
+  borderRadius: TOKEN_RADIUS_MD,
+  border: '0.5px solid ' + TOKEN_STROKE_L4,
+  background: TOKEN_FILL_LAYER_1,
+  color: TOKEN_LABEL_PRIMARY_INHERIT,
+  fontFamily: TOKEN_FONT_MONO,
   fontSize: 12,
   lineHeight: 1.5,
   colorScheme: 'light dark',
   resize: 'vertical',
 }
 
-// The quiet note under the field: the restore-the-default rule and (on an
-// error) the host's message read in the tertiary label.
+// The quiet note under the field: the restore-the-default rule read in the
+// tertiary label.
 const NOTE_STYLE: CSSProperties = {
   fontSize: 11,
   lineHeight: 1.4,
   marginTop: 4,
-  color: 'var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_TERTIARY,
 }
 
 /**
  * orchestratorCard builds the Orchestrator card component. It has the same
  * (react, localeRef) factory shape as the main card(), so the bootstrap
  * resolves the runtime externals once per mount path and hands them in the
- * same way; the button draws the primitives seed through the shared seam.
+ * same way. The Save row is the shared Footer (no discard driver: this
+ * card has no stored draft to roll back, the save route answers with the
+ * fresh model) and the settled save note is the shared StatusNote.
  */
 export function orchestratorCard(
   _react: unknown,
@@ -143,25 +156,12 @@ export function orchestratorCard(
               />
               <div style={NOTE_STYLE}>{t.orchestratorDefaultNote}</div>
             </div>
-            <div style={FOOTER_STYLE}>
-              {renderButton(
-                'primary',
-                { onClick: onSave, disabled: saving },
-                saving ? t.saving : t.save,
-              )}
-            </div>
+            <Footer savePending={saving} onSave={onSave} t={t} />
             {note === null ? null : (
-              <div
-                style={{
-                  fontSize: 12,
-                  color:
-                    note.kind === 'error'
-                      ? 'var(--dsw-alias-label-error, #ff3b30)'
-                      : 'var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))',
-                }}
-              >
-                {note.kind === 'ok' ? t.saved : note.message}
-              </div>
+              <StatusNote
+                text={note.kind === 'ok' ? t.saved : note.message}
+                tone={note.kind === 'ok' ? 'secondary' : 'error'}
+              />
             )}
           </div>
         )}

@@ -28,7 +28,7 @@
  * @module dsh-plugin-local-infer/client/plugin
  */
 import { card } from "./render/03-layouts/Card.js";
-import { orchestratorCard } from "./OrchestratorCard.js";
+import { orchestratorCard } from "./render/03-layouts/OrchestratorCard.js";
 import { orchestratorRouteExists, routeExists } from "./api/routes.js";
 import { setPrimitivesModule } from "./render/primitives-seam.js";
 import { setReactModule } from "./store/useCardStore.js";

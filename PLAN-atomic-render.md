@@ -108,7 +108,7 @@ Rules this refactor adds to the AGENTS.md baseline:
 ### Phase 4 - Layout tier (`render/03-layouts`)
 
 - [x] [TASK-016-card-layout](docs/PLAN-atomic-render-TASK-016-card-layout.md)
-- [ ] [TASK-017-orchestrator-layout](docs/PLAN-atomic-render-TASK-017-orchestrator-layout.md)
+- [x] [TASK-017-orchestrator-layout](docs/PLAN-atomic-render-TASK-017-orchestrator-layout.md)
 - [ ] [TASK-018-retire-legacy-styles](docs/PLAN-atomic-render-TASK-018-retire-legacy-styles.md)
 - [ ] [TASK-019-refactor-layout-tier](docs/PLAN-atomic-render-TASK-019-refactor-layout-tier.md)
 - [ ] [TASK-022-reconcile-token-fallbacks](docs/PLAN-atomic-render-TASK-022-reconcile-token-fallbacks.md)

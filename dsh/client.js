@@ -1029,8 +1029,13 @@ function ProcessButton(props) {
 
 // packages/client/src/render/02-components/StatusNote.tsx
 var NOTE_LINE_STYLE = { fontSize: 12 };
+var NOTE_TONE_COLORS = {
+  error: TOKEN_LABEL_ERROR,
+  secondary: TOKEN_LABEL_SECONDARY
+};
 function StatusNote(props) {
-  return /* @__PURE__ */ react.createElement("div", { style: NOTE_LINE_STYLE }, props.text);
+  const style = props.tone === void 0 ? NOTE_LINE_STYLE : { ...NOTE_LINE_STYLE, color: NOTE_TONE_COLORS[props.tone] };
+  return /* @__PURE__ */ react.createElement("div", { style }, props.text);
 }
 
 // packages/client/src/render/02-components/ChatTemplateStatusRow.tsx
@@ -2268,7 +2273,7 @@ var FOOTER_STYLE = {
 };
 function Footer(props) {
   const { savePending, onSave, onDiscard, t } = props;
-  return /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
+  return /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, onDiscard === void 0 ? null : renderButton(
     "ghost",
     {
       onClick: onDiscard
@@ -4423,10 +4428,10 @@ function card(_react, localeRef, _primitives) {
   };
 }
 
-// packages/client/src/OrchestratorCard.tsx
+// packages/client/src/render/03-layouts/OrchestratorCard.tsx
 var FIELD_LABEL_STYLE = {
   display: "block",
-  color: "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))",
+  color: TOKEN_LABEL_SECONDARY,
   marginBottom: 4
 };
 var PROMPT_TEXTAREA_STYLE = {
@@ -4434,11 +4439,11 @@ var PROMPT_TEXTAREA_STYLE = {
   boxSizing: "border-box",
   minHeight: 160,
   padding: 8,
-  borderRadius: "var(--dsw-radius-md, 8px)",
-  border: "0.5px solid var(--dsw-alias-border-l4, var(--dsw-alias-border-secondary, rgba(128,128,128,0.24)))",
-  background: "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))",
-  color: "var(--dsw-alias-label-primary, inherit)",
-  fontFamily: "var(--dsw-alias-font-mono, ui-monospace, monospace)",
+  borderRadius: TOKEN_RADIUS_MD,
+  border: "0.5px solid " + TOKEN_STROKE_L4,
+  background: TOKEN_FILL_LAYER_1,
+  color: TOKEN_LABEL_PRIMARY_INHERIT,
+  fontFamily: TOKEN_FONT_MONO,
   fontSize: 12,
   lineHeight: 1.5,
   colorScheme: "light dark",
@@ -4448,7 +4453,7 @@ var NOTE_STYLE = {
   fontSize: 11,
   lineHeight: 1.4,
   marginTop: 4,
-  color: "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_TERTIARY
 };
 function orchestratorCard(_react, localeRef) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
@@ -4491,19 +4496,12 @@ function orchestratorCard(_react, localeRef) {
         disabled: saving,
         onChange: (event) => setDraft(event.target.value)
       }
-    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement("div", { style: FOOTER_STYLE }, renderButton(
-      "primary",
-      { onClick: onSave, disabled: saving },
-      saving ? t.saving : t.save
-    )), note === null ? null : /* @__PURE__ */ react.createElement(
-      "div",
+    ), /* @__PURE__ */ react.createElement("div", { style: NOTE_STYLE }, t.orchestratorDefaultNote)), /* @__PURE__ */ react.createElement(Footer, { savePending: saving, onSave, t }), note === null ? null : /* @__PURE__ */ react.createElement(
+      StatusNote,
       {
-        style: {
-          fontSize: 12,
-          color: note.kind === "error" ? "var(--dsw-alias-label-error, #ff3b30)" : "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))"
-        }
-      },
-      note.kind === "ok" ? t.saved : note.message
+        text: note.kind === "ok" ? t.saved : note.message,
+        tone: note.kind === "ok" ? "secondary" : "error"
+      }
     )));
   };
 }
