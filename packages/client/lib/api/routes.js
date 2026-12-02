@@ -3,9 +3,11 @@
  * plus the stream readers the launch and get routes drive.
  *
  * Every wrapper is a thin typed round trip over the global fetch: the GET
- * routes (summary, deps) price the card's draft, and the POST routes
- * (save, install, register, unregister, launch, stop, get, download,
- * chat-template, provider-delete, orchestrator-save) mutate the host. A
+ * routes (summary, deps) price the card's draft, the orchestrator GETs
+ * (orchestrator, orchestrator/session-mode) read the prompt model and one
+ * chat's mode view, and the POST routes (save, install, register,
+ * unregister, launch, stop, get, download, chat-template, provider-delete,
+ * orchestrator-save, orchestrator-session-mode-save) mutate the host. A
  * JSON answer that is not OK throws with the route's error field, so the
  * caller's catch reads
  * the host's own message. The launch route streams NDJSON (a step event as
@@ -295,5 +297,26 @@ export function fetchOrchestrator() {
 /** postOrchestratorSave persists the prompt and answers with the fresh model. */
 export function postOrchestratorSave(request) {
     return postJson('/local-infer/orchestrator/save', request);
+}
+/**
+ * fetchOrchestratorSessionMode reads one chat's mode view (the GET
+ * /local-infer/orchestrator/session-mode route): the chat id travels under
+ * the `session` query parameter the route requires. A chat that has never
+ * been picked answers 200 with sessionMode ''.
+ */
+export function fetchOrchestratorSessionMode(sessionId) {
+    const params = new URLSearchParams();
+    params.set('session', sessionId);
+    return getJson('/local-infer/orchestrator/session-mode?' + params.toString());
+}
+/**
+ * postOrchestratorSessionMode persists one chat's pick (the POST
+ * /local-infer/orchestrator/session-mode/save route) and answers with the
+ * fresh view. The save sits at its own path rather than the GET path: the
+ * host web server keys its exact-route table by pathname alone and holds
+ * one handler per path, the orchestrator/save convention.
+ */
+export function postOrchestratorSessionMode(request) {
+    return postJson('/local-infer/orchestrator/session-mode/save', request);
 }
 //# sourceMappingURL=routes.js.map

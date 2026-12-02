@@ -3,9 +3,11 @@
  * plus the stream readers the launch and get routes drive.
  *
  * Every wrapper is a thin typed round trip over the global fetch: the GET
- * routes (summary, deps) price the card's draft, and the POST routes
- * (save, install, register, unregister, launch, stop, get, download,
- * chat-template, provider-delete, orchestrator-save) mutate the host. A
+ * routes (summary, deps) price the card's draft, the orchestrator GETs
+ * (orchestrator, orchestrator/session-mode) read the prompt model and one
+ * chat's mode view, and the POST routes (save, install, register,
+ * unregister, launch, stop, get, download, chat-template, provider-delete,
+ * orchestrator-save, orchestrator-session-mode-save) mutate the host. A
  * JSON answer that is not OK throws with the route's error field, so the
  * caller's catch reads
  * the host's own message. The launch route streams NDJSON (a step event as
@@ -98,6 +100,18 @@ export interface OrchestratorSaveRequest {
     orchestrationDirOverride?: string | undefined;
 }
 /**
+ * The body the orchestrator session-mode save route takes: one chat and its
+ * mode pick. The route's per-chat domain is
+ * 'none' | 'repo' | 'temp' | 'override'; typed string because the control
+ * sends what it holds and the route answers 400 for anything off-domain
+ * (there, unlike the settings save, an absent mode is a rejection, not a
+ * keep: every session-mode save names one chat's mode).
+ */
+export interface OrchestratorSessionModeRequest {
+    session: string;
+    mode: string;
+}
+/**
  * OrchestratorModel is the answer both orchestrator routes share: the
  * effective prompt, the shipped prompt.md default, whether the effective
  * prompt is a saved value, the stored orchestration-dir mode and override,
@@ -113,6 +127,25 @@ export interface OrchestratorModel {
     orchestrationDirMode: string;
     orchestrationDirOverride: string;
     orchestrationDir: string;
+}
+/**
+ * OrchestratorSessionModeModel is the answer both orchestrator session-mode
+ * routes share: one chat's own pick, the mode selected in the package
+ * settings, the mode the chat actually runs, whether anything is injected
+ * for it, and the artifact location that mode resolves to. The payload
+ * interface is private in the node-side orchestrator package
+ * (route.ts OrchestratorSessionModePayload) and the client bundle cannot
+ * import it, so the shape is mirrored here; the two copies change together
+ * by hand.
+ */
+export interface OrchestratorSessionModeModel {
+    sessionId: string;
+    sessionMode: string;
+    configuredMode: string;
+    effectiveMode: string;
+    injected: boolean;
+    orchestrationDir: string;
+    orchestrationDirOverride: string;
 }
 export interface HfProgressShape {
     step: string;
@@ -279,4 +312,19 @@ export declare function orchestratorRouteExists(): Promise<boolean>;
 export declare function fetchOrchestrator(): Promise<OrchestratorModel>;
 /** postOrchestratorSave persists the prompt and answers with the fresh model. */
 export declare function postOrchestratorSave(request: OrchestratorSaveRequest): Promise<OrchestratorModel>;
+/**
+ * fetchOrchestratorSessionMode reads one chat's mode view (the GET
+ * /local-infer/orchestrator/session-mode route): the chat id travels under
+ * the `session` query parameter the route requires. A chat that has never
+ * been picked answers 200 with sessionMode ''.
+ */
+export declare function fetchOrchestratorSessionMode(sessionId: string): Promise<OrchestratorSessionModeModel>;
+/**
+ * postOrchestratorSessionMode persists one chat's pick (the POST
+ * /local-infer/orchestrator/session-mode/save route) and answers with the
+ * fresh view. The save sits at its own path rather than the GET path: the
+ * host web server keys its exact-route table by pathname alone and holds
+ * one handler per path, the orchestrator/save convention.
+ */
+export declare function postOrchestratorSessionMode(request: OrchestratorSessionModeRequest): Promise<OrchestratorSessionModeModel>;
 //# sourceMappingURL=routes.d.ts.map

@@ -46,3 +46,32 @@ two copies change together by hand.
 
 - Depends on: TASK-004.
 - Gates: TASK-009.
+
+# Results
+
+- `packages/client/src/api/routes.ts` gains `OrchestratorSessionModeModel`
+  (mirroring route.ts `OrchestratorSessionModePayload` field for field),
+  `OrchestratorSessionModeRequest`, `fetchOrchestratorSessionMode`, and
+  `postOrchestratorSessionMode`. The mode fields are typed `string` with
+  comments naming `ORCHESTRATION_SESSION_MODES` as their host source, `''`
+  as the no-pick sentinel, and `none` as the injects-nothing mode. The GET
+  sends the id under the `session` query parameter through the existing
+  `getJson`; the POST sits at its own `/save` path through the existing
+  `postJson`. No new fetch code. The module doc comment's route list names
+  both new paths.
+- Five cases added to `routes.spec.ts`: the GET path and query, the
+  url-encoding of the `session` value, the non-OK GET throw with the host's
+  `error` field, the POST path, method, body, and content-type, and the
+  non-OK POST throw. The five were seen red against the unmodified `src`
+  (5 failed, import-level) and green after.
+- Gates run: `npx tsc -b packages/client/tsconfig.json --force` and
+  `npx tsc -b packages/client/tsconfig.tests.json` clean; `npx vitest run
+  packages/client packages/ui` 43 files / 886 tests passed (covers
+  `bundle.spec.ts` freshness and the `packages/ui/tests/client.spec.ts`
+  pins, which name no orchestrator fragment); `pnpm lint` clean. The
+  regenerated `packages/client/lib/api/routes.*` ship with the `src`
+  change. The rebuilt `dsh/client.js` (163282 bytes) is byte-identical to
+  the committed one because esbuild tree-shakes the two wrappers until
+  TASK-009 imports them, so it stays out of the commit with its freshness
+  restored by the rebuild.
+- No pre-existing issues discovered.

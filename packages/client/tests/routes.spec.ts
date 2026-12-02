@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   fetchDeps,
   fetchOrchestrator,
+  fetchOrchestratorSessionMode,
   fetchSummary,
   orchestratorRouteExists,
   postChatTemplate,
@@ -10,6 +11,7 @@ import {
   postInstall,
   postLaunch,
   postOrchestratorSave,
+  postOrchestratorSessionMode,
   postProviderDelete,
   postRegister,
   postSave,
@@ -468,5 +470,74 @@ describe('orchestratorRouteExists, fetchOrchestrator, and postOrchestratorSave',
     await expect(
       postOrchestratorSave({ prompt: 7 as unknown as string }),
     ).rejects.toThrow('prompt must be a string')
+  })
+})
+
+describe('fetchOrchestratorSessionMode and postOrchestratorSessionMode', () => {
+  // SESSION_MODE answers both session-mode routes carry: a chat that picked
+  // 'temp' while the package setting stays 'repo'. The fields mirror the
+  // OrchestratorSessionModeModel shape.
+  const SESSION_MODE = {
+    sessionId: 'session-a1',
+    sessionMode: 'temp',
+    configuredMode: 'repo',
+    effectiveMode: 'temp',
+    injected: true,
+    orchestrationDir: '/tmp',
+    orchestrationDirOverride: '',
+  }
+
+  it('reads one chat view from the GET route with the session query param', async () => {
+    stubFetch(() => jsonResponse(200, SESSION_MODE))
+    const model = await fetchOrchestratorSessionMode('session-a1')
+    expect(model).toEqual(SESSION_MODE)
+    const call = (stubFetch as { calls?: { url: string }[] }).calls?.[0]
+    expect(call?.url).toBe('/local-infer/orchestrator/session-mode?session=session-a1')
+  })
+
+  it('url-encodes the session query value', async () => {
+    stubFetch(() => jsonResponse(200, SESSION_MODE))
+    await fetchOrchestratorSessionMode('a b/c&d')
+    const call = (stubFetch as { calls?: { url: string }[] }).calls?.[0]
+    expect(call?.url).toBe('/local-infer/orchestrator/session-mode?session=a+b%2Fc%26d')
+  })
+
+  it('throws with the body error field on a failed read', async () => {
+    stubFetch(() =>
+      jsonResponse(400, { error: 'session query parameter must be a non-empty string' }),
+    )
+    await expect(fetchOrchestratorSessionMode('')).rejects.toThrow(
+      'session query parameter must be a non-empty string',
+    )
+  })
+
+  it('posts the chat and the pick and answers the fresh None view', async () => {
+    stubFetch(() =>
+      jsonResponse(200, {
+        ...SESSION_MODE,
+        sessionMode: 'none',
+        effectiveMode: 'none',
+        injected: false,
+        orchestrationDir: '',
+      }),
+    )
+    const model = await postOrchestratorSessionMode({ session: 'session-a1', mode: 'none' })
+    expect(model.sessionMode).toBe('none')
+    expect(model.injected).toBe(false)
+    expect(model.orchestrationDir).toBe('')
+    const call = (stubFetch as { calls?: { url: string; init?: RequestInit }[] }).calls?.[0]
+    expect(call?.url).toBe('/local-infer/orchestrator/session-mode/save')
+    expect(call?.init?.method).toBe('POST')
+    expect(JSON.parse(String(call?.init?.body))).toEqual({ session: 'session-a1', mode: 'none' })
+    expect((call?.init?.headers as Record<string, string>)['content-type']).toBe(
+      'application/json',
+    )
+  })
+
+  it('throws with the body error field on a failed save', async () => {
+    stubFetch(() => jsonResponse(400, { error: 'mode must be none, repo, temp, or override' }))
+    await expect(
+      postOrchestratorSessionMode({ session: 'session-a1', mode: 'sideways' }),
+    ).rejects.toThrow('mode must be none, repo, temp, or override')
   })
 })
