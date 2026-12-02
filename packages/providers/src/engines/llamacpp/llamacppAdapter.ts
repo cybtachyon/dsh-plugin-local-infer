@@ -199,7 +199,7 @@ export class LlamaCppAdapter extends EngineAdapter {
 
   /**
    * The llama.cpp model artifacts, read at the plan's model key by the base
-   * `ensureModelDownloads` (TASK-014).
+   * `ensureModelDownloads`.
    */
   protected override modelArtifacts(): Record<string, ModelArtifactRef> {
     return LLAMACPP_MODEL_ARTIFACTS
