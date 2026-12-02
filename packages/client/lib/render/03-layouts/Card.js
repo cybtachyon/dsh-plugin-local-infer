@@ -55,6 +55,7 @@ import { localeStores } from "../locale.js";
 import { react } from "../react.js";
 import { useCardStore } from "../../store/useCardStore.js";
 import { deriveLifecycleControl, deriveProviderFormMode } from "../../store/derive.js";
+import { ACTION_TIMEOUT_DETAIL } from "../../store/reducer.js";
 import { repriceAll } from "../../store/deps.js";
 import { retargetRunLogs } from "../../store/logs-stream.js";
 import { openEntryLogs, performDraftLaunch, performDraftStop, performEntryLaunch, performEntryStop, } from "../../store/providers.js";
@@ -309,8 +310,7 @@ export function card(_react, localeRef, _primitives) {
                 }, t: t }),
             react.createElement(ProviderList, { store: store, t: t }),
             providerFormMode !== 'collapsed' ? (react.createElement("div", { style: { display: 'flex', flexDirection: 'column' } },
-                react.createElement(LabeledSelect, { label: t.engine, value: currentDraft.engine, selectedLabel: (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ??
-                        currentDraft.engine, items: (summary.engines ?? []).map((engine) => ({
+                react.createElement(LabeledSelect, { label: t.engine, value: currentDraft.engine, selectedLabel: engineEntry?.label ?? currentDraft.engine, items: (summary.engines ?? []).map((engine) => ({
                         id: engine.id,
                         label: engine.label,
                     })), onSelect: (id) => onEngine(id), help: state.ui.help, helpText: t.engineHelp }),
@@ -329,10 +329,9 @@ export function card(_react, localeRef, _primitives) {
                 react.createElement(ModelStatusRow, { status: summary.modelStatus, cell: downloadCell, onDownload: () => {
                         void performDownload(store, t);
                     }, t: t }),
-                downloadCell.status !== 'idle' && downloadCell.detail !== '' ? (react.createElement(StatusNote, { text: (downloadCell.status === 'ok' ? t.downloaded : t.downloadFailed) +
-                        (downloadCell.detail !== t.downloaded && downloadCell.detail !== ''
-                            ? ': ' + downloadCell.detail
-                            : '') })) : null,
+                downloadCell.status !== 'idle' && downloadCell.detail !== '' ? (react.createElement(StatusNote, { text: downloadCell.detail === ACTION_TIMEOUT_DETAIL
+                        ? t.downloadFailed
+                        : downloadCell.detail })) : null,
                 summary.chatTemplateStatus !== null &&
                     summary.chatTemplateStatus !== undefined &&
                     !summary.chatTemplateStatus.present
@@ -366,8 +365,8 @@ export function card(_react, localeRef, _primitives) {
                         },
                         label: t.autoRebuild,
                     })),
-                launchCell.status === 'error' && launchCell.detail !== '' ? (react.createElement(StatusNote, { text: launchCell.detail === 'timeout' ? t.launchFailed : launchCell.detail })) : null,
-                stopCell.status === 'error' && stopCell.detail !== '' ? (react.createElement(StatusNote, { text: stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail })) : null,
+                launchCell.status === 'error' && launchCell.detail !== '' ? (react.createElement(StatusNote, { text: launchCell.detail === ACTION_TIMEOUT_DETAIL ? t.launchFailed : launchCell.detail })) : null,
+                stopCell.status === 'error' && stopCell.detail !== '' ? (react.createElement(StatusNote, { text: stopCell.detail === ACTION_TIMEOUT_DETAIL ? t.stopFailed : stopCell.detail })) : null,
                 react.createElement(RegisterRow, { registerCell: registerCell, unregisterCell: unregisterCell, dirty: state.dirty, help: state.ui.help, agentDefault: state.ui.agentDefault, registered: summary.registered === true, onRegister: () => {
                         void performRegister(store, t);
                     }, onUnregister: () => {

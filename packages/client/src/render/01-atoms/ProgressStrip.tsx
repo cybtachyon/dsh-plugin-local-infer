@@ -36,7 +36,7 @@ export const PROGRESS_STRIP_TRACK: CSSProperties = {
 // clampPercent clamps a percent value to the 0-100 range the progress strip
 // spans, so an out-of-range bar update (a parser edge) never overflows the
 // track. The strip's fill width and its aria-valuenow share it. Exported for
-// the spec (tests/styles.spec.ts) that pins the clamp.
+// the spec (tests/render-styles.spec.ts) that pins the clamp.
 export function clampPercent(percent: number): number {
   return Math.max(0, Math.min(100, percent))
 }

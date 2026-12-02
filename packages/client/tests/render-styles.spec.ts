@@ -12,7 +12,7 @@ import {
   SUDO_STATE_LABEL_COLOR,
 } from '../src/render/00-global/tokens.ts'
 
-describe('client styles (styles.ts, render/00-global/tokens.ts, render/01-atoms, and render/02-components)', () => {
+describe('client render styles (render/00-global/tokens.ts, render/01-atoms, and render/02-components)', () => {
   it('pins the meter segment palette', () => {
     expect(SEGMENT_COLORS).toEqual({
       weights: '#4f8ff7',

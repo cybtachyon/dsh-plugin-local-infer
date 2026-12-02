@@ -60,6 +60,7 @@ import { react } from '../react.ts'
 import { useCardStore } from '../../store/useCardStore.ts'
 import type { CardDraft } from '../../store/types.ts'
 import { deriveLifecycleControl, deriveProviderFormMode } from '../../store/derive.ts'
+import { ACTION_TIMEOUT_DETAIL } from '../../store/reducer.ts'
 import { repriceAll } from '../../store/deps.ts'
 import { retargetRunLogs } from '../../store/logs-stream.ts'
 import {
@@ -362,10 +363,7 @@ export function card(
             <LabeledSelect
               label={t.engine}
               value={currentDraft.engine}
-              selectedLabel={
-                (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ??
-                currentDraft.engine
-              }
+              selectedLabel={engineEntry?.label ?? currentDraft.engine}
               items={(summary.engines ?? []).map((engine) => ({
                 id: engine.id,
                 label: engine.label,
@@ -428,13 +426,15 @@ export function card(
               }}
               t={t}
             />
+            {/* The cell detail is the whole localized line (performDownload
+                composes it, the way the launch driver does): the note only
+                replaces the neutral timeout marker, the launch/stop rule. */}
             {downloadCell.status !== 'idle' && downloadCell.detail !== '' ? (
               <StatusNote
                 text={
-                  (downloadCell.status === 'ok' ? t.downloaded : t.downloadFailed) +
-                  (downloadCell.detail !== t.downloaded && downloadCell.detail !== ''
-                    ? ': ' + downloadCell.detail
-                    : '')
+                  downloadCell.detail === ACTION_TIMEOUT_DETAIL
+                    ? t.downloadFailed
+                    : downloadCell.detail
                 }
               />
             ) : null}
@@ -505,11 +505,17 @@ export function card(
             </div>
             {launchCell.status === 'error' && launchCell.detail !== '' ? (
               <StatusNote
-                text={launchCell.detail === 'timeout' ? t.launchFailed : launchCell.detail}
+                text={
+                  launchCell.detail === ACTION_TIMEOUT_DETAIL ? t.launchFailed : launchCell.detail
+                }
               />
             ) : null}
             {stopCell.status === 'error' && stopCell.detail !== '' ? (
-              <StatusNote text={stopCell.detail === 'timeout' ? t.stopFailed : stopCell.detail} />
+              <StatusNote
+                text={
+                  stopCell.detail === ACTION_TIMEOUT_DETAIL ? t.stopFailed : stopCell.detail
+                }
+              />
             ) : null}
             <RegisterRow
               registerCell={registerCell}

@@ -4271,7 +4271,7 @@ function card(_react, localeRef, _primitives) {
       {
         label: t.engine,
         value: currentDraft.engine,
-        selectedLabel: (summary.engines ?? []).find((entry) => entry.id === currentDraft.engine)?.label ?? currentDraft.engine,
+        selectedLabel: engineEntry?.label ?? currentDraft.engine,
         items: (summary.engines ?? []).map((engine) => ({
           id: engine.id,
           label: engine.label
@@ -4327,7 +4327,7 @@ function card(_react, localeRef, _primitives) {
     ), downloadCell.status !== "idle" && downloadCell.detail !== "" ? /* @__PURE__ */ react.createElement(
       StatusNote,
       {
-        text: (downloadCell.status === "ok" ? t.downloaded : t.downloadFailed) + (downloadCell.detail !== t.downloaded && downloadCell.detail !== "" ? ": " + downloadCell.detail : "")
+        text: downloadCell.detail === ACTION_TIMEOUT_DETAIL ? t.downloadFailed : downloadCell.detail
       }
     ) : null, summary.chatTemplateStatus !== null && summary.chatTemplateStatus !== void 0 && !summary.chatTemplateStatus.present ? /* @__PURE__ */ react.createElement(
       ChatTemplateStatusRow,
@@ -4390,9 +4390,14 @@ function card(_react, localeRef, _primitives) {
     })), launchCell.status === "error" && launchCell.detail !== "" ? /* @__PURE__ */ react.createElement(
       StatusNote,
       {
-        text: launchCell.detail === "timeout" ? t.launchFailed : launchCell.detail
+        text: launchCell.detail === ACTION_TIMEOUT_DETAIL ? t.launchFailed : launchCell.detail
       }
-    ) : null, stopCell.status === "error" && stopCell.detail !== "" ? /* @__PURE__ */ react.createElement(StatusNote, { text: stopCell.detail === "timeout" ? t.stopFailed : stopCell.detail }) : null, /* @__PURE__ */ react.createElement(
+    ) : null, stopCell.status === "error" && stopCell.detail !== "" ? /* @__PURE__ */ react.createElement(
+      StatusNote,
+      {
+        text: stopCell.detail === ACTION_TIMEOUT_DETAIL ? t.stopFailed : stopCell.detail
+      }
+    ) : null, /* @__PURE__ */ react.createElement(
       RegisterRow,
       {
         registerCell,
