@@ -84,7 +84,9 @@ import { downloadTemplate } from '../../store/template.ts'
 // cards use (0.5px stroke, xl radius, the settings-card fill), so the
 // bundle's config card sits in the page with the inventory cards. The
 // legacy tokens stay as fallbacks for a host without the settings-card
-// family.
+// family. The settings-card stroke and fill reads (and the background-
+// secondary nested in the fill) are the vocabulary's only ones: the card
+// frame alone paints them, so they stay literals here (TASK-022).
 export const CARD_STYLE: CSSProperties = {
   border: '0.5px solid var(--dsw-alias-settings-card-stroke, ' + TOKEN_STROKE + ')',
   borderRadius: TOKEN_RADIUS_XL,

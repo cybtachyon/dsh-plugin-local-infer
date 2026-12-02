@@ -9,7 +9,7 @@
  * drivers, so the panel keeps no state of its own.
  * @module dsh-plugin-local-infer/client/render/02-components/DepsPanel
  */
-import { COMPACT_RADIUS, SECTION_STYLE, TOKEN_FONT_MONO, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_TERTIARY, TOKEN_STROKE, } from "../00-global/tokens.js";
+import { COMPACT_RADIUS, SECTION_STYLE, TOKEN_BG_TERTIARY, TOKEN_FONT_MONO, TOKEN_LABEL_SECONDARY, TOKEN_LABEL_TERTIARY, TOKEN_STROKE, } from "../00-global/tokens.js";
 import { copyInstallString, performAllowRun, performGet, performGetCancel, performInstall, } from "../../store/deps.js";
 import { isGettingInFlight } from "../../store/derive.js";
 import { renderButton } from "../01-atoms/Button.js";
@@ -26,15 +26,14 @@ const DEPS_ROW_STYLE = {
     marginTop: 2,
 };
 // The install block is a copy/paste target, so it gets a monospace pre with
-// its own copy button. Its background keeps the direct
-// --dsw-alias-background-tertiary read with the 0.08 fallback (the divergent
-// pair TOKEN_FILL_LAYER_1 nests at 0.12); TASK-022 owns the reconciliation,
-// and the value renders as it always has.
+// its own copy button. Its background reads the shared TOKEN_BG_TERTIARY
+// fill (TASK-022 settled the 0.08-versus-0.12 background-tertiary family on
+// the vocabulary's 0.12).
 const INSTALL_BLOCK_STYLE = {
     margin: '8px 0',
     padding: 8,
     borderRadius: COMPACT_RADIUS,
-    background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
+    background: TOKEN_BG_TERTIARY,
     border: '1px solid ' + TOKEN_STROKE,
     fontSize: 11,
     lineHeight: 1.5,

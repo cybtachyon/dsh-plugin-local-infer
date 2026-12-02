@@ -39,22 +39,20 @@ export const TOKEN_FILL_ERROR = 'var(--dsw-alias-fill-error, rgba(255,59,48,0.12
 export const TOKEN_FILL_WARNING = 'var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))';
 /** The success fill: the background behind a success label. */
 export const TOKEN_FILL_SUCCESS = 'var(--dsw-alias-fill-success, rgba(52,195,143,0.12))';
+/** The accent fill: the background behind the accent-painted info chip. */
+export const TOKEN_FILL_ACCENT = 'var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))';
 /** The hairline stroke a card, field, or button outlines itself with. */
 export const TOKEN_STROKE = 'var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))';
-// The sub-box hairline: the full border string the provider entry rows and
-// the logs pane outline themselves with (were the ProviderList and LogsPanel
-// literals). It is a near miss for TOKEN_STROKE's rgba(128,128,128,0.24);
-// the fold into the token read is a value decision TASK-022 owns, so the
-// literal stays spelled here, in one place, until then.
-export const BOX_HAIRLINE = '1px solid rgba(127,127,127,0.25)';
 /** The field stroke: the layer-4 hairline, falling back to the card stroke. */
 export const TOKEN_STROKE_L4 = 'var(--dsw-alias-border-l4, ' + TOKEN_STROKE + ')';
+// The tertiary background fill: the quiet surface the Tag atom's quiet tone
+// and the install block read directly, and the layer-1 composite's nested
+// fallback. TASK-022 settled the two-spelling family (the direct reads were
+// rgba(128,128,128,0.08), the layer-1 nest 0.12) on the fill family's 0.12
+// alpha, the value every other fill fallback here already carries.
+export const TOKEN_BG_TERTIARY = 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))';
 /** The field fill: the layer-1 surface the inputs and tracks read. */
-// The nested 0.12 fallback diverges from the 0.08 of the direct
-// --dsw-alias-background-tertiary reads (02-components/DepsPanel.tsx
-// INSTALL_BLOCK_STYLE, 01-atoms/Tag.tsx TAG_TONE_STYLES.quiet). TASK-022
-// owns that reconciliation; this spelling stays declared here until then.
-export const TOKEN_FILL_LAYER_1 = 'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))';
+export const TOKEN_FILL_LAYER_1 = 'var(--dsw-alias-bg-layer-1, ' + TOKEN_BG_TERTIARY + ')';
 /** The monospace family: code blocks, install strings, and command values. */
 export const TOKEN_FONT_MONO = 'var(--dsw-alias-font-mono, ui-monospace, monospace)';
 /** The control radius: inputs, selects, and compact rows. */
@@ -133,8 +131,10 @@ export const COMMAND_TEXT_STYLE = {
 // The compact radius: the 6 px round the buttons, the provider entry rows,
 // the logs pane, the meter bar, the unknown-engines box, and the install
 // block round to (were BUTTON_BASE's literal and the component-tier bare 6
-// reads). Promotion to a --dsw-* radius token is a value decision TASK-022
-// owns, so the literal stays spelled here, in one place, until then.
+// reads). TASK-022 decided against a --dsw-radius-* read: the host scale
+// steps 4/8/12/16/20 px with no 6 px member (sm is 8), and promoting the
+// compact controls to 8 px would repaint every control to ease the shared
+// step. The bare value stays the card's deliberate between-step.
 export const COMPACT_RADIUS = 6;
 export const BUTTON_BASE = {
     padding: '5px 14px',
@@ -150,15 +150,14 @@ export const GHOST_BUTTON = {
 };
 // The danger ghost pair: the ghost button the failed-launch Logs controls
 // paint (the title-bar control and the provider entry row, the pair
-// TASK-010 hand-duplicated). The spread order is a known defect:
-// GHOST_BUTTON's color: 'inherit' lands after the error color, so the
-// intended error paint never wins and the control renders the ghost's
-// inherited color. Fixing it is a visible change, so the paint decision
-// stays with TASK-022; both sites render today's color through this one
-// constant.
+// TASK-010 hand-duplicated). The error color spreads last so the
+// --dsw-alias-label-error read wins over GHOST_BUTTON's color: 'inherit'
+// (TASK-022 fixed the order; the author's intent was always the error
+// paint, which the old order never let render, so the control's color is a
+// visible change).
 export const DANGER_GHOST_BUTTON = {
-    color: TOKEN_LABEL_ERROR,
     ...GHOST_BUTTON,
+    color: TOKEN_LABEL_ERROR,
 };
 export const PRIMARY_BUTTON = {
     ...BUTTON_BASE,

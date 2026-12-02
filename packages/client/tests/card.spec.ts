@@ -1196,6 +1196,27 @@ describe('the card composer (src/render/03-layouts/Card.tsx)', () => {
     expect(text(tree)).toContain('no process')
   })
 
+  it('renders the register note once, the whole driver-composed line', () => {
+    const { store, rerender } = renderCard({ summary: fullSummary(), draft: fullDraft() })
+    // The register driver composes the localized line into the cell detail
+    // (the launch-driver rule the download and launch notes follow), so the
+    // note must not prefix it again.
+    store.dispatch({ type: 'action/start', key: 'register' })
+    store.dispatch({
+      type: 'action/fail',
+      key: 'register',
+      detail: t.registerFailed + ': model exists',
+    })
+    const tree = rerender()
+    expect(text(tree)).toContain(t.registerFailed + ': model exists')
+    expect(text(tree)).not.toContain(t.registerFailed + ': ' + t.registerFailed)
+    // The neutral timeout marker reads as the localized register-failed
+    // line, gated on the reducer's shared marker constant.
+    store.dispatch({ type: 'action/start', key: 'register' })
+    store.dispatch({ type: 'action/timeout', key: 'register' })
+    expect(text(rerender())).toContain(t.registerFailed)
+  })
+
   it('renders the unregister button when the model is registered', () => {
     const summary = fullSummary({ registered: true } as unknown as LocalInferSummary)
     const { tree } = renderCard({ summary, draft: fullDraft() })

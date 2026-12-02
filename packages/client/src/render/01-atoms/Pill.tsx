@@ -10,6 +10,7 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
+import { TOKEN_STROKE } from '../00-global/tokens.ts'
 import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
@@ -28,7 +29,8 @@ const PILL_BUTTON_STYLE: CSSProperties = {
   fontSize: 11,
   lineHeight: 1,
   cursor: 'pointer',
-  border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))',
+  // TASK-022 folded the byte-identical TOKEN_STROKE spelling into the read.
+  border: '1px solid ' + TOKEN_STROKE,
   background: 'transparent',
   color: 'inherit',
 }

@@ -13,7 +13,7 @@
  * launch or stop never keeps re-fetching the summary.
  * @module dsh-plugin-local-infer/client/render/02-components/ProviderList
  */
-import { BOX_HAIRLINE, COMPACT_RADIUS, DANGER_GHOST_BUTTON, SUDO_STATE_LABEL_COLOR, } from "../00-global/tokens.js";
+import { COMPACT_RADIUS, DANGER_GHOST_BUTTON, SUDO_STATE_LABEL_COLOR, TOKEN_LABEL_SECONDARY, TOKEN_STROKE, } from "../00-global/tokens.js";
 import { PROGRESS_READOUT_SEPARATOR, deriveProviderFormMode, formatProgressReadout, isGettingInFlight, phaseLabelFor, } from "../../store/derive.js";
 import { cancelProvider, deleteProvider, editProvider, newProvider, openEntryLogs, performEntryLaunch, performEntryStop, } from "../../store/providers.js";
 import { renderButton } from "../01-atoms/Button.js";
@@ -37,21 +37,23 @@ const PROVIDER_LIST_STYLE = {
     gap: 6,
 };
 // The plain-text "New provider" label the control falls back to while the
-// form is already in new mode. Its fallback (rgba(127,127,127,0.8)) is the
-// tertiary label value spelled on the secondary token name; the value
-// renders as it always has and TASK-022 owns the reconciliation.
+// form is already in new mode. TASK-022 settled the spelling here: the
+// secondary token name is authoritative (a host with the token has always
+// rendered the secondary color), so the stray tertiary fallback literal
+// joins the TOKEN_LABEL_SECONDARY vocabulary read.
 const NEW_PROVIDER_LABEL_STYLE = {
     fontSize: 12,
-    color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
+    color: TOKEN_LABEL_SECONDARY,
 };
 // One provider entry: the bordered card row the dot, title, and controls
-// sit in (the shared BOX_HAIRLINE the logs pane shares; see tokens.ts).
+// sit in. TASK-022 folded its near-miss hairline (rgba(127,127,127,0.25))
+// into TOKEN_STROKE: one stroke for every 1 px sub-box in the card.
 const ENTRY_ROW_STYLE = {
     display: 'flex',
     alignItems: 'center',
     gap: 8,
     padding: '6px 8px',
-    border: BOX_HAIRLINE,
+    border: '1px solid ' + TOKEN_STROKE,
     borderRadius: COMPACT_RADIUS,
 };
 // The entry title: one line, ellipsized; the full text rides the span's

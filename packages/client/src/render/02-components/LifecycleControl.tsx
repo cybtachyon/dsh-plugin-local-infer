@@ -59,9 +59,9 @@ export function LifecycleControl(props: LifecycleControlProps): ReactNode {
   }
   if (control.kind === 'logs') {
     // The red Logs control: the shared DANGER_GHOST_BUTTON pair (the
-    // provider entry row shares it). The spread order is a known defect
-    // recorded in tokens.ts; the paint decision stays with TASK-022 and
-    // today's rendered color is preserved verbatim.
+    // provider entry row shares it). The control's color is the
+    // --dsw-alias-label-error read (the spread fix is recorded in
+    // tokens.ts).
     return (
       <button
         type="button"

@@ -13,6 +13,8 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { StepTone } from '../../store/progress.ts'
 import {
   TOKEN_ACCENT,
+  TOKEN_BG_TERTIARY,
+  TOKEN_FILL_ACCENT,
   TOKEN_FILL_ERROR,
   TOKEN_FILL_SUCCESS,
   TOKEN_LABEL_ERROR,
@@ -37,11 +39,10 @@ const TAG_BASE_STYLE: CSSProperties = {
 }
 
 // The native Tag fallback's tone layer: the semantic fill and label the four
-// step tones read as, on the --dsw token families with a legacy fallback.
-// The colors and two fills are the shared token vocabulary; the info fill
-// (--dsw-alias-fill-accent, no tokens.ts member yet) and the quiet fill (the
-// direct background-tertiary read with the 0.08 fallback) keep their literal
-// spellings until TASK-022 decides those token families.
+// step tones read as. TASK-022 completed the fill family here: the info
+// tone's --dsw-alias-fill-accent read became TOKEN_FILL_ACCENT (the fourth
+// label/fill pair), and the quiet fill joined the TOKEN_BG_TERTIARY
+// vocabulary read.
 const TAG_TONE_STYLES: Record<StepTone, CSSProperties> = {
   success: {
     color: TOKEN_LABEL_SUCCESS,
@@ -49,11 +50,11 @@ const TAG_TONE_STYLES: Record<StepTone, CSSProperties> = {
   },
   info: {
     color: TOKEN_ACCENT,
-    background: 'var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))',
+    background: TOKEN_FILL_ACCENT,
   },
   quiet: {
     color: TOKEN_LABEL_TERTIARY,
-    background: 'var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))',
+    background: TOKEN_BG_TERTIARY,
   },
   danger: {
     color: TOKEN_LABEL_ERROR,

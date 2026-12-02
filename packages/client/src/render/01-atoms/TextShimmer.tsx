@@ -10,17 +10,26 @@
  */
 
 import type { CSSProperties, ReactNode } from 'react'
+import { TOKEN_LABEL_PRIMARY, TOKEN_LABEL_TERTIARY } from '../00-global/tokens.ts'
 import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { react } from '../react.ts'
 
 // The native TextShimmer fallback: a background-clip text gradient that
 // sweeps across the label, the running step chip's live read. The keyframe
 // (dsh-local-infer-shimmer) is injected by the global Keyframes element
-// (../00-global/keyframes.ts).
+// (../00-global/keyframes.ts). The gradient peaks on the label-primary
+// ink; TASK-022 settled its #1d1d1f near-miss onto the shared
+// TOKEN_LABEL_PRIMARY read.
 const SHIMMER_TEXT_STYLE: CSSProperties = {
   display: 'inline-block',
   background:
-    'linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)',
+    'linear-gradient(90deg, ' +
+    TOKEN_LABEL_TERTIARY +
+    ' 30%, ' +
+    TOKEN_LABEL_PRIMARY +
+    ' 50%, ' +
+    TOKEN_LABEL_TERTIARY +
+    ' 70%)',
   backgroundSize: '200% 100%',
   WebkitBackgroundClip: 'text',
   backgroundClip: 'text',

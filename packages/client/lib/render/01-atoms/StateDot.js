@@ -8,7 +8,7 @@
  * whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/01-atoms/StateDot
  */
-import { TOKEN_LABEL_ERROR, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING } from "../00-global/tokens.js";
+import { TOKEN_LABEL_ERROR, TOKEN_LABEL_SUCCESS, TOKEN_LABEL_TERTIARY, TOKEN_LABEL_WARNING, } from "../00-global/tokens.js";
 import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The DSH StateDot semantics for the dep rows, with the card's colored glyphs
@@ -25,12 +25,12 @@ export function renderStateDot(state) {
         ongoing: '…',
         idle: '○',
     };
-    // The fallback glyph colors. Three read the shared token vocabulary; the
-    // done glyph is the bare legacy green with no --dsw read of its own.
-    // TASK-022 owns deciding whether done joins the
-    // --dsw-alias-label-success read TOKEN_LABEL_SUCCESS and the Tag atom use.
+    // The fallback glyph colors, all four semantic states on the shared token
+    // vocabulary. TASK-022 joined the done glyph to TOKEN_LABEL_SUCCESS (its
+    // legacy #34c38f fallback, the color Tag's success tone reads): every
+    // state now follows the host's label tokens.
     const color = {
-        done: '#34c38f',
+        done: TOKEN_LABEL_SUCCESS,
         warning: TOKEN_LABEL_WARNING,
         error: TOKEN_LABEL_ERROR,
         ongoing: TOKEN_LABEL_TERTIARY,

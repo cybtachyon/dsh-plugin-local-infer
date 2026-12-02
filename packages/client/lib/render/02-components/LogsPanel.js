@@ -18,7 +18,7 @@
  * target's stream attaches for the catch-up read; unmounted, it detaches.
  * @module dsh-plugin-local-infer/client/render/02-components/LogsPanel
  */
-import { BOX_HAIRLINE, COMPACT_RADIUS, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, TOKEN_LABEL_TERTIARY, } from "../00-global/tokens.js";
+import { COMPACT_RADIUS, INPUT_STYLE, LABEL_STYLE, ROW_STYLE, TOKEN_FONT_MONO, TOKEN_LABEL_TERTIARY, TOKEN_STROKE, } from "../00-global/tokens.js";
 import { deriveDisplayedLogs, isLiveRunInFlight } from "../../store/derive.js";
 import { performGetCancel } from "../../store/deps.js";
 import { setLogsPaneMounted } from "../../store/logs-stream.js";
@@ -48,17 +48,20 @@ const STEP_CHIPS_ROW_STYLE = {
 const LOGS_PANE_STYLE = {
     position: 'relative',
 };
-// The read-only log view: a monospace pane the drag handle sizes (the height
-// rides the store's ui.logs.height, applied at the call site). It outlines
-// with the shared BOX_HAIRLINE (see tokens.ts).
+// The read-only log view: a mono pane the drag handle sizes (the height
+// rides the store's ui.logs.height, applied at the call site). TASK-022
+// folded the last hand-spelled reads here into the vocabulary: the
+// TOKEN_STROKE hairline and the TOKEN_FONT_MONO family (the bare monospace
+// literal never followed the host's mono token; the log text itself is
+// color: 'inherit', so the pane has no label read of its own).
 const LOGS_TEXTAREA_STYLE = {
     width: '100%',
     boxSizing: 'border-box',
     resize: 'none',
-    fontFamily: 'monospace',
+    fontFamily: TOKEN_FONT_MONO,
     fontSize: 11,
     padding: 6,
-    border: BOX_HAIRLINE,
+    border: '1px solid ' + TOKEN_STROKE,
     borderRadius: COMPACT_RADIUS,
     color: 'inherit',
     background: 'transparent',

@@ -5,6 +5,7 @@
  * registered; the register cell's detail line closes the block.
  * @module dsh-plugin-local-infer/client/render/02-components/RegisterRow
  */
+import { ACTION_TIMEOUT_DETAIL } from "../../store/reducer.js";
 import { react } from "../react.js";
 import { renderButton } from "../01-atoms/Button.js";
 import { renderCheckbox } from "../01-atoms/Checkbox.js";
@@ -39,9 +40,6 @@ export function RegisterRow(props) {
                 }, t.unregister)
                 : null),
         dirty && help ? react.createElement(HelpRow, { text: t.registerNeedsSave }) : null,
-        registerCell.status !== 'idle' && registerCell.detail !== '' ? (react.createElement(StatusNote, { text: registerCell.status === 'ok'
-                ? registerCell.detail
-                : t.registerFailed +
-                    (registerCell.detail !== 'timeout' ? ': ' + registerCell.detail : '') })) : null));
+        registerCell.status !== 'idle' && registerCell.detail !== '' ? (react.createElement(StatusNote, { text: registerCell.detail === ACTION_TIMEOUT_DETAIL ? t.registerFailed : registerCell.detail })) : null));
 }
 //# sourceMappingURL=RegisterRow.js.map

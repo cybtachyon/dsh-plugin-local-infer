@@ -8,6 +8,7 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { TextTable } from '../../text.ts'
+import { ACTION_TIMEOUT_DETAIL } from '../../store/reducer.ts'
 import type { ActionState } from '../../store/types.ts'
 import { react } from '../react.ts'
 import { renderButton } from '../01-atoms/Button.tsx'
@@ -91,13 +92,13 @@ export function RegisterRow(props: RegisterRowProps): ReactNode {
           : null}
       </div>
       {dirty && help ? <HelpRow text={t.registerNeedsSave} /> : null}
+      {/* The cell detail is the whole localized line (performRegister
+          composes it, the way the launch driver does): the note only
+          replaces the neutral timeout marker, the launch/stop rule. */}
       {registerCell.status !== 'idle' && registerCell.detail !== '' ? (
         <StatusNote
           text={
-            registerCell.status === 'ok'
-              ? registerCell.detail
-              : t.registerFailed +
-                (registerCell.detail !== 'timeout' ? ': ' + registerCell.detail : '')
+            registerCell.detail === ACTION_TIMEOUT_DETAIL ? t.registerFailed : registerCell.detail
           }
         />
       ) : null}

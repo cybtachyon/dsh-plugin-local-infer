@@ -12,7 +12,13 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { MeterModel, MeterSegment } from 'dsh-plugin-local-infer/ui'
-import { COMPACT_RADIUS, TOKEN_LABEL_SECONDARY, TOKEN_STROKE } from '../00-global/tokens.ts'
+import {
+  COMPACT_RADIUS,
+  TOKEN_FILL_WARNING,
+  TOKEN_LABEL_SECONDARY,
+  TOKEN_LABEL_WARNING,
+  TOKEN_STROKE,
+} from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import { react } from '../react.ts'
 
@@ -115,18 +121,21 @@ const READOUT_STYLE: CSSProperties = {
 }
 
 // The "Unknown Engine(s)" banner: the warning pair the card paints over a
-// foreign-engine footprint. Its fill and label fallbacks
-// (rgba(255,199,0,0.12) and #b45309) diverge from TOKEN_FILL_WARNING and
-// TOKEN_LABEL_WARNING; the values render as they always have, and TASK-022
-// owns the reconciliation.
+// foreign-engine footprint. TASK-022 settled its hand-spelled fill and
+// label (rgba(255,199,0,0.12) and #b45309, a different legacy warning hue
+// and a darker text tone) onto the shared TOKEN_FILL_WARNING and
+// TOKEN_LABEL_WARNING reads the verdict and guideline banners use. The
+// border-warning read is the vocabulary's only one: no tokens.ts member is
+// warranted for a single site, and its fallback hue now follows the
+// settled family.
 const UNKNOWN_ENGINES_STYLE: CSSProperties = {
   marginTop: 8,
   padding: '6px 8px',
   borderRadius: COMPACT_RADIUS,
   fontSize: 12,
-  background: 'var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))',
-  border: '1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))',
-  color: 'var(--dsw-alias-label-warning, #b45309)',
+  background: TOKEN_FILL_WARNING,
+  border: '1px solid var(--dsw-alias-border-warning, rgba(255,159,10,0.4))',
+  color: TOKEN_LABEL_WARNING,
 }
 
 export interface MeterProps {

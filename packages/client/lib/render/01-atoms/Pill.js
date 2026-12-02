@@ -8,6 +8,7 @@
  * whose platform table predates the seed.
  * @module dsh-plugin-local-infer/client/render/01-atoms/Pill
  */
+import { TOKEN_STROKE } from "../00-global/tokens.js";
 import { getPrimitivesComponent } from "../primitives-seam.js";
 import { react } from "../react.js";
 // The native Pill fallback's chrome: a compact rounded pill the Cancel
@@ -25,7 +26,8 @@ const PILL_BUTTON_STYLE = {
     fontSize: 11,
     lineHeight: 1,
     cursor: 'pointer',
-    border: '1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))',
+    // TASK-022 folded the byte-identical TOKEN_STROKE spelling into the read.
+    border: '1px solid ' + TOKEN_STROKE,
     background: 'transparent',
     color: 'inherit',
 };

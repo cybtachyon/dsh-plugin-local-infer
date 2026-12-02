@@ -1,1 +1,1 @@
-{"version":3,"file":"Throbber.d.ts","sourceRoot":"","sources":["../../../src/render/01-atoms/Throbber.tsx"],"names":[],"mappings":"AAAA;;;;;;;;;;GAUG;AAEH,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,OAAO,CAAA;AAOtC,wBAAgB,cAAc,IAAI,SAAS,CAmB1C"}
+{"version":3,"file":"Throbber.d.ts","sourceRoot":"","sources":["../../../src/render/01-atoms/Throbber.tsx"],"names":[],"mappings":"AAAA;;;;;;;;;;GAUG;AAEH,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,OAAO,CAAA;AAQtC,wBAAgB,cAAc,IAAI,SAAS,CAqB1C"}

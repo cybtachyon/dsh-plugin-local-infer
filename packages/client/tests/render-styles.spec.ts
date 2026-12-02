@@ -7,9 +7,14 @@ import { INLINE_WARNING_STYLE } from '../src/render/01-atoms/InlineWarning.tsx'
 import { clampPercent } from '../src/render/01-atoms/ProgressStrip.tsx'
 import {
   BUTTON_BASE,
+  COMPACT_RADIUS,
+  DANGER_GHOST_BUTTON,
   GHOST_BUTTON,
   PRIMARY_BUTTON,
   SUDO_STATE_LABEL_COLOR,
+  TOKEN_BG_TERTIARY,
+  TOKEN_FILL_ACCENT,
+  TOKEN_FILL_LAYER_1,
 } from '../src/render/00-global/tokens.ts'
 
 describe('client render styles (render/00-global/tokens.ts, render/01-atoms, and render/02-components)', () => {
@@ -80,6 +85,30 @@ describe('client render styles (render/00-global/tokens.ts, render/01-atoms, and
     }
     expect(GHOST_BUTTON.background).toBe('transparent')
     expect(PRIMARY_BUTTON.border).toBe('none')
+  })
+
+  it('paints the danger ghost with the error label, the spread fix (TASK-022)', () => {
+    // The error color must win over GHOST_BUTTON's color: 'inherit' (the
+    // old order let the ghost paint and the Logs control's error read
+    // never rendered).
+    expect(DANGER_GHOST_BUTTON.color).toBe('var(--dsw-alias-label-error, #ff3b30)')
+    expect(GHOST_BUTTON.color).toBe('inherit')
+    expect(DANGER_GHOST_BUTTON.border).toBe(BUTTON_BASE.border)
+    expect(DANGER_GHOST_BUTTON.background).toBe('transparent')
+  })
+
+  it('composes the background-tertiary family at one fallback (TASK-022)', () => {
+    // One spelling for --dsw-alias-background-tertiary (the family settled
+    // on the 0.12 fill alpha), composed into the layer-1 composite.
+    expect(TOKEN_BG_TERTIARY).toBe('var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))')
+    expect(TOKEN_FILL_LAYER_1).toBe(
+      'var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))',
+    )
+    // The fourth label/fill pair: the info chip's accent fill.
+    expect(TOKEN_FILL_ACCENT).toBe('var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))')
+    // The compact radius stays the card's deliberate 6 px between-step:
+    // the host --dsw-radius-* scale (4/8/12/16/20 px) has no 6 px member.
+    expect(COMPACT_RADIUS).toBe(6)
   })
 
   it('clamps the progress percent to the 0-100 range the strip spans', () => {

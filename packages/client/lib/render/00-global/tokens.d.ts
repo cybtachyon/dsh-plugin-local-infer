@@ -37,13 +37,15 @@ export declare const TOKEN_FILL_ERROR = "var(--dsw-alias-fill-error, rgba(255,59
 export declare const TOKEN_FILL_WARNING = "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))";
 /** The success fill: the background behind a success label. */
 export declare const TOKEN_FILL_SUCCESS = "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))";
+/** The accent fill: the background behind the accent-painted info chip. */
+export declare const TOKEN_FILL_ACCENT = "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))";
 /** The hairline stroke a card, field, or button outlines itself with. */
 export declare const TOKEN_STROKE = "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))";
-export declare const BOX_HAIRLINE = "1px solid rgba(127,127,127,0.25)";
 /** The field stroke: the layer-4 hairline, falling back to the card stroke. */
 export declare const TOKEN_STROKE_L4: string;
+export declare const TOKEN_BG_TERTIARY = "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))";
 /** The field fill: the layer-1 surface the inputs and tracks read. */
-export declare const TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))";
+export declare const TOKEN_FILL_LAYER_1: string;
 /** The monospace family: code blocks, install strings, and command values. */
 export declare const TOKEN_FONT_MONO = "var(--dsw-alias-font-mono, ui-monospace, monospace)";
 /** The control radius: inputs, selects, and compact rows. */

@@ -43,10 +43,11 @@ var TOKEN_LABEL_SUCCESS = "var(--dsw-alias-label-success, #34c38f)";
 var TOKEN_FILL_ERROR = "var(--dsw-alias-fill-error, rgba(255,59,48,0.12))";
 var TOKEN_FILL_WARNING = "var(--dsw-alias-fill-warning, rgba(255,159,10,0.12))";
 var TOKEN_FILL_SUCCESS = "var(--dsw-alias-fill-success, rgba(52,195,143,0.12))";
+var TOKEN_FILL_ACCENT = "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))";
 var TOKEN_STROKE = "var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))";
-var BOX_HAIRLINE = "1px solid rgba(127,127,127,0.25)";
 var TOKEN_STROKE_L4 = "var(--dsw-alias-border-l4, " + TOKEN_STROKE + ")";
-var TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12)))";
+var TOKEN_BG_TERTIARY = "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.12))";
+var TOKEN_FILL_LAYER_1 = "var(--dsw-alias-bg-layer-1, " + TOKEN_BG_TERTIARY + ")";
 var TOKEN_FONT_MONO = "var(--dsw-alias-font-mono, ui-monospace, monospace)";
 var TOKEN_RADIUS_MD = "var(--dsw-radius-md, 8px)";
 var TOKEN_RADIUS_XL = "var(--dsw-radius-xl, 12px)";
@@ -109,8 +110,8 @@ var GHOST_BUTTON = {
   color: "inherit"
 };
 var DANGER_GHOST_BUTTON = {
-  color: TOKEN_LABEL_ERROR,
-  ...GHOST_BUTTON
+  ...GHOST_BUTTON,
+  color: TOKEN_LABEL_ERROR
 };
 var PRIMARY_BUTTON = {
   ...BUTTON_BASE,
@@ -996,7 +997,9 @@ function renderThrobber() {
         width: 12,
         height: 12,
         border: "2px solid rgba(127,127,127,0.3)",
-        borderTopColor: "var(--dsw-alias-label-primary, #1d1d1f)",
+        // TASK-022 settled the #1d1d1f near-miss onto the shared
+        // TOKEN_LABEL_PRIMARY read (the ring is the card's lead ink).
+        borderTopColor: TOKEN_LABEL_PRIMARY,
         borderRadius: "50%",
         animation: "dsh-local-infer-spin 0.8s linear infinite"
       },
@@ -2126,7 +2129,7 @@ function renderStateDot(state) {
     idle: "\u25CB"
   };
   const color = {
-    done: "#34c38f",
+    done: TOKEN_LABEL_SUCCESS,
     warning: TOKEN_LABEL_WARNING,
     error: TOKEN_LABEL_ERROR,
     ongoing: TOKEN_LABEL_TERTIARY,
@@ -2147,7 +2150,7 @@ var INSTALL_BLOCK_STYLE = {
   margin: "8px 0",
   padding: 8,
   borderRadius: COMPACT_RADIUS,
-  background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))",
+  background: TOKEN_BG_TERTIARY,
   border: "1px solid " + TOKEN_STROKE,
   fontSize: 11,
   lineHeight: 1.5,
@@ -2427,11 +2430,11 @@ function injectStyles() {
   const style = document.createElement("style");
   style.id = STYLE_ELEMENT_ID;
   style.textContent = [
-    ".dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-background-tertiary,rgba(128,128,128,0.12)));font:inherit;font-size:14px;line-height:22px;color:var(--dsw-alias-label-primary,rgba(0,0,0,0.85));cursor:pointer}",
+    ".dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:" + TOKEN_RADIUS_MD + ";background:var(--dsw-alias-bg-module-platform," + TOKEN_BG_TERTIARY + ");font:inherit;font-size:14px;line-height:22px;color:" + TOKEN_LABEL_PRIMARY + ";cursor:pointer}",
     ".dsh-li-selector:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,0.16))}",
     ".dsh-li-selector:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#0a84ff));outline-offset:2px}",
-    ".dsh-li-selector:disabled{opacity:0.5;cursor:default}",
-    ".dsh-li-selector-chevron{flex:none;color:var(--dsw-alias-label-tertiary,rgba(127,127,127,0.8))}"
+    ".dsh-li-selector:disabled{opacity:" + DISABLED_OPACITY + ";cursor:default}",
+    ".dsh-li-selector-chevron{flex:none;color:" + TOKEN_LABEL_TERTIARY + "}"
   ].join("\n");
   document.head.appendChild(style);
 }
@@ -2894,7 +2897,8 @@ var PILL_BUTTON_STYLE = {
   fontSize: 11,
   lineHeight: 1,
   cursor: "pointer",
-  border: "1px solid var(--dsw-alias-border-secondary, rgba(128,128,128,0.24))",
+  // TASK-022 folded the byte-identical TOKEN_STROKE spelling into the read.
+  border: "1px solid " + TOKEN_STROKE,
   background: "transparent",
   color: "inherit"
 };
@@ -2928,11 +2932,11 @@ var TAG_TONE_STYLES = {
   },
   info: {
     color: TOKEN_ACCENT,
-    background: "var(--dsw-alias-fill-accent, rgba(10,132,255,0.12))"
+    background: TOKEN_FILL_ACCENT
   },
   quiet: {
     color: TOKEN_LABEL_TERTIARY,
-    background: "var(--dsw-alias-background-tertiary, rgba(128,128,128,0.08))"
+    background: TOKEN_BG_TERTIARY
   },
   danger: {
     color: TOKEN_LABEL_ERROR,
@@ -2950,7 +2954,7 @@ function renderTag(tone, children) {
 // packages/client/src/render/01-atoms/TextShimmer.tsx
 var SHIMMER_TEXT_STYLE = {
   display: "inline-block",
-  background: "linear-gradient(90deg, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 30%, var(--dsw-alias-label-primary, #1d1d1f) 50%, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)) 70%)",
+  background: "linear-gradient(90deg, " + TOKEN_LABEL_TERTIARY + " 30%, " + TOKEN_LABEL_PRIMARY + " 50%, " + TOKEN_LABEL_TERTIARY + " 70%)",
   backgroundSize: "200% 100%",
   WebkitBackgroundClip: "text",
   backgroundClip: "text",
@@ -2983,10 +2987,10 @@ var LOGS_TEXTAREA_STYLE = {
   width: "100%",
   boxSizing: "border-box",
   resize: "none",
-  fontFamily: "monospace",
+  fontFamily: TOKEN_FONT_MONO,
   fontSize: 11,
   padding: 6,
-  border: BOX_HAIRLINE,
+  border: "1px solid " + TOKEN_STROKE,
   borderRadius: COMPACT_RADIUS,
   color: "inherit",
   background: "transparent"
@@ -3181,9 +3185,9 @@ var UNKNOWN_ENGINES_STYLE = {
   padding: "6px 8px",
   borderRadius: COMPACT_RADIUS,
   fontSize: 12,
-  background: "var(--dsw-alias-fill-warning, rgba(255,199,0,0.12))",
-  border: "1px solid var(--dsw-alias-border-warning, rgba(255,199,0,0.4))",
-  color: "var(--dsw-alias-label-warning, #b45309)"
+  background: TOKEN_FILL_WARNING,
+  border: "1px solid var(--dsw-alias-border-warning, rgba(255,159,10,0.4))",
+  color: TOKEN_LABEL_WARNING
 };
 function Meter(props) {
   const { meter, t } = props;
@@ -3629,14 +3633,14 @@ var PROVIDER_LIST_STYLE = {
 };
 var NEW_PROVIDER_LABEL_STYLE = {
   fontSize: 12,
-  color: "var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))"
+  color: TOKEN_LABEL_SECONDARY
 };
 var ENTRY_ROW_STYLE = {
   display: "flex",
   alignItems: "center",
   gap: 8,
   padding: "6px 8px",
-  border: BOX_HAIRLINE,
+  border: "1px solid " + TOKEN_STROKE,
   borderRadius: COMPACT_RADIUS
 };
 var ENTRY_TITLE_STYLE = {
@@ -3847,7 +3851,7 @@ function RegisterRow(props) {
   ) : null), dirty && help ? /* @__PURE__ */ react.createElement(HelpRow, { text: t.registerNeedsSave }) : null, registerCell.status !== "idle" && registerCell.detail !== "" ? /* @__PURE__ */ react.createElement(
     StatusNote,
     {
-      text: registerCell.status === "ok" ? registerCell.detail : t.registerFailed + (registerCell.detail !== "timeout" ? ": " + registerCell.detail : "")
+      text: registerCell.detail === ACTION_TIMEOUT_DETAIL ? t.registerFailed : registerCell.detail
     }
   ) : null);
 }
@@ -3863,7 +3867,7 @@ var UNSURE_BANNER_STYLE = {
 var MESSAGE_STYLE = {
   fontSize: 12,
   lineHeight: 1.5,
-  color: "var(--dsw-alias-label-primary, rgba(0,0,0,0.8))",
+  color: TOKEN_LABEL_PRIMARY,
   whiteSpace: "pre-line"
 };
 var KILL_COMMANDS_STYLE = {
@@ -3871,7 +3875,7 @@ var KILL_COMMANDS_STYLE = {
   width: "100%",
   minHeight: 48,
   fontSize: 11,
-  fontFamily: "var(--dsw-alias-font-mono, monospace)",
+  fontFamily: TOKEN_FONT_MONO,
   colorScheme: "light dark",
   resize: "vertical"
 };

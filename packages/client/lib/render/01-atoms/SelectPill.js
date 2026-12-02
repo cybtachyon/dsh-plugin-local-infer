@@ -9,6 +9,7 @@
  * render function.
  * @module dsh-plugin-local-infer/client/render/01-atoms/SelectPill
  */
+import { DISABLED_OPACITY, TOKEN_BG_TERTIARY, TOKEN_LABEL_PRIMARY, TOKEN_LABEL_TERTIARY, TOKEN_RADIUS_MD, } from "../00-global/tokens.js";
 import { react } from "../react.js";
 const STYLE_ELEMENT_ID = 'dsh-local-infer-styles';
 /**
@@ -22,12 +23,24 @@ export function injectStyles() {
     }
     const style = document.createElement('style');
     style.id = STYLE_ELEMENT_ID;
+    // TASK-022 ruling: the injected CSS joins the token vocabulary, composed
+    // from the shared constants (the whitespace they carry is inert in CSS).
+    // The literals left inline are single-site host tokens: the
+    // bg-module-platform pill fill, the interactive-bg-hover state, and the
+    // focus-ring pair (nested on state-business-primary). No tokens.ts
+    // members are warranted for reads this atom alone makes.
     style.textContent = [
-        '.dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:var(--dsw-radius-md,8px);background:var(--dsw-alias-bg-module-platform,var(--dsw-alias-background-tertiary,rgba(128,128,128,0.12)));font:inherit;font-size:14px;line-height:22px;color:var(--dsw-alias-label-primary,rgba(0,0,0,0.85));cursor:pointer}',
+        '.dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:' +
+            TOKEN_RADIUS_MD +
+            ';background:var(--dsw-alias-bg-module-platform,' +
+            TOKEN_BG_TERTIARY +
+            ');font:inherit;font-size:14px;line-height:22px;color:' +
+            TOKEN_LABEL_PRIMARY +
+            ';cursor:pointer}',
         '.dsh-li-selector:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover,rgba(128,128,128,0.16))}',
         '.dsh-li-selector:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#0a84ff));outline-offset:2px}',
-        '.dsh-li-selector:disabled{opacity:0.5;cursor:default}',
-        '.dsh-li-selector-chevron{flex:none;color:var(--dsw-alias-label-tertiary,rgba(127,127,127,0.8))}',
+        '.dsh-li-selector:disabled{opacity:' + DISABLED_OPACITY + ';cursor:default}',
+        '.dsh-li-selector-chevron{flex:none;color:' + TOKEN_LABEL_TERTIARY + '}',
     ].join('\n');
     document.head.appendChild(style);
 }

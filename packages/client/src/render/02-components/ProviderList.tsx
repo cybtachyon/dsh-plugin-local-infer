@@ -20,10 +20,11 @@ import type {
   ProviderSummaryEntry,
 } from 'dsh-plugin-local-infer/ui'
 import {
-  BOX_HAIRLINE,
   COMPACT_RADIUS,
   DANGER_GHOST_BUTTON,
   SUDO_STATE_LABEL_COLOR,
+  TOKEN_LABEL_SECONDARY,
+  TOKEN_STROKE,
 } from '../00-global/tokens.ts'
 import type { TextTable } from '../../text.ts'
 import type { GetProgressState } from '../../store/progress.ts'
@@ -69,22 +70,24 @@ const PROVIDER_LIST_STYLE: CSSProperties = {
 }
 
 // The plain-text "New provider" label the control falls back to while the
-// form is already in new mode. Its fallback (rgba(127,127,127,0.8)) is the
-// tertiary label value spelled on the secondary token name; the value
-// renders as it always has and TASK-022 owns the reconciliation.
+// form is already in new mode. TASK-022 settled the spelling here: the
+// secondary token name is authoritative (a host with the token has always
+// rendered the secondary color), so the stray tertiary fallback literal
+// joins the TOKEN_LABEL_SECONDARY vocabulary read.
 const NEW_PROVIDER_LABEL_STYLE: CSSProperties = {
   fontSize: 12,
-  color: 'var(--dsw-alias-label-secondary, rgba(127,127,127,0.8))',
+  color: TOKEN_LABEL_SECONDARY,
 }
 
 // One provider entry: the bordered card row the dot, title, and controls
-// sit in (the shared BOX_HAIRLINE the logs pane shares; see tokens.ts).
+// sit in. TASK-022 folded its near-miss hairline (rgba(127,127,127,0.25))
+// into TOKEN_STROKE: one stroke for every 1 px sub-box in the card.
 const ENTRY_ROW_STYLE: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 8,
   padding: '6px 8px',
-  border: BOX_HAIRLINE,
+  border: '1px solid ' + TOKEN_STROKE,
   borderRadius: COMPACT_RADIUS,
 }
 

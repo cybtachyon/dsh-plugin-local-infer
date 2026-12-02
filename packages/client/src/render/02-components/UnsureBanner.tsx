@@ -8,11 +8,13 @@
 
 import type { CSSProperties, ReactNode } from 'react'
 import type { LocalInferSummary } from 'dsh-plugin-local-infer/ui'
+import { TOKEN_FONT_MONO, TOKEN_LABEL_PRIMARY } from '../00-global/tokens.ts'
 import { react } from '../react.ts'
 
-// The banner box: a secondary surface under the card's own fill. Its
-// stroke fallback (rgba(0,0,0,0.08)) is this site's own spelling; TASK-022
-// owns any reconciliation, and the value renders as it always has.
+// The banner box: a secondary surface under the card's own fill. The
+// surface-secondary and stroke-secondary reads are the vocabulary's only
+// ones (this banner alone paints the box): no tokens.ts members are
+// warranted for single-site tokens.
 const UNSURE_BANNER_STYLE: CSSProperties = {
   marginBottom: 12,
   padding: 12,
@@ -21,27 +23,27 @@ const UNSURE_BANNER_STYLE: CSSProperties = {
   border: '1px solid var(--dsw-alias-stroke-secondary, rgba(0,0,0,0.08))',
 }
 
-// The message line: the wrapped sentence. It hand-writes the
-// --dsw-alias-label-primary token with the rgba(0,0,0,0.8) fallback;
-// TASK-022 owns the 0.8-versus-0.85 label-primary reconciliation, and the
-// value renders as it always has.
+// The message line: the wrapped sentence. TASK-022 settled the
+// 0.8-versus-0.85 label-primary pair on TOKEN_LABEL_PRIMARY's fallback;
+// the banner body is card-top lead text, the same role the card frame
+// colors with the constant.
 const MESSAGE_STYLE: CSSProperties = {
   fontSize: 12,
   lineHeight: 1.5,
-  color: 'var(--dsw-alias-label-primary, rgba(0,0,0,0.8))',
+  color: TOKEN_LABEL_PRIMARY,
   whiteSpace: 'pre-line',
 }
 
 // The kill-commands box: the read-only mono text area, vertically
-// resizable. It hand-writes the --dsw-alias-font-mono token with the bare
-// monospace fallback; TASK-022 owns the font-mono reconciliation, and the
-// value renders as it always has.
+// resizable. TASK-022 folded its hand-spelled font-mono read (the bare
+// monospace fallback) into TOKEN_FONT_MONO, the family the install block
+// and the command rows already read.
 const KILL_COMMANDS_STYLE: CSSProperties = {
   marginTop: 8,
   width: '100%',
   minHeight: 48,
   fontSize: 11,
-  fontFamily: 'var(--dsw-alias-font-mono, monospace)',
+  fontFamily: TOKEN_FONT_MONO,
   colorScheme: 'light dark',
   resize: 'vertical',
 }
