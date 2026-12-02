@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-local-infer-orchestrator",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Orchestrator component for the dsh local-inference plugin: an editable Orchestrator Prompt persisted under ~/.dsh/local-infer, defaulted from the shipped prompt.md, injected into the system prompt while the component is enabled",
   "keywords": [
     "dsh",
@@ -31,7 +31,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.1"
+    "@deepseek-ai/cordis": ">=4.0.6-alpha.2"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.0.6-alpha.2"

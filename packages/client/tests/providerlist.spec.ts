@@ -29,6 +29,7 @@ import { SUDO_STATE_LABEL_COLOR } from '../src/render/00-global/tokens.ts'
 import { ProcessButton, type ProcessButtonProps } from '../src/render/01-atoms/ProcessButton.tsx'
 import { TEXT } from '../src/text.ts'
 import { nth } from './nth.ts'
+import { withDispatcher } from './react-dispatcher.ts'
 
 const t = TEXT.en
 
@@ -131,27 +132,6 @@ function summaryWith(
     lastLogs,
     engines: [engineRow()],
   } as unknown as LocalInferSummary
-}
-
-// The react internals the hook dispatcher stub plugs into. React 18's hooks
-// are thin wrappers that delegate to ReactCurrentDispatcher.current, so a
-// stub dispatcher drives the shim's hook delegates.
-const dispatcherHolder = (
-  reactModule as unknown as {
-    __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: {
-      ReactCurrentDispatcher: { current: unknown }
-    }
-  }
-).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher
-
-function withDispatcher<T>(dispatcher: unknown, fn: () => T): T {
-  const previous = dispatcherHolder.current
-  dispatcherHolder.current = dispatcher
-  try {
-    return fn()
-  } finally {
-    dispatcherHolder.current = previous
-  }
 }
 
 // The dispatcher the row tests drive: it records the refs (the row's timer

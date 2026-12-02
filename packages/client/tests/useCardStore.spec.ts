@@ -7,33 +7,11 @@ import {
   type CardStoreInstance,
 } from '../src/store/useCardStore.ts'
 import type { CardState } from '../src/store/types.ts'
+import { withDispatcher } from './react-dispatcher.ts'
 
 // The store instance is non-React: dispatch reduces through the real reducer
 // and notifies subscribers only on a snapshot identity change. The hook is
 // tested by stubbing react's hook dispatcher, so no renderer is needed.
-
-// The react internals the hook dispatcher stub plugs into. React 18's
-// useRef and useSyncExternalStore are thin wrappers that delegate to
-// ReactCurrentDispatcher.current, so a stub dispatcher drives the real hooks.
-const dispatcherHolder = (
-  react as unknown as {
-    __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: {
-      ReactCurrentDispatcher: { current: unknown }
-    }
-  }
-).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher
-
-// withDispatcher runs fn with the given dispatcher installed as the active
-// hook dispatcher, restoring the previous one on the way out.
-function withDispatcher<T>(dispatcher: unknown, fn: () => T): T {
-  const previous = dispatcherHolder.current
-  dispatcherHolder.current = dispatcher
-  try {
-    return fn()
-  } finally {
-    dispatcherHolder.current = previous
-  }
-}
 
 // makeDispatcher fakes the per-component hook slots: useRef returns a stable
 // { current } per slot, and useSyncExternalStore returns the live snapshot.

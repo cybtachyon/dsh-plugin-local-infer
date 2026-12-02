@@ -17,6 +17,7 @@ import { TextInput, type TextInputProps } from '../src/render/01-atoms/TextInput
 import { StatusNote, type StatusNoteProps } from '../src/render/02-components/StatusNote.tsx'
 import { TEXT } from '../src/text.ts'
 import { first, nth } from './nth.ts'
+import { withDispatcher } from './react-dispatcher.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element's event handlers without a renderer, so no react-dom is needed.
@@ -50,27 +51,6 @@ function children(e: El): El[] {
     .filter((x): x is unknown => x !== null && x !== undefined)
     .map(el)
     .map(resolveAtoms)
-}
-
-// The react internals the hook dispatcher stub plugs into. React 18's hooks
-// are thin wrappers that delegate to ReactCurrentDispatcher.current, so a
-// stub dispatcher drives the shim's hook delegates.
-const dispatcherHolder = (
-  reactModule as unknown as {
-    __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: {
-      ReactCurrentDispatcher: { current: unknown }
-    }
-  }
-).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher
-
-function withDispatcher<T>(dispatcher: unknown, fn: () => T): T {
-  const previous = dispatcherHolder.current
-  dispatcherHolder.current = dispatcher
-  try {
-    return fn()
-  } finally {
-    dispatcherHolder.current = previous
-  }
 }
 
 // The hook state a ChatTemplateField render drives: the custom-mode flag

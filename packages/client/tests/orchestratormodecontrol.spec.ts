@@ -14,6 +14,7 @@ import { setPrimitivesModule } from '../src/render/primitives-seam.ts'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { TEXT } from '../src/text.ts'
 import { first, nth } from './nth.ts'
+import { withDispatcher } from './react-dispatcher.ts'
 
 const t = TEXT.en
 
@@ -48,27 +49,6 @@ function optionLabels(select: El): string[] {
     const c = option.props.children
     return Array.isArray(c) ? c.map(String).join('') : String(c ?? '')
   })
-}
-
-// The react internals the hook dispatcher stub plugs into. React 18's hooks
-// are thin wrappers that delegate to ReactCurrentDispatcher.current, so a
-// stub dispatcher drives the shim's hook delegates.
-const dispatcherHolder = (
-  reactModule as unknown as {
-    __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: {
-      ReactCurrentDispatcher: { current: unknown }
-    }
-  }
-).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher
-
-function withDispatcher<T>(dispatcher: unknown, fn: () => T): T {
-  const previous = dispatcherHolder.current
-  dispatcherHolder.current = dispatcher
-  try {
-    return fn()
-  } finally {
-    dispatcherHolder.current = previous
-  }
 }
 
 // The dispatcher the control's tests drive: two useState slots (the settled

@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-local-infer-service",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Service Definition for the dsh local-inference capability seam (ctx.localInfer): the engine, preset, and guideline registries plus the orchestration entry points (estimate, guidelines, deps, installString, runInstall, launch, registerModel). Carries no store of its own.",
   "keywords": [
     "dsh",
@@ -33,7 +33,7 @@
     "dsh-plugin-local-infer-core": "workspace:^"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.1"
+    "@deepseek-ai/cordis": ">=4.0.6-alpha.2"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.0.6-alpha.2"

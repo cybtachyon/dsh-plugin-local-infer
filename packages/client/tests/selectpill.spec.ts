@@ -3,32 +3,12 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { injectStyles, SelectPill } from '../src/render/01-atoms/SelectPill.tsx'
 import { setReactModule, type ReactLike } from '../src/store/useCardStore.ts'
 import { nth } from './nth.ts'
+import { withDispatcher } from './react-dispatcher.ts'
 
 // A renderer returns a React element (a plain object). The tests drive the
 // element tree without a renderer, so no react-dom is needed.
 type El = { type: unknown; props: Record<string, unknown> }
 const el = (x: unknown): El => x as El
-
-// The react internals the hook dispatcher stub plugs into. React 18's hooks
-// are thin wrappers that delegate to ReactCurrentDispatcher.current, so a
-// stub dispatcher drives the shim's hook delegates.
-const dispatcherHolder = (
-  reactModule as unknown as {
-    __SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED: {
-      ReactCurrentDispatcher: { current: unknown }
-    }
-  }
-).__SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED.ReactCurrentDispatcher
-
-function withDispatcher<T>(dispatcher: unknown, fn: () => T): T {
-  const previous = dispatcherHolder.current
-  dispatcherHolder.current = dispatcher
-  try {
-    return fn()
-  } finally {
-    dispatcherHolder.current = previous
-  }
-}
 
 // The dispatcher the pill tests drive: it keeps the open flag across renders,
 // the way React keeps useState state, so a click re-render reads the fresh
