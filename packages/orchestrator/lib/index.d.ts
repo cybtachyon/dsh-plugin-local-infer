@@ -4,7 +4,9 @@
  * injected into the system prompt of primary (top-level) agents while the
  * component is enabled. Sub-agent prompt assemblies receive nothing: the
  * orchestration instructions belong to the agent that delegates work, and
- * sub-agents do their focused work without them.
+ * sub-agents do their focused work without them. Each primary assembly
+ * expands the orchestration tokens from its own chat's picked mode, and a
+ * chat picked `none` receives nothing at all.
  *
  * The prompt store (saved file, shipped default, effective-config holder),
  * the orchestration-dir resolvers, and the orchestration-token expansion
@@ -45,23 +47,29 @@ export interface SystemPromptService {
 }
 /**
  * AgentRegistryService narrows the dsh-agent service named `agents` to the
- * one member this package uses. dsh-agent is not a dependency here, so the
+ * two members this package uses. dsh-agent is not a dependency here, so the
  * scoped inject casts the scope locally (same pattern as the
  * SystemPromptService narrowing above).
  */
 export interface AgentRegistryService {
     /** All live top-level (primary) agents, in registration order. */
     roots(): readonly object[];
+    /** All live agents, primary and sub-agent, in registration order. The
+     * public Agent type carries `id`, which is the chat's session id. */
+    list(): readonly {
+        readonly id: string;
+    }[];
 }
 /**
  * Mount the Orchestrator prompt. The scoped `agents` inject captures the
- * live agent registry that gates the prompt to primary agents, so it is
- * pulled first. The scoped `systemPrompt` inject registers the one global
- * `orchestrator` section where the seam exists, injecting only into
- * primary-agent assemblies; the effect scope ties the registration to the
- * plugin, so it unregisters with the plugin. The scoped `webServer` inject
- * registers the /local-infer/ orchestrator settings routes where that seam
- * exists, so a headless profile keeps no routes.
+ * live agent registry that gates the prompt to primary agents and maps an
+ * assembly's scope back to its chat id, so it is pulled first. The scoped
+ * `systemPrompt` inject registers the one global `orchestrator` section
+ * where the seam exists, injecting only into a primary-agent assembly whose
+ * own chat has not picked `none`; the effect scope ties the registration to
+ * the plugin, so it unregisters with the plugin. The scoped `webServer`
+ * inject registers the /local-infer/ orchestrator settings routes where that
+ * seam exists, so a headless profile keeps no routes.
  */
 export declare function apply(ctx: Context): void;
 declare const plugin: {

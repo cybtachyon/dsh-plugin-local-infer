@@ -4,7 +4,9 @@
  * injected into the system prompt of primary (top-level) agents while the
  * component is enabled. Sub-agent prompt assemblies receive nothing: the
  * orchestration instructions belong to the agent that delegates work, and
- * sub-agents do their focused work without them.
+ * sub-agents do their focused work without them. Each primary assembly
+ * expands the orchestration tokens from its own chat's picked mode, and a
+ * chat picked `none` receives nothing at all.
  *
  * The prompt store (saved file, shipped default, effective-config holder),
  * the orchestration-dir resolvers, and the orchestration-token expansion
@@ -15,6 +17,7 @@
  * @module dsh-plugin-local-infer/orchestrator
  */
 import { getOrchestratorConfig, getOrchestratorPrompt, withOrchestrationTokens } from './config.js';
+import { ORCHESTRATION_NONE, resolveOrchestratorSessionMode, withOrchestratorSessionMode, } from './session-mode.js';
 import { registerOrchestratorRoutes } from './route.js';
 export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorSettings, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
 export { getOrchestratorSessionMode, getOrchestratorSessionModes, orchestratorSessionModePath, ORCHESTRATION_NONE, ORCHESTRATION_SESSION_MODES, readOrchestratorSessionModes, resolveOrchestratorSessionMode, setOrchestratorSessionMode, withOrchestratorSessionMode, } from './session-mode.js';
@@ -58,14 +61,29 @@ function isPrimaryAssembly(agents, scope) {
     return agents === undefined || scope === undefined || agents.roots().includes(scope);
 }
 /**
+ * sessionIdOfScope answers the live agent's `id` (its chat's session id) when
+ * `scope` is one of the entries `agents.list()` answers, identity comparison,
+ * the same identity `isPrimaryAssembly` relies on, and `undefined` otherwise,
+ * including when the registry seam never arrived or the scope is a global
+ * unscoped assembly. A prompt assembly hands over the scope, not a session
+ * id, so the live registry is the only bridge back.
+ */
+function sessionIdOfScope(agents, scope) {
+    if (agents === undefined || scope === undefined) {
+        return undefined;
+    }
+    return agents.list().find((agent) => agent === scope)?.id;
+}
+/**
  * Mount the Orchestrator prompt. The scoped `agents` inject captures the
- * live agent registry that gates the prompt to primary agents, so it is
- * pulled first. The scoped `systemPrompt` inject registers the one global
- * `orchestrator` section where the seam exists, injecting only into
- * primary-agent assemblies; the effect scope ties the registration to the
- * plugin, so it unregisters with the plugin. The scoped `webServer` inject
- * registers the /local-infer/ orchestrator settings routes where that seam
- * exists, so a headless profile keeps no routes.
+ * live agent registry that gates the prompt to primary agents and maps an
+ * assembly's scope back to its chat id, so it is pulled first. The scoped
+ * `systemPrompt` inject registers the one global `orchestrator` section
+ * where the seam exists, injecting only into a primary-agent assembly whose
+ * own chat has not picked `none`; the effect scope ties the registration to
+ * the plugin, so it unregisters with the plugin. The scoped `webServer`
+ * inject registers the /local-infer/ orchestrator settings routes where that
+ * seam exists, so a headless profile keeps no routes.
  */
 export function apply(ctx) {
     if (typeof ctx.inject !== 'function') {
@@ -88,11 +106,20 @@ export function apply(ctx) {
             // and every other {{var}} in the user's text stays literal instead
             // of failing every later prompt assembly.
             interpolate: false,
-            // Provider form re-reads the holder per assembly, so a settings
-            // Save reaches the next assembly without a host restart.
-            text: (assembly) => isPrimaryAssembly(agents, assembly?.scope)
-                ? withOrchestrationTokens(getOrchestratorPrompt(), getOrchestratorConfig())
-                : '',
+            // Provider form re-reads the holders per assembly, so a settings
+            // Save or a per-chat pick reaches the next assembly without a host
+            // restart.
+            text: (assembly) => {
+                const scope = assembly?.scope;
+                const mode = resolveOrchestratorSessionMode(sessionIdOfScope(agents, scope));
+                // A sub-agent assembly and a chat picked `none` both answer the
+                // empty text, which dsh-system-prompt's renderPrompt drops: the
+                // same mechanism the primary-agent gate uses.
+                if (!isPrimaryAssembly(agents, scope) || mode === ORCHESTRATION_NONE) {
+                    return '';
+                }
+                return withOrchestrationTokens(getOrchestratorPrompt(), withOrchestratorSessionMode(getOrchestratorConfig(), mode));
+            },
         });
     });
     mountSeam(ctx, 'webServer', 'settings routes skipped', (scope) => {
