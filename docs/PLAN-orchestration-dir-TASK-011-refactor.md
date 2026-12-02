@@ -42,6 +42,39 @@ deliberately left in place so no task grew.
    import the host, so the honest resolution is a comment naming the host file as
    the owner of the literals.
 
+## Resolutions (2026-12-01)
+
+1. Resolved. `EffectiveOrchestratorConfig` now `extends StoredOrchestratorConfig`
+   and adds the `saved` flag, so the three shared fields are declared once and
+   the difference is carried in the type: the stored prompt may hold the `''`
+   sentinel, the effective prompt never does, and `saved` records the sentinel.
+2. Resolved. `setOrchestratorSettings(OrchestratorSettings)` is the one save
+   setter: a single read-merge-write plus holder refresh. The save route
+   validates each field (absent stays absent) and posts them straight through;
+   the stored-value fill and the second write are gone.
+3. Resolved by making the read symmetric: the holder computes `saved` in
+   `toEffectiveConfig`, every payload field reads that one snapshot, and the
+   `OrchestratorPayload` doc now states that a by-hand edit shows up after the
+   next save or host restart. `hasSavedOrchestratorPrompt` left with the
+   asymmetric read.
+4. Resolved. `readOrchestratorConfig` trims the override, the one place the
+   field is trimmed; `resolveOrchestrationDir` no longer trims. The answer and
+   the resolved directory agree (pinned in `orchestrator-routes.spec.ts`).
+5. Resolved. The 413 message reads `orchestrator payload too large`, matching
+   the ui routes' `<route> payload too large` pattern. The copied `defineRoute`
+   template itself stays deliberate; its comment already says why, and no ui
+   string changed.
+6. Resolved in place. `packages/client/src/text.ts` and `OrchestratorCard.tsx`
+   carry comments naming `packages/orchestrator/src/config.ts`
+   (`ORCHESTRATION_TOKENS`, `ORCHESTRATION_DIR_MODES`) as the owner of the
+   literals the copy repeats.
+
+The same review found nothing else to change: the token literals, the mode
+domain, and the copied route template each name their owner in a comment; the
+mode and override now move as one `OrchestratorSettings` value on the save
+path; the prompt-sentinel and blank-override rules stay documented as two
+distinct rules in `setOrchestratorSettings`.
+
 ## Places this change is most likely to have planted a risk
 
 - The `{{orchestration-dir}}` token literal: it appears in `prompt.md`, in the
