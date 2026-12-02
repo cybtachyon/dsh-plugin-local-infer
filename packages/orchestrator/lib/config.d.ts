@@ -1,5 +1,5 @@
 /**
- * The Orchestrator prompt store: the saved prompt file under
+ * The Orchestrator prompt store: the saved settings file under
  * ~/.dsh/local-infer/orchestrator.json, the shipped prompt.md default, and
  * the in-memory holder the system-prompt section and the settings routes
  * share. Every read sanitizes the file, so a by-hand edit never poisons the
@@ -14,23 +14,46 @@
  */
 export declare function orchestratorConfigPath(): string;
 /**
- * StoredOrchestratorConfig is the whole persisted shape: the saved prompt,
- * where an empty string carries "no saved prompt" so the holder falls back
- * to the shipped default.
+ * ORCHESTRATION_DIR_MODES is the artifact-location domain: 'repo' writes the
+ * plan artifacts in the repository, 'temp' writes them under the system temp
+ * dir, and 'override' writes them under the user's override directory. The
+ * domain is declared once; the resolvers, the routes, and the card binding
+ * all read this array.
+ */
+export declare const ORCHESTRATION_DIR_MODES: readonly ["repo", "temp", "override"];
+/** OrchestratorDirMode is one member of ORCHESTRATION_DIR_MODES. */
+export type OrchestratorDirMode = (typeof ORCHESTRATION_DIR_MODES)[number];
+/**
+ * StoredOrchestratorConfig is the whole persisted shape: the saved prompt
+ * (empty string carries "no saved prompt" so the holder falls back to the
+ * shipped default), plus the orchestration artifact-location setting.
  */
 export interface StoredOrchestratorConfig {
     prompt: string;
+    orchestrationDirMode: OrchestratorDirMode;
+    orchestrationDirOverride: string;
 }
 /**
- * readOrchestratorConfig reads the saved prompt. A missing or broken file,
- * or a prompt field that is not a string, reads as no saved prompt (empty),
- * so a first open and a by-hand edit both land on the default instead of
+ * EffectiveOrchestratorConfig is the holder's view of the store: the prompt
+ * resolved against the shipped default, with the mode and override carried
+ * through the read sanitizer.
+ */
+export interface EffectiveOrchestratorConfig {
+    prompt: string;
+    orchestrationDirMode: OrchestratorDirMode;
+    orchestrationDirOverride: string;
+}
+/**
+ * readOrchestratorConfig reads the saved settings. A missing or broken file,
+ * or an off-type field, reads as that field's default (empty prompt, 'repo'
+ * mode, empty override), so a first open, an older file that predates the
+ * directory fields, and a by-hand edit all land on the defaults instead of
  * throwing.
  */
 export declare function readOrchestratorConfig(): StoredOrchestratorConfig;
 /**
- * writeOrchestratorConfig persists the prompt, creating the directory tree
- * on first write the same way the ui config write does.
+ * writeOrchestratorConfig persists all three fields, creating the directory
+ * tree on first write the same way the ui config write does.
  */
 export declare function writeOrchestratorConfig(config: StoredOrchestratorConfig): void;
 /**
@@ -41,18 +64,30 @@ export declare function writeOrchestratorConfig(config: StoredOrchestratorConfig
  */
 export declare function defaultOrchestratorPrompt(): string;
 /**
- * getOrchestratorPrompt returns the effective prompt: the saved value when a
- * non-empty one exists, otherwise the shipped default. The first call reads
- * the file once and caches, so the system-prompt section pays no per-message
+ * getOrchestratorConfig returns the effective config: the saved values with
+ * the prompt resolved against the shipped default. The first call reads the
+ * file once and caches, so the system-prompt section pays no per-message
  * disk read.
+ */
+export declare function getOrchestratorConfig(): EffectiveOrchestratorConfig;
+/**
+ * getOrchestratorPrompt returns the effective prompt: the saved value when a
+ * non-empty one exists, otherwise the shipped default.
  */
 export declare function getOrchestratorPrompt(): string;
 /**
- * setOrchestratorPrompt persists the prompt and refreshes the holder, so the
- * injected section picks the new text up without another file read. An empty
- * save means "no saved prompt" and falls back to the default.
+ * setOrchestratorPrompt persists the prompt over the current stored settings
+ * and refreshes the holder, so the injected section picks the new text up
+ * without another file read. An empty save means "no saved prompt" and falls
+ * back to the default.
  */
 export declare function setOrchestratorPrompt(prompt: string): void;
+/**
+ * setOrchestratorDirSettings persists the artifact-location setting over the
+ * current stored prompt and refreshes the holder, so getOrchestratorConfig
+ * answers the new values without another file read.
+ */
+export declare function setOrchestratorDirSettings(mode: OrchestratorDirMode, override: string): void;
 /**
  * hasSavedOrchestratorPrompt reports whether the file holds a saved prompt
  * override. The empty string is the store's sentinel for "no saved prompt",

@@ -69,7 +69,7 @@ Asked and answered on 2026-12-01. The decisions, recorded in full in
 
 ## Phase 1: Host (packages/orchestrator)
 
- - [ ] [TASK-001-config-settings](docs/PLAN-orchestration-dir-TASK-001-config-settings.md)
+ - [x] [TASK-001-config-settings](docs/PLAN-orchestration-dir-TASK-001-config-settings.md)
  - [ ] [TASK-002-dir-resolver](docs/PLAN-orchestration-dir-TASK-002-dir-resolver.md)
  - [ ] [TASK-003-prompt-placeholder](docs/PLAN-orchestration-dir-TASK-003-prompt-placeholder.md)
  - [ ] [TASK-004-section-token-expansion](docs/PLAN-orchestration-dir-TASK-004-section-token-expansion.md)

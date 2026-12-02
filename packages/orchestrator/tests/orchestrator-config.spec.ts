@@ -1,9 +1,9 @@
 /**
- * The Orchestrator prompt store tests: saved-file persistence, the shipped
- * prompt.md default resolved from both the source depth and the emitted
- * lib/ depth, and the effective-prompt holder. os.homedir() keys the saved
- * file, so each test points HOME at a scratch dir and never touches the
- * real one.
+ * The Orchestrator prompt store tests: saved-file persistence of the prompt
+ * and the orchestration-dir setting, the shipped prompt.md default resolved
+ * from both the source depth and the emitted lib/ depth, and the effective-
+ * config holder. os.homedir() keys the saved file, so each test points HOME
+ * at a scratch dir and never touches the real one.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -61,15 +61,34 @@ afterEach(() => {
 })
 
 describe('orchestrator config persistence', () => {
-  it('reads a missing file as no saved prompt', () => {
-    expect(readOrchestratorConfig()).toEqual({ prompt: '' })
+  it('reads a missing file as all defaults', () => {
+    expect(readOrchestratorConfig()).toEqual({
+      prompt: '',
+      orchestrationDirMode: 'repo',
+      orchestrationDirOverride: '',
+    })
   })
 
-  it('round-trips a saved prompt through the file', () => {
-    writeOrchestratorConfig({ prompt: 'first line\nsecond line' })
-    const raw = JSON.parse(readFileSync(orchestratorConfigPath(), 'utf8')) as { prompt?: unknown }
-    expect(raw.prompt).toBe('first line\nsecond line')
-    expect(readOrchestratorConfig().prompt).toBe('first line\nsecond line')
+  it('round-trips all three fields through the file', () => {
+    writeOrchestratorConfig({
+      prompt: 'first line\nsecond line',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    const raw = JSON.parse(readFileSync(orchestratorConfigPath(), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    expect(raw).toEqual({
+      prompt: 'first line\nsecond line',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    expect(readOrchestratorConfig()).toEqual({
+      prompt: 'first line\nsecond line',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
   })
 
   it('falls back to no saved prompt on a broken file or an off-type field', () => {
@@ -81,6 +100,48 @@ describe('orchestrator config persistence', () => {
     expect(readOrchestratorConfig().prompt).toBe('')
     writeFileSync(path, 'null')
     expect(readOrchestratorConfig().prompt).toBe('')
+  })
+
+  it('reads every field default from a broken file', () => {
+    const path = orchestratorConfigPath()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '{not json')
+    expect(readOrchestratorConfig()).toEqual({
+      prompt: '',
+      orchestrationDirMode: 'repo',
+      orchestrationDirOverride: '',
+    })
+  })
+
+  it('reads a file that predates the dir fields with the dir defaults', () => {
+    const path = orchestratorConfigPath()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '{"prompt": "older save"}')
+    expect(readOrchestratorConfig()).toEqual({
+      prompt: 'older save',
+      orchestrationDirMode: 'repo',
+      orchestrationDirOverride: '',
+    })
+  })
+
+  it('reads an off-domain mode as repo', () => {
+    const path = orchestratorConfigPath()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '{"orchestrationDirMode": "nowhere"}')
+    expect(readOrchestratorConfig().orchestrationDirMode).toBe('repo')
+    writeFileSync(path, '{"orchestrationDirMode": 7}')
+    expect(readOrchestratorConfig().orchestrationDirMode).toBe('repo')
+    writeFileSync(path, '{"orchestrationDirMode": null}')
+    expect(readOrchestratorConfig().orchestrationDirMode).toBe('repo')
+  })
+
+  it('reads a non-string override as the empty string', () => {
+    const path = orchestratorConfigPath()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '{"orchestrationDirOverride": 7}')
+    expect(readOrchestratorConfig().orchestrationDirOverride).toBe('')
+    writeFileSync(path, '{"orchestrationDirOverride": {"a": 1}}')
+    expect(readOrchestratorConfig().orchestrationDirOverride).toBe('')
   })
 })
 
@@ -101,7 +162,11 @@ describe('effective prompt holder', () => {
   })
 
   it('reads a saved prompt from the file on the first get', async () => {
-    writeOrchestratorConfig({ prompt: 'saved before mount' })
+    writeOrchestratorConfig({
+      prompt: 'saved before mount',
+      orchestrationDirMode: 'repo',
+      orchestrationDirOverride: '',
+    })
     const store = await loadStore()
     expect(store.getOrchestratorPrompt()).toBe('saved before mount')
   })
@@ -110,6 +175,80 @@ describe('effective prompt holder', () => {
     const store = await loadStore()
     store.setOrchestratorPrompt('')
     expect(store.getOrchestratorPrompt()).toBe(readFileSync(promptPath, 'utf8'))
+  })
+})
+
+describe('effective config holder', () => {
+  it('answers the defaults on a fresh store', async () => {
+    const store = await loadStore()
+    expect(store.getOrchestratorConfig()).toEqual({
+      prompt: readFileSync(promptPath, 'utf8'),
+      orchestrationDirMode: 'repo',
+      orchestrationDirOverride: '',
+    })
+  })
+
+  it('sanitizes a by-hand file into the holder', async () => {
+    const path = orchestratorConfigPath()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '{"orchestrationDirMode": "sideways", "orchestrationDirOverride": 9}')
+    const store = await loadStore()
+    expect(store.getOrchestratorConfig().orchestrationDirMode).toBe('repo')
+    expect(store.getOrchestratorConfig().orchestrationDirOverride).toBe('')
+  })
+
+  it('carries a stored mode and override into the holder on the first get', async () => {
+    writeOrchestratorConfig({
+      prompt: '',
+      orchestrationDirMode: 'temp',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    const store = await loadStore()
+    expect(store.getOrchestratorConfig()).toEqual({
+      prompt: readFileSync(promptPath, 'utf8'),
+      orchestrationDirMode: 'temp',
+      orchestrationDirOverride: '/srv/plans',
+    })
+  })
+
+  it('persists dir settings to the file and the holder without a re-read', async () => {
+    const store = await loadStore()
+    store.setOrchestratorDirSettings('override', '/srv/plans')
+    const raw = JSON.parse(readFileSync(orchestratorConfigPath(), 'utf8')) as Record<
+      string,
+      unknown
+    >
+    expect(raw.orchestrationDirMode).toBe('override')
+    expect(raw.orchestrationDirOverride).toBe('/srv/plans')
+    // The setter refreshes the holder, so later gets never touch the file.
+    rmSync(orchestratorConfigPath())
+    expect(store.getOrchestratorConfig().orchestrationDirMode).toBe('override')
+    expect(store.getOrchestratorConfig().orchestrationDirOverride).toBe('/srv/plans')
+  })
+
+  it('keeps the saved prompt when saving dir settings', async () => {
+    const store = await loadStore()
+    store.setOrchestratorPrompt('keep me')
+    store.setOrchestratorDirSettings('temp', '')
+    expect(readOrchestratorConfig().prompt).toBe('keep me')
+    expect(store.getOrchestratorPrompt()).toBe('keep me')
+    expect(store.getOrchestratorConfig().orchestrationDirMode).toBe('temp')
+  })
+
+  it('keeps the stored dir setting when saving the prompt', async () => {
+    writeOrchestratorConfig({
+      prompt: '',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    const store = await loadStore()
+    store.setOrchestratorPrompt('new prompt')
+    expect(readOrchestratorConfig()).toEqual({
+      prompt: 'new prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    expect(store.getOrchestratorConfig().orchestrationDirOverride).toBe('/srv/plans')
   })
 })
 

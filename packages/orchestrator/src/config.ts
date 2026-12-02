@@ -1,5 +1,5 @@
 /**
- * The Orchestrator prompt store: the saved prompt file under
+ * The Orchestrator prompt store: the saved settings file under
  * ~/.dsh/local-infer/orchestrator.json, the shipped prompt.md default, and
  * the in-memory holder the system-prompt section and the settings routes
  * share. Every read sanitizes the file, so a by-hand edit never poisons the
@@ -22,41 +22,105 @@ export function orchestratorConfigPath(): string {
 }
 
 /**
- * StoredOrchestratorConfig is the whole persisted shape: the saved prompt,
- * where an empty string carries "no saved prompt" so the holder falls back
- * to the shipped default.
+ * ORCHESTRATION_DIR_MODES is the artifact-location domain: 'repo' writes the
+ * plan artifacts in the repository, 'temp' writes them under the system temp
+ * dir, and 'override' writes them under the user's override directory. The
+ * domain is declared once; the resolvers, the routes, and the card binding
+ * all read this array.
+ */
+export const ORCHESTRATION_DIR_MODES = ['repo', 'temp', 'override'] as const
+
+/** OrchestratorDirMode is one member of ORCHESTRATION_DIR_MODES. */
+export type OrchestratorDirMode = (typeof ORCHESTRATION_DIR_MODES)[number]
+
+/**
+ * StoredOrchestratorConfig is the whole persisted shape: the saved prompt
+ * (empty string carries "no saved prompt" so the holder falls back to the
+ * shipped default), plus the orchestration artifact-location setting.
  */
 export interface StoredOrchestratorConfig {
   prompt: string
+  orchestrationDirMode: OrchestratorDirMode
+  orchestrationDirOverride: string
 }
 
 /**
- * readOrchestratorConfig reads the saved prompt. A missing or broken file,
- * or a prompt field that is not a string, reads as no saved prompt (empty),
- * so a first open and a by-hand edit both land on the default instead of
+ * EffectiveOrchestratorConfig is the holder's view of the store: the prompt
+ * resolved against the shipped default, with the mode and override carried
+ * through the read sanitizer.
+ */
+export interface EffectiveOrchestratorConfig {
+  prompt: string
+  orchestrationDirMode: OrchestratorDirMode
+  orchestrationDirOverride: string
+}
+
+/** defaultStoredConfig answers a missing or broken file: defaults for all
+ * three fields, 'repo' mode leading. */
+function defaultStoredConfig(): StoredOrchestratorConfig {
+  return { prompt: '', orchestrationDirMode: 'repo', orchestrationDirOverride: '' }
+}
+
+/**
+ * sanitizeDirMode maps a read value into the domain: an off-domain or
+ * missing value reads 'repo', the mode that keeps the shipped behavior.
+ */
+function sanitizeDirMode(value: unknown): OrchestratorDirMode {
+  return ORCHESTRATION_DIR_MODES.includes(value as OrchestratorDirMode)
+    ? (value as OrchestratorDirMode)
+    : 'repo'
+}
+
+/**
+ * readOrchestratorConfig reads the saved settings. A missing or broken file,
+ * or an off-type field, reads as that field's default (empty prompt, 'repo'
+ * mode, empty override), so a first open, an older file that predates the
+ * directory fields, and a by-hand edit all land on the defaults instead of
  * throwing.
  */
 export function readOrchestratorConfig(): StoredOrchestratorConfig {
   const path = orchestratorConfigPath()
   if (!existsSync(path)) {
-    return { prompt: '' }
+    return defaultStoredConfig()
   }
   try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as { prompt?: unknown }
-    return { prompt: typeof parsed.prompt === 'string' ? parsed.prompt : '' }
+    const parsed = JSON.parse(readFileSync(path, 'utf8')) as {
+      prompt?: unknown
+      orchestrationDirMode?: unknown
+      orchestrationDirOverride?: unknown
+    }
+    return {
+      prompt: typeof parsed.prompt === 'string' ? parsed.prompt : '',
+      orchestrationDirMode: sanitizeDirMode(parsed.orchestrationDirMode),
+      orchestrationDirOverride:
+        typeof parsed.orchestrationDirOverride === 'string'
+          ? parsed.orchestrationDirOverride
+          : '',
+    }
   } catch {
-    return { prompt: '' }
+    return defaultStoredConfig()
   }
 }
 
 /**
- * writeOrchestratorConfig persists the prompt, creating the directory tree
- * on first write the same way the ui config write does.
+ * writeOrchestratorConfig persists all three fields, creating the directory
+ * tree on first write the same way the ui config write does.
  */
 export function writeOrchestratorConfig(config: StoredOrchestratorConfig): void {
   const path = orchestratorConfigPath()
   mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, JSON.stringify({ prompt: config.prompt }, null, 2))
+  writeFileSync(
+    path,
+    JSON.stringify(
+      {
+        prompt: config.prompt,
+        orchestrationDirMode: config.orchestrationDirMode,
+        orchestrationDirOverride: config.orchestrationDirOverride,
+      },
+      null,
+      2,
+    ),
+  )
 }
 
 // Cache of the shipped prompt.md text: the file never changes while the
@@ -81,32 +145,58 @@ export function defaultOrchestratorPrompt(): string {
   return defaultPromptCache
 }
 
-// The effective prompt holder: null until the first read refreshes it from
-// the file, then the saved value or the default until the setter persists a
-// new one.
-let effectivePrompt: string | null = null
+// The effective config holder: null until the first read refreshes it from
+// the file, then the effective values until a setter persists new ones. One
+// holder so the prompt and the directory setting share the refresh path.
+let effectiveConfig: EffectiveOrchestratorConfig | null = null
 
 /**
- * getOrchestratorPrompt returns the effective prompt: the saved value when a
- * non-empty one exists, otherwise the shipped default. The first call reads
- * the file once and caches, so the system-prompt section pays no per-message
+ * getOrchestratorConfig returns the effective config: the saved values with
+ * the prompt resolved against the shipped default. The first call reads the
+ * file once and caches, so the system-prompt section pays no per-message
  * disk read.
  */
-export function getOrchestratorPrompt(): string {
-  if (effectivePrompt === null) {
-    effectivePrompt = toEffective(readOrchestratorConfig().prompt)
+export function getOrchestratorConfig(): EffectiveOrchestratorConfig {
+  if (effectiveConfig === null) {
+    effectiveConfig = toEffectiveConfig(readOrchestratorConfig())
   }
-  return effectivePrompt
+  return effectiveConfig
 }
 
 /**
- * setOrchestratorPrompt persists the prompt and refreshes the holder, so the
- * injected section picks the new text up without another file read. An empty
- * save means "no saved prompt" and falls back to the default.
+ * getOrchestratorPrompt returns the effective prompt: the saved value when a
+ * non-empty one exists, otherwise the shipped default.
+ */
+export function getOrchestratorPrompt(): string {
+  return getOrchestratorConfig().prompt
+}
+
+/**
+ * setOrchestratorPrompt persists the prompt over the current stored settings
+ * and refreshes the holder, so the injected section picks the new text up
+ * without another file read. An empty save means "no saved prompt" and falls
+ * back to the default.
  */
 export function setOrchestratorPrompt(prompt: string): void {
-  writeOrchestratorConfig({ prompt })
-  effectivePrompt = toEffective(prompt)
+  writeOrchestratorConfig({ ...readOrchestratorConfig(), prompt })
+  refreshEffectiveConfig()
+}
+
+/**
+ * setOrchestratorDirSettings persists the artifact-location setting over the
+ * current stored prompt and refreshes the holder, so getOrchestratorConfig
+ * answers the new values without another file read.
+ */
+export function setOrchestratorDirSettings(
+  mode: OrchestratorDirMode,
+  override: string,
+): void {
+  writeOrchestratorConfig({
+    ...readOrchestratorConfig(),
+    orchestrationDirMode: mode,
+    orchestrationDirOverride: override,
+  })
+  refreshEffectiveConfig()
 }
 
 /**
@@ -120,9 +210,24 @@ export function hasSavedOrchestratorPrompt(): boolean {
 }
 
 /**
- * toEffective resolves one saved value against the default: an empty saved
- * prompt reads as no saved prompt.
+ * refreshEffectiveConfig re-reads the file through the sanitizer and installs
+ * the result in the holder. Refreshing from the file (not the setter
+ * arguments) keeps the holder equal to what any later read returns, even for
+ * a value the sanitizer would rewrite.
  */
-function toEffective(saved: string): string {
-  return saved === '' ? defaultOrchestratorPrompt() : saved
+function refreshEffectiveConfig(): void {
+  effectiveConfig = toEffectiveConfig(readOrchestratorConfig())
+}
+
+/**
+ * toEffectiveConfig resolves one stored config for the holder: an empty
+ * saved prompt reads as the shipped default; the mode and override are
+ * already sanitized by the read.
+ */
+function toEffectiveConfig(stored: StoredOrchestratorConfig): EffectiveOrchestratorConfig {
+  return {
+    prompt: stored.prompt === '' ? defaultOrchestratorPrompt() : stored.prompt,
+    orchestrationDirMode: stored.orchestrationDirMode,
+    orchestrationDirOverride: stored.orchestrationDirOverride,
+  }
 }
