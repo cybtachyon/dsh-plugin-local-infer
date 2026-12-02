@@ -78,7 +78,7 @@ export interface LocalInferSummary {
   verdict: VramVerdict
   warningsModel: WarningsModel
   config: Config
-  // The per-engine platform configs (§3.10) the card's Engine Directory and
+  // The per-engine platform configs the card's Engine Directory and
   // Engine Fork fields edit, keyed by engine id.
   platformConfigs: Record<string, StoredPlatformConfig>
   // The resolved defaults for the selected engine and model: the starting

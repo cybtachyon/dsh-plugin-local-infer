@@ -35,3 +35,8 @@ lose the parenthetical (R5), and comments "Phase 10 live probes", "the
 Phase 2 meter", "the Phase 10 probes raising the reserve" rewrite to the
 present-tense probe/meter fact (R2/R3). `bundle.spec.ts:37` ("Phase 0 exit
 criterion, five rows since TASK-006") was already in scope above.
+
+Section-ref addendum (2026-12-01): `launch.spec.ts` carries two plan-section
+refs "platform config (§3.10)" (header line ~4 and the describe title at
+line ~1113). Drop the "(§3.10)" parentheticals; the remaining words name
+the behavior (R5). `§` is now part of the strict gate regex.

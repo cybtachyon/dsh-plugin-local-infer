@@ -25,7 +25,7 @@ export function localInferConfigPath(): string {
 
 /**
  * StoredPlatformConfig is the per-engine platform config the deploy step
- * consumes (§3.10): where the engine platform lives locally and the git repo
+ * consumes: where the engine platform lives locally and the git repo
  * that overrides the engine's default upstream. The map is keyed by engine id,
  * so the stored entry carries no id of its own; the route adds it when it
  * builds the EnginePlatformConfig the service registry stores.
@@ -63,11 +63,11 @@ export interface StoredProviderConfig {
 export interface StoredConfig {
   engine: string
   config: Config
-  // The Play/Run trust gate (the plan's allowRunDeps): one-click install runs
+  // The Play/Run trust gate: one-click install runs
   // package-manager commands, often as root, so it stays off until the user
   // says the add-on may.
   allowRunDeps: boolean
-  // The per-engine platform configs (§3.10): the Engine Directory and Engine
+  // The per-engine platform configs: the Engine Directory and Engine
   // Fork the user adds for a specific engine, keyed by engine id.
   platform: Record<string, StoredPlatformConfig>
   // The card's help toggle: show the per-field descriptions. The default is

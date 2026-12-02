@@ -16,7 +16,7 @@ Strict grep gate (run from repo root; empty output after the exemptions is
 the pass):
 
 ```bash
-git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|PLAN_|\bPhase [0-9]+|drift row [0-9]+|finding [0-9]+' | grep -v 'orchestrator/prompt.md' | grep -v 'PLAN_POLICY' | grep -v 'PLAN-COMMENT-STRIP'
+git ls-files -z | xargs -0 grep -nIE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|PLAN_|\bPhase [0-9]+|drift row [0-9]+|finding [0-9]+|§' | grep -v 'orchestrator/prompt.md' | grep -v 'PLAN_POLICY' | grep -v 'PLAN-COMMENT-STRIP'
 ```
 
 Gate exemptions (2026-12-01 rulings): the Questionnaire two (`prompt.md`
@@ -44,7 +44,8 @@ not gated; only verdict sentences that name a TASK id match.
   `describe`/`it` titles: `TASK-007`, `TASK 005`, `PLAN-DRAFT-LAUNCH`, bare
   plan-phase narrative (`Phase 5 adapters`, `the Phase 10 probes`, `Phase 0
   exit criterion`), and plan shorthand that only makes sense with a task
-  file ("finding 17", "drift row 8", "TASK-012's verdict").
+  file ("finding 17", "drift row 8", "TASK-012's verdict"), and
+  plan-document section refs (`§3.10`).
 - R2 Preserve the claim: when a comment cites a task as the origin of a rule,
   rewrite it to state the rule itself in the present tense. Keep dates only
   when the date carries meaning.
