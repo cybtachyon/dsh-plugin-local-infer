@@ -1,5 +1,7 @@
 # dsh-plugin-local-infer
 
+<img src="https://raw.githubusercontent.com/cybtachyon/dsh-plugin-local-infer/refs/heads/main/icon.svg" alt="插件图标：四个模型提供商圆形裁切成一个整圆" width="72" height="72">
+
 > 本中文翻译由 Qwen3.8-27B 生成。欢迎提交 Pull Request 改进翻译。
 
 > 面向那些希望从特定硬件中获得比 Unsloth 开箱即用更高性能的用户。

@@ -1,5 +1,7 @@
 # dsh-plugin-local-infer
 
+<img src="https://raw.githubusercontent.com/cybtachyon/dsh-plugin-local-infer/refs/heads/main/icon.svg" alt="Plugin icon: four provider circles cut into one circle" width="72" height="72">
+
 [中文 (Chinese)](docs/zh/README.md)
 
 > For those who want more performance out of their specific hardware than what Unsloth gives out of the box.
