@@ -3,10 +3,11 @@
  * webServer seam is present and are skipped silently when absent, and the
  * handlers answer over the fake req/res harness adapted from
  * packages/ui/tests/route.spec.ts (method guard, save-to-get round trip,
- * blank-prompt clearing, the validation and body-size rejections, and the
- * non-404 probe answer the client mount check relies on). os.homedir() keys
- * the saved prompt file, so each test points HOME at a scratch dir and never
- * touches the real one.
+ * blank-prompt clearing, the artifact-location setting round trip and its
+ * resolved-directory answers, the validation and body-size rejections, and
+ * the non-404 probe answer the client mount check relies on). os.homedir()
+ * keys the saved settings file, so each test points HOME at a scratch dir and
+ * never touches the real one.
  */
 
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -120,7 +121,48 @@ function routeByPath(routes: RegisteredRoute[], path: string): RegisteredRoute {
   return route
 }
 
+/**
+ * postSave runs one save body through the save route's handler and answers
+ * the fake res that carries the status and JSON answer.
+ */
+async function postSave(routes: RegisteredRoute[], body: unknown) {
+  const res = fakeRes()
+  await routeByPath(routes, '/local-infer/orchestrator/save').handler(
+    fakeReq('POST', '/local-infer/orchestrator/save', JSON.stringify(body)),
+    res,
+  )
+  return res
+}
+
+/**
+ * getAnswer runs the GET and answers the fake res that carries the status and
+ * JSON answer.
+ */
+async function getAnswer(routes: RegisteredRoute[]) {
+  const res = fakeRes()
+  await routeByPath(routes, '/local-infer/orchestrator').handler(
+    fakeReq('GET', '/local-infer/orchestrator'),
+    res,
+  )
+  return res
+}
+
+/**
+ * savedFile reads the settings file the save route wrote under the scratch
+ * home, so a spec can pin persistence and not just the answer.
+ */
+function savedFile(): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(home, '.dsh', 'local-infer', 'orchestrator.json'), 'utf8'))
+}
+
 let home: string
+
+/** The artifact-location setting a fresh store answers: In-Repo and unset. */
+const defaultDirSettings = {
+  orchestrationDirMode: 'repo',
+  orchestrationDirOverride: '',
+  orchestrationDir: '.',
+}
 
 beforeEach(() => {
   // The prompt store keys the saved file on homedir(); HOME covers POSIX and
@@ -185,11 +227,7 @@ describe('orchestrator settings routes', () => {
 
   it('answers the GET with the default prompt and saved false before any save', async () => {
     const { routes } = await mountRoutes()
-    const res = fakeRes()
-    await routeByPath(routes, '/local-infer/orchestrator').handler(
-      fakeReq('GET', '/local-infer/orchestrator'),
-      res,
-    )
+    const res = await getAnswer(routes)
     // Any non-404 answer is proof the route exists: the client's mount probe
     // reads this 200 before the first save.
     expect(res.status).toBe(200)
@@ -198,32 +236,28 @@ describe('orchestrator settings routes', () => {
       prompt: defaultPrompt,
       defaultPrompt,
       saved: false,
+      ...defaultDirSettings,
     })
   })
 
   it('round-trips a saved prompt through save into the get', async () => {
     const { mod, routes } = await mountRoutes()
-    const saveRes = fakeRes()
-    await routeByPath(routes, '/local-infer/orchestrator/save').handler(
-      fakeReq('POST', '/local-infer/orchestrator/save', JSON.stringify({ prompt: 'my orchestrator prompt' })),
-      saveRes,
-    )
+    const saveRes = await postSave(routes, { prompt: 'my orchestrator prompt' })
     expect(saveRes.status).toBe(200)
     const defaultPrompt = readFileSync(promptPath, 'utf8')
+    // The save body carried no directory fields, so the answer keeps the
+    // In-Repo defaults a fresh store holds.
     expect(JSON.parse(saveRes.body)).toEqual({
       prompt: 'my orchestrator prompt',
       defaultPrompt,
       saved: true,
+      ...defaultDirSettings,
     })
-    const getRes = fakeRes()
-    await routeByPath(routes, '/local-infer/orchestrator').handler(
-      fakeReq('GET', '/local-infer/orchestrator'),
-      getRes,
-    )
-    expect(JSON.parse(getRes.body)).toEqual({
+    expect(JSON.parse((await getAnswer(routes)).body)).toEqual({
       prompt: 'my orchestrator prompt',
       defaultPrompt,
       saved: true,
+      ...defaultDirSettings,
     })
     // The save went through the config setter, so the system-prompt section
     // reads the same holder the routes refreshed.
@@ -232,23 +266,124 @@ describe('orchestrator settings routes', () => {
 
   it('clears the saved override back to the default on a blank save', async () => {
     const { routes } = await mountRoutes()
-    const saveRoute = routeByPath(routes, '/local-infer/orchestrator/save')
-    await saveRoute.handler(
-      fakeReq('POST', '/local-infer/orchestrator/save', JSON.stringify({ prompt: 'a saved prompt' })),
-      fakeRes(),
-    )
-    const res = fakeRes()
-    await saveRoute.handler(
-      fakeReq('POST', '/local-infer/orchestrator/save', JSON.stringify({ prompt: '' })),
-      res,
-    )
+    await postSave(routes, { prompt: 'a saved prompt' })
+    const res = await postSave(routes, { prompt: '' })
     expect(res.status).toBe(200)
     const defaultPrompt = readFileSync(promptPath, 'utf8')
     expect(JSON.parse(res.body)).toEqual({
       prompt: defaultPrompt,
       defaultPrompt,
       saved: false,
+      ...defaultDirSettings,
     })
+  })
+
+  it('round-trips the override mode and directory into the answer and the file', async () => {
+    const { routes } = await mountRoutes()
+    const saveRes = await postSave(routes, {
+      prompt: 'override prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    expect(saveRes.status).toBe(200)
+    const saveBody = JSON.parse(saveRes.body)
+    expect(saveBody).toMatchObject({
+      prompt: 'override prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+      orchestrationDir: '/srv/plans',
+    })
+    // The prompt write and the setting write both landed in one file.
+    expect(savedFile()).toMatchObject({
+      prompt: 'override prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    // The save answers the very payload the GET builds.
+    expect(JSON.parse((await getAnswer(routes)).body)).toEqual(saveBody)
+  })
+
+  it('answers orchestrationDir with the temp dir for temp mode', async () => {
+    const { routes } = await mountRoutes()
+    // os.tmpdir() is read at call time, so TMPDIR steers it on POSIX; win32
+    // ignores TMPDIR and the assertion follows what the platform answers.
+    const scratch = join(home, 'tmp-scratch')
+    const before = tmpdir()
+    const savedTmpdir = process.env.TMPDIR
+    try {
+      process.env.TMPDIR = scratch
+      const expected = process.platform === 'win32' ? before : scratch
+      const saveRes = await postSave(routes, { prompt: '', orchestrationDirMode: 'temp' })
+      expect(JSON.parse(saveRes.body)).toMatchObject({
+        orchestrationDirMode: 'temp',
+        orchestrationDirOverride: '',
+        orchestrationDir: expected,
+      })
+      expect(savedFile()).toMatchObject({ orchestrationDirMode: 'temp' })
+      expect(JSON.parse((await getAnswer(routes)).body)).toMatchObject({
+        orchestrationDir: expected,
+      })
+    } finally {
+      if (savedTmpdir === undefined) delete process.env.TMPDIR
+      else process.env.TMPDIR = savedTmpdir
+    }
+  })
+
+  it('keeps the stored mode and override when a later save omits them', async () => {
+    const { routes } = await mountRoutes()
+    await postSave(routes, {
+      prompt: 'first',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+    const res = await postSave(routes, { prompt: 'second' })
+    expect(res.status).toBe(200)
+    expect(JSON.parse(res.body)).toMatchObject({
+      prompt: 'second',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+      orchestrationDir: '/srv/plans',
+    })
+    expect(savedFile()).toMatchObject({
+      prompt: 'second',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
+  })
+
+  it('rejects an off-domain orchestrationDirMode with 400 and stores nothing', async () => {
+    const { routes } = await mountRoutes()
+    await postSave(routes, { prompt: 'kept', orchestrationDirMode: 'temp' })
+    const res = await postSave(routes, { prompt: 'kept', orchestrationDirMode: 'scratch' })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body).error).toContain(
+      'orchestrationDirMode must be repo, temp, or override',
+    )
+    expect(savedFile()).toMatchObject({ prompt: 'kept', orchestrationDirMode: 'temp' })
+  })
+
+  it('rejects a non-string orchestrationDirMode with 400', async () => {
+    const { routes } = await mountRoutes()
+    await postSave(routes, { prompt: 'kept' })
+    const res = await postSave(routes, { prompt: 'dropped', orchestrationDirMode: 7 })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body).error).toContain(
+      'orchestrationDirMode must be repo, temp, or override',
+    )
+    expect(savedFile()).toMatchObject({ prompt: 'kept', orchestrationDirMode: 'repo' })
+  })
+
+  it('rejects a non-string orchestrationDirOverride with 400 and stores nothing', async () => {
+    const { routes } = await mountRoutes()
+    await postSave(routes, { prompt: 'kept', orchestrationDirOverride: '/srv/keep' })
+    const res = await postSave(routes, {
+      prompt: 'dropped',
+      orchestrationDirOverride: ['/srv/plans'],
+    })
+    expect(res.status).toBe(400)
+    expect(JSON.parse(res.body).error).toContain('orchestrationDirOverride must be a string')
+    // The rejection lands before either write, so the prompt stays too.
+    expect(savedFile()).toMatchObject({ prompt: 'kept', orchestrationDirOverride: '/srv/keep' })
   })
 
   it('rejects a non-string prompt with 400', async () => {

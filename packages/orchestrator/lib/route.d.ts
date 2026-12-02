@@ -1,11 +1,17 @@
 /**
  * The Orchestrator settings routes the Web card talks to: GET
- * /local-infer/orchestrator answers { prompt, defaultPrompt, saved } (the
- * effective prompt, the shipped prompt.md default, and whether the effective
- * prompt is a saved value), and POST /local-infer/orchestrator/save persists
- * { prompt } through the config setter (an empty string clears the saved
- * override back to the default) and answers with the same payload. The routes
- * are held by an effect, so they go when the component does.
+ * /local-infer/orchestrator answers { prompt, defaultPrompt, saved,
+ * orchestrationDirMode, orchestrationDirOverride, orchestrationDir } (the
+ * effective prompt, the shipped prompt.md default, whether the effective
+ * prompt is a saved value, and the artifact-location setting with the
+ * directory it currently resolves to), and POST
+ * /local-infer/orchestrator/save persists all three settings through the
+ * config setters (an empty prompt clears the saved override back to the
+ * default; an absent mode or override keeps what is stored) and answers with
+ * the same payload. The prompt text the routes carry keeps its
+ * {{orchestration-dir}} and {{orchestration-commit-rule}} tokens unexpanded:
+ * the expansion happens only where the system-prompt section is assembled.
+ * The routes are held by an effect, so they go when the component does.
  *
  * The HTTP plumbing is a minimal local mirror of the ui package's defineRoute
  * template (method guard 405, bounded body 413, JSON answer). The ui package
