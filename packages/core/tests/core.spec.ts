@@ -73,7 +73,7 @@ describe('core domain model', () => {
   })
 
   it('tracks, reads, and drops a spawned handle through the base members', () => {
-    // The base track/tracked/untrack seam (TASK-007): the protected members
+    // The base track/tracked/untrack seam: the protected members
     // read through a subclass, so the pin prices the map rule itself, the
     // same rule every engine's deploy and stop now share.
     class TrackingAdapter extends StubAdapter {
@@ -112,7 +112,7 @@ describe('core domain model', () => {
   })
 
   it('resolves port and build mode from the config or the declared defaults', () => {
-    // The base port/buildMode seam (TASK-008): the config-or-default reads
+    // The base port/buildMode seam: the config-or-default reads
     // live here, and each engine declares its defaults as data. The two
     // synthetic subclasses spell the two live shapes: a docker+local engine
     // (NInfer and llama.cpp) and the three-mode engine (Strata).
@@ -158,7 +158,7 @@ describe('core domain model', () => {
   })
 
   it('runs the stop sequence: container, stop commands, tracked handle, then pid tail', async () => {
-    // The base stop seam (TASK-009): the shared order lives here once, and an
+    // The base stop seam: the shared order lives here once, and an
     // engine adds its own lines through stopCommands. The recording host
     // keeps every command in order, so each pin reads the whole stop.
     const runs: string[] = []
@@ -259,7 +259,7 @@ describe('core domain model', () => {
   })
 
   it('polls health from the base healthCheck, riding the tracked handle', async () => {
-    // The base healthCheck seam (TASK-010): the shared pollHealth loop with
+    // The base healthCheck seam: the shared pollHealth loop with
     // this.tracked(plan) riding in. The synthetic subclass declares no
     // healthCheck, so these pins price the base rule itself, the rule four
     // engine copies just deleted.
@@ -337,8 +337,8 @@ describe('core domain model', () => {
     })
     expect(fetched).toHaveLength(5)
 
-    // maxAttempts 0 never fetches: the status-0 initializer verdict survives
-    // the consolidation (TASK-004 finding 12).
+    // maxAttempts 0 never fetches: the shared loop keeps the status-0
+    // initializer verdict.
     fetched.length = 0
     expect(await new HealthAdapter().healthCheck(plan(), { pollMs: 0, maxAttempts: 0 })).toEqual({
       healthy: false,
@@ -349,7 +349,7 @@ describe('core domain model', () => {
   })
 
   it('pulls and starts a docker plan from the base, gated by autoRebuild', async () => {
-    // The base deployDockerPlan seam (TASK-011): the gated `docker pull`
+    // The base deployDockerPlan seam: the gated `docker pull`
     // plus raw spawn plus track rule lives here once, and the three
     // docker-capable adapters delegate to it. The recording host keeps the
     // whole call sequence in order, so each pin prices the pull-before-spawn

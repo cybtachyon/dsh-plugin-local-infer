@@ -1,15 +1,14 @@
 /**
- * config-file.spec.ts pins the base config-file support (TASK-015): the
+ * config-file.spec.ts pins the base config-file support: the
  * `configFileName`/`configFormat` declarations, the `configFilePath` path
  * rule, the spec-surface `configFileContent` render, the `renderConfigFile`
  * pair, and the `deployProcessPlan` write step (after beforeSpawn, before the
  * argv resolution and spawn; the host-without-writeFile failure; a plan with
  * no config file writes nothing) live once on EngineAdapter and every engine
- * inherits them, per the binding coverage rule (finding 19): provider specs
- * reach core through the compiled lib and never register as core coverage.
- * The last block pins the process-only placement of the write that finding 33
- * ratified in TASK-017: a docker or compose plan carrying a configFile lands
- * no write.
+ * inherits them, per the binding coverage rule: provider specs reach core
+ * through the compiled lib and never register as core coverage.
+ * The last block pins the process-only placement of the write: a docker or
+ * compose plan carrying a configFile lands no write.
  */
 import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
@@ -298,13 +297,13 @@ describe('deployProcessPlan lands the plan config file', () => {
   })
 })
 
-// Finding 33's ratified contract (TASK-017): the config-file write belongs to
-// the process deploy only. The file exists to be read through the launched
-// process's own flag; a docker plan carries its settings in argv and env and
-// mounts nothing from the plugin config cache, and a compose plan carries them
-// in the compose file and its .env. These pins keep the write out of the
-// dispatcher: the two branches run their own rules (the positive call lines
-// below) and never touch the host's writeFile.
+// Contract: the config-file write belongs to the process deploy only. The
+// file exists to be read through the launched process's own flag; a docker
+// plan carries its settings in argv and env and mounts nothing from the
+// plugin config cache, and a compose plan carries them in the compose file
+// and its .env. These pins keep the write out of the dispatcher: the two
+// branches run their own rules (the positive call lines below) and never
+// touch the host's writeFile.
 describe('the config-file write belongs to the process deploy alone', () => {
   it('runs no write for a docker plan that carries a config file', async () => {
     resetFixture()

@@ -1,13 +1,13 @@
 /**
- * deploy-compose.spec.ts pins the base compose-plan lifecycle (TASK-013): the
+ * deploy-compose.spec.ts pins the base compose-plan lifecycle: the
  * `deployComposePlan` up rule (the platform dockerTag stamp, the
  * `formatLaunchCommand` line with its Auto Rebuild `--pull` rule, the
  * rebuild-gated 'build' phase, the failed-up detail, and the handle-less
  * result) and the down line the base `stop` runs for a compose plan (the
  * `formatComposeDownCommand` builder itself is pinned in
- * launch-command.spec.ts since TASK-017 moved it off the base) live once in
- * core, and the compose engine inherits them. The synthetic subclass here prices the rules the Hyper-Qwen `deploy`
- * and `stop` bodies deleted, per the binding coverage rule (finding 19):
+ * launch-command.spec.ts) live once in core, and the compose engine inherits
+ * them. The synthetic subclass here prices the rules the Hyper-Qwen `deploy`
+ * and `stop` bodies deleted, per the binding coverage rule:
  * provider specs reach core through the compiled lib and never register as
  * core coverage.
  */
@@ -61,7 +61,7 @@ const HOST: LifecycleHost = {
  * ComposeAdapter is the compose-engine fixture: it declares no deploy and no
  * stop, so every pin below prices EngineAdapter's own compose rules. The
  * exposed seam reads the protected members the way the docker fixture's
- * startDockerPlan seam does (TASK-011).
+ * startDockerPlan seam does.
  */
 class ComposeAdapter extends EngineAdapter {
   readonly id = 'comp'
@@ -243,7 +243,7 @@ describe('the platform dockerTag stamps the plan compose arguments', () => {
 describe('the base stop runs the compose down before the handle and pid tail', () => {
   it('signals the plan pid after the down line for an untracked compose plan', async () => {
     resetFixture()
-    // Finding 7's order binds the compose head too: the down runs first and
+    // The stop order binds the compose head too: the down runs first and
     // the stop continues into the pid tail, reaching a process this adapter
     // instance did not spawn (an engine a DSH restart re-adopted).
     await new ComposeAdapter().stop(composePlan({ pid: 4321 }))

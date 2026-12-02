@@ -138,10 +138,10 @@ describe('formatLaunchCommand', () => {
   })
 })
 
-// The down line the base stop runs for a compose plan (moved off the
-// EngineAdapter base onto this module by TASK-017, so it shares the plan's
-// file and selection tokens with the up line above). deploy-compose.spec.ts
-// pins the stop call site; the fallback rules price here.
+// The down line the base stop runs for a compose plan lives on this module,
+// sharing the plan's file and selection tokens with the up line above.
+// deploy-compose.spec.ts pins the stop call site; the fallback rules price
+// here.
 describe('formatComposeDownCommand', () => {
   const compose = (over: Partial<LaunchPlan>): LaunchPlan =>
     plan({ engineId: 'hyperqwen', kind: 'compose', profile: 'single', ...over })
@@ -197,7 +197,7 @@ describe('formatComposeDownCommand', () => {
 })
 
 // The docker run argv skeleton the three docker-capable engines'
-// renderLaunch bodies share (TASK-018): the run prefix, the loopback-only
+// renderLaunch bodies share: the run prefix, the loopback-only
 // port publish, and the image position. Engine-specific flags ride the
 // ordered head/tail/command lists, so the pins below hold the exact token
 // order of every shipped engine's variant.

@@ -1,10 +1,10 @@
 /**
- * plan-pieces.spec.ts pins the plan-piece rules TASK-018 lifted onto the
- * base: the `containerName` `<engineId>-<port>` docker-container rule the
+ * plan-pieces.spec.ts pins the plan-piece rules the base carries: the
+ * `containerName` `<engineId>-<port>` docker-container rule the
  * base stop signals through the plan stamp, the `healthUrl` loopback
  * `/health` spelling every renderLaunch branch carries, and the `modelRefFor`
  * advertised-id pair. EngineAdapter members are pinned through a synthetic
- * subclass per the binding coverage rule (finding 19): provider specs reach
+ * subclass per the binding coverage rule: provider specs reach
  * core through the compiled lib and never register as core coverage.
  */
 import { describe, expect, it } from 'vitest'

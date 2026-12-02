@@ -1,13 +1,13 @@
 /**
- * model-download.spec.ts pins the shared model-artifact download rule
- * (TASK-014): `modelDownloadEntry` builds the one DefaultModel download entry
+ * model-download.spec.ts pins the shared model-artifact download rule:
+ * `modelDownloadEntry` builds the one DefaultModel download entry
  * (with the multi-file whole-repo rule), `downloadModelArtifact` runs the
  * audited hf download with the shared failure detail, `modelArtifactFilePath`
  * resolves the concrete artifact path per layout, and `EngineAdapter`'s
  * `ensureModelDownloads` sequences the local-file rule, the presence
  * short-circuit, and the beat that only fires when a download actually runs.
  * A synthetic subclass prices the base members here, per the binding coverage
- * rule (finding 19): provider specs reach core through the compiled lib and
+ * rule: provider specs reach core through the compiled lib and
  * never register as core coverage.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'

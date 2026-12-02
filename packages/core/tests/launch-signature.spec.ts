@@ -1,9 +1,9 @@
 /**
- * launch-signature.spec.ts pins the base launch-signature derivation
- * (TASK-016): the concrete `launchSignature` that merges `signatureBinary`,
+ * launch-signature.spec.ts pins the base launch-signature derivation: the
+ * concrete `launchSignature` that merges `signatureBinary`,
  * `port`, and `signatureExtras`, the `signatureBinary` docker-image/marker
  * rule, and the `signatureExtras` merge live once on EngineAdapter and every
- * engine inherits them, per the binding coverage rule (finding 19): provider
+ * engine inherits them, per the binding coverage rule: provider
  * specs reach core through the compiled lib and never register as core
  * coverage.
  */

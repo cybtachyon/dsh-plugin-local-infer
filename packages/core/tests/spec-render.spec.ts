@@ -240,7 +240,7 @@ describe('spec flag and env helpers', () => {
   })
 })
 
-describe('deploy target migration (TASK 005)', () => {
+describe('deploy target migration', () => {
   it('a deploy target gates the spelling: a non-matching target contributes nothing', () => {
     // A spec that spells a flag but deploys to the env contributes no flag, and
     // a spec that spells an env var but deploys to the cli contributes no var.
@@ -273,7 +273,7 @@ describe('deploy target migration (TASK 005)', () => {
   })
 })
 
-describe('deploy multi-target (TASK 018)', () => {
+describe('deploy multi-target', () => {
   it('a multi-target deploy (cli + env) contributes to both flags and env', () => {
     const specs: readonly ParameterSpec[] = [
       {
@@ -557,7 +557,7 @@ describe('configFileFromSpecs', () => {
   })
 
   it('lands a blockless config target at the object top level, in both formats', () => {
-    // The block-undefined arm (finding 14): a config target that names no
+    // The block-undefined arm: a config target that names no
     // block writes its key at the top level instead of nesting it.
     const noBlock: ParameterSpec = {
       key: 'apiKey',
@@ -573,7 +573,7 @@ describe('configFileFromSpecs', () => {
   })
 
   it('renders an object-valued config leaf as JSON in the env format', () => {
-    // envValue's JSON arm (finding 14): a block leaf that is neither string
+    // envValue's JSON arm: a block leaf that is neither string
     // nor number nor boolean (here a toConfig-spelled list) lands as its
     // JSON text.
     const layersSpec: ParameterSpec = {

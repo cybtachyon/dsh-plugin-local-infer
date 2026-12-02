@@ -299,7 +299,7 @@ describe('estimateVram config plumbing', () => {
   })
 
   it('prices a dynamically resolved OS reserve from the options when the config names none', () => {
-    // The Phase 10 resolver's answer rides in as options.osReserveMiB and
+    // A resolved OS reserve rides in as options.osReserveMiB and
     // replaces the 3 GiB default: the usable budget and the breakdown's
     // reserve segment both price the resolved value.
     const model = model27b()

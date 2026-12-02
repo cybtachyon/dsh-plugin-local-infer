@@ -174,7 +174,7 @@ describe('modelGuidelines', () => {
     expect(over.level).toBe('error')
     expect(over.anchors).toEqual(['maxContext'])
     // The readout names the estimator's own largest-fitting-context, so the
-    // rule and the Phase 2 meter cannot disagree.
+    // rule and the estimator's meter cannot disagree.
     expect(over.message).toContain(`the largest fitting context is ${estimate.breakdown.largestFittingContext}`)
   })
 

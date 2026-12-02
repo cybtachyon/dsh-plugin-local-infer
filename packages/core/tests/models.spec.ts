@@ -131,7 +131,7 @@ describe('hfChatTemplateCommand', () => {
 })
 
 describe('modelEntriesForEngine', () => {
-  // The scans take the adapter's declared scan data (TASK-005); the per-engine
+  // The scans take the adapter's declared scan data; the per-engine
   // declarations stay pinned by providers/tests/model-extensions.spec.ts.
   const entries: ModelDirectoryEntry[] = [
     { name: 'qwen3_8_27b_swift15abl_nvfp4full-dflash2.ninfer', isDirectory: false },

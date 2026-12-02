@@ -1,10 +1,10 @@
 /**
- * deploy-process.spec.ts pins the base process-plan deploy (TASK-012): the
+ * deploy-process.spec.ts pins the base process-plan deploy: the
  * `deploy` dispatcher, the acquire gate, the buildLogs threading, the
  * `beforeSpawn` hook, and the launch-argv resolution with its plan.argv stamp
  * live once on EngineAdapter and every engine adapter inherits them. The
  * synthetic subclasses here price the rules the five copied deploy bodies
- * deleted, per the binding coverage rule (finding 19): provider specs reach
+ * deleted, per the binding coverage rule: provider specs reach
  * core through the compiled lib and never register as core coverage.
  */
 import { join } from 'node:path'
@@ -26,8 +26,7 @@ import type {
   ProcessHandle,
 } from '../src/index.ts'
 
-// The detail an engine-directory-less source build reports, carried verbatim
-// from Strata's pre-TASK-012 hard-fail.
+// The detail an engine-directory-less source build reports.
 const NO_ENGINE_DIR =
   'the source build needs an engine directory (the Get step checkout) to run the OS wrapper'
 
@@ -148,7 +147,7 @@ describe('deploy dispatches on the plan kind', () => {
     resetFixture()
     // The docker-capable engines' docker branch runs from the base dispatcher
     // now; an engine that declares no image fails the docker plan. The
-    // compose branch (TASK-013) is the shared up rule the compose engine
+    // compose branch is the shared up rule the compose engine
     // inherits: the plan kind picks it, so any engine hands a compose plan to
     // the formatter and the audited up run.
     const dockerPlan = processPlan({ kind: 'docker', argv: ['docker', 'run', 'stub/image'] })
@@ -346,7 +345,7 @@ describe('the launch argv resolution stamps plan.argv', () => {
 
   it('spawns a bare plan that carries no argv and no env', async () => {
     resetFixture()
-    // The plan.argv ?? [] and plan.env ?? {} fallbacks (finding 28): no
+    // The plan.argv ?? [] and plan.env ?? {} fallbacks: no
     // engine renders a plan with neither, so this synthetic plan prices the
     // empty-spawn shape the deploy falls back to.
     const bare: LaunchPlan = {

@@ -436,7 +436,7 @@ describe('pollHealth', () => {
     expect(state.fetch).toHaveLength(1)
   })
 
-  it('reports the status-0 initializer for a maxAttempts of 0 (TASK-004 finding 12)', async () => {
+  it('reports the status-0 initializer for a maxAttempts of 0', async () => {
     const { host, state } = stubHost()
     // A zero cap never enters the loop, so the { status: 0, ok: false }
     // initializer is the whole answer: the verdict a caller of maxAttempts 0
@@ -502,7 +502,7 @@ describe('pollHealth', () => {
 })
 
 describe('healthStateFromPoll (the poll-to-start-phase map)', () => {
-  // The Basalt post-map rule lifted to core (TASK-010), so a fifth engine
+  // The Basalt post-map rule now lives in core, so any engine
   // reading the phase gets the same four verdicts from one home.
   const liveHandle = (logs?: string): ProcessHandle => ({
     pid: 1,

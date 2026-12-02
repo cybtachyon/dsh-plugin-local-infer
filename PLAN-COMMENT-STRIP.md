@@ -87,7 +87,7 @@ not gated; only verdict sentences that name a TASK id match.
 
 ### Phase B: test trees
 
- - [ ] [TASK-005-core-tests](docs/PLAN-COMMENT-STRIP-TASK-005-core-tests.md)
+ - [x] [TASK-005-core-tests](docs/PLAN-COMMENT-STRIP-TASK-005-core-tests.md)
  - [ ] [TASK-006-providers-tests](docs/PLAN-COMMENT-STRIP-TASK-006-providers-tests.md)
  - [ ] [TASK-007-ui-bundle-tests](docs/PLAN-COMMENT-STRIP-TASK-007-ui-bundle-tests.md)
 
