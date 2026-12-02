@@ -15,8 +15,8 @@ Always adhere strictly to the following execution sequence.
     - A sequential list of open questions for the user.
     - An ordered list of micro-tasks, group logically by Phase.
       Each task must represent the smallest possible unit of work with a concrete, verifiable "Definition of Done".
-4. **Review Plan File**: Remove any duplicative context so that each statement
-   the single source of truth. Remove reasoning notes about task ordering,
+4. **Review Plan File**: Remove any duplicative context so that each statement is the single
+   source of truth. Remove reasoning notes about task ordering,
    replacing with a clear Markdown list of task dependencies.
 
 ## Step 2: Refactoring Tasks Injection

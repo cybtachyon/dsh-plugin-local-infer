@@ -73,6 +73,7 @@ Asked and answered on 2026-12-01. The decisions, recorded in full in
  - [x] [TASK-002-dir-resolver](docs/PLAN-orchestration-dir-TASK-002-dir-resolver.md)
  - [x] [TASK-003-prompt-placeholder](docs/PLAN-orchestration-dir-TASK-003-prompt-placeholder.md)
  - [x] [TASK-004-section-token-expansion](docs/PLAN-orchestration-dir-TASK-004-section-token-expansion.md)
+ - [x] [TASK-012-prompt-grammar-fix](docs/PLAN-orchestration-dir-TASK-012-prompt-grammar-fix.md)
  - [ ] [TASK-005-settings-routes](docs/PLAN-orchestration-dir-TASK-005-settings-routes.md)
 
 ## Phase 2: Client (packages/client)
