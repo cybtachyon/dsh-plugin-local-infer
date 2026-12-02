@@ -983,9 +983,9 @@ export abstract class EngineAdapter {
         }
       }
     }
-    // Drift row 14: the identical build-log wrapper leaves the five adapters
-    // and lives here; an engine whose sync captured output rides it onto
-    // every later result, ok or failed.
+    // One build-log wrapper is shared by every adapter here; an engine
+    // whose sync captured output rides it onto every later result, ok or
+    // failed.
     const withLogs = (result: DeployResult): DeployResult =>
       buildLogs !== '' ? { ...result, logs: buildLogs } : result
     const hookOptions: BeforeSpawnOptions = {

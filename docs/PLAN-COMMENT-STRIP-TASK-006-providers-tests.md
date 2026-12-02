@@ -35,3 +35,9 @@ Gate widening addendum (2026-12-01): the widened gate now also catches bare
 title), `providers.spec.ts:29` ("Phase 7 registers the built-in presets"),
 and ~13 `drift row`/`finding` ids in `adapter-parity.spec.ts` plus
 `strata.spec.ts`. Name the behavior instead of the id (R2) or drop it (R3).
+
+Case addendum (2026-12-01): the gate now matches both cases; in
+`adapter-parity.spec.ts` some ids are sentence-initial ("Drift row 5
+closed.", "(Drift row 8, ...)"). Strip every one, titles included
+("... (drift row 5)" and "(drift row 8)" describe suffixes lose the
+parenthetical per R5).
