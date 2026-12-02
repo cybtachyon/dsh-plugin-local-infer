@@ -24,12 +24,16 @@ two copies change together by hand.
 2. Add `OrchestratorSessionModeRequest` (`session`, `mode`) and the two wrappers:
    `fetchOrchestratorSessionMode(sessionId)` reading
    `/local-infer/orchestrator/session-mode` with the id under a `session` query
-   parameter, and `postOrchestratorSessionMode(request)` posting to the same path.
-   Reuse the existing helpers; no new fetch code.
-3. Extend the module doc comment's route list with the new path.
+   parameter, and `postOrchestratorSessionMode(request)` posting to
+   `/local-infer/orchestrator/session-mode/save`. The write sits at its own path
+   because the host web server keys its exact-route table by pathname alone and
+   refuses a second route at one path (TASK-004's finding); it follows the
+   `orchestrator/save` convention the settings routes already use. Reuse the
+   existing helpers; no new fetch code.
+3. Extend the module doc comment's route list with both new paths.
 4. Add cases to `packages/client/tests/routes.spec.ts`: the path and query the GET
-   builds, the body the POST sends, and that a non-OK answer throws with the
-   host's `error` field.
+   builds, the path and body the POST sends, and that a non-OK answer throws with
+   the host's `error` field.
 
 # Definition of Done
 
