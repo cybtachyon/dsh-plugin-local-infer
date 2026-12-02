@@ -124,7 +124,7 @@ Phase 2 - Rewrite
 Phase 3 - Gate and ship
 
 - [x] [TASK-006-verification-gate](docs/PLAN-token-families-TASK-006-verification-gate.md)
-- [ ] [TASK-007-ship-and-after-screens](docs/PLAN-token-families-TASK-007-ship-and-after-screens.md)
+- [x] [TASK-007-ship-and-after-screens](docs/PLAN-token-families-TASK-007-ship-and-after-screens.md)
 
 ## Task dependencies
 
