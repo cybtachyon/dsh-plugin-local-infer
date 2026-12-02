@@ -101,9 +101,9 @@ export interface VramEstimate {
 
 /**
  * EstimateOptions tunes a single estimate. `osReserveMiB` is the dynamically
- * resolved OS reserve (the Phase 10 resolver's answer) that replaces the 3
- * GiB default when the config names no reserve of its own: an explicit
- * config value (reserveMiB or reserveGiB) always wins over it.
+ * resolved OS reserve (the `resolveOsReserve` result) that replaces the 3 GiB
+ * default when the config names no reserve of its own: an explicit config
+ * value (reserveMiB or reserveGiB) always wins over it.
  */
 export interface EstimateOptions {
   osReserveMiB?: number
@@ -173,7 +173,7 @@ export const DEFAULT_OS_RESERVE_MIB = 3 * 1024
 /**
  * resolveReserveMiB reads the OS-reserve budget: an explicit config MiB
  * value, else a config GiB value converted to MiB, else the dynamically
- * resolved reserve the options carry (the Phase 10 resolver's answer), else
+ * resolved reserve the options carry (the `resolveOsReserve` result), else
  * the 3 GiB default. The dynamic value is a finite non-negative MiB number;
  * anything else degrades to the default.
  */

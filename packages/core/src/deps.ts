@@ -186,8 +186,8 @@ export function detectPackageManager(probes: PackageManagerProbes): PackageManag
 /**
  * planDeps is the relationship edge from engine to host deps: the deps the
  * engine's deploy step needs for the requested build mode. An adapter that
- * declares none (the Phase 5 adapters will) plans an empty list, and the
- * service falls back to the provider-registered plan for the engine id.
+ * declares none plans an empty list, and the service falls back to the
+ * provider-registered plan for the engine id.
  */
 export function planDeps(
   engine: EngineAdapter,

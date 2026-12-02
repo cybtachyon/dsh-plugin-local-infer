@@ -6,8 +6,7 @@
  * poll formats through these two builders, so the markers have one home.
  * The module is a leaf: it imports nothing and holds no state, which is what
  * lets the deploy steps consume the markers without a back-edge into the
- * adapter base (the value cycle TASK-007 finding 17 recorded, broken here by
- * TASK-017).
+ * adapter base.
  * @module dsh-plugin-local-infer/core/run-log
  */
 

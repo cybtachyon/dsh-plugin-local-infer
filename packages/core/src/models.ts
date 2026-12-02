@@ -305,7 +305,7 @@ export function hubCacheSnapshotFilePath(
       // permission mode or layout separates the two calls (they share the
       // whole path prefix), so a fixture cannot time it.
       /* istanbul ignore next -- guards a removal race in one sync pass;
-         unreachable by data (TASK-016 route analysis). */
+         unreachable by data. */
       continue
     }
     if (mtime > newestMtime) {

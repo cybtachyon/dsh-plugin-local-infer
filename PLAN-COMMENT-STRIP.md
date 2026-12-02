@@ -65,7 +65,7 @@ git ls-files -z | xargs -0 grep -nE 'TASK-[0-9]|TASK [0-9]|\bTASK\b|PLAN-[A-Z]|P
 
 ### Phase A: src packages (disjoint files, one task per package group)
 
- - [ ] [TASK-001-core-src](docs/PLAN-COMMENT-STRIP-TASK-001-core-src.md)
+ - [x] [TASK-001-core-src](docs/PLAN-COMMENT-STRIP-TASK-001-core-src.md)
  - [ ] [TASK-002-providers-src](docs/PLAN-COMMENT-STRIP-TASK-002-providers-src.md)
  - [ ] [TASK-003-service-ui-tool-src](docs/PLAN-COMMENT-STRIP-TASK-003-service-ui-tool-src.md)
  - [x] [TASK-004-orchestrator](docs/PLAN-COMMENT-STRIP-TASK-004-orchestrator.md) (closed by Questionnaire: no changes)
