@@ -69,9 +69,11 @@ Local models often struggle with agentic workflows and can't "one-shot" prompts 
 
 - **Enable it** on the DeepSeek Harness **Plugins** page: open this plugin's entry and flip the **Orchestrator** component toggle (the component ships disabled). After first enabling the component, restart the host so it loads.
 - **Edit the prompt** on the **Orchestrator** card that then appears: change the **Orchestrator Prompt** field and press **Save**. The default text ships in the plugin's `prompt.md`; clear the field and save to restore it.
+- **Choose where plan files land.** The card's **Default for storing orchestration markdown artifacts** drop-down has three choices: **In Repo** (as portable markdown files with docs commits), **In Temp** (`/tmp` files that do not persist), or **In Override** (a dedicated directory you set in the **Orchestration Directory Override** field). In Repo is more portable and resumable; In Temp adds less clutter but is difficult to port or resume. If Override is selected while the field is empty, the temp directory is used instead.
 - **It injects while enabled.** With the component enabled, the saved prompt is part of the primary (top-level) agent's system prompt for new requests. Sub-agents do not receive it. A Save reaches the next request; no restart is needed after Save.
+- **The prompt follows the setting.** While injecting the prompt, the package expands two tokens: `{{orchestration-dir}}` (the directory the drop-down resolves to) and `{{orchestration-commit-rule}}` (the version-control sentence for the chosen mode). The card lists them under `Supported tokens`. The other `{{...}}` templates are the agent's own substitutions, so one shipped prompt works in every mode.
 
-The saved prompt persists to `~/.dsh/local-infer/orchestrator.json`, beside the engine config.
+The saved prompt and the directory setting persist together to `~/.dsh/local-infer/orchestrator.json`, beside the engine config.
 
 ## Supported Platforms
 

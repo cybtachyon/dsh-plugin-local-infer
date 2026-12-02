@@ -63,9 +63,11 @@ Web UI：点击 **插件** → **添加插件** → 粘贴 `dsh-plugin-local-inf
 
 - **启用：** 在 DeepSeek Harness 的**插件**页面打开本插件的条目，切换 **Orchestrator** 组件的开关（该组件随包默认禁用）。首次启用组件后，需重启主机以加载它。
 - **编辑提示词：** 在随后出现的 **Orchestrator**（编排器）卡片上，修改**编排器提示词**字段并点击**保存**。默认文本随插件的 `prompt.md` 一并发布；清空该字段并保存即可恢复默认文本。
+- **选择计划文件的存放位置。** 卡片上的 **Default for storing orchestration markdown artifacts**（编排 markdown 产物的默认存放位置）下拉框提供三个选项：**In Repo**（以可移植的 markdown 文件存放在仓库内，并随文档提交）、**In Temp**（存放在 `/tmp` 下、不会持久保存的文件），或 **In Override**（在 **Orchestration Directory Override**（编排目录覆盖项）字段中指定的专用目录）。In Repo 更易于移植和恢复；In Temp 更整洁，但难以移植或恢复。若选择了 Override 而字段为空，则改用临时目录。
 - **启用期间注入。** 组件启用后，保存的提示词会作为顶层代理系统提示词的一部分用于新请求。子代理不会收到该提示词。保存后即对下一个请求生效，保存后无需重启。
+- **提示词跟随设置。** 注入提示词期间，包会展开两个令牌：`{{orchestration-dir}}`（下拉框解析出的目录）和 `{{orchestration-commit-rule}}`（所选模式对应的版本控制语句）。卡片在 `Supported tokens` 一行列出这两个令牌。其余 `{{...}}` 模板是代理自身的替换项，因此同一份提示词文本适用于所有模式。
 
-保存的提示词持久化到 `~/.dsh/local-infer/orchestrator.json`，与引擎配置同目录。
+保存的提示词与该目录设置一同持久化到 `~/.dsh/local-infer/orchestrator.json`，与引擎配置同目录。
 
 ## 支持的平台
 
