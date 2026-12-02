@@ -57,9 +57,9 @@ token being undefined; light/dark noted where the theme pairs them)
 
 | Constant | New value | Visible change (today → after) |
 | --- | --- | --- |
-| TOKEN_ACCENT | `var(--dsw-alias-state-business-primary, var(--dsw-alias-accent, #0a84ff))` | #0a84ff → #7aaaff light / #4176e6 dark |
+| TOKEN_ACCENT | `var(--dsw-alias-state-business-primary, var(--dsw-alias-accent, #0a84ff))` | #0a84ff → #4176e6 light / #7aaaff dark (TASK-001: modes of the earlier note were swapped) |
 | TOKEN_LABEL_PRIMARY / _INHERIT / _SECONDARY / _TERTIARY | unchanged (defined already) | none |
-| TOKEN_LABEL_ERROR | `var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #ff3b30))` | #ff3b30 → #f25a5a light / #ec1313 dark |
+| TOKEN_LABEL_ERROR | `var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #ff3b30))` | #ff3b30 → #ec1313 light / #f25a5a dark (TASK-001: modes of the earlier note were swapped) |
 | TOKEN_LABEL_WARNING | `var(--dsw-alias-state-warn-primary, var(--dsw-alias-label-warning, #ff9f0a))` | #ff9f0a → #f59e0b |
 | TOKEN_LABEL_SUCCESS | `var(--dsw-alias-state-success-primary, var(--dsw-alias-label-success, #34c38f))` | #34c38f → #22c55e |
 | TOKEN_FILL_ERROR | `color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent)` | rgba(255,59,48,.12) → 10% of mode's error-primary (host Tag recipe) |
@@ -81,7 +81,7 @@ spelling a `--dsw-*` name (today five files break that scope invariant):
 
 | New constant | Value | Replaces inline spelling in |
 | --- | --- | --- |
-| TOKEN_BG_MODULE | `var(--dsw-alias-bg-module-platform, rgba(128,128,128,0.16))` (exact legacy fallback copied from each site) | SelectPill platform hover; GuidelineBanner `--dsw-alias-fill-quaternary` neutral tone; UnsureBanner `--dsw-alias-surface-secondary` |
+| TOKEN_BG_MODULE | `var(--dsw-alias-bg-module-platform, ` + TOKEN_BG_TERTIARY + `)` (TASK-001: SelectPill's verbatim nested fallback; the row's earlier `rgba(128,128,128,0.16)` was the hover chain's literal and no site's) | SelectPill platform fill; GuidelineBanner `--dsw-alias-fill-quaternary` neutral tone; UnsureBanner `--dsw-alias-surface-secondary` (the banners' 0.08 gray and 0.04 black pre-family fallbacks unify onto the shared chain, the deliberate cost of one constant for three sites) |
 | TOKEN_STROKE_CARD | `var(--dsw-alias-settings-card-stroke, ` + TOKEN_STROKE + `)` | Card.tsx frame border |
 | TOKEN_FILL_CARD | `var(--dsw-alias-settings-card-fill, var(--dsw-alias-bg-layer-2, rgba(128,128,128,0.06)))` | Card.tsx frame fill (its dead `--dsw-alias-background-secondary` chain becomes bg-layer-2, the token settings-card-fill is defined as) |
 | TOKEN_STROKE_WARN | `color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent)` | Meter.tsx `--dsw-alias-border-warning` (mirrors the current rgba(255,159,10,0.4) alpha) |
@@ -112,7 +112,7 @@ families; only `var()` spellings must live in tokens.ts.
 
 Phase 1 - Record and baseline
 
-- [ ] [TASK-001-record-measured-map](docs/PLAN-token-families-TASK-001-record-measured-map.md)
+- [x] [TASK-001-record-measured-map](docs/PLAN-token-families-TASK-001-record-measured-map.md)
 - [ ] [TASK-002-capture-baseline-screens](docs/PLAN-token-families-TASK-002-capture-baseline-screens.md)
 
 Phase 2 - Rewrite
