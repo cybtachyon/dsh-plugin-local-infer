@@ -143,6 +143,8 @@ narrow-width rule, is recorded in full in
 
  - [x] [TASK-012-full-verification](docs/PLAN-orchestrator-composer-TASK-012-full-verification.md)
  - [ ] [TASK-013-install-gui-check](docs/PLAN-orchestrator-composer-TASK-013-install-gui-check.md)
+   (open: the host reload never happened, so the page checks were not run; see
+   that task's Results and Hand-off)
  - [ ] [TASK-014-docs](docs/PLAN-orchestrator-composer-TASK-014-docs.md)
 
 ## Questionnaire
