@@ -10,9 +10,8 @@
  * Each dep declares its purpose, the which/version probe that reads "already
  * installed", and its install block keyed by package manager, mirroring the
  * qwen-ninfer launcher header (apt and the CUDA keyring on Debian/Ubuntu,
- * pacman on Arch). The dnf and brew blocks are the plan's "flagged when
- * untested" sets: they name the right packages but have not been run on a live
- * host.
+ * pacman on Arch). The dnf and brew blocks are the "flagged when untested"
+ * sets: they name the right packages but have not been run on a live host.
  * @module dsh-plugin-local-infer/providers/systemDeps
  */
 import type { HardwareProfile } from 'dsh-plugin-local-infer/core';

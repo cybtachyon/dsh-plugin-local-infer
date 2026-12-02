@@ -8,8 +8,8 @@ import tseslint from 'typescript-eslint';
 /**
  * Local rule: a `description` string that opens is-style ("is the KV data
  * type", "It is ...", "This is ...") describes what a thing is, not what it
- * does. The ParameterSpec descriptions the plan requires are behavior-first,
- * so the rule reports them and names the fix.
+ * does. ParameterSpec descriptions are behavior-first, so the rule reports
+ * the is-style ones and names the fix.
  */
 const localInfer = {
     rules: {

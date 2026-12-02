@@ -51,7 +51,7 @@ describe('NInfer parameter surface', () => {
     }
   })
 
-  it('maps each form kind to the control the plan assigns', () => {
+  it('maps each parameter to its declared form kind', () => {
     const kindFor = (key: string) => NINFER_PARAMETERS.find((spec) => spec.key === key)?.form.kind
     expect(kindFor('port')).toBe('number')
     expect(kindFor('kvDtype')).toBe('enum')
@@ -63,8 +63,8 @@ describe('NInfer parameter surface', () => {
     expect(kindFor('gdnStateFp16')).toBe('boolean')
     expect(kindFor('vision')).toBe('boolean')
     expect(kindFor('lmHeadDraft')).toBe('boolean')
-    // The plan's current direction: the chat template is a dropdown plus
-    // free-text combo, not a bare path picker.
+    // The chat template is a dropdown plus free-text combo, not a bare path
+    // picker.
     expect(kindFor('chatTemplate')).toBe('combo')
   })
 

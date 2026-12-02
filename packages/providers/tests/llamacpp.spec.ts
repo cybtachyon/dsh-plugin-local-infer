@@ -36,7 +36,7 @@ describe('llama.cpp parameter surface', () => {
     }
   })
 
-  it('maps each form kind to the control the plan assigns', () => {
+  it('maps each parameter to its declared form kind', () => {
     const kindFor = (key: string) =>
       LLAMACPP_PARAMETERS.find((spec) => spec.key === key)?.form.kind
     expect(kindFor('kvCacheType')).toBe('enum')

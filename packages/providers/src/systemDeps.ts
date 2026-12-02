@@ -10,9 +10,8 @@
  * Each dep declares its purpose, the which/version probe that reads "already
  * installed", and its install block keyed by package manager, mirroring the
  * qwen-ninfer launcher header (apt and the CUDA keyring on Debian/Ubuntu,
- * pacman on Arch). The dnf and brew blocks are the plan's "flagged when
- * untested" sets: they name the right packages but have not been run on a live
- * host.
+ * pacman on Arch). The dnf and brew blocks are the "flagged when untested"
+ * sets: they name the right packages but have not been run on a live host.
  * @module dsh-plugin-local-infer/providers/systemDeps
  */
 
@@ -87,7 +86,7 @@ export const SYSTEM_DEPS = {
     detect: probe('where', ['cl']),
     install: {
       // The MSVC C++ workload the Windows Basalt build needs. Untested on a
-      // live host, so it rides the plan's "flagged when untested" rule.
+      // live host, so it rides the "flagged when untested" rule.
       winget: {
         commands: [
           'winget install --id Microsoft.VisualStudio.Community --override "--passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"',
@@ -135,8 +134,8 @@ export const SYSTEM_DEPS = {
   },
   // The CUDA 13 toolkit the Blackwell-only Basalt build needs. None of the
   // manager blocks below has been run on a live host, so each rides the
-  // plan's "flagged when untested" rule: a later live-host run confirms the
-  // exact package names.
+  // "flagged when untested" rule: a later live-host run confirms the exact
+  // package names.
   cudaToolkit: {
     id: 'cuda-toolkit',
     purpose: 'compiles the CUDA kernels',
@@ -225,7 +224,7 @@ export const SYSTEM_DEPS = {
     detect: probe('nvidia-ctk', ['--version']),
     install: {
       // The NVIDIA-published apt setup. Untested on a live host, so it rides
-      // the plan's "flagged when untested" rule.
+      // the "flagged when untested" rule.
       apt: {
         commands: [
           'curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg',

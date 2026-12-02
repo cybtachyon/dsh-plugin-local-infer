@@ -85,7 +85,7 @@ describe('Infernix parameter surface', () => {
     expect(defaultFor('prefillChunk')).toBe(2048)
   })
 
-  it('maps each form kind to the control the plan assigns', () => {
+  it('maps each parameter to its declared form kind', () => {
     const kindFor = (key: string) =>
       INFERNIX_PARAMETERS.find((spec) => spec.key === key)?.form.kind
     expect(kindFor('port')).toBe('number')

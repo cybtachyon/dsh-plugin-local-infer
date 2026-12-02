@@ -45,7 +45,7 @@ function expectTextControl(control: FormControl): Extract<FormControl, { kind: '
 }
 
 describe('controlFor', () => {
-  it('maps each form kind to the control the plan assigns', () => {
+  it('maps each form kind to its control', () => {
     expect(controlFor({ kind: 'boolean' }).kind).toBe('checkbox')
     expect(controlFor({ kind: 'enum', options: ENUM_OPTIONS }).kind).toBe('dropdown')
     expect(controlFor({ kind: 'number', min: 0, max: 1, step: 0.1, unit: 'x' })).toEqual({
@@ -134,7 +134,7 @@ describe('renderForm', () => {
     expect(model.sections[2]!.fields.map((field) => field.key)).toEqual(['d'])
   })
 
-  it('carries the description under every field, which the plan requires', () => {
+  it('carries the description under every field', () => {
     const model = renderForm(
       [spec({ key: 'a', label: 'A', description: 'Tunes A.', form: { kind: 'boolean' } })],
       {},

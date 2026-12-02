@@ -72,7 +72,7 @@ export const BREAKDOWN: VramBreakdown = {
 export const FITS: VramVerdict = { status: 'fits', detail: 'fits with headroom' }
 
 // A guideline result the banner and the inline map both render from: an
-// error anchored to kvDtype, which is the plan's red-warning contract.
+// error anchored to kvDtype, which both renderers show as a red warning.
 export const FIRED: GuidelineResult[] = [
   {
     id: 'vram-exceeds-usable',

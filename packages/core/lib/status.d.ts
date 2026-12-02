@@ -59,7 +59,7 @@ export interface ProviderStatusInput {
 export declare function isGpuBusy(usage?: GpuUsageProbe | null): boolean;
 /**
  * computeProviderStatuses resolves each saved provider's running-state from
- * the detector's answer. The order is the plan's contract:
+ * the detector's answer. The numbered rules below are the contract:
  * 1. A provider whose engine the process probe confirmed running is running
  *    (green) when the detector tied that engine to the provider's exact model,
  *    or when the provider names no model and the detector tied the engine to

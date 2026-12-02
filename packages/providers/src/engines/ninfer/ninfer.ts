@@ -59,9 +59,9 @@ export const DEVICE_PROFILE_OPTIONS: readonly EnumOption[] = [
 ] as const
 
 /**
- * The chat templates the combo control offers as known choices. The plan
- * ships the popular templates as data, tagged with their source, and the
- * free-text half of the control accepts any local path or HF repo reference.
+ * The chat templates the combo control offers as known choices. Popular
+ * templates ship as data, tagged with their source, and the free-text half
+ * of the control accepts any local path or HF repo reference.
  */
 export const CHAT_TEMPLATE_OPTIONS: readonly ComboOption[] = [
   {
