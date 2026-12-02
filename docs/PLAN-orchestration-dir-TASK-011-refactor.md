@@ -13,6 +13,35 @@ Review the files touched by the previous 10 commits and identify the following c
  - **Overengineering**: Methods with single lines of code or slim classes.
 Then address and resolve each risk.
 
+## Findings the implementing agents surfaced, to resolve or reject here
+
+Each was reported as pre-existing or as a direct cost of this plan's shape, and
+deliberately left in place so no task grew.
+
+1. `packages/orchestrator/src/config.ts` declares `StoredOrchestratorConfig` and
+   `EffectiveOrchestratorConfig` as two structurally identical interfaces. One
+   named type, or a documented difference, is the resolution.
+2. `packages/orchestrator/src/route.ts` performs two read-merge-write file
+   writes per save (`setOrchestratorPrompt` then `setOrchestratorDirSettings`)
+   plus two holder refreshes, because `setOrchestratorDirSettings` merges only
+   the prompt field. One setter taking all three fields removes the duplicated
+   read, the double write, and the route's absent-field fill workaround.
+3. The `OrchestratorPayload` doc claims a by-hand file edit shows up on the next
+   GET without a restart, but only `saved` reads the file: `prompt`,
+   `orchestrationDirMode`, and `orchestrationDir` come from the cached holder.
+   Either fix the doc or make the read symmetric.
+4. `orchestrationDirOverride` is stored verbatim and trimmed only at resolve
+   time, so the GET answers `" /srv/plans "` while `orchestrationDir` reads the
+   trimmed path. Pick one place to trim.
+5. `tooLargeMessage` still reads `orchestration prompt payload too large` though
+   the body now carries three fields. It mirrors `packages/ui/src/route.ts`, so
+   either side changing means the other follows.
+6. `packages/client/src/text.ts` carries the `{{orchestration-dir}}` and
+   `{{orchestration-commit-rule}}` literals in the `orchestratorPromptTokensHelp`
+   label, duplicating the host's `ORCHESTRATION_TOKENS` keys. The client cannot
+   import the host, so the honest resolution is a comment naming the host file as
+   the owner of the literals.
+
 ## Places this change is most likely to have planted a risk
 
 - The `{{orchestration-dir}}` token literal: it appears in `prompt.md`, in the

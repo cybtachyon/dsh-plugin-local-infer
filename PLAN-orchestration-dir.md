@@ -28,7 +28,10 @@ In Temp adds less clutter but is difficult to port or resume.
 If Override is not set, but selected, it will fall back to /tmp.
 ```
 
-Text-area help text (fixed by the request): `Supported tokens: {{orchestration-dir}}`
+Text-area help text: `Supported tokens: {{orchestration-dir}},
+{{orchestration-commit-rule}}`. The request fixed this line with one token; the
+Q4 answer's second token joins it. Everything above stays the request's copy
+verbatim.
 
 # Verification guidelines
 
