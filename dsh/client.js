@@ -699,7 +699,17 @@ var en = {
   customArgHelp: "Extra flags appended to the engine launch command after saving.",
   orchestratorSection: "Orchestrator",
   orchestratorPrompt: "Orchestrator Prompt",
-  orchestratorDefaultNote: "Clear the prompt and save to restore the shipped default."
+  orchestratorPromptTokensHelp: "Supported tokens: {{orchestration-dir}}, {{orchestration-commit-rule}}",
+  orchestratorDefaultNote: "Clear the prompt and save to restore the shipped default.",
+  orchestratorDirLabel: "Default for storing orchestration markdown artifacts:",
+  orchestratorDirRepo: "In Repo: As portable markdown files with docs commits",
+  orchestratorDirTemp: "In Temp: /tmp files that do not persist",
+  orchestratorDirOverride: "In Override: A dedicated directory:",
+  orchestratorDirOverrideLabel: "Orchestration Directory Override",
+  // Three separate rendered lines, not one reflowed paragraph: the note
+  // style renders this value with whiteSpace pre-line, so the newlines are
+  // the line breaks.
+  orchestratorDirHelp: "In Repo is more portable and resumable.\nIn Temp adds less clutter but is difficult to port or resume.\nIf Override is not set, but selected, it will fall back to /tmp."
 };
 var zh = {
   section: "\u5F15\u64CE\u8BBE\u7F6E",
@@ -846,7 +856,14 @@ var zh = {
   customArgHelp: "\u4FDD\u5B58\u540E\u8FFD\u52A0\u5230\u5F15\u64CE\u542F\u52A8\u547D\u4EE4\u7684\u989D\u5916\u6807\u5FD7\u3002\u9996\u884C\u53EA\u6E05\u7A7A\u4E0D\u5220\u9664\uFF1B+ \u6DFB\u52A0\u4E00\u884C\uFF0C\u4E0B\u65B9\u884C\u7684 - \u5220\u9664\u8BE5\u884C\u3002",
   orchestratorSection: "\u7F16\u6392\u5668",
   orchestratorPrompt: "\u7F16\u6392\u5668\u63D0\u793A\u8BCD",
-  orchestratorDefaultNote: "\u6E05\u7A7A\u63D0\u793A\u8BCD\u5E76\u4FDD\u5B58\u5373\u53EF\u6062\u590D\u968F\u5305\u9ED8\u8BA4\u63D0\u793A\u8BCD\u3002"
+  orchestratorPromptTokensHelp: "\u652F\u6301\u7684 token: {{orchestration-dir}}, {{orchestration-commit-rule}}",
+  orchestratorDefaultNote: "\u6E05\u7A7A\u63D0\u793A\u8BCD\u5E76\u4FDD\u5B58\u5373\u53EF\u6062\u590D\u968F\u5305\u9ED8\u8BA4\u63D0\u793A\u8BCD\u3002",
+  orchestratorDirLabel: "\u7F16\u6392 markdown \u4EA7\u7269\u7684\u9ED8\u8BA4\u5B58\u50A8\u4F4D\u7F6E:",
+  orchestratorDirRepo: "\u4ED3\u5E93\u5185: \u4EE5\u53EF\u79FB\u690D\u7684 markdown \u6587\u4EF6\u968F docs \u63D0\u4EA4",
+  orchestratorDirTemp: "\u4E34\u65F6\u76EE\u5F55: /tmp \u4E2D\u4E0D\u6301\u4E45\u7684\u6587\u4EF6",
+  orchestratorDirOverride: "\u8986\u76D6\u76EE\u5F55: \u4E00\u4E2A\u4E13\u7528\u76EE\u5F55:",
+  orchestratorDirOverrideLabel: "\u7F16\u6392\u76EE\u5F55\u8986\u76D6",
+  orchestratorDirHelp: "\u4ED3\u5E93\u5185\u66F4\u53EF\u79FB\u690D\u3001\u53EF\u6062\u590D\u3002\n\u4E34\u65F6\u76EE\u5F55\u4EA7\u751F\u7684\u6742\u4E71\u66F4\u5C11, \u4F46\u96BE\u4EE5\u79FB\u690D\u6216\u6062\u590D\u3002\n\u82E5\u5DF2\u9009\u62E9\u8986\u76D6\u76EE\u5F55\u4F46\u672A\u8BBE\u7F6E, \u5C06\u56DE\u9000\u5230 /tmp\u3002"
 };
 var TEXT = { en, zh };
 function labels(active2) {

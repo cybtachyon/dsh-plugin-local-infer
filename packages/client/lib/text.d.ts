@@ -153,7 +153,14 @@ declare const en: {
     customArgHelp: string;
     orchestratorSection: string;
     orchestratorPrompt: string;
+    orchestratorPromptTokensHelp: string;
     orchestratorDefaultNote: string;
+    orchestratorDirLabel: string;
+    orchestratorDirRepo: string;
+    orchestratorDirTemp: string;
+    orchestratorDirOverride: string;
+    orchestratorDirOverrideLabel: string;
+    orchestratorDirHelp: string;
 };
 export type TextTable = Record<keyof typeof en, string>;
 /** The card's copy tables, keyed by language. */

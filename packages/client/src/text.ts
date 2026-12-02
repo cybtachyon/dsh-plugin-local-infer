@@ -164,7 +164,19 @@ const en = {
       'Extra flags appended to the engine launch command after saving.',
     orchestratorSection: 'Orchestrator',
     orchestratorPrompt: 'Orchestrator Prompt',
+    orchestratorPromptTokensHelp:
+      'Supported tokens: {{orchestration-dir}}, {{orchestration-commit-rule}}',
     orchestratorDefaultNote: 'Clear the prompt and save to restore the shipped default.',
+    orchestratorDirLabel: 'Default for storing orchestration markdown artifacts:',
+    orchestratorDirRepo: 'In Repo: As portable markdown files with docs commits',
+    orchestratorDirTemp: 'In Temp: /tmp files that do not persist',
+    orchestratorDirOverride: 'In Override: A dedicated directory:',
+    orchestratorDirOverrideLabel: 'Orchestration Directory Override',
+    // Three separate rendered lines, not one reflowed paragraph: the note
+    // style renders this value with whiteSpace pre-line, so the newlines are
+    // the line breaks.
+    orchestratorDirHelp:
+      'In Repo is more portable and resumable.\nIn Temp adds less clutter but is difficult to port or resume.\nIf Override is not set, but selected, it will fall back to /tmp.',
 }
 
 // The label table shape: every en key with a string value.
@@ -318,7 +330,16 @@ const zh: TextTable = {
       '保存后追加到引擎启动命令的额外标志。首行只清空不删除；+ 添加一行，下方行的 - 删除该行。',
     orchestratorSection: '编排器',
     orchestratorPrompt: '编排器提示词',
+    orchestratorPromptTokensHelp:
+      '支持的 token: {{orchestration-dir}}, {{orchestration-commit-rule}}',
     orchestratorDefaultNote: '清空提示词并保存即可恢复随包默认提示词。',
+    orchestratorDirLabel: '编排 markdown 产物的默认存储位置:',
+    orchestratorDirRepo: '仓库内: 以可移植的 markdown 文件随 docs 提交',
+    orchestratorDirTemp: '临时目录: /tmp 中不持久的文件',
+    orchestratorDirOverride: '覆盖目录: 一个专用目录:',
+    orchestratorDirOverrideLabel: '编排目录覆盖',
+    orchestratorDirHelp:
+      '仓库内更可移植、可恢复。\n临时目录产生的杂乱更少, 但难以移植或恢复。\n若已选择覆盖目录但未设置, 将回退到 /tmp。',
 }
 
 /** The card's copy tables, keyed by language. */
