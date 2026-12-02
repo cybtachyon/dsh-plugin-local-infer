@@ -238,7 +238,7 @@ describe('orchestration token expansion', () => {
     expect(text).not.toContain(COMMIT_TOKEN)
     // The directory token's homes in the shipped text read '.' and './docs'.
     expect(text).toContain('in `.` containing')
-    expect(text).toContain('./docs/PLAN-')
+    expect(text).toContain('./docs/')
     expect(text).toContain(IN_REPO_COMMIT_RULE)
   })
 

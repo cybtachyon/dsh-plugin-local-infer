@@ -26,6 +26,24 @@
  * @module dsh-plugin-local-infer/client/api/routes
  */
 /**
+ * OrchestratorSessionModeModel is the answer both orchestrator session-mode
+ * routes share: one chat's own pick, the mode selected in the package
+ * settings, the mode the chat actually runs, whether anything is injected
+ * for it, and the artifact location that mode resolves to. The payload
+ * interface is private in the node-side orchestrator package
+ * (route.ts OrchestratorSessionModePayload) and the client bundle cannot
+ * import it, so the shape is mirrored here; the two copies change together
+ * by hand.
+ */
+/**
+ * ORCHESTRATION_NO_PICK is the sessionMode a chat answers with when it has
+ * never picked: the control then shows configuredMode. Mirrors the node-side
+ * orchestrator session-mode.ts constant of the same name; the client bundle
+ * cannot import it (the node module graph pulls node:fs and node:path into
+ * the browser artifact), so the two copies change together by hand.
+ */
+export const ORCHESTRATION_NO_PICK = '';
+/**
  * readNdjsonLines reads an NDJSON stream and hands each parsed line to
  * onEvent. It buffers chunks into whole lines: a line split across chunk
  * boundaries completes on the next chunk, a partial final line (a stream

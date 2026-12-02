@@ -252,6 +252,12 @@ describe('the composer trigger style injection (render/01-atoms/IconSelectPill.t
       )
       expect(css).toContain('.dsh-li-icon-select-quiet{color:var(--dsw-alias-label-dimmed')
       expect(css).toContain('.dsh-li-icon-select-label{min-width:0;white-space:nowrap')
+      // The caret tone matches the host permission control's chevron (the
+      // caption step), and the glyph box keeps the neighbor's 14 px size.
+      expect(css).toContain(
+        '.dsh-li-icon-select-chevron{flex:none;display:inline-flex;color:var(--dsw-alias-label-caption',
+      )
+      expect(css).toContain('.dsh-li-icon-select-icon svg{width:14px;height:14px}')
       injectStyles()
       expect(created).toHaveLength(1)
     } finally {

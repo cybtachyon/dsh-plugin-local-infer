@@ -11,8 +11,7 @@
  * settings, and one chat's pick never reaches another. The host payload
  * already answers whether anything is injected, so the trigger's quiet state
  * reads that answer instead of deriving one. The seat rides the orchestrator
- * route probe (the mount is TASK-010), which answers exactly when the
- * component is enabled.
+ * route probe, which answers exactly when the component is enabled.
  * @module dsh-plugin-local-infer/client/render/03-layouts/OrchestrationModeControl
  */
 import type { ReactNode } from 'react';

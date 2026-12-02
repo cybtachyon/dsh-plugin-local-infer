@@ -23,6 +23,7 @@ import {
   TOKEN_FILL_LAYER_1,
   TOKEN_FILL_SUCCESS,
   TOKEN_FILL_WARNING,
+  TOKEN_LABEL_CAPTION,
   TOKEN_LABEL_ERROR,
   TOKEN_LABEL_SECONDARY,
   TOKEN_LABEL_SUCCESS,
@@ -122,6 +123,11 @@ describe('the token vocabulary (render/00-global/tokens.ts)', () => {
     )
     expect(TOKEN_LABEL_SECONDARY).toBe('var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))')
     expect(TOKEN_LABEL_TERTIARY).toBe('var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))')
+    // The caption step the host's composer triggers paint their chevrons
+    // with; the tertiary chain is the pre-caption fallback.
+    expect(TOKEN_LABEL_CAPTION).toBe(
+      'var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)))',
+    )
     expect(TOKEN_LABEL_ERROR).toBe(
       'var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #ff3b30))',
     )

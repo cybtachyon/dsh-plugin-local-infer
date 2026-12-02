@@ -8,7 +8,7 @@
  * unknown stored event only when its envelope is marked ignorable,
  * Session.append() cannot set that marker, and appendPluginRecord is
  * reserved for DSH's own packages and keeps those records only best effort
- * across a Session-format upgrade (TASK-000 A2). The file, holder, and path
+ * across a Session-format upgrade. The file, holder, and path
  * mechanics come from ./file-store.js, the same shape the prompt store in
  * ./config.js reads; only the sanitizer below is this domain's own.
  * @module dsh-plugin-local-infer/orchestrator/session-mode
@@ -97,8 +97,8 @@ export declare function isOrchestrationInjected(mode: OrchestratorSessionMode): 
 /**
  * resolveOrchestratorSessionMode answers one chat's effective orchestration
  * mode: the chat's own stored pick when it has one, else the mode selected
- * in the package configuration settings. No cross-chat inheritance
- * (TASK-000 A1): a never-picked chat, and an absent sessionId, can only
+ * in the package configuration settings. No cross-chat inheritance: a
+ * never-picked chat, and an absent sessionId, can only
  * fall through to the sanitized config default. Distinct from config.js's
  * resolveOrchestrationDir, which turns a stored config into a directory
  * string; this function only picks a mode, reading the two in-memory

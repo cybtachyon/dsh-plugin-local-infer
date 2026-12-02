@@ -138,6 +138,14 @@ export interface OrchestratorModel {
  * import it, so the shape is mirrored here; the two copies change together
  * by hand.
  */
+/**
+ * ORCHESTRATION_NO_PICK is the sessionMode a chat answers with when it has
+ * never picked: the control then shows configuredMode. Mirrors the node-side
+ * orchestrator session-mode.ts constant of the same name; the client bundle
+ * cannot import it (the node module graph pulls node:fs and node:path into
+ * the browser artifact), so the two copies change together by hand.
+ */
+export declare const ORCHESTRATION_NO_PICK = "";
 export interface OrchestratorSessionModeModel {
     sessionId: string;
     sessionMode: string;

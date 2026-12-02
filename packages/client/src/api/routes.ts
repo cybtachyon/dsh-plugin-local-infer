@@ -182,13 +182,22 @@ export interface OrchestratorModel {
  * import it, so the shape is mirrored here; the two copies change together
  * by hand.
  */
+/**
+ * ORCHESTRATION_NO_PICK is the sessionMode a chat answers with when it has
+ * never picked: the control then shows configuredMode. Mirrors the node-side
+ * orchestrator session-mode.ts constant of the same name; the client bundle
+ * cannot import it (the node module graph pulls node:fs and node:path into
+ * the browser artifact), so the two copies change together by hand.
+ */
+export const ORCHESTRATION_NO_PICK = ''
+
 export interface OrchestratorSessionModeModel {
   sessionId: string
   // The host's per-chat mode union is 'none' | 'repo' | 'temp' | 'override'
   // (packages/orchestrator/src/session-mode.ts ORCHESTRATION_SESSION_MODES);
-  // typed string the way orchestrationDirMode above is. '' is the host's
-  // ORCHESTRATION_NO_PICK sentinel: this chat has no pick yet and the
-  // control shows configuredMode. 'none' means the chat injects nothing.
+  // typed string the way orchestrationDirMode above is. ORCHESTRATION_NO_PICK
+  // above is the no-pick answer: this chat has no pick yet and the control
+  // shows configuredMode. 'none' means the chat injects nothing.
   sessionMode: string
   // configuredMode and effectiveMode never carry the '' sentinel: they
   // always name one mode (the package setting, and the chat's own pick or

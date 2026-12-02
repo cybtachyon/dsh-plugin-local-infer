@@ -33,6 +33,14 @@ export declare const TOKEN_LABEL_SECONDARY = "var(--dsw-alias-label-secondary, r
 /** The tertiary label text color: section headers and annotation lines. */
 export declare const TOKEN_LABEL_TERTIARY = "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))";
 /**
+ * The caption label text color: the tone the host's own composer triggers
+ * paint their chevrons with (the permission control reads caption directly),
+ * so a plugin entry seated in the same row keeps its caret at the same step.
+ * The theme pairs neutral-bluish-400 for light with 600 for dark; the
+ * tertiary chain keeps a pre-caption host on a nearby value.
+ */
+export declare const TOKEN_LABEL_CAPTION = "var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)))";
+/**
  * The dimmed label text color: the state a disabled host control drops its
  * label to (the permission trigger's :disabled rule reads it). The theme
  * pairs neutral-bluish-200 for light with 750 for dark, a step below

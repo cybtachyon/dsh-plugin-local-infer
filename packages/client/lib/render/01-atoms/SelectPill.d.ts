@@ -7,6 +7,14 @@
  * chrome the card adds (injectStyles). The component keeps one hook state
  * (the open flag) per field, so it is defined at module level, not inside a
  * render function.
+ *
+ * IconSelectPill is the composer's sibling, kept deliberately separate: a
+ * 36 px filled card pill with a label-only trigger and a right-aligned list
+ * versus a 28 px borderless composer trigger with a leading glyph, a label
+ * that collapses at the row's narrow width, and an upward list. Only the
+ * Menu prop wiring (open, onClose, select-and-close) shares lines, and
+ * merging the two behind a variant prop would trade two readable shapes for
+ * one conditional one.
  * @module dsh-plugin-local-infer/client/render/01-atoms/SelectPill
  */
 import type { ComponentType } from 'react';
@@ -26,9 +34,8 @@ export interface SelectPillProps {
     id?: string | undefined;
 }
 /**
- * injectStyles writes the selector pill's CSS once per document. A host
- * without a document (a test) skips the injection, and a second call finds
- * the existing element and returns.
+ * injectStyles writes the selector pill's CSS once per document through the
+ * shared injector (00-global/inject-style.ts).
  */
 export declare function injectStyles(): void;
 /**

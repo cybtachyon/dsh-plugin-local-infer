@@ -56,7 +56,7 @@ export declare function resolveOrchestrationDir(config: StoredOrchestratorConfig
  * resolveOrchestrationCommitRule maps a stored setting to the commit-rule
  * sentence. Only mode 'repo' picks 'in-repo'; the mode decides, so an
  * Override the user pointed inside a repository still reads as outside
- * version control (TASK-000 Q4).
+ * version control.
  */
 export declare function resolveOrchestrationCommitRule(config: StoredOrchestratorConfig): string;
 /**

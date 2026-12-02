@@ -33,7 +33,7 @@ import { renderSelect } from '../01-atoms/Select.tsx'
 import { TextInput } from '../01-atoms/TextInput.tsx'
 import { Footer } from '../02-components/Footer.tsx'
 import { StatusNote } from '../02-components/StatusNote.tsx'
-import { labels } from '../../text.ts'
+import { labels, type TextTable } from '../../text.ts'
 import { fetchOrchestrator, postOrchestratorSave, type OrchestratorModel } from '../../api/routes.ts'
 import { localeStores, type LocaleRef } from '../locale.ts'
 import { react } from '../react.ts'
@@ -101,6 +101,19 @@ const NOTE_STYLE: CSSProperties = {
 const DIR_MODE_ID = 'dsh-li-orch-dir-mode'
 const DIR_OVERRIDE_ID = 'dsh-li-orch-dir-override'
 
+// The card's dir-domain rows: the package setting's three artifact locations.
+// packages/orchestrator/src/config.ts ORCHESTRATION_DIR_MODES owns the domain
+// host-side (the save route answers 400 for anything off it); this list is
+// the card's own rendering of the same three ids, in the host's order. This
+// is the card's own domain, distinct from the composer seat's four-entry
+// per-chat session table (../00-global/session-modes.ts): the package setting
+// has no None, only a chat can opt out of injection.
+const DIR_MODE_ROWS: readonly { id: string; labelKey: keyof TextTable }[] = [
+  { id: 'repo', labelKey: 'orchestratorDirRepo' },
+  { id: 'temp', labelKey: 'orchestratorDirTemp' },
+  { id: 'override', labelKey: 'orchestratorDirOverride' },
+]
+
 /**
  * orchestratorCard builds the Orchestrator card component. It has the same
  * (react, localeRef) factory shape as the main card(), so the bootstrap
@@ -146,15 +159,9 @@ export function orchestratorCard(
     // stored value ('' stands for a model that has not answered one).
     const dirModeValue = dirModeDraft ?? (model?.orchestrationDirMode ?? '')
     const dirOverrideValue = dirOverrideDraft ?? (model?.orchestrationDirOverride ?? '')
-    // The drop-down's three ids: packages/orchestrator/src/config.ts
-    // ORCHESTRATION_DIR_MODES owns the mode domain host-side (the save
-    // route answers 400 for anything off it); this list is the card's own
-    // rendering of the same three ids, in the host's order.
-    const dirModeItems = [
-      { id: 'repo', label: t.orchestratorDirRepo },
-      { id: 'temp', label: t.orchestratorDirTemp },
-      { id: 'override', label: t.orchestratorDirOverride },
-    ]
+    // The drop-down's rows read the card's DIR_MODE_ROWS with this locale's
+    // labels.
+    const dirModeItems = DIR_MODE_ROWS.map((row) => ({ id: row.id, label: t[row.labelKey] }))
     const onSave = (): void => {
       setSaving(true)
       setNote(null)

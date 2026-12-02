@@ -37,6 +37,7 @@ var TOKEN_LABEL_PRIMARY = "var(--dsw-alias-label-primary, rgba(0,0,0,0.85))";
 var TOKEN_LABEL_PRIMARY_INHERIT = "var(--dsw-alias-label-primary, inherit)";
 var TOKEN_LABEL_SECONDARY = "var(--dsw-alias-label-secondary, rgba(0,0,0,0.55))";
 var TOKEN_LABEL_TERTIARY = "var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8))";
+var TOKEN_LABEL_CAPTION = "var(--dsw-alias-label-caption, var(--dsw-alias-label-tertiary, rgba(127,127,127,0.8)))";
 var TOKEN_LABEL_DIMMED = "var(--dsw-alias-label-dimmed, rgba(127,127,127,0.45))";
 var TOKEN_LABEL_ERROR = "var(--dsw-alias-state-error-primary, var(--dsw-alias-label-error, #ff3b30))";
 var TOKEN_LABEL_WARNING = "var(--dsw-alias-state-warn-primary, var(--dsw-alias-label-warning, #ff9f0a))";
@@ -1256,6 +1257,7 @@ function CustomArgsPanel(props) {
 }
 
 // packages/client/src/api/routes.ts
+var ORCHESTRATION_NO_PICK = "";
 async function readNdjsonLines(body, onEvent) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -2491,22 +2493,28 @@ function RangeInput(props) {
   );
 }
 
-// packages/client/src/render/01-atoms/SelectPill.tsx
-var STYLE_ELEMENT_ID = "dsh-local-infer-styles";
-function injectStyles() {
-  if (typeof document === "undefined" || document.getElementById(STYLE_ELEMENT_ID)) {
+// packages/client/src/render/00-global/inject-style.ts
+function injectStyleElement(id, css) {
+  if (typeof document === "undefined" || document.getElementById(id)) {
     return;
   }
   const style = document.createElement("style");
-  style.id = STYLE_ELEMENT_ID;
-  style.textContent = [
-    ".dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:" + TOKEN_RADIUS_MD + ";background:" + TOKEN_BG_MODULE + ";font:inherit;font-size:14px;line-height:22px;color:" + TOKEN_LABEL_PRIMARY + ";cursor:pointer}",
-    ".dsh-li-selector:hover:not(:disabled){background:" + TOKEN_BG_HOVER + "}",
-    ".dsh-li-selector:focus-visible{outline:" + TOKEN_FOCUS_RING_WIDTH + " solid " + TOKEN_FOCUS_RING_COLOR + ";outline-offset:2px}",
-    ".dsh-li-selector:disabled{opacity:" + DISABLED_OPACITY + ";cursor:default}",
-    ".dsh-li-selector-chevron{flex:none;color:" + TOKEN_LABEL_TERTIARY + "}"
-  ].join("\n");
+  style.id = id;
+  style.textContent = css;
   document.head.appendChild(style);
+}
+
+// packages/client/src/render/01-atoms/SelectPill.tsx
+var STYLE_ELEMENT_ID = "dsh-local-infer-styles";
+var PILL_CSS = [
+  ".dsh-li-selector{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:none;border-radius:" + TOKEN_RADIUS_MD + ";background:" + TOKEN_BG_MODULE + ";font:inherit;font-size:14px;line-height:22px;color:" + TOKEN_LABEL_PRIMARY + ";cursor:pointer}",
+  ".dsh-li-selector:hover:not(:disabled){background:" + TOKEN_BG_HOVER + "}",
+  ".dsh-li-selector:focus-visible{outline:" + TOKEN_FOCUS_RING_WIDTH + " solid " + TOKEN_FOCUS_RING_COLOR + ";outline-offset:2px}",
+  ".dsh-li-selector:disabled{opacity:" + DISABLED_OPACITY + ";cursor:default}",
+  ".dsh-li-selector-chevron{flex:none;color:" + TOKEN_LABEL_TERTIARY + "}"
+].join("\n");
+function injectStyles() {
+  injectStyleElement(STYLE_ELEMENT_ID, PILL_CSS);
 }
 function SelectPill(props) {
   const [open, setOpen] = react.useState(false);
@@ -4539,6 +4547,11 @@ var NOTE_STYLE = {
 };
 var DIR_MODE_ID = "dsh-li-orch-dir-mode";
 var DIR_OVERRIDE_ID = "dsh-li-orch-dir-override";
+var DIR_MODE_ROWS = [
+  { id: "repo", labelKey: "orchestratorDirRepo" },
+  { id: "temp", labelKey: "orchestratorDirTemp" },
+  { id: "override", labelKey: "orchestratorDirOverride" }
+];
 function orchestratorCard(_react, localeRef) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
   return function OrchestratorCard() {
@@ -4559,11 +4572,7 @@ function orchestratorCard(_react, localeRef) {
     const value = draft !== null ? draft : model?.prompt ?? "";
     const dirModeValue = dirModeDraft ?? (model?.orchestrationDirMode ?? "");
     const dirOverrideValue = dirOverrideDraft ?? (model?.orchestrationDirOverride ?? "");
-    const dirModeItems = [
-      { id: "repo", label: t.orchestratorDirRepo },
-      { id: "temp", label: t.orchestratorDirTemp },
-      { id: "override", label: t.orchestratorDirOverride }
-    ];
+    const dirModeItems = DIR_MODE_ROWS.map((row) => ({ id: row.id, label: t[row.labelKey] }));
     const onSave = () => {
       setSaving(true);
       setNote(null);
@@ -4632,38 +4641,32 @@ var LABEL_CLASS = "dsh-li-icon-select-label";
 var QUIET_CLASS = "dsh-li-icon-select-quiet";
 var CHEVRON_CLASS = "dsh-li-icon-select-chevron";
 var CHEVRON_OPEN_CLASS = "dsh-li-icon-select-chevron-open";
+var COLLAPSE_MAX_WIDTH = "460px";
+var GLYPH_SIZE = "14px";
+var TRIGGER_CSS = [
+  ".dsh-li-icon-select-trigger{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px 0 8px;border:none;outline:none;background:transparent;cursor:pointer;min-width:0;max-width:220px;border-radius:" + TOKEN_RADIUS_SM + ";color:" + TOKEN_LABEL_SECONDARY + ";font:inherit;font-size:13px;font-weight:500;line-height:20px}",
+  ".dsh-li-icon-select-trigger:hover:not(:disabled){background:" + TOKEN_BG_HOVER + "}",
+  // The host trigger carries the ring as a box-shadow (the row already owns
+  // the outline slot), the same chain as the primitives' focus ring.
+  ".dsh-li-icon-select-trigger:focus-visible{box-shadow:0 0 0 " + TOKEN_FOCUS_RING_WIDTH + " " + TOKEN_FOCUS_RING_COLOR + "}",
+  ".dsh-li-icon-select-trigger:disabled{cursor:default}",
+  ".dsh-li-icon-select-quiet{color:" + TOKEN_LABEL_DIMMED + "}",
+  "." + ICON_CLASS + "{flex:none;display:inline-flex}",
+  "." + ICON_CLASS + " svg{width:" + GLYPH_SIZE + ";height:" + GLYPH_SIZE + "}",
+  // The ellipsis guard: a long option label truncates instead of pushing
+  // the chevron out of the composer row.
+  "." + LABEL_CLASS + "{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+  // The caret tone is the host's own: the PermissionSelect paints its
+  // chevron with the caption token, and this trigger sits beside it.
+  ".dsh-li-icon-select-chevron{flex:none;display:inline-flex;color:" + TOKEN_LABEL_CAPTION + ";transition:transform .12s}",
+  "." + CHEVRON_OPEN_CLASS + "{transform:rotate(180deg)}",
+  // :has() is the guard that keeps the label: with no glyph rendered (a host
+  // seed without the icon) the trigger has no icon child to test, so the
+  // label stays and the control keeps its text.
+  "@container (width<=" + COLLAPSE_MAX_WIDTH + "){." + TRIGGER_CLASS + ":has(." + ICON_CLASS + ") ." + LABEL_CLASS + "{display:none}}"
+].join("\n");
 function injectStyles2() {
-  if (typeof document === "undefined" || document.getElementById(STYLE_ELEMENT_ID2)) {
-    return;
-  }
-  const style = document.createElement("style");
-  style.id = STYLE_ELEMENT_ID2;
-  style.textContent = [
-    ".dsh-li-icon-select-trigger{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 4px 0 8px;border:none;outline:none;background:transparent;cursor:pointer;min-width:0;max-width:220px;border-radius:" + TOKEN_RADIUS_SM + ";color:" + TOKEN_LABEL_SECONDARY + ";font:inherit;font-size:13px;font-weight:500;line-height:20px}",
-    ".dsh-li-icon-select-trigger:hover:not(:disabled){background:" + TOKEN_BG_HOVER + "}",
-    // The host trigger carries the ring as a box-shadow (the row already owns
-    // the outline slot), the same chain as the primitives' focus ring.
-    ".dsh-li-icon-select-trigger:focus-visible{box-shadow:0 0 0 " + TOKEN_FOCUS_RING_WIDTH + " " + TOKEN_FOCUS_RING_COLOR + "}",
-    ".dsh-li-icon-select-trigger:disabled{cursor:default}",
-    ".dsh-li-icon-select-quiet{color:" + TOKEN_LABEL_DIMMED + "}",
-    // The 14 px glyph box the host's icon artwork is drawn into.
-    "." + ICON_CLASS + "{flex:none;display:inline-flex}",
-    "." + ICON_CLASS + " svg{width:14px;height:14px}",
-    // The ellipsis guard: a long option label truncates instead of pushing
-    // the chevron out of the composer row.
-    "." + LABEL_CLASS + "{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-    ".dsh-li-icon-select-chevron{flex:none;display:inline-flex;color:" + TOKEN_LABEL_TERTIARY + ";transition:transform .12s}",
-    "." + CHEVRON_OPEN_CLASS + "{transform:rotate(180deg)}",
-    // The narrow-row collapse. The composer row is the container, not an
-    // ancestor this atom owns: the host's InputBar .row declares
-    // container-type: inline-size, so the same 460 px threshold the
-    // permission control queries applies to this plugin entry seated in that
-    // row. :has() is the guard that keeps the label: with no glyph rendered
-    // (a host seed without the icon) the trigger has no icon child to test,
-    // so the label stays and the control keeps its text.
-    "@container (width<=460px){." + TRIGGER_CLASS + ":has(." + ICON_CLASS + ") ." + LABEL_CLASS + "{display:none}}"
-  ].join("\n");
-  document.head.appendChild(style);
+  injectStyleElement(STYLE_ELEMENT_ID2, TRIGGER_CSS);
 }
 function IconSelectPill(props) {
   injectStyles2();
@@ -4722,8 +4725,8 @@ function IconSelectPill(props) {
   );
 }
 
-// packages/client/src/render/03-layouts/OrchestrationModeControl.tsx
-var MODE_ROWS = [
+// packages/client/src/render/00-global/session-modes.ts
+var ORCHESTRATION_SESSION_ROWS = [
   { id: "none", labelKey: "orchestratorModeNone", glyph: "IconCloseCircleFillRegular" },
   { id: "repo", labelKey: "orchestratorModeRepo", glyph: "IconBranchOutlineRegular" },
   { id: "temp", labelKey: "orchestratorModeTemp", glyph: "IconClockOutlineRegular" },
@@ -4733,6 +4736,8 @@ var MODE_ROWS = [
     glyph: "IconFolderOpenOutlineRegular"
   }
 ];
+
+// packages/client/src/render/03-layouts/OrchestrationModeControl.tsx
 function orchestrationModeControl(_react, localeRef) {
   const { subscribeLocale, readLocale } = localeStores(localeRef);
   return function OrchestrationModeControl(props) {
@@ -4769,13 +4774,13 @@ function orchestrationModeControl(_react, localeRef) {
     if (sessionId === void 0 || settled === null) {
       return null;
     }
-    const items = MODE_ROWS.map((row) => ({
+    const items = ORCHESTRATION_SESSION_ROWS.map((row) => ({
       id: row.id,
       label: t[row.labelKey],
       Glyph: getPrimitivesComponent(row.glyph) ?? void 0
     }));
     const pendingMode = pending !== null && pending.session === sessionId ? pending.mode : null;
-    const noPickOfOwn = settled.sessionMode === "";
+    const noPickOfOwn = settled.sessionMode === ORCHESTRATION_NO_PICK;
     const shownMode = pendingMode ?? (noPickOfOwn ? settled.configuredMode : settled.sessionMode);
     const shown = items.find((item) => item.id === shownMode);
     const shownLabel = shown === void 0 ? shownMode : shown.label;

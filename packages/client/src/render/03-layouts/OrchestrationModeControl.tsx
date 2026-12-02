@@ -11,40 +11,24 @@
  * settings, and one chat's pick never reaches another. The host payload
  * already answers whether anything is injected, so the trigger's quiet state
  * reads that answer instead of deriving one. The seat rides the orchestrator
- * route probe (the mount is TASK-010), which answers exactly when the
- * component is enabled.
+ * route probe, which answers exactly when the component is enabled.
  * @module dsh-plugin-local-infer/client/render/03-layouts/OrchestrationModeControl
  */
 
 import type { ReactNode } from 'react'
 import { IconSelectPill, type IconSelectItem } from '../01-atoms/IconSelectPill.tsx'
 import { renderSelect } from '../01-atoms/Select.tsx'
+import { ORCHESTRATION_SESSION_ROWS } from '../00-global/session-modes.ts'
 import {
   fetchOrchestratorSessionMode,
+  ORCHESTRATION_NO_PICK,
   postOrchestratorSessionMode,
   type OrchestratorSessionModeModel,
 } from '../../api/routes.ts'
-import { labels, type TextTable } from '../../text.ts'
+import { labels } from '../../text.ts'
 import { getPrimitivesComponent } from '../primitives-seam.ts'
 import { localeStores, type LocaleRef } from '../locale.ts'
 import { react } from '../react.ts'
-
-// The seed members the four rows draw their glyphs from. The installed
-// primitives package exports all four (measured against its lib/index.js
-// export list); a host whose seed lacks one renders that row and its trigger
-// label without a glyph.
-type ModeGlyph =
-  | 'IconCloseCircleFillRegular'
-  | 'IconBranchOutlineRegular'
-  | 'IconClockOutlineRegular'
-  | 'IconFolderOpenOutlineRegular'
-
-// One drop-down row: the mode id, the label key that names it, and the glyph.
-interface ModeRow {
-  id: string
-  labelKey: keyof TextTable
-  glyph: ModeGlyph
-}
 
 /** The props the composer slot hands this control. */
 export interface OrchestrationModeControlProps {
@@ -60,24 +44,6 @@ interface PendingPick {
   session: string
   mode: string
 }
-
-// The four rows in packages/orchestrator/src/session-mode.ts
-// ORCHESTRATION_SESSION_MODES order (None first): that array owns the mode
-// domain host-side, and this list is the control's own rendering of the same
-// four ids. Spelled locally because the bundle must not value-import
-// dsh-plugin-local-infer/orchestrator (its module graph pulls node:fs and
-// node:path into the browser artifact); the two lists change together by hand,
-// the same way OrchestratorCard.tsx spells dirModeItems.
-const MODE_ROWS: readonly ModeRow[] = [
-  { id: 'none', labelKey: 'orchestratorModeNone', glyph: 'IconCloseCircleFillRegular' },
-  { id: 'repo', labelKey: 'orchestratorModeRepo', glyph: 'IconBranchOutlineRegular' },
-  { id: 'temp', labelKey: 'orchestratorModeTemp', glyph: 'IconClockOutlineRegular' },
-  {
-    id: 'override',
-    labelKey: 'orchestratorModeOverride',
-    glyph: 'IconFolderOpenOutlineRegular',
-  },
-]
 
 /**
  * orchestrationModeControl builds the composer control component. It has the
@@ -141,17 +107,19 @@ export function orchestrationModeControl(
       return null
     }
 
-    const items: IconSelectItem[] = MODE_ROWS.map((row) => ({
+    // The shared four-entry session table, rendered with this locale's labels
+    // and the seed's glyph members (a missing glyph is a row without one).
+    const items: IconSelectItem[] = ORCHESTRATION_SESSION_ROWS.map((row) => ({
       id: row.id,
       label: t[row.labelKey],
       Glyph: getPrimitivesComponent(row.glyph) ?? undefined,
     }))
     // The pick in flight, and only this chat's own: the trigger shows it from
-    // the moment it is made (TASK-000 A4).
+    // the moment it is made, before the save answer lands.
     const pendingMode = pending !== null && pending.session === sessionId ? pending.mode : null
-    // A chat with no pick of its own (the '' sentinel) shows the mode selected
-    // in the plug-in settings, and no other chat's pick ever reaches it.
-    const noPickOfOwn = settled.sessionMode === ''
+    // A chat with no pick of its own shows the mode selected in the plug-in
+    // settings, and no other chat's pick ever reaches it.
+    const noPickOfOwn = settled.sessionMode === ORCHESTRATION_NO_PICK
     const shownMode = pendingMode ?? (noPickOfOwn ? settled.configuredMode : settled.sessionMode)
     const shown = items.find((item) => item.id === shownMode)
     const shownLabel = shown === undefined ? shownMode : shown.label

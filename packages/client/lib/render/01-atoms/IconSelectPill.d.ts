@@ -6,9 +6,10 @@
  *
  * SelectPill keeps the card's 36 px filled pill; this atom serves the compact
  * composer seat, where the trigger sits bare in a host row and collapses its
- * label at that row's narrow width. The Menu list carries the host's own CSS,
- * so the trigger is the only chrome this atom adds (injectStyles). One hook
- * state (the open flag) per control, so the component sits at module level.
+ * label at that row's narrow width (the deliberate split is recorded on
+ * SelectPill's header). The Menu list carries the host's own CSS, so the
+ * trigger is the only chrome this atom adds (injectStyles). One hook state
+ * (the open flag) per control, so the component sits at module level.
  * @module dsh-plugin-local-infer/client/render/01-atoms/IconSelectPill
  */
 import type { ComponentType } from 'react';
@@ -31,9 +32,8 @@ export interface IconSelectPillProps {
     onSelect: (id: string) => void;
 }
 /**
- * injectStyles writes the composer trigger's CSS once per document. A host
- * without a document (a test) skips the injection, and a second call finds
- * the existing element and returns.
+ * injectStyles writes the composer trigger's CSS once per document through
+ * the shared injector (00-global/inject-style.ts).
  */
 export declare function injectStyles(): void;
 /**

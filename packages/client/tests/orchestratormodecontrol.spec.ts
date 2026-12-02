@@ -1,6 +1,9 @@
 import * as reactModule from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { OrchestratorSessionModeModel } from '../src/api/routes.ts'
+import {
+  ORCHESTRATION_NO_PICK,
+  type OrchestratorSessionModeModel,
+} from '../src/api/routes.ts'
 import { IconSelectPill } from '../src/render/01-atoms/IconSelectPill.tsx'
 import {
   orchestrationModeControl,
@@ -351,7 +354,11 @@ describe('the composer chat-mode control (render/03-layouts/OrchestrationModeCon
     seedPrimitives()
     const { control } = await openChat(
       { sessionId: SESSION },
-      modeModel({ sessionMode: '', configuredMode: 'repo', effectiveMode: 'repo' }),
+      modeModel({
+        sessionMode: ORCHESTRATION_NO_PICK,
+        configuredMode: 'repo',
+        effectiveMode: 'repo',
+      }),
     )
     const rendered = control()
     expect(rendered.props.selectedId).toBe('repo')

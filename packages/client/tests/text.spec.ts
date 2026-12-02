@@ -76,7 +76,7 @@ describe('client text (text.ts)', () => {
 
   it('keeps the orchestration dir copy fixed', () => {
     // The drop-down copy, its three-line help, and the supported-tokens line
-    // are fixed by the request (PLAN-orchestration-dir), so the literals are
+    // are settled product copy, so the literals are
     // pinned here rather than cross-checked against the render. The help's
     // newlines are the line breaks the note style renders with pre-line.
     expect(TEXT.en.orchestratorDirLabel).toBe(
@@ -100,7 +100,7 @@ describe('client text (text.ts)', () => {
 
   it('keeps the composer mode copy fixed', () => {
     // The composer drop-down's short option names and its note lines are
-    // fixed by PLAN-orchestrator-composer (TASK-006); they pair with the
+    // settled product copy; they pair with the
     // card's longer orchestratorDir* strings pinned above.
     expect(TEXT.en.orchestratorModeNone).toBe('None')
     expect(TEXT.en.orchestratorModeRepo).toBe('In Repo')

@@ -11,34 +11,17 @@
  * settings, and one chat's pick never reaches another. The host payload
  * already answers whether anything is injected, so the trigger's quiet state
  * reads that answer instead of deriving one. The seat rides the orchestrator
- * route probe (the mount is TASK-010), which answers exactly when the
- * component is enabled.
+ * route probe, which answers exactly when the component is enabled.
  * @module dsh-plugin-local-infer/client/render/03-layouts/OrchestrationModeControl
  */
 import { IconSelectPill } from "../01-atoms/IconSelectPill.js";
 import { renderSelect } from "../01-atoms/Select.js";
-import { fetchOrchestratorSessionMode, postOrchestratorSessionMode, } from "../../api/routes.js";
+import { ORCHESTRATION_SESSION_ROWS } from "../00-global/session-modes.js";
+import { fetchOrchestratorSessionMode, ORCHESTRATION_NO_PICK, postOrchestratorSessionMode, } from "../../api/routes.js";
 import { labels } from "../../text.js";
 import { getPrimitivesComponent } from "../primitives-seam.js";
 import { localeStores } from "../locale.js";
 import { react } from "../react.js";
-// The four rows in packages/orchestrator/src/session-mode.ts
-// ORCHESTRATION_SESSION_MODES order (None first): that array owns the mode
-// domain host-side, and this list is the control's own rendering of the same
-// four ids. Spelled locally because the bundle must not value-import
-// dsh-plugin-local-infer/orchestrator (its module graph pulls node:fs and
-// node:path into the browser artifact); the two lists change together by hand,
-// the same way OrchestratorCard.tsx spells dirModeItems.
-const MODE_ROWS = [
-    { id: 'none', labelKey: 'orchestratorModeNone', glyph: 'IconCloseCircleFillRegular' },
-    { id: 'repo', labelKey: 'orchestratorModeRepo', glyph: 'IconBranchOutlineRegular' },
-    { id: 'temp', labelKey: 'orchestratorModeTemp', glyph: 'IconClockOutlineRegular' },
-    {
-        id: 'override',
-        labelKey: 'orchestratorModeOverride',
-        glyph: 'IconFolderOpenOutlineRegular',
-    },
-];
 /**
  * orchestrationModeControl builds the composer control component. It has the
  * same (react, localeRef) factory shape as card() and orchestratorCard(), so
@@ -89,17 +72,19 @@ export function orchestrationModeControl(_react, localeRef) {
         if (sessionId === undefined || settled === null) {
             return null;
         }
-        const items = MODE_ROWS.map((row) => ({
+        // The shared four-entry session table, rendered with this locale's labels
+        // and the seed's glyph members (a missing glyph is a row without one).
+        const items = ORCHESTRATION_SESSION_ROWS.map((row) => ({
             id: row.id,
             label: t[row.labelKey],
             Glyph: getPrimitivesComponent(row.glyph) ?? undefined,
         }));
         // The pick in flight, and only this chat's own: the trigger shows it from
-        // the moment it is made (TASK-000 A4).
+        // the moment it is made, before the save answer lands.
         const pendingMode = pending !== null && pending.session === sessionId ? pending.mode : null;
-        // A chat with no pick of its own (the '' sentinel) shows the mode selected
-        // in the plug-in settings, and no other chat's pick ever reaches it.
-        const noPickOfOwn = settled.sessionMode === '';
+        // A chat with no pick of its own shows the mode selected in the plug-in
+        // settings, and no other chat's pick ever reaches it.
+        const noPickOfOwn = settled.sessionMode === ORCHESTRATION_NO_PICK;
         const shownMode = pendingMode ?? (noPickOfOwn ? settled.configuredMode : settled.sessionMode);
         const shown = items.find((item) => item.id === shownMode);
         const shownLabel = shown === undefined ? shownMode : shown.label;
