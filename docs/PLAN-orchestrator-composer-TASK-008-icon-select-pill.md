@@ -21,11 +21,13 @@ card's `SelectPill` keeps its own 36px pill shape untouched.
 
 # Steps
 
-1. Add the four glyph members A5 names (`IconCloseCircleOutlineRegular`,
+1. Add the four glyph members the fixed-facts section confirms the runtime export
+   list carries (`IconCloseCircleFillRegular` for None,
    `IconBranchOutlineRegular`, `IconClockOutlineRegular`,
    `IconFolderOpenOutlineRegular`) to `PrimitivesModule`, each with the comment
    voice the existing forward-looking entries use: the installed seed exports it,
-   a host whose seed does not falls back.
+   a host whose seed does not falls back. Do not name
+   `IconCloseCircleOutlineRegular`: it is not in the runtime exports.
 2. Add `TOKEN_RADIUS_SM` (`var(--dsw-radius-sm, 6px)`) and a dimmed-label token
    (`--dsw-alias-label-dimmed`, following how `TOKEN_LABEL_TERTIARY` is spelled)
    to `packages/client/src/render/00-global/tokens.ts`; the permission trigger
