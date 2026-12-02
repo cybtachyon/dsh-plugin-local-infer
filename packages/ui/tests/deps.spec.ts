@@ -97,8 +97,7 @@ describe('renderDeps', () => {
 
 /**
  * The deps panel read model (buildDeps, resolveBuildMode) and the install
- * run helper over the stub service. (Split from route.spec.ts by describe,
- * TASK-012; the renderDeps cases above this point are the original file.)
+ * run helper over the stub service.
  * @module dsh-plugin-local-infer/ui/tests/
  */
 

@@ -2,7 +2,7 @@
  * The route handlers over a fake web server (the registered route table,
  * summary/save/deps/install/download/chat-template/get/launch/stop/logs
  * round trips, NDJSON streams) and the route handler error branches (405,
- * 404, 413, 500). (Split from route.spec.ts by describe, TASK-012.)
+ * 404, 413, 500).
  * @module dsh-plugin-local-infer/ui/tests/
  */
 

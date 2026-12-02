@@ -1,7 +1,6 @@
 /**
  * The get route (git sync, deps, build), the shared Get-steps routine, and
- * engine death persistence. (Split from route.spec.ts by describe,
- * TASK-012.)
+ * engine death persistence.
  * @module dsh-plugin-local-infer/ui/tests/
  */
 
@@ -66,8 +65,9 @@ describe('get route (git sync, deps, build)', () => {
   }
 
   // ndjsonEvents parses the get route's NDJSON stream chunks into events, so
-  // a test reads the progress events the route wrote (and asserts the
-  // answer carries no log events: TASK-005 moved the run text to the hub).
+  // a test reads the progress events the route wrote (and asserts the answer
+  // carries no log events: the run's text reaches the card through the
+  // run-log hub).
   function ndjsonEvents(
     chunks: string[],
   ): Array<{ log?: string; progress?: Record<string, unknown> }> {
@@ -227,9 +227,9 @@ describe('get route (git sync, deps, build)', () => {
     )
     expect(res.status).toBe(200)
     expect(res.headers['content-type']).toContain('application/x-ndjson')
-    // TASK-005: the Get answer carries progress events only. The run's text
-    // reaches the card through the run-log hub (the logs route's source), so
-    // one line never lands twice.
+    // The Get answer carries progress events only. The run's text reaches
+    // the card through the run-log hub (the logs route's source), so one
+    // line never lands twice.
     const events = ndjsonEvents(res.chunks)
     expect(events.some((event) => event.log !== undefined)).toBe(false)
     const hubText = service.readRunLog('ninfer').text
@@ -552,10 +552,10 @@ describe('get route (git sync, deps, build)', () => {
       etaSeconds: 611,
       unit: 'bytes',
     })
-    // TASK-005: the answer carries no log lines. The run's plain text
-    // reaches the card through the run-log hub (no matching provider entry,
-    // so the engine-id key), and the persisted run stays plain text: the log
-    // file reads the run, not the NDJSON it streamed.
+    // The answer carries no log lines. The run's plain text reaches the
+    // card through the run-log hub (no matching provider entry, so the
+    // engine-id key), and the persisted run stays plain text: the log file
+    // reads the run, not the NDJSON it streamed.
     expect(events.some((event) => event.log !== undefined)).toBe(false)
     const hubText = service.readRunLog('ninfer').text
     expect(hubText).toContain('$ hf download')
@@ -590,8 +590,8 @@ describe('get route (git sync, deps, build)', () => {
     const res = fakeStreamRes()
     await route.handler(fakePost(JSON.stringify({ engine: 'ninfer' })), res)
     expect(res.status).toBe(200)
-    // TASK-005: the failure note no longer rides the answer. The live hub
-    // buffer and the persisted last logs carry it for the Logs section.
+    // The failure note does not ride the answer. The live hub buffer and
+    // the persisted last logs carry it for the Logs section.
     expect(res.chunks.join('')).not.toContain('get failed: host exploded')
     expect(service.readRunLog('ninfer').text).toContain('get failed: host exploded')
     expect(readConfig().lastLogs).toContain('get failed: host exploded')

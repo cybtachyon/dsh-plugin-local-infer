@@ -366,8 +366,8 @@ describe('ctx.localInfer guidelines', () => {
     ctx.localInfer.registerVramModel(vramModel('qwen3-27b'))
     // The explicit reserve pins the 3 GiB default, so the core estimate and
     // the service's guideline rule price the same budget on any host: the
-    // Phase 10 live probes would otherwise raise the reserve on a busy card
-    // and the two readouts would no longer agree.
+    // OS-reserve live probes would otherwise raise the reserve on a busy
+    // card and the two readouts would no longer agree.
     const config = { model: 'qwen3-27b', kvDtype: 'int8', maxContext: 262144, reserveMiB: 3072 }
     const model = ctx.localInfer.registeredVramModels()[0]
     const estimate = estimateVram(model, config, HW86)
@@ -378,7 +378,7 @@ describe('ctx.localInfer guidelines', () => {
     expect(over?.level).toBe('error')
     expect(over?.anchors).toEqual(['maxContext'])
     // The rule readout names the estimator's own solver answer, so the
-    // warning and the Phase 2 meter cannot disagree.
+    // warning and the VRAM meter cannot disagree.
     expect(over?.message).toContain(
       `the largest fitting context is ${estimate.breakdown.largestFittingContext}`,
     )
@@ -399,8 +399,8 @@ describe('ctx.localInfer guidelines', () => {
     const ctx = await seam()
     ctx.localInfer.registerVramModel(vramModel('qwen3-27b'))
     // The explicit reserve pins the 3 GiB default the fit was priced against,
-    // so a busy host card (the Phase 10 probes raising the reserve) cannot
-    // turn the fit into a fire.
+    // so a busy host card (live OS-reserve probes raising the reserve)
+    // cannot turn the fit into a fire.
     const results = await ctx.localInfer.guidelines(
       { model: 'qwen3-27b', kvDtype: 'int8', maxContext: 4096, spec: 'none', reserveMiB: 3072 },
       HW86,
@@ -640,7 +640,7 @@ describe('ctx.localInfer dep provisioning', () => {
   })
 })
 
-describe('ctx.localInfer launch and stop (Phase 5)', () => {
+describe('ctx.localInfer launch and stop', () => {
   function plan(engineId: string): LaunchPlan {
     return { engineId, kind: 'process', port: 8080, healthUrl: 'http://127.0.0.1:8080/health' }
   }
@@ -833,7 +833,7 @@ describe('ctx.localInfer launch and stop (Phase 5)', () => {
   })
 })
 
-describe('ctx.localInfer model registration (Phase 6)', () => {
+describe('ctx.localInfer model registration', () => {
   // SettingsOp is one path op of a settings mutate call.
   type SettingsOp = { op: 'set'; path: string[]; value: unknown } | { op: 'unset'; path: string[] }
 
@@ -1140,7 +1140,7 @@ describe('ctx.localInfer model registration (Phase 6)', () => {
   })
 })
 
-describe('ctx.localInfer OS reserve (Phase 10)', () => {
+describe('ctx.localInfer OS reserve', () => {
   const NINFER_SIG: EngineLaunchSignature = { binary: 'ninfer-serve', port: 18020 }
   const FOREIGN_LINE: ProcessLine = {
     pid: 12345,

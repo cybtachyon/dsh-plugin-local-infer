@@ -1,7 +1,6 @@
 /**
  * The register and unregister route helpers (model-row resolution, provider
- * identity, settings ops) and resolveContextWindow. (Split from route.spec.ts
- * by describe, TASK-012.)
+ * identity, settings ops) and resolveContextWindow.
  * @module dsh-plugin-local-infer/ui/tests/
  */
 

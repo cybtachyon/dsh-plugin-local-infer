@@ -2,8 +2,7 @@
  * The summary read model over the stub service: the route read model
  * (config round trip, help toggle, defaults provenance), the model defaults,
  * status, and download read model, the provider list round trip, and the VRAM
- * estimator on the sane default configs. (Split from route.spec.ts by describe,
- * TASK-012.)
+ * estimator on the sane default configs.
  * @module dsh-plugin-local-infer/ui/tests/
  */
 

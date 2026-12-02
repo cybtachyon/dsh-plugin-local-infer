@@ -1,12 +1,11 @@
 /**
  * The launch and stop route helpers over the stub service (plan render,
  * progress phases, log persistence, compose args, sudo, cancel) and the
- * platform config (§3.10) round trip and launch pass-through. (Split from
- * route.spec.ts by describe, TASK-012.) The draft-aware launch contract
- * (PLAN-DRAFT-LAUNCH TASK-01) pins that a launch request's engine, config,
- * platform, and autoRebuild fields drive the plan render and the Get steps
- * over the stored values, and that the run mutates only the named entry's
- * launch record and the last-run logs, never the stored config.
+ * platform config round trip and launch pass-through. The draft-aware
+ * launch contract pins that a launch request's engine, config, platform,
+ * and autoRebuild fields drive the plan render and the Get steps over the
+ * stored values, and that the run mutates only the named entry's launch
+ * record and the last-run logs, never the stored config.
  * @module dsh-plugin-local-infer/ui/tests/
  */
 
@@ -1110,7 +1109,7 @@ describe('launch and stop route helpers', () => {
   })
 })
 
-describe('platform config (§3.10) round trip and launch pass-through', () => {
+describe('platform config round trip and launch pass-through', () => {
   let home: string
 
   beforeAll(() => {

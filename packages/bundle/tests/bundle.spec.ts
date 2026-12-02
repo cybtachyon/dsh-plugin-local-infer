@@ -34,10 +34,10 @@ const orchestratorRow: PatchRow = {
 }
 
 /**
- * The Phase 0 exit criterion, five rows since TASK-006: the empty plugin
- * bundle loads into a DSH profile (a fresh Cordis Context) with no errors.
- * Mounting all five rows of cordis.patch.yml together proves the layer is
- * coherent and the seam is available to every consumer.
+ * The empty plugin bundle loads into a DSH profile (a fresh Cordis
+ * Context) with no errors. Mounting all five rows of cordis.patch.yml
+ * together proves the layer is coherent and the seam is available to
+ * every consumer.
  */
 describe('local-infer bundle', () => {
   it('loads all five plugin rows into one Context without error', async () => {

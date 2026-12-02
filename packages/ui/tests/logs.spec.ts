@@ -1,8 +1,7 @@
 /**
  * The run-log hub wiring (begin/append/endRun, live subscribers, reset
  * detection, the run paths bracketing the hub) and the logs route
- * (GET /local-infer/logs stream). (Split from route.spec.ts by describe,
- * TASK-012.)
+ * (GET /local-infer/logs stream).
  * @module dsh-plugin-local-infer/ui/tests/
  */
 
