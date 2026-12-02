@@ -113,7 +113,7 @@ families; only `var()` spellings must live in tokens.ts.
 Phase 1 - Record and baseline
 
 - [x] [TASK-001-record-measured-map](docs/PLAN-token-families-TASK-001-record-measured-map.md)
-- [ ] [TASK-002-capture-baseline-screens](docs/PLAN-token-families-TASK-002-capture-baseline-screens.md)
+- [x] [TASK-002-capture-baseline-screens](docs/PLAN-token-families-TASK-002-capture-baseline-screens.md)
 
 Phase 2 - Rewrite
 
