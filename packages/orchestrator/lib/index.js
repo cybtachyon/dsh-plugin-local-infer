@@ -7,13 +7,14 @@
  * sub-agents do their focused work without them.
  *
  * The prompt store (saved file, shipped default, effective-config holder)
- * lives in ./config.js and is re-exported here as the single source of truth
- * the system-prompt seam and the settings routes pull from.
+ * and the orchestration-dir resolvers live in ./config.js and are
+ * re-exported here as the single source of truth the system-prompt seam and
+ * the settings routes pull from.
  * @module dsh-plugin-local-infer/orchestrator
  */
 import { getOrchestratorPrompt } from './config.js';
 import { registerOrchestratorRoutes } from './route.js';
-export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_DIR_MODES, orchestratorConfigPath, readOrchestratorConfig, setOrchestratorDirSettings, setOrchestratorPrompt, writeOrchestratorConfig, } from './config.js';
+export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorDirSettings, setOrchestratorPrompt, writeOrchestratorConfig, } from './config.js';
 export const name = 'local-infer-orchestrator';
 // No required top-level services: the `agents`, `systemPrompt`, and
 // `webServer` seams are pulled with scoped injects in their own effects, so

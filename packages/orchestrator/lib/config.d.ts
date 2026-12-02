@@ -24,6 +24,32 @@ export declare const ORCHESTRATION_DIR_MODES: readonly ["repo", "temp", "overrid
 /** OrchestratorDirMode is one member of ORCHESTRATION_DIR_MODES. */
 export type OrchestratorDirMode = (typeof ORCHESTRATION_DIR_MODES)[number];
 /**
+ * ORCHESTRATION_DIR_IN_REPO is the literal the 'repo' mode expands to: the
+ * workspace root the agent's tools already resolve against.
+ */
+export declare const ORCHESTRATION_DIR_IN_REPO = ".";
+/**
+ * ORCHESTRATION_COMMIT_RULES holds the two sentences the
+ * {{orchestration-commit-rule}} prompt token expands to. The keys name the
+ * rule, not the mode: 'temp' and 'override' share 'outside-repo'.
+ */
+export declare const ORCHESTRATION_COMMIT_RULES: Record<'in-repo' | 'outside-repo', string>;
+/**
+ * resolveOrchestrationDir maps a stored setting to the directory text the
+ * prompt receives: 'repo' gets ORCHESTRATION_DIR_IN_REPO, 'temp' gets
+ * tmpdir() read at call time (so a spec can point TMPDIR at a scratch dir),
+ * and 'override' gets the trimmed override, or tmpdir() when it is blank.
+ * Pure: it resolves text and never touches the file system.
+ */
+export declare function resolveOrchestrationDir(config: StoredOrchestratorConfig): string;
+/**
+ * resolveOrchestrationCommitRule maps a stored setting to the commit-rule
+ * sentence. Only mode 'repo' picks 'in-repo'; the mode decides, so an
+ * Override the user pointed inside a repository still reads as outside
+ * version control (TASK-000 Q4).
+ */
+export declare function resolveOrchestrationCommitRule(config: StoredOrchestratorConfig): string;
+/**
  * StoredOrchestratorConfig is the whole persisted shape: the saved prompt
  * (empty string carries "no saved prompt" so the holder falls back to the
  * shipped default), plus the orchestration artifact-location setting.

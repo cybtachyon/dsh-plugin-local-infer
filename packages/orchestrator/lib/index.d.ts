@@ -7,12 +7,13 @@
  * sub-agents do their focused work without them.
  *
  * The prompt store (saved file, shipped default, effective-config holder)
- * lives in ./config.js and is re-exported here as the single source of truth
- * the system-prompt seam and the settings routes pull from.
+ * and the orchestration-dir resolvers live in ./config.js and are
+ * re-exported here as the single source of truth the system-prompt seam and
+ * the settings routes pull from.
  * @module dsh-plugin-local-infer/orchestrator
  */
 import type { Context } from '@deepseek-ai/cordis';
-export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_DIR_MODES, orchestratorConfigPath, readOrchestratorConfig, setOrchestratorDirSettings, setOrchestratorPrompt, writeOrchestratorConfig, } from './config.js';
+export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorDirSettings, setOrchestratorPrompt, writeOrchestratorConfig, } from './config.js';
 export type { EffectiveOrchestratorConfig, OrchestratorDirMode, StoredOrchestratorConfig, } from './config.js';
 export declare const name = "local-infer-orchestrator";
 export declare const inject: string[];

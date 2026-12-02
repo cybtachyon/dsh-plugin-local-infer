@@ -1,9 +1,10 @@
 /**
  * The Orchestrator prompt store tests: saved-file persistence of the prompt
- * and the orchestration-dir setting, the shipped prompt.md default resolved
- * from both the source depth and the emitted lib/ depth, and the effective-
- * config holder. os.homedir() keys the saved file, so each test points HOME
- * at a scratch dir and never touches the real one.
+ * and the orchestration-dir setting, the pure dir and commit-rule resolvers,
+ * the shipped prompt.md default resolved from both the source depth and the
+ * emitted lib/ depth, and the effective-config holder. os.homedir() keys the
+ * saved file, so each test points HOME at a scratch dir and never touches
+ * the real one.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -14,14 +15,28 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  ORCHESTRATION_COMMIT_RULES,
+  ORCHESTRATION_DIR_IN_REPO,
   orchestratorConfigPath,
   readOrchestratorConfig,
+  resolveOrchestrationCommitRule,
+  resolveOrchestrationDir,
   writeOrchestratorConfig,
 } from '../src/config.ts'
+import type { OrchestratorDirMode, StoredOrchestratorConfig } from '../src/config.ts'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const promptPath = join(packageRoot, 'prompt.md')
 const libConfigEntry = join(packageRoot, 'lib/config.js')
+
+/** storedConfig builds a whole stored row for the resolvers; the prompt
+ * field is blank because no resolver reads it. */
+function storedConfig(
+  orchestrationDirMode: OrchestratorDirMode,
+  orchestrationDirOverride = '',
+): StoredOrchestratorConfig {
+  return { prompt: '', orchestrationDirMode, orchestrationDirOverride }
+}
 
 /**
  * ensureBuilt runs an incremental tsc -b when the orchestrator lib/ is
@@ -142,6 +157,78 @@ describe('orchestrator config persistence', () => {
     expect(readOrchestratorConfig().orchestrationDirOverride).toBe('')
     writeFileSync(path, '{"orchestrationDirOverride": {"a": 1}}')
     expect(readOrchestratorConfig().orchestrationDirOverride).toBe('')
+  })
+})
+
+describe('resolveOrchestrationDir', () => {
+  it('maps repo mode to the in-repo literal, ignoring a set override', () => {
+    expect(ORCHESTRATION_DIR_IN_REPO).toBe('.')
+    expect(resolveOrchestrationDir(storedConfig('repo'))).toBe('.')
+    expect(resolveOrchestrationDir(storedConfig('repo', '/srv/plans'))).toBe('.')
+  })
+
+  it('maps temp mode to the OS temp dir', () => {
+    expect(resolveOrchestrationDir(storedConfig('temp'))).toBe(tmpdir())
+  })
+
+  it('maps override mode to the trimmed override', () => {
+    expect(resolveOrchestrationDir(storedConfig('override', '  /srv/plans  '))).toBe(
+      '/srv/plans',
+    )
+  })
+
+  it('falls back to the temp dir when the override is blank or whitespace-only', () => {
+    expect(resolveOrchestrationDir(storedConfig('override', ''))).toBe(tmpdir())
+    expect(resolveOrchestrationDir(storedConfig('override', '   '))).toBe(tmpdir())
+  })
+
+  it('reads the temp dir at call time, honoring TMPDIR when the platform does', () => {
+    // win32 os.tmpdir() ignores TMPDIR, so the assertion follows what the
+    // platform itself answers instead of pinning POSIX behavior everywhere.
+    const scratch = join(home, 'tmp-scratch')
+    const before = tmpdir()
+    const savedTmpdir = process.env.TMPDIR
+    try {
+      process.env.TMPDIR = scratch
+      const expected = process.platform === 'win32' ? before : scratch
+      expect(resolveOrchestrationDir(storedConfig('temp'))).toBe(expected)
+      expect(resolveOrchestrationDir(storedConfig('override', '   '))).toBe(expected)
+    } finally {
+      if (savedTmpdir === undefined) delete process.env.TMPDIR
+      else process.env.TMPDIR = savedTmpdir
+    }
+  })
+
+  it('creates nothing on disk while resolving an override path', () => {
+    const target = join(home, 'plans-not-made')
+    expect(resolveOrchestrationDir(storedConfig('override', target))).toBe(target)
+    expect(existsSync(target)).toBe(false)
+  })
+})
+
+describe('resolveOrchestrationCommitRule', () => {
+  it('picks the in-repo sentence for repo mode', () => {
+    expect(ORCHESTRATION_COMMIT_RULES['in-repo']).toBe(
+      'Commit them to repository version control.',
+    )
+    expect(resolveOrchestrationCommitRule(storedConfig('repo', '/srv/plans'))).toBe(
+      'Commit them to repository version control.',
+    )
+  })
+
+  it('picks the outside-repo sentence for temp and override modes', () => {
+    const outside =
+      'Leave them out of version control: they live outside the repository.'
+    expect(ORCHESTRATION_COMMIT_RULES['outside-repo']).toBe(outside)
+    expect(resolveOrchestrationCommitRule(storedConfig('temp'))).toBe(outside)
+    expect(resolveOrchestrationCommitRule(storedConfig('override', '/srv/plans'))).toBe(outside)
+    expect(resolveOrchestrationCommitRule(storedConfig('override', ''))).toBe(outside)
+  })
+
+  it('lets mode decide for an override pointed inside a repository', () => {
+    expect(
+      resolveOrchestrationCommitRule(storedConfig('override', '/home/me/project/docs')),
+    ).toBe(ORCHESTRATION_COMMIT_RULES['outside-repo'])
   })
 })
 
