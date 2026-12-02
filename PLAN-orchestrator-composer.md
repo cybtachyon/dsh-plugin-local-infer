@@ -137,7 +137,7 @@ narrow-width rule, is recorded in full in
  - [x] [TASK-008-icon-select-pill](docs/PLAN-orchestrator-composer-TASK-008-icon-select-pill.md)
  - [x] [TASK-009-composer-control](docs/PLAN-orchestrator-composer-TASK-009-composer-control.md)
  - [x] [TASK-010-slot-registration](docs/PLAN-orchestrator-composer-TASK-010-slot-registration.md)
- - [ ] [TASK-011-refactor-client](docs/PLAN-orchestrator-composer-TASK-011-refactor-client.md)
+ - [x] [TASK-011-refactor-client](docs/PLAN-orchestrator-composer-TASK-011-refactor-client.md)
 
 ## Phase 3: Verification and docs
 

@@ -82,3 +82,72 @@ Carried-in risks to resolve here so they are not raised again in Phase 3:
 - Gates: TASK-012.
 
 # Results
+
+Commit `d97bc14` (refactor(client): Share the session table, injector, and
+pick sentinel). Each carried-in risk, resolved:
+
+- **Shared option table: fixed.** The four-entry session domain moved to
+  `render/00-global/session-modes.ts` (`ORCHESTRATION_SESSION_ROWS`: id,
+  labelKey, glyph, None first in the host's order); the composer control
+  renders from it. `OrchestratorCard.tsx` keeps its own module-level
+  `DIR_MODE_ROWS` (three entries, its own label keys), with a comment naming
+  the host `ORCHESTRATION_DIR_MODES` owner and the session table as the
+  different domain. The control's spec pins the four ids, labels, and glyphs
+  through the rendered rows.
+- **'' sentinel: fixed.** `api/routes.ts` exports `ORCHESTRATION_NO_PICK`
+  (mirrors the host `session-mode.ts` constant of the same name); the control
+  compares against it, the model comment names it, and the control spec's
+  no-pick fixture uses it.
+- **IconSelectPill versus SelectPill: recorded, kept separate.** The reason is
+  written in `SelectPill.tsx`'s header (mutual pointers in both headers): a
+  36 px filled card pill with a label-only trigger and a right-aligned list
+  versus a 28 px borderless composer trigger with a leading glyph, a
+  narrow-row-collapsing label, and an upward list; only the four-line Menu
+  prop wiring shares lines, and a variant prop would trade two readable
+  shapes for one conditional one.
+- **Two injectStyles: fixed to one helper.** New
+  `render/00-global/inject-style.ts` owns the once-per-document mechanics
+  (`injectStyleElement`); each atom keeps its own element id and rule text as
+  a module-level CSS constant and its `injectStyles` name (the spec contract).
+- **Magic numbers: fixed.** `COLLAPSE_MAX_WIDTH = '460px'` and
+  `GLYPH_SIZE = '14px'` are named consts in `IconSelectPill.tsx` with the
+  reason for each value.
+- **Caret tone: fixed with the caption token.** `TOKEN_LABEL_CAPTION` added
+  to `00-global/tokens.ts` (`var(--dsw-alias-label-caption, var(--dsw-alias-label-
+  tertiary, rgba(127,127,127,0.8)))`); the composer atom's chevron uses it.
+  Verified against the installed `@deepseek-ai/dsh-client-ui-permission-
+  presets` (its client.js paints the chevron with `--dsw-alias-label-caption`)
+  and the theme (caption pairs neutral-bluish-400 light / 600 dark). The card
+  atom's chevron keeps tertiary: it sits in card fields, not beside a host
+  trigger. New pins in `iconselectpill.spec.ts` and `render-styles.spec.ts`.
+- **createElement convention: kept.** Exactly two guarded-atom compositions
+  exist (`renderSelect`→SelectPill, the control→IconSelectPill); no third
+  appeared, so no `h`-style helper was factored and no return type churned.
+- **Unused `react` factory parameter: not present as an outlier.**
+  `orchestrationModeControl(_react, localeRef)` is exactly the
+  `orchestratorCard(_react, localeRef)` shape; `card()` carries the third
+  `primitives` parameter because it reads it.
+- **Bloaters / data clumps / feature envy / shotgun edits / overengineering:
+  reviewed, not present** beyond the fixed items above. The control's fetch
+  epoch and pending-pick plumbing stays one mechanism; the atom prop bags are
+  ordinary JSX props.
+- **Plan-artifact comments: fixed.** The two `OrchestrationModeControl.tsx`
+  lines state their reasons; `(TASK-000 A1/A2/Q4)` tags left
+  `orchestrator/src/session-mode.ts` and `config.ts`; the two `text.spec.ts`
+  comments read "settled product copy"; the `orchestrator-seam.spec.ts`
+  expansion pin reads `'./docs/'` (the same in-repo expansion witness without
+  a plan name). `grep -rn "TASK-0\|PLAN-" packages/*/src packages/*/tests`
+  answers nothing.
+
+Gates: `pnpm build` (tsc -b --force, client bundle, format, verify-emit 784
+artifacts); `pnpm typecheck` and `pnpm typecheck:tests` clean; `pnpm test`
+104 files / 2067 tests green; `npx vitest run packages/client/tests` 652
+green; `pnpm lint` clean; `prek run --files` passed. `dsh/client.js` rebuilt
+and carries exactly two requires (react, the primitives seed), both in
+`plugin.ts`; `carrier.spec.ts` passes against the built artifact.
+`packages/client/lib/**`, `packages/orchestrator/lib/**`, and `dsh/client.js`
+regenerated in the same commit.
+
+Structure note for TASK-014: `render/00-global` now holds `tokens.ts`,
+`keyframes.ts`, `inject-style.ts`, and `session-modes.ts`; the AGENTS.md
+render-tree sentence names only the first two.
