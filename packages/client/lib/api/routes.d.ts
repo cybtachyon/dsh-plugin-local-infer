@@ -86,14 +86,23 @@ export interface ChatTemplateRequest {
 export interface ProviderDeleteRequest {
     id: string;
 }
-/** The body the orchestrator-save route takes. */
+/**
+ * The body the orchestrator-save route takes. The route keeps an absent
+ * setting field at its stored value (it validates a present one), so the
+ * two dir fields are optional here; a card save posts the whole current
+ * state.
+ */
 export interface OrchestratorSaveRequest {
     prompt: string;
+    orchestrationDirMode?: string | undefined;
+    orchestrationDirOverride?: string | undefined;
 }
 /**
  * OrchestratorModel is the answer both orchestrator routes share: the
- * effective prompt, the shipped prompt.md default, and whether the effective
- * prompt is a saved value. The payload interface is private in the node-side
+ * effective prompt, the shipped prompt.md default, whether the effective
+ * prompt is a saved value, the stored orchestration-dir mode and override,
+ * and the resolved orchestrationDir (informational: what the setting
+ * expands to). The payload interface is private in the node-side
  * orchestrator package and the client bundle cannot import it, so the shape
  * is mirrored here; the two copies change together by hand.
  */
@@ -101,6 +110,9 @@ export interface OrchestratorModel {
     prompt: string;
     defaultPrompt: string;
     saved: boolean;
+    orchestrationDirMode: string;
+    orchestrationDirOverride: string;
+    orchestrationDir: string;
 }
 export interface HfProgressShape {
     step: string;

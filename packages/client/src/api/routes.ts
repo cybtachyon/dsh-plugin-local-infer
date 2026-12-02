@@ -119,15 +119,28 @@ export interface ProviderDeleteRequest {
   id: string
 }
 
-/** The body the orchestrator-save route takes. */
+/**
+ * The body the orchestrator-save route takes. The route keeps an absent
+ * setting field at its stored value (it validates a present one), so the
+ * two dir fields are optional here; a card save posts the whole current
+ * state.
+ */
 export interface OrchestratorSaveRequest {
   prompt: string
+  // The route's mode domain is 'repo' | 'temp' | 'override'; typed string
+  // because the client sends what the controls hold and the route answers
+  // 400 for anything off-domain. The explicit undefined is the repo's
+  // exactOptionalPropertyTypes spelling of an absent field.
+  orchestrationDirMode?: string | undefined
+  orchestrationDirOverride?: string | undefined
 }
 
 /**
  * OrchestratorModel is the answer both orchestrator routes share: the
- * effective prompt, the shipped prompt.md default, and whether the effective
- * prompt is a saved value. The payload interface is private in the node-side
+ * effective prompt, the shipped prompt.md default, whether the effective
+ * prompt is a saved value, the stored orchestration-dir mode and override,
+ * and the resolved orchestrationDir (informational: what the setting
+ * expands to). The payload interface is private in the node-side
  * orchestrator package and the client bundle cannot import it, so the shape
  * is mirrored here; the two copies change together by hand.
  */
@@ -135,6 +148,13 @@ export interface OrchestratorModel {
   prompt: string
   defaultPrompt: string
   saved: boolean
+  // The host's mode union is 'repo' | 'temp' | 'override'
+  // (packages/orchestrator/src/config.ts ORCHESTRATION_DIR_MODES); typed
+  // string because the client renders what the host answers, it does not
+  // duplicate the host's mode union.
+  orchestrationDirMode: string
+  orchestrationDirOverride: string
+  orchestrationDir: string
 }
 
 // HfProgressShape is the structured download progress state the routes'
