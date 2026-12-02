@@ -36,6 +36,11 @@ Carried-in risks to resolve here so they are not raised again in Phase 3:
   two.
 - The `460px` collapse threshold and the `14px` glyph size are magic numbers in
   injected CSS: name them where they are defined.
+- The caret tone measured off the neighbor: the host `PermissionSelect` paints its
+  chevron with `--dsw-alias-label-caption`, while the new atom used
+  `TOKEN_LABEL_TERTIARY`, so the two carets sit one step apart side by side in the
+  same row. Either add the caption token to `00-global/tokens.ts` and use it, or
+  record why the card's tertiary reads better next to the host control.
 - The tier rule: `03-layouts/OrchestrationModeControl.tsx` may read `00-global`,
   `01-atoms`, `02-components`, and the seams; nothing under `render` may add a
   runtime `require`, and the bundle keeps exactly two, both in `plugin.ts`.

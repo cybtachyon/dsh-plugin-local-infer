@@ -6,6 +6,13 @@ Prove the whole tree, not the touched packages.
 
 1. `pnpm build` (forces every project's emit, then the client bundle, the newline
    normalization, and `scripts/verify-emit.mjs`).
+2. If a client `src` commit left `dsh/client.js` byte-identical (esbuild
+   tree-shakes an export no card imports yet), that commit lifts
+   `packages/client/src` above both bundle signals and
+   `packages/client/tests/bundle.spec.ts` reads red in a clean tree. The remedy is
+   the rebuild itself, `node scripts/build-client.mjs && node scripts/build-format.mjs`,
+   which lifts the artifact mtime with identical bytes; `touch` stays banned.
+   TASK-009 changes the bundle bytes, so this clears there; re-check it here.
 2. `pnpm typecheck`.
 3. `pnpm typecheck:tests`.
 4. `pnpm test` (the full suite, including `packages/ui/tests/client.spec.ts`,
