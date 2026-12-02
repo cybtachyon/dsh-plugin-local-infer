@@ -13,8 +13,8 @@
  * @module dsh-plugin-local-infer/orchestrator
  */
 import type { Context } from '@deepseek-ai/cordis';
-export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorDirSettings, setOrchestratorPrompt, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
-export type { EffectiveOrchestratorConfig, OrchestratorDirMode, StoredOrchestratorConfig, } from './config.js';
+export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorSettings, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
+export type { EffectiveOrchestratorConfig, OrchestratorDirMode, OrchestratorSettings, StoredOrchestratorConfig, } from './config.js';
 export declare const name = "local-infer-orchestrator";
 export declare const inject: string[];
 /**

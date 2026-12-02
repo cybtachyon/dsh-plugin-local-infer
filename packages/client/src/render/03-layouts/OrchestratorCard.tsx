@@ -145,6 +145,10 @@ export function orchestratorCard(
     // stored value ('' stands for a model that has not answered one).
     const dirModeValue = dirModeDraft ?? (model?.orchestrationDirMode ?? '')
     const dirOverrideValue = dirOverrideDraft ?? (model?.orchestrationDirOverride ?? '')
+    // The drop-down's three ids: packages/orchestrator/src/config.ts
+    // ORCHESTRATION_DIR_MODES owns the mode domain host-side (the save
+    // route answers 400 for anything off it); this list is the card's own
+    // rendering of the same three ids, in the host's order.
     const dirModeItems = [
       { id: 'repo', label: t.orchestratorDirRepo },
       { id: 'temp', label: t.orchestratorDirTemp },

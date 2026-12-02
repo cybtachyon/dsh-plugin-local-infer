@@ -22,7 +22,6 @@ export {
   defaultOrchestratorPrompt,
   getOrchestratorConfig,
   getOrchestratorPrompt,
-  hasSavedOrchestratorPrompt,
   ORCHESTRATION_COMMIT_RULES,
   ORCHESTRATION_DIR_IN_REPO,
   ORCHESTRATION_DIR_MODES,
@@ -31,14 +30,14 @@ export {
   readOrchestratorConfig,
   resolveOrchestrationCommitRule,
   resolveOrchestrationDir,
-  setOrchestratorDirSettings,
-  setOrchestratorPrompt,
+  setOrchestratorSettings,
   withOrchestrationTokens,
   writeOrchestratorConfig,
 } from './config.js'
 export type {
   EffectiveOrchestratorConfig,
   OrchestratorDirMode,
+  OrchestratorSettings,
   StoredOrchestratorConfig,
 } from './config.js'
 

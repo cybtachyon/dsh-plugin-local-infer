@@ -14,7 +14,7 @@
  */
 import { getOrchestratorConfig, getOrchestratorPrompt, withOrchestrationTokens } from './config.js';
 import { registerOrchestratorRoutes } from './route.js';
-export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, hasSavedOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorDirSettings, setOrchestratorPrompt, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
+export { defaultOrchestratorPrompt, getOrchestratorConfig, getOrchestratorPrompt, ORCHESTRATION_COMMIT_RULES, ORCHESTRATION_DIR_IN_REPO, ORCHESTRATION_DIR_MODES, ORCHESTRATION_TOKENS, orchestratorConfigPath, readOrchestratorConfig, resolveOrchestrationCommitRule, resolveOrchestrationDir, setOrchestratorSettings, withOrchestrationTokens, writeOrchestratorConfig, } from './config.js';
 export const name = 'local-infer-orchestrator';
 // No required top-level services: the `agents`, `systemPrompt`, and
 // `webServer` seams are pulled with scoped injects in their own effects, so

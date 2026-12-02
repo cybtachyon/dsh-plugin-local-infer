@@ -44,7 +44,9 @@ export const ORCHESTRATION_COMMIT_RULES = {
  * resolveOrchestrationDir maps a stored setting to the directory text the
  * prompt receives: 'repo' gets ORCHESTRATION_DIR_IN_REPO, 'temp' gets
  * tmpdir() read at call time (so a spec can point TMPDIR at a scratch dir),
- * and 'override' gets the trimmed override, or tmpdir() when it is blank.
+ * and 'override' gets the override, or tmpdir() when it is blank. The
+ * override arrives already trimmed (readOrchestratorConfig trims it, the
+ * one place the field is trimmed), so no trimming happens here.
  * Pure: it resolves text and never touches the file system.
  */
 export function resolveOrchestrationDir(config) {
@@ -53,11 +55,9 @@ export function resolveOrchestrationDir(config) {
             return ORCHESTRATION_DIR_IN_REPO;
         case 'temp':
             return tmpdir();
-        case 'override': {
-            const dir = config.orchestrationDirOverride.trim();
+        case 'override':
             // Blank Override falls back to /tmp, the drop-down help text's rule.
-            return dir === '' ? tmpdir() : dir;
-        }
+            return config.orchestrationDirOverride === '' ? tmpdir() : config.orchestrationDirOverride;
     }
 }
 /**
@@ -119,7 +119,9 @@ function sanitizeDirMode(value) {
  * or an off-type field, reads as that field's default (empty prompt, 'repo'
  * mode, empty override), so a first open, an older file that predates the
  * directory fields, and a by-hand edit all land on the defaults instead of
- * throwing.
+ * throwing. The override is trimmed here, the one place the field is
+ * trimmed, so the GET answer and the resolved directory can never disagree
+ * about padding.
  */
 export function readOrchestratorConfig() {
     const path = orchestratorConfigPath();
@@ -132,7 +134,7 @@ export function readOrchestratorConfig() {
             prompt: typeof parsed.prompt === 'string' ? parsed.prompt : '',
             orchestrationDirMode: sanitizeDirMode(parsed.orchestrationDirMode),
             orchestrationDirOverride: typeof parsed.orchestrationDirOverride === 'string'
-                ? parsed.orchestrationDirOverride
+                ? parsed.orchestrationDirOverride.trim()
                 : '',
         };
     }
@@ -180,9 +182,11 @@ export function defaultOrchestratorPrompt() {
 let effectiveConfig = null;
 /**
  * getOrchestratorConfig returns the effective config: the saved values with
- * the prompt resolved against the shipped default. The first call reads the
- * file once and caches, so the system-prompt section pays no per-message
- * disk read.
+ * the prompt resolved against the shipped default and the saved flag read
+ * alongside. The first call reads the file once and caches, so neither the
+ * system-prompt section nor the settings routes pay a per-call disk read;
+ * every payload field comes from this one holder, so the routes never
+ * answer two reads of the same file that disagree.
  */
 export function getOrchestratorConfig() {
     if (effectiveConfig === null) {
@@ -198,36 +202,22 @@ export function getOrchestratorPrompt() {
     return getOrchestratorConfig().prompt;
 }
 /**
- * setOrchestratorPrompt persists the prompt over the current stored settings
- * and refreshes the holder, so the injected section picks the new text up
- * without another file read. An empty save means "no saved prompt" and falls
- * back to the default.
+ * setOrchestratorSettings persists one save through a single
+ * read-merge-write and refreshes the holder, so the injected section and
+ * the routes answer the new values without another file read. Two distinct
+ * empty-string rules ride along: an empty prompt is the store's "no saved
+ * prompt" sentinel and the holder falls back to the shipped default, while
+ * a blank override is an ordinary value that makes override mode resolve to
+ * the temp dir.
  */
-export function setOrchestratorPrompt(prompt) {
-    writeOrchestratorConfig({ ...readOrchestratorConfig(), prompt });
-    refreshEffectiveConfig();
-}
-/**
- * setOrchestratorDirSettings persists the artifact-location setting over the
- * current stored prompt and refreshes the holder, so getOrchestratorConfig
- * answers the new values without another file read.
- */
-export function setOrchestratorDirSettings(mode, override) {
+export function setOrchestratorSettings(settings) {
+    const stored = readOrchestratorConfig();
     writeOrchestratorConfig({
-        ...readOrchestratorConfig(),
-        orchestrationDirMode: mode,
-        orchestrationDirOverride: override,
+        prompt: settings.prompt ?? stored.prompt,
+        orchestrationDirMode: settings.orchestrationDirMode ?? stored.orchestrationDirMode,
+        orchestrationDirOverride: settings.orchestrationDirOverride ?? stored.orchestrationDirOverride,
     });
     refreshEffectiveConfig();
-}
-/**
- * hasSavedOrchestratorPrompt reports whether the file holds a saved prompt
- * override. The empty string is the store's sentinel for "no saved prompt",
- * so the settings routes read the flag through here instead of re-deriving
- * the sentinel rule the holder already applies.
- */
-export function hasSavedOrchestratorPrompt() {
-    return readOrchestratorConfig().prompt !== '';
 }
 /**
  * refreshEffectiveConfig re-reads the file through the sanitizer and installs
@@ -240,12 +230,13 @@ function refreshEffectiveConfig() {
 }
 /**
  * toEffectiveConfig resolves one stored config for the holder: an empty
- * saved prompt reads as the shipped default; the mode and override are
- * already sanitized by the read.
+ * saved prompt reads as the shipped default and saved records whether that
+ * sentinel was set; the mode and override are already sanitized by the read.
  */
 function toEffectiveConfig(stored) {
     return {
         prompt: stored.prompt === '' ? defaultOrchestratorPrompt() : stored.prompt,
+        saved: stored.prompt !== '',
         orchestrationDirMode: stored.orchestrationDirMode,
         orchestrationDirOverride: stored.orchestrationDirOverride,
     };

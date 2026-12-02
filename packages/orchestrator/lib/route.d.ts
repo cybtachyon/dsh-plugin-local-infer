@@ -2,11 +2,11 @@
  * The Orchestrator settings routes the Web card talks to: GET
  * /local-infer/orchestrator answers { prompt, defaultPrompt, saved,
  * orchestrationDirMode, orchestrationDirOverride, orchestrationDir } (the
- * effective prompt, the shipped prompt.md default, whether the effective
- * prompt is a saved value, and the artifact-location setting with the
+ * effective prompt, the shipped prompt.md default, whether the store holds
+ * a saved prompt override, and the artifact-location setting with the
  * directory it currently resolves to), and POST
- * /local-infer/orchestrator/save persists all three settings through the
- * config setters (an empty prompt clears the saved override back to the
+ * /local-infer/orchestrator/save persists all three settings through one
+ * config setter (an empty prompt clears the saved override back to the
  * default; an absent mode or override keeps what is stored) and answers with
  * the same payload. The prompt text the routes carry keeps its
  * {{orchestration-dir}} and {{orchestration-commit-rule}} tokens unexpanded:

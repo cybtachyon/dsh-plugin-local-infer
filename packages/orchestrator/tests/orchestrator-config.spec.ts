@@ -158,6 +158,15 @@ describe('orchestrator config persistence', () => {
     writeFileSync(path, '{"orchestrationDirOverride": {"a": 1}}')
     expect(readOrchestratorConfig().orchestrationDirOverride).toBe('')
   })
+
+  it('reads the override trimmed, the one place the field is trimmed', () => {
+    const path = orchestratorConfigPath()
+    mkdirSync(dirname(path), { recursive: true })
+    writeFileSync(path, '{"orchestrationDirOverride": "  /srv/plans  "}')
+    expect(readOrchestratorConfig().orchestrationDirOverride).toBe('/srv/plans')
+    writeFileSync(path, '{"orchestrationDirOverride": "   "}')
+    expect(readOrchestratorConfig().orchestrationDirOverride).toBe('')
+  })
 })
 
 describe('resolveOrchestrationDir', () => {
@@ -171,15 +180,16 @@ describe('resolveOrchestrationDir', () => {
     expect(resolveOrchestrationDir(storedConfig('temp'))).toBe(tmpdir())
   })
 
-  it('maps override mode to the trimmed override', () => {
-    expect(resolveOrchestrationDir(storedConfig('override', '  /srv/plans  '))).toBe(
+  it('maps override mode to the override it is given', () => {
+    // The read sanitizer trims (pinned in the persistence block), so the
+    // resolver takes the stored text as-is.
+    expect(resolveOrchestrationDir(storedConfig('override', '/srv/plans'))).toBe(
       '/srv/plans',
     )
   })
 
-  it('falls back to the temp dir when the override is blank or whitespace-only', () => {
+  it('falls back to the temp dir when the override is blank', () => {
     expect(resolveOrchestrationDir(storedConfig('override', ''))).toBe(tmpdir())
-    expect(resolveOrchestrationDir(storedConfig('override', '   '))).toBe(tmpdir())
   })
 
   it('reads the temp dir at call time, honoring TMPDIR when the platform does', () => {
@@ -192,7 +202,7 @@ describe('resolveOrchestrationDir', () => {
       process.env.TMPDIR = scratch
       const expected = process.platform === 'win32' ? before : scratch
       expect(resolveOrchestrationDir(storedConfig('temp'))).toBe(expected)
-      expect(resolveOrchestrationDir(storedConfig('override', '   '))).toBe(expected)
+      expect(resolveOrchestrationDir(storedConfig('override', ''))).toBe(expected)
     } finally {
       if (savedTmpdir === undefined) delete process.env.TMPDIR
       else process.env.TMPDIR = savedTmpdir
@@ -241,10 +251,11 @@ describe('effective prompt holder', () => {
 
   it('persists and refreshes on set', async () => {
     const store = await loadStore()
-    store.setOrchestratorPrompt('edited prompt')
+    store.setOrchestratorSettings({ prompt: 'edited prompt' })
     const raw = JSON.parse(readFileSync(orchestratorConfigPath(), 'utf8')) as { prompt?: unknown }
     expect(raw.prompt).toBe('edited prompt')
     expect(store.getOrchestratorPrompt()).toBe('edited prompt')
+    expect(store.getOrchestratorConfig().saved).toBe(true)
     expect(readOrchestratorConfig().prompt).toBe('edited prompt')
   })
 
@@ -260,8 +271,9 @@ describe('effective prompt holder', () => {
 
   it('falls back to the shipped default when the save is empty', async () => {
     const store = await loadStore()
-    store.setOrchestratorPrompt('')
+    store.setOrchestratorSettings({ prompt: '' })
     expect(store.getOrchestratorPrompt()).toBe(readFileSync(promptPath, 'utf8'))
+    expect(store.getOrchestratorConfig().saved).toBe(false)
   })
 })
 
@@ -270,6 +282,7 @@ describe('effective config holder', () => {
     const store = await loadStore()
     expect(store.getOrchestratorConfig()).toEqual({
       prompt: readFileSync(promptPath, 'utf8'),
+      saved: false,
       orchestrationDirMode: 'repo',
       orchestrationDirOverride: '',
     })
@@ -293,6 +306,7 @@ describe('effective config holder', () => {
     const store = await loadStore()
     expect(store.getOrchestratorConfig()).toEqual({
       prompt: readFileSync(promptPath, 'utf8'),
+      saved: false,
       orchestrationDirMode: 'temp',
       orchestrationDirOverride: '/srv/plans',
     })
@@ -300,7 +314,10 @@ describe('effective config holder', () => {
 
   it('persists dir settings to the file and the holder without a re-read', async () => {
     const store = await loadStore()
-    store.setOrchestratorDirSettings('override', '/srv/plans')
+    store.setOrchestratorSettings({
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '/srv/plans',
+    })
     const raw = JSON.parse(readFileSync(orchestratorConfigPath(), 'utf8')) as Record<
       string,
       unknown
@@ -315,8 +332,8 @@ describe('effective config holder', () => {
 
   it('keeps the saved prompt when saving dir settings', async () => {
     const store = await loadStore()
-    store.setOrchestratorPrompt('keep me')
-    store.setOrchestratorDirSettings('temp', '')
+    store.setOrchestratorSettings({ prompt: 'keep me' })
+    store.setOrchestratorSettings({ orchestrationDirMode: 'temp', orchestrationDirOverride: '' })
     expect(readOrchestratorConfig().prompt).toBe('keep me')
     expect(store.getOrchestratorPrompt()).toBe('keep me')
     expect(store.getOrchestratorConfig().orchestrationDirMode).toBe('temp')
@@ -329,7 +346,7 @@ describe('effective config holder', () => {
       orchestrationDirOverride: '/srv/plans',
     })
     const store = await loadStore()
-    store.setOrchestratorPrompt('new prompt')
+    store.setOrchestratorSettings({ prompt: 'new prompt' })
     expect(readOrchestratorConfig()).toEqual({
       prompt: 'new prompt',
       orchestrationDirMode: 'override',

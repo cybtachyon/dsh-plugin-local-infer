@@ -154,6 +154,9 @@ const en = {
     customArgHelp: 'Extra flags appended to the engine launch command after saving.',
     orchestratorSection: 'Orchestrator',
     orchestratorPrompt: 'Orchestrator Prompt',
+    // The two token literals the host expands are listed by hand here:
+    // packages/orchestrator/src/config.ts ORCHESTRATION_TOKENS owns them,
+    // and the client bundle cannot import the host package to read the keys.
     orchestratorPromptTokensHelp: 'Supported tokens: {{orchestration-dir}}, {{orchestration-commit-rule}}',
     orchestratorDefaultNote: 'Clear the prompt and save to restore the shipped default.',
     orchestratorDirLabel: 'Default for storing orchestration markdown artifacts:',

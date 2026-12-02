@@ -303,6 +303,26 @@ describe('orchestrator settings routes', () => {
     expect(JSON.parse((await getAnswer(routes)).body)).toEqual(saveBody)
   })
 
+  it('answers the trimmed override so the answer and the resolved dir agree', async () => {
+    const { routes } = await mountRoutes()
+    const saveRes = await postSave(routes, {
+      prompt: 'trim prompt',
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: '  /srv/plans  ',
+    })
+    expect(saveRes.status).toBe(200)
+    // The read sanitizer trims, so the payload never shows padding the
+    // resolved directory does not carry.
+    expect(JSON.parse(saveRes.body)).toMatchObject({
+      orchestrationDirOverride: '/srv/plans',
+      orchestrationDir: '/srv/plans',
+    })
+    expect(JSON.parse((await getAnswer(routes)).body)).toMatchObject({
+      orchestrationDirOverride: '/srv/plans',
+      orchestrationDir: '/srv/plans',
+    })
+  })
+
   it('answers orchestrationDir with the temp dir for temp mode', async () => {
     const { routes } = await mountRoutes()
     // os.tmpdir() is read at call time, so TMPDIR steers it on POSIX; win32

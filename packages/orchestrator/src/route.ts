@@ -2,11 +2,11 @@
  * The Orchestrator settings routes the Web card talks to: GET
  * /local-infer/orchestrator answers { prompt, defaultPrompt, saved,
  * orchestrationDirMode, orchestrationDirOverride, orchestrationDir } (the
- * effective prompt, the shipped prompt.md default, whether the effective
- * prompt is a saved value, and the artifact-location setting with the
+ * effective prompt, the shipped prompt.md default, whether the store holds
+ * a saved prompt override, and the artifact-location setting with the
  * directory it currently resolves to), and POST
- * /local-infer/orchestrator/save persists all three settings through the
- * config setters (an empty prompt clears the saved override back to the
+ * /local-infer/orchestrator/save persists all three settings through one
+ * config setter (an empty prompt clears the saved override back to the
  * default; an absent mode or override keeps what is stored) and answers with
  * the same payload. The prompt text the routes carry keeps its
  * {{orchestration-dir}} and {{orchestration-commit-rule}} tokens unexpanded:
@@ -30,11 +30,9 @@ import type { OrchestratorDirMode } from './config.js'
 import {
   defaultOrchestratorPrompt,
   getOrchestratorConfig,
-  hasSavedOrchestratorPrompt,
   ORCHESTRATION_DIR_MODES,
   resolveOrchestrationDir,
-  setOrchestratorDirSettings,
-  setOrchestratorPrompt,
+  setOrchestratorSettings,
 } from './config.js'
 
 /**
@@ -190,13 +188,14 @@ function defineRoute(spec: RouteSpec): OrchestratorRoute {
 
 /**
  * OrchestratorPayload is the answer body both routes share: the effective
- * prompt, the shipped prompt.md default, whether the effective prompt is a
- * saved value, and the artifact-location setting the form binds to (the
+ * prompt, the shipped prompt.md default, whether the store holds a saved
+ * prompt override, and the artifact-location setting the form binds to (the
  * stored mode and override, plus the directory they currently resolve to).
  * The resolved `orchestrationDir` is informational: it lets the card show
- * what the selected mode means without a second round trip. The saved flag
- * reads the file, so a by-hand edit shows up on the next GET without a host
- * restart.
+ * what the selected mode means without a second round trip. Every field
+ * reads the effective-config holder: the first GET reads the file and every
+ * save refreshes the holder, so a by-hand file edit shows up after the next
+ * save or host restart, not on the next GET.
  */
 interface OrchestratorPayload {
   prompt: string
@@ -212,7 +211,7 @@ function orchestratorPayload(): OrchestratorPayload {
   return {
     prompt: config.prompt,
     defaultPrompt: defaultOrchestratorPrompt(),
-    saved: hasSavedOrchestratorPrompt(),
+    saved: config.saved,
     orchestrationDirMode: config.orchestrationDirMode,
     orchestrationDirOverride: config.orchestrationDirOverride,
     orchestrationDir: resolveOrchestrationDir(config),
@@ -221,12 +220,13 @@ function orchestratorPayload(): OrchestratorPayload {
 
 /**
  * readDirMode validates a save body's orchestrationDirMode against
- * ORCHESTRATION_DIR_MODES. An absent field answers the stored mode: a client
- * that has not learned the field yet must not reset the user's choice.
+ * ORCHESTRATION_DIR_MODES. An absent field answers undefined and the setter
+ * keeps the stored mode: a client that has not learned the field yet must
+ * not reset the user's choice.
  */
-function readDirMode(value: unknown, stored: OrchestratorDirMode): OrchestratorDirMode {
+function readDirMode(value: unknown): OrchestratorDirMode | undefined {
   if (value === undefined) {
-    return stored
+    return undefined
   }
   if (
     typeof value !== 'string' ||
@@ -238,14 +238,15 @@ function readDirMode(value: unknown, stored: OrchestratorDirMode): OrchestratorD
 }
 
 /**
- * readDirOverride validates a save body's orchestrationDirOverride. An absent
- * field answers the stored override. The empty string is a legitimate value
- * (it clears the override; resolveOrchestrationDir then falls back to the
- * temp dir), so only a non-string is a rejection.
+ * readDirOverride validates a save body's orchestrationDirOverride. An
+ * absent field answers undefined and the setter keeps the stored override.
+ * The empty string is a legitimate value (it clears the override;
+ * resolveOrchestrationDir then falls back to the temp dir), so only a
+ * non-string is a rejection.
  */
-function readDirOverride(value: unknown, stored: string): string {
+function readDirOverride(value: unknown): string | undefined {
   if (value === undefined) {
-    return stored
+    return undefined
   }
   if (typeof value !== 'string') {
     throw new RouteError(400, 'orchestrationDirOverride must be a string')
@@ -272,13 +273,13 @@ function orchestratorGetRoute(): OrchestratorRoute {
 
 /**
  * orchestratorSaveRoute builds the POST /local-infer/orchestrator/save route:
- * a string prompt persists through setOrchestratorPrompt (an empty string
- * clears the saved override back to the default) and the mode plus override
- * persist through setOrchestratorDirSettings. Both setters merge over the
- * stored file, so one save never drops the field it does not carry, and the
- * route supplies the stored value for an absent field so the merge starts
- * from what the user had. Both writes land before the answer, which carries
- * the GET payload shape so the card re-renders from one response.
+ * the prompt, the mode, and the override persist through one
+ * setOrchestratorSettings call, a single read-merge-write (an empty prompt
+ * clears the saved override back to the default; an absent mode or override
+ * keeps what is stored, so one save never drops the field it does not
+ * carry). Validation lands before the write, so a rejected body stores
+ * nothing. The answer carries the GET payload shape so the card re-renders
+ * from one response.
  */
 function orchestratorSaveRoute(): OrchestratorRoute {
   return defineRoute({
@@ -286,19 +287,16 @@ function orchestratorSaveRoute(): OrchestratorRoute {
     path: '/local-infer/orchestrator/save',
     method: 'POST',
     failStatus: 400,
-    tooLargeMessage: 'orchestrator prompt payload too large',
+    tooLargeMessage: 'orchestrator payload too large',
     run: async ({ body }, json) => {
       if (typeof body.prompt !== 'string') {
         throw new RouteError(400, 'prompt must be a string')
       }
-      const stored = getOrchestratorConfig()
-      const mode = readDirMode(body.orchestrationDirMode, stored.orchestrationDirMode)
-      const override = readDirOverride(
-        body.orchestrationDirOverride,
-        stored.orchestrationDirOverride,
-      )
-      setOrchestratorPrompt(body.prompt)
-      setOrchestratorDirSettings(mode, override)
+      setOrchestratorSettings({
+        prompt: body.prompt,
+        orchestrationDirMode: readDirMode(body.orchestrationDirMode),
+        orchestrationDirOverride: readDirOverride(body.orchestrationDirOverride),
+      })
       json(200, orchestratorPayload())
     },
   })

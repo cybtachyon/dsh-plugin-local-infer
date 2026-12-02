@@ -186,13 +186,13 @@ describe('systemPrompt seam', () => {
     expect(textFor(section)).toBe(expandedShippedPrompt)
   })
 
-  it('follows the holder after a setOrchestratorPrompt update', async () => {
+  it('follows the holder after a setOrchestratorSettings prompt update', async () => {
     const mod = await loadFresh()
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
     const [section] = sections
     expect(textFor(section)).toBe(expandedShippedPrompt)
-    mod.setOrchestratorPrompt('edited orchestrator prompt')
+    mod.setOrchestratorSettings({ prompt: 'edited orchestrator prompt' })
     expect(textFor(section)).toBe('edited orchestrator prompt')
   })
 
@@ -239,7 +239,7 @@ describe('orchestration token expansion', () => {
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
     expect(textFor(sections[0])).toBe(expandedShippedPrompt)
-    mod.setOrchestratorDirSettings('temp', '')
+    mod.setOrchestratorSettings({ orchestrationDirMode: 'temp', orchestrationDirOverride: '' })
     const text = textFor(sections[0])
     expect(text).not.toBe(expandedShippedPrompt)
     expect(text).not.toContain(DIR_TOKEN)
@@ -252,7 +252,7 @@ describe('orchestration token expansion', () => {
     const mod = await loadFresh()
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
-    mod.setOrchestratorPrompt(`first ${DIR_TOKEN} second ${DIR_TOKEN} end`)
+    mod.setOrchestratorSettings({ prompt: `first ${DIR_TOKEN} second ${DIR_TOKEN} end` })
     expect(textFor(sections[0])).toBe('first . second . end')
   })
 
@@ -260,8 +260,11 @@ describe('orchestration token expansion', () => {
     const mod = await loadFresh()
     const { scope, sections } = makeSeamScope()
     mod.apply(withFakeInject(fireForAll({ systemPrompt: scope })))
-    mod.setOrchestratorPrompt(`x ${DIR_TOKEN} y`)
-    mod.setOrchestratorDirSettings('override', `A${DIR_TOKEN}B`)
+    mod.setOrchestratorSettings({ prompt: `x ${DIR_TOKEN} y` })
+    mod.setOrchestratorSettings({
+      orchestrationDirMode: 'override',
+      orchestrationDirOverride: `A${DIR_TOKEN}B`,
+    })
     // One pass only: the token inside the resolved value stays as written
     // instead of looping forever.
     expect(textFor(sections[0])).toBe(`x A${DIR_TOKEN}B y`)
