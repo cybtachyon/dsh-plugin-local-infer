@@ -2,15 +2,17 @@
  * The Orchestrator per-chat mode store: one chosen orchestration mode per
  * chat id, persisted under ~/.dsh/local-infer/orchestrator-sessions.json,
  * plus the in-memory holder the prompt seam and the session-mode routes
- * share. The pick lives in this plugin-owned side file rather than in the
- * session log because Harness accepts an unknown stored event only when its
- * envelope is marked ignorable, Session.append() cannot set that marker, and
- * appendPluginRecord is reserved for DSH's own packages and keeps those
- * records only best effort across a Session-format upgrade (TASK-000 A2).
- * Mirrors the sanitize-on-read discipline of the prompt store in ./config.js.
+ * share, and the resolver plus config view that fold one chat's pick into
+ * the orchestration-token expansion. The pick lives in this plugin-owned
+ * side file rather than in the session log because Harness accepts an
+ * unknown stored event only when its envelope is marked ignorable,
+ * Session.append() cannot set that marker, and appendPluginRecord is
+ * reserved for DSH's own packages and keeps those records only best effort
+ * across a Session-format upgrade (TASK-000 A2). Mirrors the
+ * sanitize-on-read discipline of the prompt store in ./config.js.
  * @module dsh-plugin-local-infer/orchestrator/session-mode
  */
-import type { OrchestratorDirMode } from './config.js';
+import type { EffectiveOrchestratorConfig, OrchestratorDirMode, StoredOrchestratorConfig } from './config.js';
 /**
  * ORCHESTRATION_NONE is the per-chat mode that injects nothing: the
  * drop-down's "None" entry. It stays out of ORCHESTRATION_DIR_MODES because
@@ -68,4 +70,26 @@ export declare function getOrchestratorSessionMode(sessionId: string): Orchestra
  * is stored in either case.
  */
 export declare function setOrchestratorSessionMode(sessionId: string, mode: OrchestratorSessionMode): void;
+/**
+ * resolveOrchestratorSessionMode answers one chat's effective orchestration
+ * mode: the chat's own stored pick when it has one, else the mode selected
+ * in the package configuration settings. No cross-chat inheritance
+ * (TASK-000 A1): a never-picked chat, and an absent sessionId, can only
+ * fall through to the sanitized config default. Distinct from config.js's
+ * resolveOrchestrationDir, which turns a stored config into a directory
+ * string; this function only picks a mode, reading the two in-memory
+ * holders and never the file system.
+ */
+export declare function resolveOrchestratorSessionMode(sessionId: string | undefined): OrchestratorSessionMode;
+/**
+ * withOrchestratorSessionMode returns a StoredOrchestratorConfig view whose
+ * orchestrationDirMode is one chat's mode, with prompt and
+ * orchestrationDirOverride kept as stored. It is the only place a per-chat
+ * pick folds into the config view the token resolvers read, so
+ * resolveOrchestrationDir and resolveOrchestrationCommitRule stay untouched.
+ * ORCHESTRATION_NONE names no directory, so the view keeps the config's own
+ * mode and stays well-formed for the resolvers; deciding whether to inject
+ * anything for a None chat is the section provider's call, not this view's.
+ */
+export declare function withOrchestratorSessionMode(config: EffectiveOrchestratorConfig, mode: OrchestratorSessionMode): StoredOrchestratorConfig;
 //# sourceMappingURL=session-mode.d.ts.map

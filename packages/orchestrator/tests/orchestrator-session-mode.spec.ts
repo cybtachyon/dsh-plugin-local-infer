@@ -1,8 +1,10 @@
 /**
  * The per-chat orchestration-mode store tests: sanitize-on-read for
  * orchestrator-sessions.json, the module-scope holder, the setter's
- * validation, and the eviction cap. os.homedir() keys the saved file, so
- * each test points HOME at a scratch dir and never touches the real one.
+ * validation, the eviction cap, the effective-mode resolver's precedence
+ * over the package setting, and the config view that folds one chat's pick
+ * into the orchestration-token expansion. os.homedir() keys the saved file,
+ * so each test points HOME at a scratch dir and never touches the real one.
  */
 
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -15,8 +17,19 @@ import {
   ORCHESTRATION_SESSION_MODES,
   orchestratorSessionModePath,
   readOrchestratorSessionModes,
+  withOrchestratorSessionMode,
 } from '../src/session-mode.ts'
 import type { OrchestratorSessionMode } from '../src/session-mode.ts'
+import {
+  ORCHESTRATION_COMMIT_RULES,
+  ORCHESTRATION_DIR_MODES,
+  withOrchestrationTokens,
+  writeOrchestratorConfig,
+} from '../src/config.ts'
+import type {
+  EffectiveOrchestratorConfig,
+  OrchestratorDirMode,
+} from '../src/config.ts'
 
 /**
  * writeModes plants raw text at the store path, creating the parent
@@ -26,6 +39,19 @@ function writeModes(text: string): void {
   const path = orchestratorSessionModePath()
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, text)
+}
+
+/**
+ * seedConfigMode persists one package-settings mode through the prompt
+ * store's own writer, so a resolver test's expected fallback differs from
+ * the all-defaults 'repo' answer.
+ */
+function seedConfigMode(mode: OrchestratorDirMode, override = ''): void {
+  writeOrchestratorConfig({
+    prompt: '',
+    orchestrationDirMode: mode,
+    orchestrationDirOverride: override,
+  })
 }
 
 /**
@@ -192,5 +218,94 @@ describe('session-mode holder and setter', () => {
     expect(Object.keys(modes)).toHaveLength(MAX_TRACKED_SESSION_MODES)
     expect(modes['chat-0']).toBe('temp')
     expect(modes['chat-1']).toBeUndefined()
+  })
+})
+
+describe('resolveOrchestratorSessionMode', () => {
+  it('answers the configured mode for a never-picked chat and an absent id', async () => {
+    seedConfigMode('override', '/seed/dir')
+    const store = await loadStore()
+    expect(store.resolveOrchestratorSessionMode('never-picked')).toBe('override')
+    expect(store.resolveOrchestratorSessionMode(undefined)).toBe('override')
+  })
+
+  it('answers the file default repo mode when no config file exists', async () => {
+    const store = await loadStore()
+    expect(store.resolveOrchestratorSessionMode('chat-a')).toBe('repo')
+    expect(store.resolveOrchestratorSessionMode(undefined)).toBe('repo')
+  })
+
+  it('lets one chat pick win while other chats keep the configured mode', async () => {
+    seedConfigMode('override', '/seed/dir')
+    const store = await loadStore()
+    store.setOrchestratorSessionMode('chat-a', 'temp')
+    expect(store.resolveOrchestratorSessionMode('chat-a')).toBe('temp')
+    expect(store.resolveOrchestratorSessionMode('chat-b')).toBe('override')
+    expect(store.resolveOrchestratorSessionMode(undefined)).toBe('override')
+  })
+
+  it('answers a stored none over the configured mode', async () => {
+    seedConfigMode('override')
+    const store = await loadStore()
+    store.setOrchestratorSessionMode('chat-a', 'none')
+    expect(store.resolveOrchestratorSessionMode('chat-a')).toBe(ORCHESTRATION_NONE)
+  })
+})
+
+describe('withOrchestratorSessionMode', () => {
+  // A holder-shaped view with a token-bearing prompt, a stored repo mode,
+  // and a planted override, so each fold answer names the chat mode. The
+  // token sits at the string end: repo expands to '.', and a trailing
+  // sentence period would read like part of the directory.
+  const config: EffectiveOrchestratorConfig = {
+    prompt: 'Write to {{orchestration-dir}}',
+    orchestrationDirMode: 'repo',
+    orchestrationDirOverride: '/custom/orchestration',
+    saved: true,
+  }
+
+  /** expand folds one chat mode into the view and resolves the dir token. */
+  function expand(mode: OrchestratorSessionMode, override = config.orchestrationDirOverride) {
+    return withOrchestrationTokens(
+      config.prompt,
+      withOrchestratorSessionMode({ ...config, orchestrationDirOverride: override }, mode),
+    )
+  }
+
+  it('expands {{orchestration-dir}} from the chat mode', () => {
+    expect(expand('repo')).toBe('Write to .')
+    expect(expand('temp')).toBe(`Write to ${tmpdir()}`)
+    expect(expand('override')).toBe('Write to /custom/orchestration')
+    // A blank Override falls back to the temp dir through the fold too.
+    expect(expand('override', '')).toBe(`Write to ${tmpdir()}`)
+  })
+
+  it('expands the commit rule from the chat mode too', () => {
+    const expandRule = (mode: OrchestratorSessionMode) =>
+      withOrchestrationTokens(
+        '{{orchestration-commit-rule}}',
+        withOrchestratorSessionMode(config, mode),
+      )
+    expect(expandRule('repo')).toBe(ORCHESTRATION_COMMIT_RULES['in-repo'])
+    expect(expandRule('temp')).toBe(ORCHESTRATION_COMMIT_RULES['outside-repo'])
+    expect(expandRule('override')).toBe(ORCHESTRATION_COMMIT_RULES['outside-repo'])
+  })
+
+  it('folds the mode in and keeps prompt and override untouched', () => {
+    for (const mode of ORCHESTRATION_SESSION_MODES) {
+      const view = withOrchestratorSessionMode(config, mode)
+      expect(view.prompt).toBe(config.prompt)
+      expect(view.orchestrationDirOverride).toBe('/custom/orchestration')
+      if (mode !== ORCHESTRATION_NONE) {
+        expect(view.orchestrationDirMode).toBe(mode)
+      }
+    }
+  })
+
+  it('keeps a well-formed view for none: the stored mode survives', () => {
+    const view = withOrchestratorSessionMode(config, ORCHESTRATION_NONE)
+    expect(view.orchestrationDirMode).toBe('repo')
+    expect(ORCHESTRATION_DIR_MODES).toContain(view.orchestrationDirMode)
+    expect(withOrchestrationTokens(config.prompt, view)).toBe('Write to .')
   })
 })

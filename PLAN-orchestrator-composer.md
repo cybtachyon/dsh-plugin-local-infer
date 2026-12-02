@@ -117,7 +117,7 @@ narrow-width rule, is recorded in full in
 ## Phase 1: Host (packages/orchestrator)
 
  - [x] [TASK-001-session-mode-file-store](docs/PLAN-orchestrator-composer-TASK-001-session-mode-file-store.md)
- - [ ] [TASK-002-session-mode-resolution](docs/PLAN-orchestrator-composer-TASK-002-session-mode-resolution.md)
+ - [x] [TASK-002-session-mode-resolution](docs/PLAN-orchestrator-composer-TASK-002-session-mode-resolution.md)
  - [ ] [TASK-003-prompt-scope-mode](docs/PLAN-orchestrator-composer-TASK-003-prompt-scope-mode.md)
  - [ ] [TASK-004-session-mode-routes](docs/PLAN-orchestrator-composer-TASK-004-session-mode-routes.md)
  - [ ] [TASK-005-refactor-host](docs/PLAN-orchestrator-composer-TASK-005-refactor-host.md)

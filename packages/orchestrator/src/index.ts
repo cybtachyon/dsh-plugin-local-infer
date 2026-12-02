@@ -49,7 +49,9 @@ export {
   ORCHESTRATION_NONE,
   ORCHESTRATION_SESSION_MODES,
   readOrchestratorSessionModes,
+  resolveOrchestratorSessionMode,
   setOrchestratorSessionMode,
+  withOrchestratorSessionMode,
 } from './session-mode.js'
 export type { OrchestratorSessionMode } from './session-mode.js'
 
