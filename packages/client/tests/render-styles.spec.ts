@@ -115,8 +115,8 @@ describe('the token vocabulary (render/00-global/tokens.ts)', () => {
     // The exact-string pins on the constant values themselves: an edit to a
     // chain fails here. Each chain leads with the family the installed theme
     // defines (so its light/dark pair renders) and nests the pre-family
-    // alias or literal a pre-family host still resolves, per the settled map
-    // in PLAN-token-families.md.
+    // alias or literal a pre-family host still resolves; the leads were
+    // measured against the installed dsh-client-ui-theme package lib.
     expect(TOKEN_ACCENT).toBe(
       'var(--dsw-alias-state-business-primary, var(--dsw-alias-accent, #0a84ff))',
     )
