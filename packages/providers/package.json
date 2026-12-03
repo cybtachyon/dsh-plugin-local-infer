@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-local-infer-providers",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Concrete providers for the dsh local-inference plugin: the ninfer, hyperqwen, llamacpp, and strata engine adapters, the NInfer VramModel, the built-in presets, the built-in guidelines, and the per-OS SystemDep install command data. Each registers itself with ctx.localInfer.",
   "keywords": [
     "dsh",
@@ -38,6 +38,6 @@
     "@deepseek-ai/cordis": ">=4.0.6-alpha.2"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.6-alpha.2"
+    "@deepseek-ai/cordis": "^4.2.0-alpha.2"
   }
 }

@@ -168,7 +168,7 @@ importers:
     dependencies:
       '@deepseek-ai/cordis':
         specifier: '>=4.0.6-alpha.2'
-        version: 4.0.6-alpha.2
+        version: 4.1.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -238,8 +238,8 @@ importers:
         version: link:../ui
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: '>=4.0.6-alpha.2'
-        version: 4.0.6-alpha.2
+        specifier: ^4.2.0-alpha.2
+        version: 4.2.0-alpha.2
 
   packages/client: {}
 
@@ -248,8 +248,8 @@ importers:
   packages/orchestrator:
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: ^4.0.6-alpha.2
-        version: 4.0.6-alpha.2
+        specifier: ^4.2.0-alpha.2
+        version: 4.2.0-alpha.2
 
   packages/providers:
     dependencies:
@@ -261,8 +261,8 @@ importers:
         version: link:../service
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: ^4.0.6-alpha.2
-        version: 4.0.6-alpha.2
+        specifier: ^4.2.0-alpha.2
+        version: 4.2.0-alpha.2
 
   packages/service:
     dependencies:
@@ -271,8 +271,8 @@ importers:
         version: link:../core
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: ^4.0.6-alpha.2
-        version: 4.0.6-alpha.2
+        specifier: ^4.2.0-alpha.2
+        version: 4.2.0-alpha.2
 
   packages/tool:
     dependencies:
@@ -284,8 +284,8 @@ importers:
         version: link:../service
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: ^4.0.6-alpha.2
-        version: 4.0.6-alpha.2
+        specifier: ^4.2.0-alpha.2
+        version: 4.2.0-alpha.2
 
   packages/ui:
     dependencies:
@@ -300,8 +300,8 @@ importers:
         version: link:../service
     devDependencies:
       '@deepseek-ai/cordis':
-        specifier: ^4.0.6-alpha.2
-        version: 4.0.6-alpha.2
+        specifier: ^4.2.0-alpha.2
+        version: 4.2.0-alpha.2
 
 packages:
 
@@ -430,20 +430,35 @@ packages:
     resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
     engines: {node: '>=20.19.0'}
 
-  '@deepseek-ai/cordis@4.0.6-alpha.2':
-    resolution: {integrity: sha512-/JVFMlHToFpIsoWPuTfQrv5wQ8hK021ZGRnovzHB9p1xhe+/y2wgidAf5BvsNZQDUF2GXEnhSm3RnAxYmteeYQ==}
+  '@deepseek-ai/cordis@4.1.0':
+    resolution: {integrity: sha512-CJrjNyBkKn1SfvBQUcgFYKFnLjS+uKrhdMsbHU60xabvi12d+xQ+IQSNlME5Z+B+4Zi6n4BDknKY94tEPeo47w==}
     hasBin: true
     peerDependencies:
-      '@deepseek-ai/cordis-plugin-include': ~1.0.11-alpha.2
-      '@deepseek-ai/cordis-plugin-loader': ~1.0.7-alpha.2
+      '@deepseek-ai/cordis-plugin-include': ~1.1.0
+      '@deepseek-ai/cordis-plugin-loader': ~1.1.0
     peerDependenciesMeta:
       '@deepseek-ai/cordis-plugin-include':
         optional: true
       '@deepseek-ai/cordis-plugin-loader':
         optional: true
 
-  '@deepseek-ai/cosmokit@1.8.7-alpha.2':
-    resolution: {integrity: sha512-cZQ1AhU/fxPkPnp0HAk7zbBGG0lnFUtlceACSDqWQ0a1RiTV1vcL2YRkHD5xCY026j/4Smgce1TuaCFZXhzt6A==}
+  '@deepseek-ai/cordis@4.2.0-alpha.2':
+    resolution: {integrity: sha512-lG/gjpWPa2zqtT29u2jdgnq4GkoMyDIlciG7uabo2oEgzSnLUCPPHBs97oGyUiB2jLfonLQEO2AqNJtAh0YOFg==}
+    hasBin: true
+    peerDependencies:
+      '@deepseek-ai/cordis-plugin-include': ~1.2.0-alpha.2
+      '@deepseek-ai/cordis-plugin-loader': ~1.2.0-alpha.2
+    peerDependenciesMeta:
+      '@deepseek-ai/cordis-plugin-include':
+        optional: true
+      '@deepseek-ai/cordis-plugin-loader':
+        optional: true
+
+  '@deepseek-ai/cosmokit@1.10.0-alpha.2':
+    resolution: {integrity: sha512-ijTy/TRrxTlbweBjBx/N9KkZrSOPYFdYsjvb5OkfgJtb8I8m8AZjcBiu9Mipqz392r2hhGFIjm+hgUfIbWCZCQ==}
+
+  '@deepseek-ai/cosmokit@1.9.0':
+    resolution: {integrity: sha512-5O1S53mZiJyZYcvxxD0Qv1EY7qFPSxbGyD8CbVK6gw7W9FvcXZj2YIX1ZkOqyQQ3Xt2rFkZDHJv0+V3Zmmp8CA==}
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -1796,12 +1811,19 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
-  '@deepseek-ai/cordis@4.0.6-alpha.2':
+  '@deepseek-ai/cordis@4.1.0':
     dependencies:
-      '@deepseek-ai/cosmokit': 1.8.7-alpha.2
+      '@deepseek-ai/cosmokit': 1.9.0
       '@standard-schema/spec': 1.1.0
 
-  '@deepseek-ai/cosmokit@1.8.7-alpha.2': {}
+  '@deepseek-ai/cordis@4.2.0-alpha.2':
+    dependencies:
+      '@deepseek-ai/cosmokit': 1.10.0-alpha.2
+      '@standard-schema/spec': 1.1.0
+
+  '@deepseek-ai/cosmokit@1.10.0-alpha.2': {}
+
+  '@deepseek-ai/cosmokit@1.9.0': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

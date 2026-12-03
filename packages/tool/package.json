@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-local-infer-tool",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Model-facing tools for the dsh local-inference plugin: local_infer_estimate, local_infer_launch, local_infer_status, and local_infer_register, each on its own timeout budget, plus the system-prompt section that tells the agent when to use them",
   "keywords": [
     "dsh",
@@ -36,6 +36,6 @@
     "@deepseek-ai/cordis": ">=4.0.6-alpha.2"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "^4.0.6-alpha.2"
+    "@deepseek-ai/cordis": "^4.2.0-alpha.2"
   }
 }
