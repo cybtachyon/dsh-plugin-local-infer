@@ -18,8 +18,9 @@
  * Custom Arguments rows (the `customArgs` config key): that key is a
  * card-owned field with no spec, the `modelDirectory` precedent, and the
  * serve command line is their home, where words argparse does not know go to
- * the engine as typed (`serve/config.py:59-72`); TASK-004 appends them in the
- * Basalt adapter, and a name the binary does not list fails the launch.
+ * the engine as typed (`serve/config.py:59-72`); the Basalt adapter appends
+ * them to the serve argv after the `--engine-bin` pair, and a name the
+ * binary does not list fails the launch.
  *
  * A spec declares no `defaultValue` when upstream's rule is "absent", "off
  * by leaving it out", or "the model's own": the renderer skips a spec whose

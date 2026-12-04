@@ -17,6 +17,7 @@ A DeepSeek Harness plugin that manages local inference engines:
 - Hyper-Qwen (vLLM)
 - Infernix
 - Strata
+- Basalt
 - ...with more coming soon.
 
 ![Plugin Screenshot](https://raw.githubusercontent.com/cybtachyon/dsh-plugin-local-infer/refs/heads/main/docs/screenshot-20261014.png)
@@ -99,8 +100,42 @@ The saved prompt and the directory setting persist together to `~/.dsh/local-inf
 | llama.cpp         | Yes           | Yes                | Specified, not verified until the binary is available.                       |
 | Infernix          | No            | Yes (cmake + CUDA) | C++/CUDA fork of NInfer tuned for Qwen models on a single RTX 50-series GPU. Local build only. |
 | Strata            | Yes           | No                 | Placeholder engine; its parameter surface is empty until the flag set lands. |
+| Basalt            | No            | Yes (cmake + CUDA) | Blackwell-only C++/CUDA engine for the `.basalt` packs (SM 120, SM 121 on Arm64). See [Basalt](#basalt). |
 
 Runtime requirements: Node `^24.22.3 || >=26.13.1`, pnpm 12.11.2 (pinned by `mise.toml`), and the `@deepseek-ai/cordis >= 4.0.6-alpha.2` peer dependency.
+
+### Basalt
+
+[Basalt](https://github.com/jesdga95/basalt) is a C++/CUDA engine that serves `.basalt` model packs. One pack is one file: the weights, tokenizer, chat template, drafter, and vision projector all ride inside it, and the plugin downloads exactly one file per model. Upstream's platforms are Linux x64, Windows x64, and Arm64 hosts with the integrated Blackwell GPU (Linux on the DGX Spark, Windows on Arm on the RTX Spark laptops); there is no Apple route, so macOS gets no Basalt support. The engine is Blackwell-only: it needs an NVIDIA GPU with compute capability SM 120 (x86-64 machines) or SM 121 (the Arm64 integrated GPU, such as the DGX Spark's), and the card's hardware check errors on any other GPU before the engine is asked to start.
+
+**Models.** The Model dropdown offers the ten published `.basalt` packs, each downloaded from its Hugging Face repo:
+
+| Model              | Pack repo (Hugging Face)                      | Pack file |
+| ------------------ | --------------------------------------------- | -------------------------------------------------- |
+| Qwen3.8-Flash-Next | `jesdga/Qwen3.8-Flash-Next-Basalt`            | `Qwen3.8-FN-NVFP4-DQ6_K.basalt`                    |
+| DeepSeek-V4.1-Flash| `jesdga/DeepSeek-V4.1-Flash-1017-Basalt`      | `DeepSeek-V4.1-Flash-1017-UD-IQ1_M.basalt`         |
+| Qwen3.8-27B        | `jesdga/Qwen3.8-27B-Basalt`                   | `Qwen3.8-27B-QUASAR-NVFP4.basalt`                  |
+| Qwen3.6-35B-A3B    | `jesdga/Qwen3.6-35B-A3B-Basalt`               | `Qwen3.6-35B-A3B-NVFP4.basalt`                     |
+| Hy4-flash          | `jesdga/Hy4-flash-Basalt`                     | `Hy4-flash-NVFP4.basalt`                           |
+| Inkling-2-Mini     | `jesdga/Inkling-2-Mini-Basalt`                | `Inkling-2-Mini-NVFP4-MX8.basalt`                  |
+| ERNIE-5.5-Flash    | `florian862-art/ERNIE-5.5-Flash-Preview-Basalt` | `ERNIE-5.5-Flash-Preview-MXFP4.basalt`           |
+| Gemma 4 26B A4B    | `jesdga/Gemma-4-Basalt`                       | `Gemma-4-26B-A4B-it-NVFP4-F8.basalt`              |
+| Gemma 4 31B        | `jesdga/Gemma-4-Basalt`                       | `Gemma-4-31B-it-NVFP4-F8.basalt`                  |
+| Gemma 4 12B        | `jesdga/Gemma-4-Basalt`                       | `Gemma-4-12B-it-F8.basalt`                        |
+
+The drafter is a section inside the same `.basalt` file (MTP, DSpark, DFlash, DFly2, or the Gemma 4 assistant drafter), so there is no separate drafter download; the card's **Speculation** field is the only drafter control, and each pack carries its own default window.
+
+**GLM-5.3-Flash.** The engine also compiles the GLM-5.3-Flash architecture (`glm5next`), but upstream publishes no `.basalt` pack for it, so it has no dropdown row. Convert one from Unsloth's GGUF shards with upstream's `tools/convert/convert.py`, then point the card's **Model path** field at the resulting file; it serves under the file's basename.
+
+**Video input.** The card's **Video input** toggle lets a message name a video. Upstream has no video switch: video rides vision plus FFmpeg, and the toggle adds the **Video token budget** (`video-max-tokens`, default 8192) to the model entry when it is on and keeps the key out when it is off. A working video run needs vision on, the FFmpeg runtime libraries (release 6 to 9; Basalt links and ships no FFmpeg code of its own), and a model that reads video: Qwen3.8-Flash-Next, Qwen3.8-27B, and Qwen3.6-35B-A3B. Upstream's `running.md` names only the first two; the plugin follows the machine-readable `docs/models/models.json` on the third, per the `docs/basalt-api-gap.md` section 12 ruling. On Linux the dependencies panel installs the distribution's runtime packages (the apt block pins the Ubuntu 26.04 generation; older releases need the line edited to their package names). On Windows the panel's row is probe-only: no winget package provably places the DLLs where the engine loads them, so you unpack a shared FFmpeg build (from gyan.dev or BtbN) beside `basalt.exe` or into a directory on `PATH`.
+
+**Build.** The build steps pass upstream's required configure option; a configure without it stops:
+
+```
+cmake -S <checkout> -B <checkout>/build -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all && cmake --build <checkout>/build -j
+```
+
+On Windows the same configure runs inside the MSVC developer shell with the Ninja generator (the shipped step calls `vcvars64.bat`). `all` builds every model architecture, the safe default: a build that leaves a model out refuses that pack's file at load. It is also the slowest build, and DeepSeek-V4.1-Flash is most of its time. When the machine will only run some of the packs, edit the card's build command to name those architecture ids instead, quoting the semicolon list (for example `-DBASALT_MODELS="qwen4exp;gemma4"`). The ids: `qwen4exp` Qwen3.8-Flash-Next, `deepseek41` DeepSeek-V4.1-Flash, `qwen35` Qwen3.8-27B, `qwen35moe` Qwen3.6-35B-A3B, `hy4flash` Hy4-flash, `inkling2` Inkling-2-Mini, `ernie55` ERNIE-5.5-Flash, `gemma4` all three Gemma 4 sizes, and `glm5next` GLM-5.3-Flash.
 
 ## Hardware guide
 

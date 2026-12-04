@@ -18,8 +18,9 @@
  * Custom Arguments rows (the `customArgs` config key): that key is a
  * card-owned field with no spec, the `modelDirectory` precedent, and the
  * serve command line is their home, where words argparse does not know go to
- * the engine as typed (`serve/config.py:59-72`); TASK-004 appends them in the
- * Basalt adapter, and a name the binary does not list fails the launch.
+ * the engine as typed (`serve/config.py:59-72`); the Basalt adapter appends
+ * them to the serve argv after the `--engine-bin` pair, and a name the
+ * binary does not list fails the launch.
  *
  * A spec declares no `defaultValue` when upstream's rule is "absent", "off
  * by leaving it out", or "the model's own": the renderer skips a spec whose
@@ -713,9 +714,11 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     // unexpected key in a model entry stops the start
     // (serve/config.py:204-235). Upstream gates video on vision plus FFmpeg
     // presence; the Q3 decision gives the card an explicit switch, and the
-    // adapter's envelope render turns the value into the presence or absence
-    // of `video-max-tokens` (TASK-004 owns that gate, because the spec
-    // renderer cannot express "absent while a sibling switch is off").
+    // adapter's envelope seal applies it: the sealed entry keeps
+    // `video-max-tokens` only when this switch is on and the resolved
+    // model's facts row lists video (a row-less custom artifact passes
+    // through), because the spec renderer cannot express "absent while a
+    // sibling switch is off".
     deploy: [],
   },
   {
@@ -727,8 +730,10 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     defaultValue: 8192,
     group: 'Vision',
     // docs/configuration/index.md#vision:189, validator serve/config.py:596-604.
-    // The default matches upstream's 8192, so the rendered value is the
-    // engine's own until the video switch gates the key (TASK-004).
+    // The default matches upstream's 8192. The adapter's envelope seal
+    // renders this key into the entry only when the `video` switch is on
+    // and the resolved facts row lists video; off or unsupported runs
+    // omit the key and the engine's own 8192 stays in force.
     deploy: { target: 'config', block: 'models[]', key: 'video-max-tokens' },
   },
   {

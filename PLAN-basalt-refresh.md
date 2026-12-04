@@ -98,7 +98,7 @@ Answers are written here as they arrive; task files carry the same decisions.
 ### Phase 4 - Verification and docs
 
  - [x] [TASK-009-tests-green](docs/PLAN-basalt-refresh-TASK-009-tests-green.md)
- - [ ] [TASK-010-docs-readme](docs/PLAN-basalt-refresh-TASK-010-docs-readme.md)
+ - [x] [TASK-010-docs-readme](docs/PLAN-basalt-refresh-TASK-010-docs-readme.md)
  - [ ] [TASK-011-live-validation](docs/PLAN-basalt-refresh-TASK-011-live-validation.md)
 
 ## Task dependencies
@@ -663,3 +663,63 @@ Notes for the parent:
 2. The TASK-009 file carried no completion checkbox; the TASK-008
    precedent line `- [x] Task completed (2026-12-03).` was added to it
    under a Findings heading, and the Phase 4 index row was flipped.
+
+### TASK-010 docs-readme (2026-12-03)
+
+Deliverable: the README's Basalt content and the `basalt.ts` comment
+touch-ups. No behavior, data value, adapter, OS profile, dep, default, VRAM,
+preset, or guideline file changed; the clone was only read.
+
+- The README carried zero Basalt mentions (engine bullet, Engines table, and
+  prose all lacked it), so the refresh created the sections rather than
+  editing them: the `Basalt` engine bullet, an Engines table row (the adapter
+  reads `supports = { docker: false, local: true }`), and a `### Basalt`
+  subsection under Supported Platforms carrying: the ten published `.basalt`
+  artifacts with pack repo and pack file (the `BASALT_MODEL_FACTS` repo/file
+  columns, gap section 11); the Q5 GLM-5.3-Flash note (engine architecture
+  `glm5next` compiled, no published pack, convert with upstream
+  `tools/convert/convert.py` and pick the file through the Model path, which
+  serves it under the basename fallback); the video toggle semantics (vision
+  on plus FFmpeg 6 to 9 plus a video-capable model, the `video-max-tokens`
+  render gate with the engine's 8192 default, Linux distro runtime packages
+  auto-install, Windows row probe-only with the beside-`basalt.exe`-or-PATH
+  manual step); the drafter note (every drafter is a section inside the one
+  `.basalt` file, no separate download); and the build commands with the
+  required `-DBASALT_MODELS=all` plus the narrowing id list and the
+  DeepSeek-build-cost note. Hardware: SM 120 x86-64, SM 121 Arm64 (DGX
+  Spark), Linux x64/Arm64 and Windows x64, no Apple route, per
+  `docs/platforms.md:1-4`.
+- Video model set: the shipped facts rows list `video` for Qwen3.8-Flash-Next,
+  Qwen3.8-27B, and Qwen3.6-35B-A3B. Gap section 12 settles upstream's own
+  disagreement (running.md names two, models.json three) in models.json's
+  favor, which is what the code ships; the README states the three and cites
+  the ruling.
+- `packages/orchestrator/prompt.md` (package root, not `src/`): grep for
+  basalt and for every model family names nothing; the file is the generic
+  orchestration prompt. No contradicting statements, no change.
+- `basalt.ts` comments: the module header's customArgs line, the `video`
+  spec's gate comment, and the `videoMaxTokens` comment are present tense
+  describing the shipped `basaltConfigContent` seal and the argv merge
+  (TASK-004-era future tense retired). No data value moved; the four `lib`
+  artifacts re-emitted (the module JSDoc rides `basalt.d.ts`).
+
+Discovered, for the parent (no fix landed here):
+
+1. Upstream `docs/building.md:23-32` lists eight `-DBASALT_MODELS` ids and
+   misses `gemma4`; `cmake/models.cmake:6` (`BASALT_BUILTIN_MODELS`) lists
+   nine and the facts table's `buildId` column includes `gemma4`. The README
+   names the nine (source truth); `basaltLinux.ts`/`basaltWindows.ts`
+   headers still mirror the stale eight.
+2. The `video` spec's `description` string names only two video models where
+   the facts table and `modelInput` serve three; user-facing copy, not a
+   comment, so it stayed.
+3. `docs/zh/README.md` was out of scope and now lacks the Basalt section.
+
+Gates, all at one HEAD with only the six intended files dirty (README,
+`basalt.ts`, its four `lib` artifacts): `pnpm build` (verify-emit 788
+artifacts, tree stable after the force, no phantom churn), `npx vitest run
+packages/bundle packages/providers packages/ui packages/client` 67 files
+1399 passed, `pnpm test` 104 files 2089 passed, `pnpm typecheck` and `pnpm
+lint` clean, `prek run --files` clean on the staged set. No test pins README
+bytes (the `spells the README CMake commands` test asserts the profile
+constants, which the shipped commands still match).
