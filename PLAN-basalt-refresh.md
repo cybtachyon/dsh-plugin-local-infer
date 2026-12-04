@@ -83,7 +83,7 @@ Answers are written here as they arrive; task files carry the same decisions.
 
 ### Phase 2 - API capture
 
- - [ ] [TASK-002-api-gap-analysis](docs/PLAN-basalt-refresh-TASK-002-api-gap-analysis.md)
+ - [x] [TASK-002-api-gap-analysis](docs/PLAN-basalt-refresh-TASK-002-api-gap-analysis.md)
 
 ### Phase 3 - Implementation
 
@@ -141,3 +141,58 @@ argument: --list-flags`). The new source implements it in
 `src/program/cli/startup.cpp`, and no file under `docs/` mentions it. The
 clone is never built by these tasks, so the flag-name cross-check needs
 either a user-run rebuild or a source-level read of `startup.cpp`.
+
+### TASK-002 api-gap-analysis (2026-12-03)
+
+Deliverable: `docs/basalt-api-gap.md`, analysis only. No file under `packages/` was
+touched, no plugin source edited, the clone was never built, and `bin/basalt` was never
+run.
+
+Truth method, per the guidelines:
+
+- Doc rows are cited `docs/<file>#<section>:<line>` at `d7c2f0c9` (working tree, which
+  matches `git show d7c2f0c9:docs/...`).
+- Engine-flag spelling was cross-checked at source level: `--list-flags` is generated from
+  the flag literals in `src/program/cli`, `src/program/generate`, `src/program/serve`,
+  `src/model`, and `src/models/*` (`cmake/engine_flags.cmake:9-25`), printed by
+  `src/program/cli/startup.cpp:112-118`, and consumed by the server
+  (`serve/config.py:32-43`). Server options and block rules come from `serve/config.py`
+  (`build_parser` 607-765, `ENTRY_OPTIONS` and `MODEL_OPTIONS` 24-28, `load_config_file`
+  185-245). `docs/` does not name `--list-flags`, confirming TASK-001's note.
+- Published pack names were read from the Hugging Face metadata listings
+  (`/api/models/<repo>/tree/main`, 2026-12-03); nothing was downloaded.
+
+Capture roll-up: the settings tables of `docs/configuration/index.md` name 108 keys across
+95 rows, and every one carries a verdict. 13 are the existing specs (7 needing a change:
+`gpu`, `parallel`, `maxContext`, `kv`, `vram-reserve-mib`, `spec`, `vision`; 6 confirmed),
+35 are new Q2 fields (A 3, B core 3, H 3, J 9, L 9, N 4, O 4), leaving 60 deferred to
+customArgs; the plugin adds the `video` boolean, and `customArgs` is its own spec; the
+diagnostics page is never, and `api-key` stays CLI-only.
+
+Model facts for TASK-007: 11 rows carrying build id, `maxContext`, input types, per-model
+`kv` sets with defaults, slot and card notes, pack repo, and the published `.basalt` names
+with sizes. Exemplified names are flagged so they are not copied (`Gemma-4-26B-A4B-it.basalt`
+and `-31B-it.basalt`, `DeepSeek-V4.1-Flash-1017-UD-Q2_K_XL.basalt`, the GLM conversions,
+`Hy4-flash-Q4_K_M-test.basalt`, `Qwen3.8-27B-QUASAR-NVFP4-UBTree.basalt`);
+`Inkling-2-Mini-NVFP4-DQ8.basalt` is named loadable but is not in the repo. Every drafter,
+DSpark included, is a section inside the one `.basalt` file (`docs/model-file.md:3`,
+`docs/basalt-file-changelog.md:38`), so no separate drafter artifact exists to download.
+
+Upstream disagreements flagged in the gap file section 12: Flash-Next KV-pool versus
+fixed-slot (`docs/running.md:12-13` and its guide against
+`docs/configuration/index.md#slots:154-155`); which models read video
+(`docs/running.md:243` against `docs/models/models.json:6`); the per-model `kv` table
+coverage; DeepSeek `gpu-mode split` (`docs/models/index.md:20` against
+`docs/configuration/gpus.md#modes:44` and `docs/changelog/index.md:8`); and the Qwen3.8-27B
+native versus rope-extended context ceiling.
+
+Gate hazard for later tasks: the server at `d7c2f0c9` refuses a binary that predates
+`--list-flags` (`serve/config.py:32-43`), so a launch against the existing 2026-11-08
+engine build fails before the model loads; the rebuild stays in TASK-011.
+
+Ten pre-existing plugin issues are listed in the gap file section 13. Headlines: the `gpu`
+field still suggests `auto` (an error since 0.5.7), `guidelines.ts` and the `gpu` parameter
+check disagree about sm_121, `spec` is pinned to 8 over the documented DeepSeek default of
+6, the DeepSeek VRAM row prices `fp16` where upstream defaults to `fp8`, and
+`SYSTEM_DEPS.ffmpeg` has no `winget` route and probes the CLI rather than the runtime
+libraries.
