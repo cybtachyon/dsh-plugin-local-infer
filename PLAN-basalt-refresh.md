@@ -18,8 +18,13 @@ attribution) apply verbatim and are not repeated here.
   `docs/configuration/index.md`, `docs/running.md`, `docs/platforms.md`, or
   `docs/building.md` at the updated clone commit. The doc row is the truth.
 - Engine-flag names are cross-checked against the updated checkout's
-  `basalt --list-flags` output (added upstream after the plugin snapshot);
-  that command touches no CUDA and is safe to run here.
+  source at the clone commit: `src/program/cli/startup.cpp` implements the
+  long-flag parsing (TASK-001 found the stale `bin/basalt` predates
+  `--list-flags`, and these tasks never build the clone). The rebuilt
+  binary's `basalt --list-flags` output is a confirmation step inside
+  TASK-011, not a Phase 2 gate.
+- The clone HEAD is `d7c2f0c9`, 376 commits past tag `v0.6.2`; version
+  claims cite the SHA and expect post-release drift.
 - The plugin's config renderer keys must match the upstream spelling the
   config parser matches (lowercase, `_` to `-`).
 - No plugin test spawns the real `basalt` binary; live-engine confirmation
