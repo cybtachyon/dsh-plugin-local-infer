@@ -16,17 +16,23 @@
  */
 import type { SystemDep } from 'dsh-plugin-local-infer/core';
 /**
- * The Python packages the Basalt serve/ server imports (numpy, jinja2,
- * regex, pyyaml, tqdm, pillow, psutil). The C++ basalt binary launches the
- * Python server, which fails at import when a module is missing, so the
- * launch reads as a 120-attempt health-poll timeout. The serve CLI resolves
- * its python as <src_dir>/.venv/bin/python if present, else the system
- * python3 (python_interpreter in src/platform/system.cpp), so the probe and
- * install target the system python the CLI falls back to. The probe imports
- * the modules the server needs; the install pulls them through pip. The
- * install bootstraps pip through the package manager (python3-pip on
- * apt/dnf, python-pip on pacman) first, because the system python3 may lack
- * the pip module (Arch without python-pip).
+ * The Python packages the Basalt serve/ server needs (requirements.txt at
+ * d7c2f0c9: numpy, jinja2, markupsafe, regex, pyyaml, tqdm, pillow, pypdf,
+ * psutil). The C++ basalt binary launches the Python server, which fails at
+ * import when a module is missing, so the launch reads as a 120-attempt
+ * health-poll timeout. The serve CLI resolves its python as
+ * <src_dir>/.venv/bin/python if present, else the system python3
+ * (python_interpreter in src/platform/system.cpp), so the probe and install
+ * target the system python the CLI falls back to. The probe imports the
+ * modules the server imports at start; the install pulls them all through
+ * pip. pypdf (requirements.txt:11, pypdf==7.0.1) stays out of the probe: the
+ * server imports it lazily inside the PDF reader (serve/api/documents.py:251
+ * -257) and answers "pypdf is missing" only when a request names a PDF, so
+ * its absence never stops a start; it serves document input
+ * (docs/configuration/documents.md) alone. The install bootstraps pip
+ * through the package manager (python3-pip on apt/dnf, python-pip on pacman)
+ * first, because the system python3 may lack the pip module (Arch without
+ * python-pip).
  */
 export declare const BASALT_PYTHON: SystemDep;
 //# sourceMappingURL=basaltPython.d.ts.map

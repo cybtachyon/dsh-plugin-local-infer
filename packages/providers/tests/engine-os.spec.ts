@@ -149,9 +149,14 @@ describe('engine OS local toolchain declarations', () => {
     expect(depIds(NINFER_LINUX.deps).slice(0, toolchain.length)).toEqual(toolchain)
     expect(depIds(INFERNIX_LINUX.deps).slice(0, toolchain.length)).toEqual(toolchain)
     expect(depIds(LLAMACPP_LINUX.deps).slice(0, toolchain.length)).toEqual(toolchain)
-    for (const profile of [NINFER_LINUX, INFERNIX_LINUX, LLAMACPP_LINUX, BASALT_LINUX]) {
+    for (const profile of [NINFER_LINUX, INFERNIX_LINUX, LLAMACPP_LINUX]) {
       expect(depIds(profile.deps).at(-1)).toBe('git')
     }
+    // Basalt names git for the clone too, but its list ends with the
+    // engine-owned basalt-ffmpeg video runtime, which always rides the
+    // profile (Q3 ruling: dep plans take no config input).
+    expect(depIds(BASALT_LINUX.deps)).toContain('git')
+    expect(depIds(BASALT_LINUX.deps).at(-1)).toBe('basalt-ffmpeg')
   })
 
   it('declares the MSVC compiler on the Windows cmake routes', () => {

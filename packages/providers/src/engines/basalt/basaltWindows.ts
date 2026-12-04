@@ -17,7 +17,11 @@
  * `qwen35`, `qwen35moe`, `hy4flash`, `inkling2`, `ernie55`, `glm5next`
  * (`building.md:23-32`), the documented way to cut build time.
  *
- * Build requires compiler 19.50 or newer.
+ * Upstream documents the Windows toolchain floor as MSVC 19.44 (Visual Studio
+ * 2022), CMake 3.24+, and Ninja (`docs/platforms.md#platforms:14`, and the
+ * Developer-prompt route at `#building-on-windows:92-98` at d7c2f0c9). The
+ * vcvars64.bat path below is this machine's Visual Studio 18 Community
+ * install, a newer generation than the documented floor.
  *
  * One build carries one CPU architecture and one compute capability
  * (`docs/arm64.md:4-5`). Windows on Arm (the RTX Spark laptops' N1X, sm_121)
@@ -31,12 +35,15 @@
  * The Windows toolchain is the winget route: CMake, Ninja (the -G Ninja
  * generator), the Visual Studio C++ workload (the MSVC C++20 compiler), the
  * CUDA 13 toolkit (Blackwell-only), the serve/ server's pip requirements in
- * the system Python, and the hf CLI to download the model.
+ * the system Python, the hf CLI to download the model, and the FFmpeg shared
+ * libraries for video input (basaltFfmpeg.ts; on Windows a shared build goes
+ * beside basalt.exe or on PATH, the dep's winget row is probe-only).
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltWindows
  */
 
 import type { EngineOsProfile } from '../engineOs.ts'
 import { SYSTEM_DEPS } from '../../systemDeps.ts'
+import { BASALT_FFMPEG } from './basaltFfmpeg.ts'
 import { BASALT_PYTHON } from './basaltPython.ts'
 
 export const BASALT_WINDOWS: EngineOsProfile = {
@@ -66,5 +73,11 @@ export const BASALT_WINDOWS: EngineOsProfile = {
     BASALT_PYTHON,
     SYSTEM_DEPS.hfCli,
     SYSTEM_DEPS.git,
+    // The FFmpeg runtime libraries video input loads at run time. Required
+    // only for video input; the card's `video` toggle gates only the config
+    // rendering, and dep plans take no config input, so the dep always rides
+    // the profile (Q3 ruling). Upstream wants the DLLs beside basalt.exe or
+    // on PATH; the dep's winget row is probe-only, see basaltFfmpeg.ts.
+    BASALT_FFMPEG,
   ],
 }

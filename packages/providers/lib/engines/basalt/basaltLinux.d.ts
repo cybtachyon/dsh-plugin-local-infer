@@ -29,7 +29,8 @@
  * no CPU-architecture concept, so the profile adds no architecture flag; a
  * host that needs one edits the card's build command. The serve/ server's pip
  * requirements install into the system Python, and the hf CLI downloads the
- * .basalt model artifact.
+ * .basalt model artifact. FFmpeg's shared libraries ride the profile for
+ * video input (basaltFfmpeg.ts).
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltLinux
  */
 import type { EngineOsProfile } from '../engineOs.ts';

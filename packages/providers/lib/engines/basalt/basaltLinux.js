@@ -29,10 +29,12 @@
  * no CPU-architecture concept, so the profile adds no architecture flag; a
  * host that needs one edits the card's build command. The serve/ server's pip
  * requirements install into the system Python, and the hf CLI downloads the
- * .basalt model artifact.
+ * .basalt model artifact. FFmpeg's shared libraries ride the profile for
+ * video input (basaltFfmpeg.ts).
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltLinux
  */
 import { SYSTEM_DEPS } from "../../systemDeps.js";
+import { BASALT_FFMPEG } from "./basaltFfmpeg.js";
 import { BASALT_PYTHON } from "./basaltPython.js";
 export const BASALT_LINUX = {
     buildSteps: [
@@ -59,6 +61,11 @@ export const BASALT_LINUX = {
         BASALT_PYTHON,
         SYSTEM_DEPS.hfCli,
         SYSTEM_DEPS.git,
+        // The FFmpeg runtime libraries video input loads at run time. Required
+        // only for video input; the card's `video` toggle gates only the config
+        // rendering, and dep plans take no config input, so the dep always rides
+        // the profile (Q3 ruling).
+        BASALT_FFMPEG,
     ],
 };
 //# sourceMappingURL=basaltLinux.js.map

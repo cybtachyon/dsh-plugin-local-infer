@@ -91,8 +91,8 @@ Answers are written here as they arrive; task files carry the same decisions.
  - [x] [TASK-003-parameters-surface](docs/PLAN-basalt-refresh-TASK-003-parameters-surface.md)
  - [ ] [TASK-004-adapter-video](docs/PLAN-basalt-refresh-TASK-004-adapter-video.md)
  - [x] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
- - [ ] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
- - [ ] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
+ - [x] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
+  - [ ] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
  - [ ] [TASK-008-refactor-engine-pass](docs/PLAN-basalt-refresh-TASK-008-refactor-engine-pass.md)
 
 ### Phase 4 - Verification and docs
@@ -463,8 +463,37 @@ Notes for the parent:
    forced; a per-model list keyed on the card's selected packs would be the
    alternative, and it needs a build-per-pack model that no plugin concept
    exists for.
-3. The Windows build-tool floors in the gap's build-profiles section (Ninja,
-   MSVC 19.50, CMake 3.24) and the stale-binary rebuild note from the same gap
-   row were not in this task's scope and stay where they are: the dep declarations
-   are unchanged (`SYSTEM_DEPS.cmake`, `.ninja`, `.visualStudio`, `.cudaToolkit`),
-   and the stale-binary acceptance is TASK-011's.
+ 3. The Windows build-tool floors in the gap's build-profiles section (Ninja,
+    MSVC 19.50, CMake 3.24) and the stale-binary rebuild note from the same gap
+    row were not in this task's scope and stay where they are: the dep declarations
+    are unchanged (`SYSTEM_DEPS.cmake`, `.ninja`, `.visualStudio`, `.cudaToolkit`),
+    and the stale-binary acceptance is TASK-011's.
+
+ ### TASK-006 deps-ffmpeg (2026-12-03)
+
+ Deliverable: `pypdf` in the five `BASALT_PYTHON` pip lists (requirements.txt
+ at `d7c2f0c9`), the Python 3.10 floor and the winget-host `python`
+ interpreter in its probe, the new engine-owned `basalt-ffmpeg` dep in
+ `packages/providers/src/engines/basalt/basaltFfmpeg.ts` (four-library
+ ctypes probe per `docs/platforms.md#ffmpeg-for-video:71-76`; apt pinned to
+ the Ubuntu 26.04 FFmpeg 8 runtime set with the drift tradeoff commented;
+ dnf `ffmpeg-libs`, pacman and brew as named, winget probe-only because no
+ package provably satisfies the beside-basalt.exe-or-PATH rule), and the
+ cited MSVC 19.44 / VS 2022 + CMake 3.24+ floor replacing the uncited 19.50
+ claim in the `basaltWindows.ts` header. `BASALT_FFMPEG` rides the end of
+ `BASALT_LINUX` (macOS inherits) and `BASALT_WINDOWS` deps per the Q3
+ ruling; `engineDepPlan('basalt')` derived it with no `deps.ts` edit,
+ asserted in `deps.spec.ts` alongside `basalt.spec.ts`.
+
+ Probe limits recorded in the module doc: the Windows probe sees only
+ PATH-reachable DLLs (a beside-`basalt.exe` placement reads missing), the
+ release-9 suffix row is extrapolated from the doc's `avformat-63.dll`, and
+ NVDEC presence is not modelled. `SYSTEM_DEPS.ffmpeg` (the shared
+ CLI-probing, -dev-installing dep for the linking engines) is unchanged;
+ gap issue 6 stays open for those consumers. One pinned premise updated:
+ `engine-os.spec.ts` read `git` as the last Linux dep for Basalt.
+
+ Gates: `pnpm build` (verify-emit 788 artifacts), providers 473 passed,
+ full suite 2080 passed, `pnpm typecheck`, `pnpm typecheck:tests`, and
+ `pnpm lint` clean; the new assertions were seen red (7 failures) with the
+ profile wiring reverted.

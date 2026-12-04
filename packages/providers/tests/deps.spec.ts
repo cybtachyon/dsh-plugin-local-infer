@@ -4,6 +4,7 @@ import { renderInstallString } from 'dsh-plugin-local-infer/core'
 import type { EngineDepPlan, HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core'
 import LocalInfer from 'dsh-plugin-local-infer/service'
 import { ENGINE_DEP_PLANS, SYSTEM_DEPS, engineModeDeps } from '../src/deps.ts'
+import { BASALT_FFMPEG } from '../src/engines/basalt/basaltFfmpeg.ts'
 import { BASALT_PYTHON } from '../src/engines/basalt/basaltPython.ts'
 
 // ENGINE_DEP_PLANS is keyed by loose string, so noUncheckedIndexedAccess makes
@@ -84,11 +85,13 @@ describe('SystemDep install data', () => {
     // environment-specific; the assertion is that it degrades to a boolean
     // (the checkDeps contract) instead of throwing.
     expect(typeof (await dep.detect!(APT))).toBe('boolean')
-    const install = 'python3 -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'
+    // pypdf (requirements.txt at d7c2f0c9) rides the list for PDF document
+    // input; the server imports it lazily, so the probe omits it.
+    const install = 'python3 -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow pypdf psutil'
     // PEP 668: on Arch / CachyOS, Debian 12+, and Ubuntu 23.04+ the system
     // python3 is externally managed, so the Linux pip install passes
     // --break-system-packages.
-    const installBreak = 'python3 -m pip install --break-system-packages numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil'
+    const installBreak = 'python3 -m pip install --break-system-packages numpy jinja2 markupsafe regex pyyaml tqdm pillow pypdf psutil'
     // The Linux managers bootstrap pip through their python-pip package first,
     // because the system python3 may lack the pip module (Arch without
     // python-pip).
@@ -106,8 +109,70 @@ describe('SystemDep install data', () => {
     // The winget host uses the python alias, not python3, because the Windows
     // interpreter is named python.
     expect(dep.install.winget?.commands).toEqual([
-      'python -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil',
+      'python -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow pypdf psutil',
     ])
+  })
+
+  it('probes the FFmpeg runtime libraries Basalt loads for video, not the CLI', async () => {
+    // Video input loads libavformat, libavcodec, libavutil and libswscale at
+    // run time (docs/platforms.md#ffmpeg-for-video:71-72 at d7c2f0c9), so the
+    // probe asks the host interpreter to load the four through ctypes:
+    // find_library plus dlopen on python3, CDLL over the release-suffixed DLL
+    // names on python. The install blocks name the distribution's runtime
+    // packages, never the ffmpeg CLI or the -dev headers Basalt does not
+    // link; the ffmpeg -version probe of SYSTEM_DEPS.ffmpeg stays wrong for
+    // this contract (gap file section 13 issue 6).
+    const dep = BASALT_FFMPEG
+    expect(dep.id).toBe('basalt-ffmpeg')
+    expect(dep.requiresSudo).toBe(true)
+    // The probes shell out to the host interpreter, so the answers are
+    // environment-specific; both routes must degrade to a boolean.
+    expect(typeof (await dep.detect!(APT))).toBe('boolean')
+    const WINDOWS: HardwareProfile = {
+      os: 'windows',
+      cpuThreads: 8,
+      dockerAvailable: true,
+      wsl2: false,
+      packageManager: 'winget',
+    }
+    expect(typeof (await dep.detect!(WINDOWS))).toBe('boolean')
+    // The apt set is the Ubuntu 26.04 (FFmpeg 8) generation; the versioned
+    // names drift with the distro release and apt takes no alternatives
+    // syntax, so the command names one release's set (the doc names
+    // libavformat62 and the libavformat60 set on 24.04, :72-73).
+    expect(dep.install.apt?.commands).toEqual([
+      'sudo apt-get install -y libavformat62 libavcodec62 libavutil60 libswscale9',
+    ])
+    expect(dep.install.dnf?.commands).toEqual(['sudo dnf install -y ffmpeg-libs'])
+    expect(dep.install.pacman?.commands).toEqual(['sudo pacman -S --noconfirm ffmpeg'])
+    expect(dep.install.brew?.commands).toEqual(['brew install ffmpeg'])
+    // Probe-only on winget: upstream wants shared DLLs beside basalt.exe or
+    // in a PATH directory (gyan.dev or BtbN, :73-74) and no winget package
+    // provably places them there, so no command is invented. The empty list
+    // renders the by-hand note, and the purpose names the manual step.
+    expect(dep.install.winget?.commands).toEqual([])
+    expect(dep.purpose).toContain('beside basalt.exe or on PATH')
+    const block = renderInstallString([dep], WINDOWS)
+    expect(block).toContain('# no winget install commands for basalt-ffmpeg; install it by hand')
+    expect(block).toContain('provides the FFmpeg shared libraries')
+  })
+
+  it('renders the Basalt Linux FFmpeg apt block from the engine plan', () => {
+    const block = renderInstallString(depPlan('basalt').local?.linux ?? [], APT)
+    expect(block).toContain('sudo apt-get install -y libavformat62 libavcodec62 libavutil60 libswscale9')
+  })
+
+  it('renders the Basalt Windows FFmpeg winget block as the by-hand note', () => {
+    const WINDOWS: HardwareProfile = {
+      os: 'windows',
+      cpuThreads: 8,
+      dockerAvailable: true,
+      wsl2: false,
+      packageManager: 'winget',
+    }
+    const block = renderInstallString(depPlan('basalt').local?.windows ?? [], WINDOWS)
+    expect(block).toContain('winget install Kitware.CMake')
+    expect(block).toContain('# no winget install commands for basalt-ffmpeg; install it by hand')
   })
 
   it('carries the winget toolchain blocks the Windows NInfer build needs', () => {
@@ -254,6 +319,28 @@ describe('engine dep plans', () => {
     // both OS profiles instead of a missing key.
     expect(depPlan('infernix').docker).toEqual({ linux: [], windows: [] })
     expect(depPlan('basalt').docker).toEqual({ linux: [], windows: [] })
+    // engineDepPlan('basalt') reads the profile deps, so the engine-owned
+    // basalt-ffmpeg dep lands on both derived lists without an edit in
+    // deps.ts (Q3 ruling: it always rides; it is needed only for video).
+    expect(depPlan('basalt').local?.linux?.map((dep) => dep.id)).toEqual([
+      'cmake',
+      'compiler',
+      'cuda-toolkit',
+      'basalt-pip',
+      'hf-cli',
+      'git',
+      'basalt-ffmpeg',
+    ])
+    expect(depPlan('basalt').local?.windows?.map((dep) => dep.id)).toEqual([
+      'cmake',
+      'ninja',
+      'visual-studio',
+      'cuda-toolkit',
+      'basalt-pip',
+      'hf-cli',
+      'git',
+      'basalt-ffmpeg',
+    ])
     // The binary key rides only the engine whose profiles declare it.
     expect(depPlan('ninfer').binary).toBeUndefined()
     expect(depPlan('infernix').binary).toBeUndefined()

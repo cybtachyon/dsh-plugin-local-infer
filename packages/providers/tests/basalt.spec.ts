@@ -515,7 +515,7 @@ describe('Basalt OS profiles', () => {
     expect(BASALT_MACOS).toBe(BASALT_LINUX)
   })
 
-  it('rides the CUDA toolkit, the C++20 compiler, and the serve pip packages on the Linux toolchain', () => {
+  it('rides the CUDA toolkit, the C++20 compiler, the serve pip packages, and the FFmpeg runtime on the Linux toolchain', () => {
     const ids = BASALT_LINUX.deps?.map((dep) => dep.id) ?? []
     expect(ids).toEqual([
       'cmake',
@@ -524,10 +524,11 @@ describe('Basalt OS profiles', () => {
       'basalt-pip',
       'hf-cli',
       'git',
+      'basalt-ffmpeg',
     ])
   })
 
-  it('rides Ninja, the MSVC workload, and the serve pip packages on the Windows toolchain', () => {
+  it('rides Ninja, the MSVC workload, the serve pip packages, and the FFmpeg runtime on the Windows toolchain', () => {
     const ids = BASALT_WINDOWS.deps?.map((dep) => dep.id) ?? []
     expect(ids).toEqual([
       'cmake',
@@ -537,7 +538,33 @@ describe('Basalt OS profiles', () => {
       'basalt-pip',
       'hf-cli',
       'git',
+      'basalt-ffmpeg',
     ])
+  })
+
+  it('rides the FFmpeg video runtime on every Basalt profile, the winget row probe-only', () => {
+    // Q3 ruling: dep plans take no config input, so the FFmpeg dep always
+    // rides the profiles and the `video` toggle gates only the config
+    // rendering. It is required only for video input
+    // (docs/platforms.md#ffmpeg-for-video:71-72 at d7c2f0c9). Upstream names
+    // shared DLLs beside basalt.exe or on PATH, so no winget install command
+    // is invented for Windows: the winget block is the empty list that
+    // renders the by-hand note.
+    expect(BASALT_LINUX.deps?.[BASALT_LINUX.deps?.length - 1]?.id).toBe('basalt-ffmpeg')
+    expect(BASALT_WINDOWS.deps?.[BASALT_WINDOWS.deps?.length - 1]?.id).toBe('basalt-ffmpeg')
+    const ffmpeg = BASALT_WINDOWS.deps?.find((dep) => dep.id === 'basalt-ffmpeg')
+    expect(ffmpeg?.install.winget?.commands).toEqual([])
+  })
+
+  it('carries pypdf in the serve pip install, requirements.txt included', () => {
+    // requirements.txt at d7c2f0c9 pins pypdf==7.0.1 for document input; the
+    // dep installs it on every manager. The probe omits it on purpose: the
+    // server imports pypdf lazily (serve/api/documents.py:251-257), so its
+    // absence never stops a start.
+    const python = BASALT_LINUX.deps?.find((dep) => dep.id === 'basalt-pip')
+    for (const manager of ['apt', 'dnf', 'pacman', 'brew', 'winget'] as const) {
+      expect(python?.install[manager]?.commands[0]).toContain('pillow pypdf psutil')
+    }
   })
 })
 

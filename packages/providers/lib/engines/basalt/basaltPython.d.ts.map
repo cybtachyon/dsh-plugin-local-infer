@@ -1,1 +1,1 @@
-{"version":3,"file":"basaltPython.d.ts","sourceRoot":"","sources":["../../../src/engines/basalt/basaltPython.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;;;GAeG;AAEH,OAAO,KAAK,EAAE,SAAS,EAAE,MAAM,6BAA6B,CAAA;AAG5D;;;;;;;;;;;;GAYG;AACH,eAAO,MAAM,aAAa,EAAE,SAkB3B,CAAA"}
+{"version":3,"file":"basaltPython.d.ts","sourceRoot":"","sources":["../../../src/engines/basalt/basaltPython.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;;;GAeG;AAEH,OAAO,KAAK,EAAmB,SAAS,EAAE,MAAM,6BAA6B,CAAA;AAS7E;;;;;;;;;;;;;;;;;;GAkBG;AACH,eAAO,MAAM,aAAa,EAAE,SAyB3B,CAAA"}
