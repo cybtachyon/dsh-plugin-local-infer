@@ -14,8 +14,10 @@
  * choice is not a build input, and a build that leaves a model out refuses
  * that pack at load (`building.md:44-47`). A hand-edited command can pass a
  * quoted semicolon list of architecture ids instead: `qwen4exp`, `deepseek41`,
- * `qwen35`, `qwen35moe`, `hy4flash`, `inkling2`, `ernie55`, `glm5next`
- * (`building.md:23-32`), the documented way to cut build time.
+ * `qwen35`, `qwen35moe`, `hy4flash`, `inkling2`, `ernie55`, `gemma4`,
+ * `glm5next` (`cmake/models.cmake:6`, the accepted set; `building.md:23-32`
+ * lists the same minus the newer `gemma4`), the documented way to cut build
+ * time.
  *
  * Upstream documents the Windows toolchain floor as MSVC 19.44 (Visual Studio
  * 2022), CMake 3.24+, and Ninja (`docs/platforms.md#platforms:14`, and the

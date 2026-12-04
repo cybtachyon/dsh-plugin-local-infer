@@ -706,7 +706,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'video',
     label: 'Video input',
     description:
-      'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next and Qwen3.8-27B; the others refuse a video part). Off keeps the budget out of the model entry.',
+      'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next, Qwen3.8-27B, and Qwen3.6-35B-A3B; the others refuse a video part). Off keeps the budget out of the model entry.',
     form: { kind: 'boolean' },
     defaultValue: false,
     group: 'Vision',

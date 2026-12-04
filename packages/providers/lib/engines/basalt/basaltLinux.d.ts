@@ -15,8 +15,10 @@
  * instead, as a quoted semicolon list: `qwen4exp` Qwen3.8-Flash-Next,
  * `deepseek41` DeepSeek-V4.1-Flash, `qwen35` Qwen3.8-27B, `qwen35moe`
  * Qwen3.6-35B-A3B, `hy4flash` Hy4-flash, `inkling2` Inkling 2 Mini, `ernie55`
- * ERNIE-5.5-Flash, `glm5next` GLM-5.3-Flash (`building.md:23-32`), which is
- * the documented way to cut build time (DeepSeek is most of it).
+ * ERNIE-5.5-Flash, `gemma4` Gemma 4, `glm5next` GLM-5.3-Flash
+ * (`cmake/models.cmake:6`, the accepted set; `building.md:23-32` lists the
+ * same minus the newer `gemma4`), which is the documented way to cut build
+ * time (DeepSeek is most of it).
  *
  * Basalt is Blackwell-only (sm_120): the engine is compiled for the NVIDIA
  * Blackwell GPU, so the CUDA 13 toolkit and a C++20 compiler are hard
