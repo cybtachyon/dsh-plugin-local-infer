@@ -72,9 +72,9 @@ Answers are written here as they arrive; task files carry the same decisions.
 
 ## Tasks
 
-### Phase 1 - Clone update
+ ### Phase 1 - Clone update
 
- - [ ] [TASK-001-update-clone](docs/PLAN-basalt-refresh-TASK-001-update-clone.md)
+ - [x] [TASK-001-update-clone](docs/PLAN-basalt-refresh-TASK-001-update-clone.md)
 
 ### Phase 2 - API capture
 
@@ -105,3 +105,34 @@ Answers are written here as they arrive; task files carry the same decisions.
 
 (append per task: clone state after TASK-001, gate outputs, validation
 evidence)
+
+### TASK-001 update-clone (2026-12-03)
+
+Clone state at `/home/derek/.cache/dsh/infer/basalt`:
+
+- Old SHA: `f19f69e68cdb5e6203a20b5c5563b1288fcb35a7` ("tools:
+  config_v1_to_v2 takes a single-model config marked \"version\": 2",
+  2026-11-08).
+- New SHA: `d7c2f0c9f05f289275bbe0f9f1580ce14d6e281e` ("Merge pull request
+  #1243 from jesdga95/serve-fast", 2026-12-03), the `origin/main` HEAD the
+  A1 answer names. `git rev-parse HEAD` and `git rev-parse origin/main`
+  match.
+- Update: `git pull --ff-only` gained 2,136 commits and
+  `git merge-base --is-ancestor f19f69e6 HEAD` passes, so the history moved
+  forward only. No force-update and no build, per the clone-sync rule.
+- Tree: `git status --short` printed nothing before and after; the branch
+  reads `## main...origin/main` with no divergence.
+- Newest release tag: `v0.6.2` at
+  `9085245e027788e0a08a1d9465d73150b994c2d6` (2026-12-02). `git describe`
+  at the new HEAD reads `v0.6.2-376-gd7c2f0c9`, so HEAD sits 376 commits
+  past that tag.
+- Upstream doc carriers the guidelines name all exist at the new commit:
+  `docs/configuration/index.md` (204 lines), `docs/running.md` (264),
+  `docs/platforms.md` (114), `docs/building.md` (57).
+
+Gate hazard for TASK-002: the checkout's `bin/basalt` is a build of the old
+snapshot (2026-11-08) and rejects the flag (`basalt: error: unknown
+argument: --list-flags`). The new source implements it in
+`src/program/cli/startup.cpp`, and no file under `docs/` mentions it. The
+clone is never built by these tasks, so the flag-name cross-check needs
+either a user-run rebuild or a source-level read of `startup.cpp`.
