@@ -2,6 +2,18 @@
 
 Phase 3 - Implementation. Depends on: TASK-002.
 
+**Scope additions (parent rulings):**
+
+- Create the Basalt-local per-model facts table in `basalt.ts` (model id ->
+  context ceiling, accepted kv set + default, inputs incl. video, default
+  spec, parallel refusal (KV-pool) flag, build id, pack repo + artifact
+  file + served name), single source for the pack constants below and for
+  TASK-004's envelope gating.
+- Price the new kv formats (`k8v5`, `nvfp4`, `fp8`) per model in the VRAM
+  rows wherever the form now offers them.
+- Add the open-host guideline: engine basalt + `host` `0.0.0.0` warns that
+  `api-key` is CLI-only and required for network serving.
+
 - `model-defaults.ts`: add Basalt default rows for the new models, each
   citing its `docs/models/models.json` line (pack repo) and model guide
   (artifact file name): Qwen3.8-27B (jesdga/Qwen3.8-27B-Basalt),

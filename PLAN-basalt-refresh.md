@@ -144,6 +144,33 @@ evidence)
 - **sm_121 guideline mismatch (issue 2):** fixed inside TASK-003 (basalt.ts
   gpu constraint) and TASK-007 (guidelines.ts), as scheduled.
 
+### Parent rulings after TASK-003 (755b7d3)
+
+- **customArgs deviation accepted:** no Basalt customArgs `ParameterSpec`.
+  The carrier is the card-owned Custom Arguments panel (`config.customArgs`,
+  spec-less like `modelDirectory`) plus the adapter merging `customArgFlags`
+  into the serve argv after `--engine-bin` (TASK-004 owns the wiring). A
+  spec would duplicate the control and write a raw rows array into the
+  engine block, which stops the start.
+- **parallel-vs-kv-pool (issue 1):** TASK-004 owns the per-model key
+  suppression in the envelope seal (facts table from TASK-007 decides which
+  models refuse `parallel`); surface defaultValue stays 1 for the form.
+- **New kv formats (issue 2):** TASK-007 must price `k8v5`, `nvfp4`, `fp8`
+  per model in the VRAM rows now that the form offers them.
+- **collectSpecs cross-engine dedupe (issue 3):** pre-existing service
+  shape, out of scope; recorded as a known limitation, deferred with reason.
+- **kvPool tri-state checkbox (issue 4):** left deliberately
+  unset-and-omitted; a core-side tri-state control is a separate proposal.
+- **videoMaxTokens 8192 unconditional today (issue 7):** TASK-004's omit
+  gate reads the `video` switch (and the facts table for model support)
+  before rendering `video-max-tokens` into the entry.
+- **residentExperts (issue 8):** keep `true` (matches upstream "on with a
+  profile"); the automatic `resident`/`resident-budget-gib` sizing nuance is
+  deferred, reachable via customArgs.
+- **gpu accepted capabilities pair {120, 121} (issue 6):** accepted as the
+  deliberate explicit ruling; widening to a future SM is a one-line pair
+  edit, not this refresh.
+
 ### TASK-001 update-clone (2026-12-03)
 
 Clone state at `/home/derek/.cache/dsh/infer/basalt`:
