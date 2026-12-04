@@ -472,17 +472,34 @@ describe('Basalt OS profiles', () => {
     // The Linux route is the CMake build alone; the serve/ server pip
     // requirements ride the BASALT_PYTHON dep (fc68df6), not the build step.
     expect(BASALT_LINUX.buildSteps).toEqual([
-      'cmake -S {dir} -B {dir}/build -DCMAKE_BUILD_TYPE=Release && cmake --build {dir}/build -j',
+      // -DBASALT_MODELS is a required configure option upstream: a configure
+      // without it stops (docs/building.md#building-only-some-models:20).
+      'cmake -S {dir} -B {dir}/build -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all && cmake --build {dir}/build -j',
     ])
     // The Windows route adds the Ninja generator and runs in the MSVC
     // developer shell (vcvars64.bat) so cl, cmake, and ninja are on the path.
+    // The required -DBASALT_MODELS option rides the configure inside that
+    // shell, so the developer environment is what CMake sees.
     expect(BASALT_WINDOWS.buildSteps).toHaveLength(1)
     expect(BASALT_WINDOWS.buildSteps[0]).toContain('-G Ninja')
     expect(BASALT_WINDOWS.buildSteps[0]).toContain('vcvars64.bat')
     expect(BASALT_WINDOWS.buildSteps[0]).toContain(
-      'cmake -S {dir} -B {dir}/build -G Ninja -DCMAKE_BUILD_TYPE=Release',
+      'cmake -S {dir} -B {dir}/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all',
     )
     expect(BASALT_WINDOWS.buildSteps[0]).toContain('cmake --build {dir}/build -j')
+  })
+
+  it('names every model to the configure on both routes', () => {
+    // `all` builds every architecture id, including models added later, so a
+    // pack the card offers cannot hit "a Basalt model this build left out"
+    // (docs/building.md:44-47). No route pins a narrower id list, and no route
+    // adds a -DCMAKE_CUDA_ARCHITECTURES flag: the plugin has no CPU-architecture
+    // concept (docs/arm64.md:23-24).
+    for (const steps of [BASALT_LINUX.buildSteps, BASALT_WINDOWS.buildSteps]) {
+      expect(steps).toHaveLength(1)
+      expect(steps[0]).toContain('-DBASALT_MODELS=all')
+      expect(steps[0]).not.toContain('DCMAKE_CUDA_ARCHITECTURES')
+    }
   })
 
   it('leaves the binary in the bin directory with the per-OS name', () => {

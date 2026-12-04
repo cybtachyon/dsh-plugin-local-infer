@@ -90,7 +90,7 @@ Answers are written here as they arrive; task files carry the same decisions.
 
  - [x] [TASK-003-parameters-surface](docs/PLAN-basalt-refresh-TASK-003-parameters-surface.md)
  - [ ] [TASK-004-adapter-video](docs/PLAN-basalt-refresh-TASK-004-adapter-video.md)
- - [ ] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
+ - [x] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
  - [ ] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
  - [ ] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
  - [ ] [TASK-008-refactor-engine-pass](docs/PLAN-basalt-refresh-TASK-008-refactor-engine-pass.md)
@@ -377,3 +377,78 @@ is now fixed):
    price for an untouched Basalt card, since the estimate reads the resolved
    `config.maxContext`. That is the engine's real default, so the new figure
    is the accurate one; a preset row that pins 32768 still wins.
+
+### TASK-005 os-build-profiles (2026-12-03)
+
+Deliverable: the Basalt build-step data and its header comments in
+`packages/providers/src/engines/basalt/basaltLinux.ts`, `basaltWindows.ts`, and
+`basaltMacOS.ts`, plus the build-step assertions in
+`packages/providers/tests/basalt.spec.ts`. No parameter, adapter, dep, OS
+profile beyond Basalt's three, platform, or dep-plan file was touched; the
+clone was only read.
+
+Both configure invocations now pass the required model list, and nothing else
+in the step strings changed:
+
+- Linux and macOS (the macOS profile is the Linux object):
+  `cmake -S {dir} -B {dir}/build -DCMAKE_BUILD_TYPE=Release
+  -DBASALT_MODELS=all && cmake --build {dir}/build -j`.
+- Windows: the same option appended to the configure inside the existing
+  `cmd /c "call ...vcvars64.bat" && ...` step, `-G Ninja` kept, so the
+  developer shell is what CMake sees.
+
+`all` rather than a per-model list because the card's model choice is not a
+build input here, and a build that leaves a model out refuses that pack at
+load (`docs/building.md#building-only-some-models:20` for the required option,
+`building.md:44-47` for the load failure, `building.md:23-32` for the eight
+ids). Both headers now carry those ids and the narrower-list option as the
+documented way to cut build time.
+
+Arm64 stayed out of the steps, per the ruling. The headers record the
+limitation with upstream's own reason for why it is harmless here: a build
+carries one CPU architecture and one compute capability (`docs/arm64.md:4-5`),
+the Arm64 recipe adds `-DCMAKE_CUDA_ARCHITECTURES=121` (`arm64.md:15`), but
+CMake picks Arm64 from the machine and already defaults the capability to 121
+there, so the flag "only says it" (`arm64.md:23-24`). The plugin has no
+CPU-architecture concept, so no step adds an architecture flag and the Windows
+step keeps the x86-64 Visual Studio 18 Community path; both need a manual edit
+of the card's build command on such a host. The macOS header gained the
+platform list upstream documents (Linux x64, Windows x64, Linux Arm64, no
+Apple route, `docs/platforms.md:3-4`); the profile still aliases the Linux one.
+
+Verified, unchanged: `platform.ts` seeds `defaultBuildCommand` from
+`engineBuildSteps('basalt')` and `engineBuildSteps(engineId, os)` per OS, and
+`deps.ts` derives `basalt: engineDepPlan('basalt')` entirely from the profiles.
+Neither carried a baked Basalt command string, so nothing needed rerouting.
+
+Gates, all at one HEAD with the tree clean after each build:
+
+- `pnpm build`: `tsc -b --force`, client bundle, `build-format.mjs` inside the
+  build, `verify-emit: 784 tsc artifacts intact`. `git status --porcelain`
+  named only the 16 intended files (3 src, their 12 `lib` artifacts, the test):
+  no phantom newline churn, so no separate `build-format.mjs` run was needed.
+- `npx vitest run packages/providers`: 21 files, 468 tests passed.
+- Full `npx vitest run`: 104 files, 2075 tests passed.
+- `pnpm typecheck`, `pnpm typecheck:tests`, and `pnpm lint`: clean.
+
+Notes for the parent:
+
+1. The DoD named `engine-os.spec.ts` for the new assertions, but no Basalt
+   build-step string lives there: the grep for `DCMAKE_BUILD_TYPE` across
+   `packages/*/tests` finds only `basalt.spec.ts` (the 'Basalt OS profiles'
+   describe) and a type-check fixture literal there that names no Basalt
+   profile. The assertions were added where the command is pinned, and the new
+   'names every model to the configure on both routes' test also pins that no
+   route grows a `-DCMAKE_CUDA_ARCHITECTURES` flag.
+2. `-DBASALT_MODELS=all` makes the engine build every model, which is the
+   slowest option upstream documents (`building.md:20-21`: leaving DeepSeek
+   out skips most of the build time). The build step is user-editable on the
+   card, and the header names the id list, so the trade is visible rather than
+   forced; a per-model list keyed on the card's selected packs would be the
+   alternative, and it needs a build-per-pack model that no plugin concept
+   exists for.
+3. The Windows build-tool floors in the gap's build-profiles section (Ninja,
+   MSVC 19.50, CMake 3.24) and the stale-binary rebuild note from the same gap
+   row were not in this task's scope and stay where they are: the dep declarations
+   are unchanged (`SYSTEM_DEPS.cmake`, `.ninja`, `.visualStudio`, `.cudaToolkit`),
+   and the stale-binary acceptance is TASK-011's.
