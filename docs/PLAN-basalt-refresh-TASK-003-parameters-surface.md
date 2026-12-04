@@ -38,3 +38,40 @@ off omits the key.
 
 - Each changed/added spec cites its docs/configuration (or running.md) row.
 - `pnpm typecheck` passes.
+
+## Result (2026-12-03)
+
+`BASALT_PARAMETERS` carries 49 specs (13 refreshed in place, the 35 Q2 group
+fields, and the Q3 `video` boolean) over the groups Engine, Vision,
+Concurrency, Memory, Sampling, Reasoning, Server, Artifacts. Each spec's
+comment cites its `docs/configuration/index.md` (or `running.md`) row and,
+where the bound is only in code, the `serve/config.py` line. The per-model
+value sets and ceilings live in the enum `note` fields and the descriptions;
+no facts table was added (TASK-007 owns it).
+
+Two decisions from the task text landed as recorded deviations:
+
+- `customArgs` is not a spec. No engine surface declares it; the card's
+  Custom Arguments panel writes `config.customArgs` (the `modelDirectory`
+  precedent) and the adapter appends `customArgFlags(config)` to the serve
+  command line, the documented home for words upstream has no option for
+  (`serve/config.py:59-72`). A spec would have added a duplicate control that
+  hides the panel's rows, and an `engine`-block config target would have
+  written the raw row list into a block whose unknown keys stop the start
+  (`serve/config.py:204-235`). TASK-004 wires the argv append; the surface doc
+  comment names the carrier.
+- `video` declares an empty deploy target list, so it renders nothing today:
+  upstream has no such key, and the render gate that turns the switch into
+  the presence or absence of `video-max-tokens` is the adapter's (TASK-004).
+  `alias` does declare its docs placement (`models[]`, key `alias`), with a
+  comment recording that the adapter's `basaltServedName` stamp overrides it.
+
+`spec`'s pinned default is gone: the renderer omits a spec with neither a
+config value nor a default (`core/src/spec-render.ts` `specConfigValue` into
+`configFileFromSpecs`), verified and pinned by the surface test, so the
+engine's per-model drafting window rules when the field is untouched.
+
+Gates: `pnpm build` (verify-emit 784 artifacts, tree clean but the six touched
+files), `npx vitest run packages/providers packages/core` 907 passed, full
+suite 2074 passed, `pnpm typecheck`, `pnpm typecheck:tests`, `pnpm lint` all
+clean.

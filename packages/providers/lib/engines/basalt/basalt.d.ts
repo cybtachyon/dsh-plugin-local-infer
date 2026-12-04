@@ -1,14 +1,35 @@
 /**
  * Basalt parameter surface. The declarative `ParameterSpec` data for the
  * Basalt engine (https://github.com/jesdga95/basalt), sourced from the
- * repository's `docs/configuration/index.md`. Basalt is a C++/CUDA engine
- * for the Qwen3.8-Flash-Next and DeepSeek-V4.1-Flash MoE models,
- * Blackwell-only (sm_120). Every setting lands in a v2
- * `basalt_config.json` file the deploy step writes, so each spec carries a
- * `config` deploy target naming where the value nests: the shared `server`
- * options, the per-model settings of the single `models[]` entry, or the
- * shared `engine` flags; the `BasaltAdapter` renders the file with
- * `configFileFromSpecs` and passes it to `basalt serve --config`.
+ * repository's `docs/configuration/index.md` settings tables at clone commit
+ * `d7c2f0c9`; the row-by-row capture with every citation is
+ * `docs/basalt-api-gap.md`. Basalt is a C++/CUDA engine for the `.basalt`
+ * models, Blackwell-only (SM 120 on x86-64, SM 121 on Arm64). Every setting
+ * lands in a v2 `basalt_config.json` file the deploy step writes, so each
+ * spec carries a `config` deploy target naming where the value nests, one of
+ * the three blocks the docs' Where column names: the shared `server`
+ * options, the per-model settings of the single `models[]` entry (a docs
+ * `entry` row), or the shared `engine` flags; the `BasaltAdapter` renders the
+ * file with `configFileFromSpecs` and passes it to `basalt serve --config`.
+ *
+ * The surface is the curated Q2 set: 49 specs over eight form groups
+ * (Engine, Vision, Concurrency, Memory, Sampling, Reasoning, Server,
+ * Artifacts). Upstream's remaining settings stay reachable through the card's
+ * Custom Arguments rows (the `customArgs` config key): that key is a
+ * card-owned field with no spec, the `modelDirectory` precedent, and the
+ * serve command line is their home, where words argparse does not know go to
+ * the engine as typed (`serve/config.py:59-72`); TASK-004 appends them in the
+ * Basalt adapter, and a name the binary does not list fails the launch.
+ *
+ * A spec declares no `defaultValue` when upstream's rule is "absent", "off
+ * by leaving it out", or "the model's own": the renderer skips a spec whose
+ * config value and default are both absent, so the engine's per-model or
+ * automatic rule rules. Two specs carry no `config` target at all: the
+ * plugin-side `video` switch, whose render gate lives in the adapter, and the
+ * `customArgs` field above. Per-model value sets and bounds live in the
+ * option `note` fields and the descriptions: a `hardwareConstraint` sees
+ * neither the sibling config keys nor the chosen model, so a wrong pairing is
+ * refused by the engine at start, naming the values or limits that fit.
  *
  * The data is the surface; the adapter composes it into a `LaunchPlan`.
  * Adding a setting here is a data edit, never an adapter rewire.
@@ -77,16 +98,24 @@ export declare const BASALT_DEEPSEEK_SERVED_MODEL_ID = "DeepSeek-V4.1-Flash";
 export declare const BASALT_SERVED_MODEL_ID = "Qwen3.8-Flash-Next NVIDIA-NVFP4";
 /**
  * The KV cache storage formats Basalt serves, in the order the form
- * dropdown lists them. `note` carries the tradeoff text the dropdown shows
- * beside each choice.
+ * dropdown lists them. The union is the choice list because the surface is
+ * one list for every model; each `note` names the models that take the
+ * value and the bytes it costs, from the per-model sets and per-cell
+ * figures of `docs/configuration/index.md#context-and-kv-cache:97` and
+ * `docs/models/index.md:18`. A model refuses another model's value and stops
+ * the start naming the values it runs, which is the enforcement the surface
+ * cannot do: the per-model table that could pick per-model values is a later
+ * task's deliverable (TASK-007).
  */
 export declare const BASALT_KV_OPTIONS: readonly EnumOption[];
 /**
- * The image-input modes. `off` reads no pictures; `dynamic` borrows
- * expert-cache slots inside the engine only while it reads an image; `cpu`
- * runs the encoder on the CPU (no VRAM, slow). A GPU number pins the
- * encoder sidecar to that card; the combo control offers the three named
- * modes and accepts a free-text GPU number.
+ * The image-input modes, from `docs/configuration/index.md#vision:185` and
+ * the per-model restriction of `docs/models/index.md:16`, which the notes
+ * carry: only Qwen3.8-Flash-Next takes `cpu` or a GPU number, the other
+ * vision models read `dynamic` only, ERNIE-5.5-Flash has no vision, and
+ * GLM-5.3-Flash is not ported. A combo control offers the named modes and
+ * accepts a free-text GPU number; the key refuses a boolean, so the value is
+ * always one of these words or a card number.
  */
 export declare const BASALT_VISION_OPTIONS: readonly ComboOption[];
 /**
@@ -103,7 +132,11 @@ export declare const BASALT_EXPERT_CACHE_OPTIONS: readonly ComboOption[];
  * single `models[]` entry, and shared engine flags under `engine`. The
  * multi-word keys name their flag spelling in `deploy.key`; the config
  * parser lowercases the key and turns `_` into `-`, so the dash form is the
- * one it matches.
+ * one it matches. One spec declares an empty target list instead: `video`,
+ * the plugin-side switch the adapter's envelope gate reads. The Custom
+ * Arguments rows the card writes to `config.customArgs` are no spec at all,
+ * the `modelDirectory` precedent: a card-owned config field whose words the
+ * adapter appends to the command line.
  */
 export declare const BASALT_PARAMETERS: readonly ParameterSpec[];
 /**

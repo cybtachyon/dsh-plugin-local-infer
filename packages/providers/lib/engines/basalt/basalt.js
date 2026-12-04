@@ -1,14 +1,35 @@
 /**
  * Basalt parameter surface. The declarative `ParameterSpec` data for the
  * Basalt engine (https://github.com/jesdga95/basalt), sourced from the
- * repository's `docs/configuration/index.md`. Basalt is a C++/CUDA engine
- * for the Qwen3.8-Flash-Next and DeepSeek-V4.1-Flash MoE models,
- * Blackwell-only (sm_120). Every setting lands in a v2
- * `basalt_config.json` file the deploy step writes, so each spec carries a
- * `config` deploy target naming where the value nests: the shared `server`
- * options, the per-model settings of the single `models[]` entry, or the
- * shared `engine` flags; the `BasaltAdapter` renders the file with
- * `configFileFromSpecs` and passes it to `basalt serve --config`.
+ * repository's `docs/configuration/index.md` settings tables at clone commit
+ * `d7c2f0c9`; the row-by-row capture with every citation is
+ * `docs/basalt-api-gap.md`. Basalt is a C++/CUDA engine for the `.basalt`
+ * models, Blackwell-only (SM 120 on x86-64, SM 121 on Arm64). Every setting
+ * lands in a v2 `basalt_config.json` file the deploy step writes, so each
+ * spec carries a `config` deploy target naming where the value nests, one of
+ * the three blocks the docs' Where column names: the shared `server`
+ * options, the per-model settings of the single `models[]` entry (a docs
+ * `entry` row), or the shared `engine` flags; the `BasaltAdapter` renders the
+ * file with `configFileFromSpecs` and passes it to `basalt serve --config`.
+ *
+ * The surface is the curated Q2 set: 49 specs over eight form groups
+ * (Engine, Vision, Concurrency, Memory, Sampling, Reasoning, Server,
+ * Artifacts). Upstream's remaining settings stay reachable through the card's
+ * Custom Arguments rows (the `customArgs` config key): that key is a
+ * card-owned field with no spec, the `modelDirectory` precedent, and the
+ * serve command line is their home, where words argparse does not know go to
+ * the engine as typed (`serve/config.py:59-72`); TASK-004 appends them in the
+ * Basalt adapter, and a name the binary does not list fails the launch.
+ *
+ * A spec declares no `defaultValue` when upstream's rule is "absent", "off
+ * by leaving it out", or "the model's own": the renderer skips a spec whose
+ * config value and default are both absent, so the engine's per-model or
+ * automatic rule rules. Two specs carry no `config` target at all: the
+ * plugin-side `video` switch, whose render gate lives in the adapter, and the
+ * `customArgs` field above. Per-model value sets and bounds live in the
+ * option `note` fields and the descriptions: a `hardwareConstraint` sees
+ * neither the sibling config keys nor the chosen model, so a wrong pairing is
+ * refused by the engine at start, naming the values or limits that fit.
  *
  * The data is the surface; the adapter composes it into a `LaunchPlan`.
  * Adding a setting here is a data edit, never an adapter rewire.
@@ -77,42 +98,73 @@ export const BASALT_DEEPSEEK_SERVED_MODEL_ID = 'DeepSeek-V4.1-Flash';
 export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
 /**
  * The KV cache storage formats Basalt serves, in the order the form
- * dropdown lists them. `note` carries the tradeoff text the dropdown shows
- * beside each choice.
+ * dropdown lists them. The union is the choice list because the surface is
+ * one list for every model; each `note` names the models that take the
+ * value and the bytes it costs, from the per-model sets and per-cell
+ * figures of `docs/configuration/index.md#context-and-kv-cache:97` and
+ * `docs/models/index.md:18`. A model refuses another model's value and stops
+ * the start naming the values it runs, which is the enforcement the surface
+ * cannot do: the per-model table that could pick per-model values is a later
+ * task's deliverable (TASK-007).
  */
 export const BASALT_KV_OPTIONS = [
-    { value: 'fp16', label: 'fp16', note: 'full precision; the widest KV pool, the default' },
-    { value: 'int8', label: 'int8', note: 'half the bytes of fp16; the everyday long-context choice' },
+    {
+        value: 'fp16',
+        label: 'fp16',
+        note: 'the widest KV pool; the default on every model but DeepSeek-V4.1-Flash and ERNIE-5.5-Flash, which default to fp8',
+    },
+    {
+        value: 'int8',
+        label: 'int8',
+        note: 'about half of fp16 per position; Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B, Inkling 2 Mini',
+    },
     {
         value: 'q4_0',
         label: 'q4_0',
-        note: '4-bit after a Hadamard rotation, half of int8 again, slightly lower precision',
+        note: '4-bit after a Hadamard rotation, half of int8 again; Qwen3.8-Flash-Next only',
     },
     {
         value: 'k8v4',
         label: 'k8v4',
-        note: 'K in int8, V in rotated 4-bit; 816 B per cell against int8 at 1056',
+        note: 'K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1056; Qwen3.8-Flash-Next only',
+    },
+    {
+        value: 'k8v5',
+        label: 'k8v5',
+        note: 'K as Q8_0, V as Q5_1, experimental and one card only: Flash-Next 928 B per cell, Qwen3.8-27B 29 KiB and Qwen3.6-35B-A3B 9.1 KiB per position',
+    },
+    {
+        value: 'nvfp4',
+        label: 'nvfp4',
+        note: 'E2M1 codes with an E4M3 scale per 16 channels: Qwen3.8-27B, Qwen3.6-35B-A3B, Inkling 2 Mini (its sliding-window rings stay fp8)',
+    },
+    {
+        value: 'fp8',
+        label: 'fp8',
+        note: 'the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (~4.5 KB); also Hy4-flash, Inkling 2 Mini, Gemma 4',
     },
 ];
 /**
- * The image-input modes. `off` reads no pictures; `dynamic` borrows
- * expert-cache slots inside the engine only while it reads an image; `cpu`
- * runs the encoder on the CPU (no VRAM, slow). A GPU number pins the
- * encoder sidecar to that card; the combo control offers the three named
- * modes and accepts a free-text GPU number.
+ * The image-input modes, from `docs/configuration/index.md#vision:185` and
+ * the per-model restriction of `docs/models/index.md:16`, which the notes
+ * carry: only Qwen3.8-Flash-Next takes `cpu` or a GPU number, the other
+ * vision models read `dynamic` only, ERNIE-5.5-Flash has no vision, and
+ * GLM-5.3-Flash is not ported. A combo control offers the named modes and
+ * accepts a free-text GPU number; the key refuses a boolean, so the value is
+ * always one of these words or a card number.
  */
 export const BASALT_VISION_OPTIONS = [
     { value: 'off', label: 'off', note: 'no image input; the default', source: 'engine' },
     {
         value: 'dynamic',
         label: 'dynamic',
-        note: 'inside the engine; borrows expert-cache slots only while it reads an image',
+        note: 'inside the engine, borrowing expert-cache slots while it reads; the only mode DeepSeek, Hy4-flash, Inkling 2 Mini and Gemma 4 take',
         source: 'engine',
     },
     {
         value: 'cpu',
         label: 'cpu',
-        note: 'the encoder runs on the CPU; no VRAM, slow',
+        note: 'the encoder runs on the CPU, no VRAM, slow; Qwen3.8-Flash-Next only',
         source: 'engine',
     },
 ];
@@ -131,15 +183,92 @@ export const BASALT_EXPERT_CACHE_OPTIONS = [
     },
 ];
 /**
+ * The multi-GPU modes of `docs/configuration/gpus.md#modes`, with each
+ * model's card counts in the notes. `tensor` is a reserved name no model
+ * runs yet, listed because the engine accepts the word and names the modes a
+ * model runs when it refuses one.
+ */
+const GPU_MODE_OPTIONS = [
+    {
+        value: 'peer',
+        label: 'peer',
+        note: 'the main card runs every layer and the rest help: Flash-Next 4, DeepSeek 5, Hy4-flash and ERNIE 4, Qwen3.8-27B and Inkling 2 Mini 2; refused for Qwen3.6-35B-A3B and Gemma 4',
+    },
+    {
+        value: 'split',
+        label: 'split',
+        note: 'the layers divide between the cards in order: Flash-Next and Qwen3.8-27B up to 8, DeepSeek, Hy4-flash, Inkling 2 Mini and ERNIE 2; refused for GLM-5.3-Flash',
+    },
+    { value: 'tensor', label: 'tensor', note: 'the name is reserved; no model runs it' },
+];
+/**
+ * The RoPE scaling rules of `docs/configuration/index.md#context-and-kv-cache:99`,
+ * a Qwen3.8-Flash-Next and Qwen3.8-27B knob.
+ */
+const ROPE_SCALING_OPTIONS = [
+    { value: 'none', label: 'none', note: 'no extension; the trained length only' },
+    { value: 'linear', label: 'linear', note: 'positions scaled by the RoPE scale, in a line' },
+    {
+        value: 'yarn',
+        label: 'yarn',
+        note: 'the stronger extension; how Qwen3.8-27B reaches past its 262,144 native context',
+    },
+];
+/**
+ * The thinking levels of `docs/configuration/index.md#server:77`. The union
+ * is the choice list; `docs/models/index.md:15` gives the per-model sets in
+ * the notes, and a model refuses a level it does not read.
+ */
+const REASONING_EFFORT_OPTIONS = [
+    { value: 'none', label: 'none', note: 'no thinking; Gemma 4 reads only this level or thinking on' },
+    { value: 'low', label: 'low', note: 'DeepSeek gives it 50 of 100; Hy4-flash renders it as high' },
+    { value: 'medium', label: 'medium', note: 'DeepSeek 75; Hy4-flash renders it as high' },
+    { value: 'high', label: 'high', note: 'the level every model reads; DeepSeek and ERNIE take it for max' },
+    { value: 'xhigh', label: 'xhigh', note: 'Inkling 2 Mini only; other models refuse it' },
+    { value: 'max', label: 'max', note: 'DeepSeek 100; Inkling 2 Mini also takes a 1 to 100 number, which this form spells in Custom Arguments' },
+];
+/**
+ * The `answer-room` choices: `auto` lets the engine size the room, and the
+ * combo control takes a free-text whole number for a fixed one
+ * (`serve/config.py:572-582` accepts either).
+ */
+const ANSWER_ROOM_OPTIONS = [
+    {
+        value: 'auto',
+        label: 'auto',
+        note: 'the engine keeps the room the thinking and the answer need; the default',
+        source: 'engine',
+    },
+];
+/**
+ * The repeatable-key spelling: `docs/configuration/index.md#how-settings-are-given:31`
+ * gives a repeatable option a list in the config file, and the server reads a
+ * list or one value (`serve/config.py:138-145`). One comma-separated form row
+ * therefore renders as the list the key wants, with blanks dropped.
+ */
+function repeatableList(value) {
+    if (typeof value !== 'string')
+        return value;
+    return value
+        .split(',')
+        .map((item) => item.trim())
+        .filter((item) => item !== '');
+}
+/**
  * The Basalt `ParameterSpec` surface, in form order. Every spec carries a
  * `config` deploy target naming its v2 `basalt_config.json` placement:
  * shared server options under `server`, per-model settings merged into the
  * single `models[]` entry, and shared engine flags under `engine`. The
  * multi-word keys name their flag spelling in `deploy.key`; the config
  * parser lowercases the key and turns `_` into `-`, so the dash form is the
- * one it matches.
+ * one it matches. One spec declares an empty target list instead: `video`,
+ * the plugin-side switch the adapter's envelope gate reads. The Custom
+ * Arguments rows the card writes to `config.customArgs` are no spec at all,
+ * the `modelDirectory` precedent: a card-owned config field whose words the
+ * adapter appends to the command line.
  */
 export const BASALT_PARAMETERS = [
+    // --- Engine: the serve address, the cards, and the engine-side knobs.
     {
         key: 'port',
         label: 'Port',
@@ -165,20 +294,24 @@ export const BASALT_PARAMETERS = [
     {
         key: 'gpu',
         label: 'GPU',
-        description: 'Card numbers the model shares, e.g. 0 or 0,1, or auto to take every Blackwell card. The first is the main card.',
+        description: 'The cards the model runs on, numbered as nvidia-smi numbers them: 0 for one card, 0,1 for several, or all for every visible card in order. The first card named is the main card. Two or more cards need a GPU mode; one card takes none. Left unset the engine takes GPU 0 and warns once about the cards it leaves idle.',
         form: { kind: 'text', placeholder: '0' },
         group: 'Engine',
-        // Basalt is Blackwell-only: the engine is compiled for sm_120 and its
-        // NVFP4 expert kernels need it. A card that reports a lower SM number,
-        // or no card at all, cannot run it, so the error names the fix before
-        // the engine starts.
+        // docs/configuration/index.md#model-and-gpus:87 and gpus.md#gpus:11: the
+        // values are "0", "0,1" or "all". `auto` has been a refused value since
+        // 0.5.7 (gpus.md#gpus:23), so the field no longer suggests it.
+        // Basalt is Blackwell-only: the engine is compiled for SM 120 (the x86-64
+        // cards) or SM 121 (the Arm64 integrated GPU, docs/arm64.md#building:15),
+        // and its NVFP4 expert kernels need one. A card of another capability, or
+        // no card at all, cannot run it, so the error names the fix before the
+        // engine starts.
         hardwareConstraint: (_value, hw) => {
             const sm = hw.gpu?.sm ?? 0;
-            if (sm < 120) {
+            if (sm !== 120 && sm !== 121) {
                 return {
                     ok: false,
                     severity: 'error',
-                    message: `Basalt needs an NVIDIA Blackwell GPU (SM 120); this machine reports SM ${sm}.`,
+                    message: `Basalt needs an NVIDIA Blackwell GPU (SM 120, or SM 121 on an Arm64 build); this machine reports SM ${sm}.`,
                 };
             }
             return { ok: true };
@@ -186,71 +319,53 @@ export const BASALT_PARAMETERS = [
         deploy: { target: 'config', block: 'models[]' },
     },
     {
-        key: 'vram-reserve-mib',
-        label: 'VRAM Reserved',
-        description: 'How much VRAM (in MiB) to reserve for code or system functions. More VRAM gives room for other apps to run.',
-        form: { kind: 'number', min: 256, max: 8000, step: 1, unit: 'MiB' },
-        defaultValue: 700,
+        key: 'gpuMode',
+        label: 'GPU mode',
+        description: 'What the cards do together, needed when GPU names two or more cards and an error with one. peer keeps every layer on the main card while the others help; split divides the layers between the cards in order; tensor is a reserved name no model runs yet. A mode the model cannot run is refused with the modes it does run.',
+        form: { kind: 'enum', options: [...GPU_MODE_OPTIONS] },
         group: 'Engine',
-        deploy: { target: 'config', block: 'engine' },
+        // docs/configuration/index.md#model-and-gpus:88: no default, so an
+        // untouched field stays out of the entry and a one-card run never sends
+        // a mode the engine would refuse.
+        deploy: { target: 'config', block: 'models[]', key: 'gpu-mode' },
     },
     {
-        key: 'parallel',
-        label: 'Parallel requests',
-        description: 'How many requests decode at once, 1 to 8. More lanes share the model and cut per-request throughput; the max context is split across the lanes.',
-        form: { kind: 'number', min: 1, max: 8, step: 1, unit: 'lanes' },
-        defaultValue: 1,
-        group: 'Concurrency',
-        deploy: { target: 'config', block: 'models[]' },
+        key: 'gpuShare',
+        label: 'GPU shares',
+        description: 'The relative share of each card named by GPU, one positive number per card in GPU order, for example 3,1. What the share divides follows the mode: the bytes each card holds under split, the experts and prompt layers under peer. Left unset the mode picks the split from the free VRAM at start.',
+        form: { kind: 'text', placeholder: '3,1' },
+        group: 'Engine',
+        // docs/configuration/index.md#model-and-gpus:89. The file takes the comma
+        // string or a list of numbers (serve/config.py:133-137), and an error
+        // with one card, so the field stays unset for a single-card run.
+        deploy: { target: 'config', block: 'models[]', key: 'gpu-share' },
+    },
+    {
+        key: 'peerReserveMib',
+        label: 'Peer reserve',
+        description: 'How much VRAM (in MiB) the second card keeps free after its experts and prompt buffers. Raise it when the start says the peer buffers do not fit.',
+        // The figure is typed, not dragged: it is a per-machine tuning number
+        // with no documented ceiling.
+        form: { kind: 'number', min: 0, step: 1, unit: 'MiB', slider: false },
+        defaultValue: 600,
+        group: 'Engine',
+        // docs/configuration/index.md#model-and-gpus:90: an engine flag, MiB,
+        // default 600. In the engine block a flag a model lacks is left out for
+        // that model, so the declared default is safe for every model.
+        deploy: { target: 'config', block: 'engine', key: 'peer-reserve-mib' },
     },
     {
         key: 'vision',
         label: 'Vision input',
-        description: 'Whether the model reads pictures. off reads none; dynamic borrows expert-cache slots only while it reads an image; cpu runs the encoder on the CPU; a GPU number pins the encoder to that card.',
+        description: 'Whether the model reads pictures, and where the encoder runs. off reads none; dynamic borrows expert-cache slots inside the engine only while it reads an image; cpu runs the encoder on the CPU; a GPU number runs a sidecar encoder on that card. Video input rides this setting plus FFmpeg on the machine.',
         form: { kind: 'combo', options: [...BASALT_VISION_OPTIONS] },
         defaultValue: 'off',
         group: 'Engine',
+        // docs/configuration/index.md#vision:185. Only Qwen3.8-Flash-Next takes
+        // cpu or a GPU number; the notes carry that, because the key is refused
+        // as a boolean (serve/config.py:120-125) and a mode a model lacks stops
+        // the start (docs/models/index.md:16).
         deploy: { target: 'config', block: 'models[]' },
-    },
-    {
-        key: 'model',
-        label: 'Model path',
-        description: 'The .basalt model file: the weights, tokenizer, chat template, drafter, vision projector and default sampling all come from it.',
-        form: { kind: 'path' },
-        group: 'Artifacts',
-        deploy: { target: 'config', block: 'models[]' },
-    },
-    {
-        key: 'kv',
-        label: 'KV cache format',
-        description: 'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost.',
-        form: { kind: 'enum', options: [...BASALT_KV_OPTIONS] },
-        defaultValue: 'fp16',
-        group: 'Memory',
-        // kv stays in the top-level engine block, unlike the upstream v1-to-v2
-        // migration's default. A flag the model lacks stops the start in a
-        // model entry but is left out for that model in the engine block
-        // (upstream docs/configuration/models.md), so one surface serves both
-        // Flash-Next (takes kv) and DeepSeek-V4.1-Flash (no KV format choice).
-        deploy: { target: 'config', block: 'engine' },
-    },
-    {
-        key: 'maxContext',
-        label: 'Max context',
-        description: 'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache; with parallel it is shared across the lanes.',
-        form: { kind: 'number', min: 256, max: 262144, step: 256, unit: 'tokens' },
-        defaultValue: 4096,
-        group: 'Memory',
-        deploy: { target: 'config', block: 'models[]', key: 'max-context' },
-    },
-    {
-        key: 'expertCache',
-        label: 'Expert cache',
-        description: 'How many expert blobs stay in VRAM. auto takes as many as fit after the weights and the reserve; a count pins the number.',
-        form: { kind: 'combo', options: [...BASALT_EXPERT_CACHE_OPTIONS] },
-        defaultValue: 'auto',
-        group: 'Memory',
-        deploy: { target: 'config', block: 'engine', key: 'expert-cache' },
     },
     {
         key: 'prefill',
@@ -262,22 +377,462 @@ export const BASALT_PARAMETERS = [
         deploy: { target: 'config', block: 'engine' },
     },
     {
+        key: 'spec',
+        label: 'Speculation',
+        description: 'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B, and GLM-5.3-Flash is off until asked.',
+        form: { kind: 'number', min: 0, max: 16, step: 1, unit: 'tokens' },
+        group: 'Engine',
+        // No defaultValue on purpose (docs/configuration/index.md#drafting:141,
+        // per-model defaults docs/models/index.md:13). A spec with no default and
+        // no config value is omitted by the renderer (core spec-render.ts
+        // specConfigValue), so leaving the field alone lets the engine's own
+        // per-model default rule. The pinned 8 this replaces already overrode
+        // DeepSeek's documented 6 and would pin 8 over 16, 6, and 0.
+        deploy: { target: 'config', block: 'engine' },
+    },
+    // --- Vision and video: the image sources, and the video budget the Q3
+    // decision pairs with the plugin-side video switch.
+    {
+        key: 'video',
+        label: 'Video input',
+        description: 'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next and Qwen3.8-27B; the others refuse a video part). Off keeps the budget out of the model entry.',
+        form: { kind: 'boolean' },
+        defaultValue: false,
+        group: 'Vision',
+        // An empty deploy target list: upstream has no video key, and an
+        // unexpected key in a model entry stops the start
+        // (serve/config.py:204-235). Upstream gates video on vision plus FFmpeg
+        // presence; the Q3 decision gives the card an explicit switch, and the
+        // adapter's envelope render turns the value into the presence or absence
+        // of `video-max-tokens` (TASK-004 owns that gate, because the spec
+        // renderer cannot express "absent while a sibling switch is off").
+        deploy: [],
+    },
+    {
+        key: 'videoMaxTokens',
+        label: 'Video token budget',
+        description: 'The most image tokens one video may take over all of its frames, 64 to 65536. Every frame is scaled to one size so the whole video fits this budget; a larger figure keeps more detail for more KV. A video part may also ask for its own frame rate and frame count (4 to 768 frames, 2 a second by default).',
+        form: { kind: 'number', min: 64, max: 65536, step: 1, unit: 'tokens' },
+        defaultValue: 8192,
+        group: 'Vision',
+        // docs/configuration/index.md#vision:189, validator serve/config.py:596-604.
+        // The default matches upstream's 8192, so the rendered value is the
+        // engine's own until the video switch gates the key (TASK-004).
+        deploy: { target: 'config', block: 'models[]', key: 'video-max-tokens' },
+    },
+    {
+        key: 'imageUrlHost',
+        label: 'Image URL host',
+        description: 'A host whose http(s) image URLs other machines may load, spelled HOST or HOST:PORT. Separate several hosts with commas. This machine may always load its own files; turn on Treat local as remote to close that too.',
+        form: { kind: 'text', placeholder: 'img.example.com' },
+        group: 'Vision',
+        // docs/configuration/index.md#vision:186 and
+        // docs/configuration/image-sources.md#image-sources:18.
+        toConfig: repeatableList,
+        deploy: { target: 'config', block: 'server', key: 'image-url-host' },
+    },
+    {
+        key: 'imageDir',
+        label: 'Image directory',
+        description: 'A directory whose image files other machines may load; separate several with commas. A path is read relative to the config file. Nothing outside the listed directories is readable by a remote request.',
+        form: { kind: 'text', placeholder: 'images' },
+        group: 'Vision',
+        // docs/configuration/index.md#vision:187; a repeatable directory key.
+        toConfig: repeatableList,
+        deploy: { target: 'config', block: 'server', key: 'image-dir' },
+    },
+    {
+        key: 'imageRemoteOnly',
+        label: 'Treat local as remote',
+        description: 'Applies the image host and directory rules to this machine\'s requests too, so a forwarder or a shared machine cannot read a local file no rule allows.',
+        form: { kind: 'boolean' },
+        defaultValue: false,
+        group: 'Vision',
+        // docs/configuration/index.md#vision:188, image-sources.md#image-sources:16.
+        deploy: { target: 'config', block: 'server', key: 'image-remote-only' },
+    },
+    // --- Concurrency: the slot knobs. `parallel` is the fixed-slot lever,
+    // `max-running` and `kv-pool` the KV-pool ones; a model refuses the family
+    // it is not in, naming its own limit (docs/configuration/index.md#slots).
+    {
+        key: 'parallel',
+        label: 'Parallel requests',
+        description: 'How many requests decode at once, 1 to 64, for a model that runs a fixed number of slots. Every slot can reach the whole max context, so N slots take N times its KV; lower the max context when they do not fit. A model whose slots come from its KV pool refuses this key, and a model that batches fewer slots stops the start naming its limit (Qwen3.8-Flash-Next and Hy4-flash 8).',
+        form: { kind: 'number', min: 1, max: 64, step: 1, unit: 'lanes' },
+        defaultValue: 1,
+        group: 'Concurrency',
+        // docs/configuration/index.md#slots:155 (1..64, PARALLEL_MAX at
+        // serve/config.py:21). The old 8 was the per-model ceiling of two models,
+        // not the key's bound. Per-model ceilings stay in the text: a
+        // hardwareConstraint sees neither the chosen model nor its sibling keys.
+        deploy: { target: 'config', block: 'models[]' },
+    },
+    {
+        key: 'maxRunning',
+        label: 'Max running requests',
+        description: 'The most requests that run at once, 1 to 64, for a model whose slots come from its KV pool (Qwen3.6-35B-A3B, Qwen3.8-27B, Gemma 4, Inkling 2 Mini, DeepSeek-V4.1-Flash). Further requests wait in arrival order, and each running slot still reaches the whole max context. A model with fixed slots refuses this key.',
+        form: { kind: 'number', min: 1, max: 64, step: 1, unit: 'requests' },
+        group: 'Concurrency',
+        // docs/configuration/index.md#slots:154: the default is the model's own
+        // most (64, DeepSeek 8), so an unset field stays out of the entry.
+        deploy: { target: 'config', block: 'models[]', key: 'max-running' },
+    },
+    {
+        key: 'kvPool',
+        label: 'Shared KV pool',
+        description: 'Backs each slot\'s KV cells from one pool as its conversation grows, the way a KV-pool model runs by default. Off gives each max-running slot its own KV for the whole max context, fixed at the start, and needs max running of 2 or more; DeepSeek-V4.1-Flash refuses off.',
+        form: { kind: 'boolean' },
+        group: 'Concurrency',
+        // docs/configuration/index.md#slots:156. No defaultValue: upstream's rule
+        // is on-by-absence, DeepSeek refuses the off value, and the surface cannot
+        // read which model the entry names, so an untouched field stays out and
+        // the engine's own rule applies.
+        deploy: { target: 'config', block: 'models[]', key: 'kv-pool' },
+    },
+    {
+        key: 'stallSeconds',
+        label: 'Stall timeout',
+        description: 'Ends the engine when a served request\'s heartbeat (a token, a prompt chunk, a verify window) stops for this many seconds, so the server starts it again instead of a stuck kernel holding the GPU. 0 never ends it. Raise it on a pack whose prompt layers read experts from the SSD.',
+        form: { kind: 'number', min: 0, step: 1, unit: 'seconds' },
+        defaultValue: 60,
+        group: 'Concurrency',
+        // docs/configuration/index.md#stalled-requests:162: an engine flag,
+        // 60 seconds, 0 = never.
+        deploy: { target: 'config', block: 'engine', key: 'stall-seconds' },
+    },
+    // --- Memory: the reserves, the KV format, and the context levers.
+    {
+        key: 'vram-reserve-mib',
+        label: 'VRAM Reserved',
+        description: 'How much VRAM (in MiB) to keep free on the main card for graphs, scratch and the head. At least 256, or 128 on Linux, and it is raised to the floor the kernels need when a big parallel count asks (320 for --parallel 4 on Linux). Qwen3.8-Flash-Next lowers it to 300 on a card with too few slots; Inkling-2-Mini leaves it unset and holds 1 GiB, and sizes its spill against the figure it is given.',
+        form: { kind: 'number', min: 128, max: 8000, step: 1, unit: 'MiB' },
+        defaultValue: 700,
+        group: 'Memory',
+        // docs/configuration/index.md#expert-cache-and-memory:108 and the floors
+        // of docs/running.md#memory-floors:202. The form floor is Linux's 128
+        // (the old 256 made a legal Linux value unsettable); the per-model floors
+        // stay text, as the other per-model bounds in this surface do.
+        deploy: { target: 'config', block: 'engine' },
+    },
+    {
+        key: 'kv',
+        label: 'KV cache format',
+        description: 'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Each model takes its own set of values and refuses the others with the list it runs, and two of them (DeepSeek-V4.1-Flash, ERNIE-5.5-Flash) default to fp8 rather than fp16.',
+        form: { kind: 'enum', options: [...BASALT_KV_OPTIONS] },
+        defaultValue: 'fp16',
+        group: 'Memory',
+        // kv stays in the top-level engine block, unlike the upstream v1-to-v2
+        // migration's default. A flag the model lacks stops the start in a
+        // model entry but is left out for that model in the engine block
+        // (upstream docs/configuration/models.md), so one surface serves every
+        // model: the fp16 default is a value every model in
+        // docs/models/index.md:18 accepts.
+        deploy: { target: 'config', block: 'engine' },
+    },
+    {
+        key: 'kvResident',
+        label: 'Resident KV cells',
+        description: 'Keeps this many cells of the KV cache in VRAM and the rest in page-locked RAM; 0 keeps none. Qwen3.8-Flash-Next and Qwen3.8-27B only, and it does not combine with the rotated formats (q4_0, k8v4, k8v5). Qwen3.8-Flash-Next takes at least 20,480 cells; on Qwen3.8-27B each resident position costs a little more of every decode step, and the output is unchanged.',
+        form: { kind: 'number', min: 0, step: 1, unit: 'cells' },
+        defaultValue: 0,
+        group: 'Memory',
+        // docs/configuration/index.md#context-and-kv-cache:98: an engine flag,
+        // cells or 0, default 0. An engine flag, so a model that lacks it simply
+        // leaves it out, and 0 is the upstream default for the two that read it.
+        deploy: { target: 'config', block: 'engine', key: 'kv-resident' },
+    },
+    {
+        key: 'maxContext',
+        label: 'Max context',
+        description: 'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache, and every slot can reach it, so it is shared across the lanes when several requests run at once. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
+        form: { kind: 'number', min: 256, max: 1048576, step: 256, unit: 'tokens' },
+        defaultValue: 8192,
+        group: 'Memory',
+        // docs/configuration/index.md#context-and-kv-cache:96: the engine default
+        // is 8192 (include/basalt/program/options.hpp:19), not the 4096 this spec
+        // used to seed. The form cap is the widest per-model ceiling
+        // (docs/models/index.md:12); the old 262,144 cap blocked four models.
+        // Per-model ceilings and floors stay notes until the Basalt facts table
+        // (TASK-007) can key them. The key lands in the models entry, a placement
+        // the server accepts beside the docs' engine row (gap section 2).
+        deploy: { target: 'config', block: 'models[]', key: 'max-context' },
+    },
+    {
+        key: 'ropeScaling',
+        label: 'RoPE scaling',
+        description: 'Extends the context past the length the model was trained on. Qwen3.8-Flash-Next and Qwen3.8-27B only. It is fixed for the run and changes every position\'s rotation, short prompts included, so a run that needs the trained precision leaves it unset. Qwen3.8-27B reaches a max context of 262,144 times the RoPE scale with yarn.',
+        form: { kind: 'enum', options: [...ROPE_SCALING_OPTIONS] },
+        group: 'Memory',
+        // docs/configuration/index.md#context-and-kv-cache:99: the default is the
+        // model's own value, else none, so an untouched field stays out and the
+        // pack's rule applies. The yarn-* detail keys stay on Custom Arguments per
+        // the Q2 answer.
+        deploy: { target: 'config', block: 'engine', key: 'rope-scaling' },
+    },
+    {
+        key: 'ropeScale',
+        label: 'RoPE scale',
+        description: 'The factor the linear and yarn RoPE scaling rules use, 1 or more. Leave it unset to keep the factor the pack carries, else 1.',
+        // A typed factor: a 1-to-N drag strip is not a useful way to enter 2.0.
+        form: { kind: 'number', min: 1, step: 0.1, slider: false },
+        group: 'Memory',
+        // docs/configuration/index.md#context-and-kv-cache:100: the model's own
+        // factor, else 1, so no default here.
+        deploy: { target: 'config', block: 'engine', key: 'rope-scale' },
+    },
+    {
+        key: 'expertCache',
+        label: 'Expert cache',
+        description: 'How many expert blobs stay in VRAM. auto takes as many as fit after the weights and the reserve; a count pins the number.',
+        form: { kind: 'combo', options: [...BASALT_EXPERT_CACHE_OPTIONS] },
+        defaultValue: 'auto',
+        group: 'Memory',
+        deploy: { target: 'config', block: 'engine', key: 'expert-cache' },
+    },
+    {
         key: 'residentExperts',
         label: 'Resident experts',
         description: 'Keeps the experts the GPU does not hold in page-locked RAM, so none is read from the file again. Off falls back to a plain file mapping.',
         form: { kind: 'boolean' },
         defaultValue: true,
         group: 'Memory',
+        // Upstream sizes this automatically when the key is absent (its
+        // `resident` automatic setting, docs/configuration/index.md#automatic-settings:47,
+        // a Qwen3.8-Flash-Next knob). The forced true is the deferred alternative:
+        // it replaces the automatic sizing with the whole complement of experts
+        // the card does not hold, which is the current card behavior.
         deploy: { target: 'config', block: 'engine', key: 'resident-experts' },
     },
+    // --- Sampling: the nine keys of docs/configuration/index.md#server:76. A
+    // request's own field wins, then these, then the model file's `sampling`
+    // block, then the engine's (docs/configuration/sampling.md:1-4), so no spec
+    // here carries a defaultValue: an untouched field stays out of the entry and
+    // the pack's own sampling defaults rule. Bounds are
+    // docs/configuration/sampling.md:8-15, and a request that sends an
+    // out-of-range value gets a 400 naming the field.
     {
-        key: 'spec',
-        label: 'Speculation',
-        description: 'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off; the default is 8 with a drafter.',
-        form: { kind: 'number', min: 0, max: 16, step: 1, unit: 'tokens' },
-        defaultValue: 8,
-        group: 'Engine',
-        deploy: { target: 'config', block: 'engine' },
+        key: 'temperature',
+        label: 'Temperature',
+        description: 'The sampling temperature for a request that names none. 0 is greedy, and a greedy request stays exact under every other setting.',
+        form: { kind: 'number', min: 0, step: 0.05, slider: false },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]' },
+    },
+    {
+        key: 'topP',
+        label: 'Top-p',
+        description: 'Keeps the smallest set of tokens whose probabilities reach this share, for a request that names none. 1 is off.',
+        form: { kind: 'number', min: 0, max: 1, step: 0.01 },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'top-p' },
+    },
+    {
+        key: 'topK',
+        label: 'Top-k',
+        description: 'Keeps the K likeliest tokens, for a request that names none. 0 is off. Some of the extra samplers (tail-free, typical, top-a, XTC, dynamic temperature) need a top-k of 1 to 64, and reach the card through Custom Arguments.',
+        form: { kind: 'number', min: 0, step: 1, unit: 'tokens', slider: false },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'top-k' },
+    },
+    {
+        key: 'minP',
+        label: 'Min-p',
+        description: 'Drops tokens below this share of the top token\'s probability, for a request that names none. 0 is off.',
+        form: { kind: 'number', min: 0, max: 1, step: 0.01 },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'min-p' },
+    },
+    {
+        key: 'presencePenalty',
+        label: 'Presence penalty',
+        description: 'A flat penalty on any token already inside the penalty window, for a request that names none. 0 is off.',
+        form: { kind: 'number', step: 0.05, slider: false },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'presence-penalty' },
+    },
+    {
+        key: 'frequencyPenalty',
+        label: 'Frequency penalty',
+        description: 'A penalty that counts how often each token appears inside the penalty window, for a request that names none. 0 is off.',
+        form: { kind: 'number', step: 0.05, slider: false },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'frequency-penalty' },
+    },
+    {
+        key: 'repetitionPenalty',
+        label: 'Repetition penalty',
+        description: 'A multiplicative penalty on tokens inside the penalty window, for a request that names none. 1 is off, and the value must stay above 0.',
+        form: { kind: 'number', min: 0, step: 0.05, slider: false },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'repetition-penalty' },
+    },
+    {
+        key: 'penaltyLastN',
+        label: 'Penalty window',
+        description: 'How many of the most recent tokens the penalties read, 0 to 4096. Upstream uses 64 when the key is absent, and 0 leaves the window empty.',
+        // No defaultValue: the row's default is the model file's sampling block,
+        // and the engine's 64 already applies when the key stays out.
+        form: { kind: 'number', min: 0, max: 4096, step: 1, unit: 'tokens' },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]', key: 'penalty-last-n' },
+    },
+    {
+        key: 'seed',
+        label: 'Seed',
+        description: 'Fixes the random draw so a sampled reply reproduces: on Qwen3.8-27B the same seeded request draws the same reply, on Qwen3.8-Flash-Next it repeats run to run for the same session history sent in the same order one at a time. Leave it unset to draw fresh each request.',
+        form: { kind: 'number', min: 0, step: 1, slider: false },
+        group: 'Sampling',
+        deploy: { target: 'config', block: 'models[]' },
+    },
+    // --- Reasoning: the thinking knobs of docs/configuration/index.md#server:77-80.
+    {
+        key: 'reasoningEffort',
+        label: 'Reasoning effort',
+        description: 'The thinking level for requests that name no effort, thinking switch, or budget. Leave it unset to follow the default the chat template carries. The levels a model reads differ: Inkling 2 Mini adds minimal and xhigh and takes a 1-to-100 number, DeepSeek folds medium and high into 75 of 100, Hy4-flash renders every middle level as high, Gemma 4 reads only on or off, and GLM-5.3-Flash is unmeasured.',
+        form: { kind: 'enum', options: [...REASONING_EFFORT_OPTIONS] },
+        group: 'Reasoning',
+        // docs/configuration/index.md#server:77, per-model sets docs/models/index.md:15.
+        // No default: unset is the template's default.
+        deploy: { target: 'config', block: 'models[]', key: 'reasoning-effort' },
+    },
+    {
+        key: 'reasoningBudgetTokens',
+        label: 'Reasoning budget',
+        description: 'The thinking budget in tokens for requests that name none; a budget the request names wins. 0 sets no budget, and the cap also follows the effort level a request names.',
+        form: { kind: 'number', min: 0, step: 1, unit: 'tokens' },
+        defaultValue: 0,
+        group: 'Reasoning',
+        // docs/configuration/index.md#server:78: an integer, default 0.
+        deploy: { target: 'config', block: 'models[]', key: 'reasoning-budget-tokens' },
+    },
+    {
+        key: 'thinkingLoopTokens',
+        label: 'Thinking loop stop',
+        description: 'Ends thinking once one token has repeated this many times in a row, so a model caught in a loop stops spending the budget. 0 turns the stop off.',
+        form: { kind: 'number', min: 0, step: 1, unit: 'tokens' },
+        defaultValue: 256,
+        group: 'Reasoning',
+        // docs/configuration/index.md#server:79: an integer, default 256.
+        deploy: { target: 'config', block: 'models[]', key: 'thinking-loop-tokens' },
+    },
+    {
+        key: 'answerRoom',
+        label: 'Answer room',
+        description: 'The output tokens kept for closing the thinking and writing the answer. auto lets the engine size it; a number fixes it, and 0 keeps none.',
+        form: { kind: 'combo', options: [...ANSWER_ROOM_OPTIONS] },
+        defaultValue: 'auto',
+        group: 'Reasoning',
+        // docs/configuration/index.md#server:80: `auto` or a whole number, and
+        // serve/config.py:572-582 reads either; the combo takes the number.
+        deploy: { target: 'config', block: 'models[]', key: 'answer-room' },
+    },
+    // --- Server: the serve-side switches and ceilings of
+    // docs/configuration/index.md#server:65-73 (the entry-side ones of that
+    // table ride the models[] block, where upstream puts them).
+    {
+        key: 'lazy',
+        label: 'Lazy start',
+        description: 'Starts the engine unloaded and loads the model on the first request, and drops a sidecar encoder. The first request waits through the load; a card-set health poll sees the engine ready before the model is.',
+        form: { kind: 'boolean' },
+        defaultValue: false,
+        group: 'Server',
+        // docs/configuration/index.md#server:67: a server switch, off.
+        deploy: { target: 'config', block: 'server' },
+    },
+    {
+        key: 'maxPayloadMib',
+        label: 'Max payload',
+        description: 'The largest request body (in MiB) the server reads; a bigger one gets a 413. Raise it for long prompts and inline attachments.',
+        form: { kind: 'number', min: 1, step: 1, unit: 'MiB', slider: false },
+        defaultValue: 256,
+        group: 'Server',
+        // docs/configuration/index.md#server:73: a server MiB ceiling, default 256.
+        deploy: { target: 'config', block: 'server', key: 'max-payload-mib' },
+    },
+    {
+        key: 'modelCacheMib',
+        label: 'Parked model cache',
+        description: 'Parks a model the router switches away from in RAM, up to this many MiB over all parked models, so switching back is a RAM copy instead of an SSD load. It needs several models in one config file and Linux; the plugin renders one model entry per config, so the figure changes nothing until that changes.',
+        form: { kind: 'number', min: 1, step: 1, unit: 'MiB', slider: false },
+        group: 'Server',
+        // docs/configuration/index.md#server:70: MiB, off by absence. Low value
+        // while the renderer emits one models entry (gap section 2).
+        deploy: { target: 'config', block: 'server', key: 'model-cache-mib' },
+    },
+    {
+        key: 'fitMaxTokens',
+        label: 'Fit max tokens',
+        description: 'Clamps a request\'s max_tokens to the context left instead of answering 400, so a client that asks for the moon still gets an answer that fits.',
+        form: { kind: 'boolean' },
+        defaultValue: false,
+        group: 'Server',
+        // docs/configuration/index.md#server:65: an entry switch, off.
+        deploy: { target: 'config', block: 'models[]', key: 'fit-max-tokens' },
+    },
+    {
+        key: 'idleUnload',
+        label: 'Idle unload',
+        description: 'Unloads the model after this many seconds idle, freeing VRAM for other programs; the next request loads it again. Leave it unset to stay loaded.',
+        form: { kind: 'number', min: 1, step: 1, unit: 'seconds', slider: false },
+        group: 'Server',
+        // docs/configuration/index.md#server:68: entry seconds, off by absence.
+        deploy: { target: 'config', block: 'models[]', key: 'idle-unload' },
+    },
+    {
+        key: 'idleSleep',
+        label: 'Idle sleep',
+        description: 'Puts the model to sleep after this many seconds idle: VRAM freed, RAM kept, wake in seconds instead of a full reload. Linux only, and the card has no per-OS gate on form fields, so leave it unset on another system.',
+        form: { kind: 'number', min: 1, step: 1, unit: 'seconds', slider: false },
+        group: 'Server',
+        // docs/configuration/index.md#server:69: entry seconds, off by absence,
+        // Linux only (docs/running.md#sleep---idle-sleep); the platform caveat is
+        // the field's own text because the surface has no OS gate (gap 1.1).
+        deploy: { target: 'config', block: 'models[]', key: 'idle-sleep' },
+    },
+    {
+        key: 'minFreeVramMib',
+        label: 'Min free VRAM',
+        description: 'Loads an unloaded model only when at least this much VRAM (in MiB) is free, and answers 503 until then. Leave it unset to load whenever a request asks.',
+        form: { kind: 'number', min: 1, step: 1, unit: 'MiB', slider: false },
+        group: 'Server',
+        // docs/configuration/index.md#server:71: an entry integer, off by absence.
+        deploy: { target: 'config', block: 'models[]', key: 'min-free-vram-mib' },
+    },
+    {
+        key: 'grammar',
+        label: 'Grammar guard',
+        description: 'Holds tool calls and the json_object and json_schema reply formats to their schema inside the engine. Off lifts the guard, and the server then refuses those JSON formats with 400.',
+        form: { kind: 'boolean' },
+        defaultValue: true,
+        group: 'Server',
+        // docs/configuration/index.md#server:72: an entry switch with the
+        // --no-grammar pair, on by default, so the declared true is the engine's
+        // own value.
+        deploy: { target: 'config', block: 'models[]' },
+    },
+    // --- Artifacts: the model file and the name the API answers to.
+    {
+        key: 'model',
+        label: 'Model path',
+        description: 'The .basalt model file: the weights, tokenizer, chat template, drafter, vision projector and default sampling all come from it.',
+        form: { kind: 'path' },
+        group: 'Artifacts',
+        deploy: { target: 'config', block: 'models[]' },
+    },
+    {
+        key: 'alias',
+        label: 'Served name',
+        description: 'The model name the API reports on /v1/models and that a request may name. Leave it unset and the engine uses the name stored in the pack; the plugin stamps the name it publishes for the artifact instead, and that stamp wins.',
+        form: { kind: 'text', placeholder: 'the name in the pack' },
+        group: 'Artifacts',
+        // docs/configuration/index.md#server:58: a model-entry string defaulting
+        // to the name in the file. Declared here for the user's control, but the
+        // adapter owns the value: BasaltAdapter.configFileContent restamps the
+        // entry's `alias` from basaltServedName after the surface renders, so a
+        // value typed here is overridden today (the plugin cannot know an
+        // arbitrary pack's stored meta.name). TASK-007 keeps the stamp, keyed to
+        // the per-model table's served names.
+        deploy: { target: 'config', block: 'models[]', key: 'alias' },
     },
 ];
 /**

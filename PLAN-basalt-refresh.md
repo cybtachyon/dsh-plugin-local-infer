@@ -88,7 +88,7 @@ Answers are written here as they arrive; task files carry the same decisions.
 
 ### Phase 3 - Implementation
 
- - [ ] [TASK-003-parameters-surface](docs/PLAN-basalt-refresh-TASK-003-parameters-surface.md)
+ - [x] [TASK-003-parameters-surface](docs/PLAN-basalt-refresh-TASK-003-parameters-surface.md)
  - [ ] [TASK-004-adapter-video](docs/PLAN-basalt-refresh-TASK-004-adapter-video.md)
  - [ ] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
  - [ ] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
@@ -229,3 +229,124 @@ check disagree about sm_121, `spec` is pinned to 8 over the documented DeepSeek 
 6, the DeepSeek VRAM row prices `fp16` where upstream defaults to `fp8`, and
 `SYSTEM_DEPS.ffmpeg` has no `winget` route and probes the CLI rather than the runtime
 libraries.
+
+### TASK-003 parameters-surface (2026-12-03)
+
+Deliverable: the `BASALT_PARAMETERS` surface data in
+`packages/providers/src/engines/basalt/basalt.ts` (13 specs to 49) plus
+`packages/providers/tests/basalt.spec.ts`. No adapter, OS profile, dep plan,
+model-default, VRAM, preset, or guideline file was touched; the Basalt clone
+was only read.
+
+Surface shape: 49 specs over eight form groups (Engine 9, Vision 5,
+Concurrency 4, Memory 8, Sampling 9, Reasoning 4, Server 8, Artifacts 2), the
+Q2 35 new fields plus the Q3 `video` boolean. Block placement follows the
+docs' Where column: `server` 8, `models[]` (docs `entry`) 26, `engine` 14, one
+spec with no config target (`video`). A test asserts the block map for all 49
+and the dash-key spelling invariant (the parser only lowercases and maps `_`
+to `-`, so each camelCase form key names `deploy.key`).
+
+The seven fix rows:
+
+- `gpu`: value text `0` / `0,1` / `all`, `auto` gone (refused since 0.5.7,
+  `gpus.md#gpus:23`); the constraint states the two accepted capabilities
+  explicitly (SM 120, SM 121 on Arm64, `docs/arm64.md#building:15`), so the
+  gap's issue 2 half lands here (the `guidelines.ts` half stays TASK-007's).
+- `parallel`: form max 8 to 64 (`index.md#slots:155`, `PARALLEL_MAX` at
+  `serve/config.py:21`).
+- `maxContext`: defaultValue 4096 to 8192, the engine default
+  (`index.md#context-and-kv-cache:96`, `include/basalt/program/options.hpp:19`);
+  form max 262,144 to 1,048,576 (`docs/models/index.md:12`). The entry
+  placement of `max-context` is the accepted deviation the gap's section 2
+  records; unchanged.
+- `kv`: 4 options to the 7-value union (fp16, int8, q4_0, k8v4, k8v5, nvfp4,
+  fp8), each option's `note` carrying its model set and bytes-per-cell
+  (`index.md#context-and-kv-cache:97`, `docs/models/index.md:18`); default
+  stays fp16 (the declared default model is a Flash-Next pack).
+- `vram-reserve-mib`: form min 256 to 128 (Linux's floor), description
+  carries the 256 floor, the Flash-Next 300 lowering, Inkling-2-Mini holding
+  1 GiB, and the Linux 320 floor `--parallel 4` raises to
+  (`index.md#expert-cache-and-memory:108`, `running.md#memory-floors:202`).
+- `spec`: the pinned `defaultValue: 8` is dropped. Verification the plan
+  asked for: a spec with no default and no config value IS omitted from the
+  rendered file (`packages/core/src/spec-render.ts` `specConfigValue` 53-55
+  feeds `configFileFromSpecs` 197-198, `if (value === undefined) continue`),
+  so the engine's per-model default rules when the field is untouched and no
+  alternate encoding was needed. The surface test's bare-defaults render now
+  asserts `spec` is absent from the engine block.
+- `vision`: the option list is unchanged (off, dynamic, cpu, plus the
+  free-text GPU number); the notes now carry the per-model modes
+  (`docs/models/index.md:16`) and the comment records that the key refuses a
+  boolean (`serve/config.py:120-125`).
+
+Deviation from the task text, recorded: `customArgs` is not a `ParameterSpec`.
+No engine surface declares it anywhere in `packages/providers/src/engines/`
+(the grep for a `customArgs` spec key returns nothing); the established shape
+is the card's Custom Arguments panel writing `config.customArgs` for every
+engine, the way `modelDirectory` is a card-owned config field with no spec,
+and the adapters merging `customArgFlags(config)` into argv. Declaring a spec
+would add a second control that duplicates the panel and whose string value
+the panel reads as zero rows (`normalizeCustomArgs` maps a non-array to `[]`),
+and a `config` engine-block target would write the raw `[{key, value}]` list
+into the file, where an unknown key stops the start
+(`serve/config.py:204-235`). The documented route is the command line
+(`serve/config.py:59-72`, words argparse does not know go to the engine as
+typed, and the command line beats the file per
+`index.md#how-settings-are-given:34`), which is the gap's own verdict;
+TASK-004 wires `customArgFlags` in the adapter. The surface doc comment names
+the carrier so the surface still records the pass-through.
+
+Two smaller encodings: `video` declares an empty deploy target list, so it
+renders nothing today (upstream has no such key; the OMIT GATE is TASK-004's
+adapter work, and the test pins that neither block ever gets a `video` key).
+`alias` declares its docs placement (`models[]`, key `alias`) with the
+comment recording that `BasaltAdapter.configFileContent` restamps the entry's
+alias from `basaltServedName`, so the adapter's stamp wins until a per-model
+table can supply it.
+
+Gates, all at one HEAD with the tree clean after each build:
+
+- `pnpm build`: `tsc -b --force`, client bundle, `build-format.mjs` inside
+  the build, `verify-emit: 784 tsc artifacts intact`. `git status --porcelain`
+  named only `basalt.ts`, its four `lib` artifacts, and `basalt.spec.ts`: no
+  phantom newline churn, so no separate `build-format.mjs` run was needed.
+- `npx vitest run packages/providers packages/core`: 48 files, 907 tests
+  passed (basalt.spec.ts 52).
+- Full `npx vitest run`: 104 files, 2074 tests passed.
+- `pnpm typecheck` and `pnpm typecheck:tests`: clean. `pnpm lint`: clean.
+
+Discovered issues this task handed to the parent (no pre-existing issue in
+the gap file's section 13 changed status except issue 2, whose basalt.ts half
+is now fixed):
+
+1. `parallel` renders `parallel: 1` for every model (its declared default),
+   while `running.md#concurrent-requests:14` says a KV-pool model refuses
+   `--parallel`. Newly reachable the moment TASK-007 adds the KV-pool packs:
+   either the per-model facts table omits the key per model or the default
+   goes. Pre-existing shape (the default was 1 before), new exposure.
+2. The three new `kv` values (k8v5, nvfp4, fp8) have no term in
+   `BASALT_VRAM_MODELS[].kvBytesPerToken`, so the meter answers "no measured
+   figures for the X KV format" (`estimator.ts:291-294`). Honest degradation,
+   but the row needs the formats priced (TASK-007).
+3. `service.collectSpecs()` dedupes specs by key across engines in
+   registration order, and Basalt registers last, so its `temperature`,
+   `topP`, and `minP` (and the pre-existing `port`, `gpu`, `vision`, `spec`,
+   `parallel`, `kv`, `maxContext`) read another engine's spec in the
+   cross-engine config-warning path. Harmless today, wrong bounds if a
+   warning ever prices them.
+4. A boolean spec without a `defaultValue` (`kvPool`) renders an unchecked
+   box while the upstream rule is on-by-absence: the form model cannot show
+   "unset" for a checkbox (`ui/src/form.ts` `resolveValue`). Left unset-and-
+   omitted deliberately, because the off value DeepSeek refuses is the
+   dangerous direction.
+5. `residentExperts` still forces `true`, which replaces upstream's
+   automatic `resident` sizing (`index.md#automatic-settings:47`, gap 1.10);
+   the comment records it, and the automatic figure belongs with the
+   per-model facts table.
+6. The `gpu` constraint now rejects a card above SM 121 (the old test was
+   `sm < 120`), the deliberate reading of "Blackwell SM 120 or SM 121 only"
+   the gap row asks for. A future SM 130 card needs the pair widened.
+7. The `maxContext` default move (4096 to 8192) also raises the meter's KV
+   price for an untouched Basalt card, since the estimate reads the resolved
+   `config.maxContext`. That is the engine's real default, so the new figure
+   is the accurate one; a preset row that pins 32768 still wins.

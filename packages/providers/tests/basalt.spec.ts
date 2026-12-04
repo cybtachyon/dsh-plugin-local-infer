@@ -19,6 +19,7 @@ import type {
   LifecycleHost,
   ProcessHandle,
 } from 'dsh-plugin-local-infer/core'
+import type { ParameterDeploy, ParameterSpec } from 'dsh-plugin-local-infer/core'
 import localInferProviders from '../src/index.ts'
 import { ENGINES } from '../src/engines.ts'
 import { engineOsProfile, engineSource } from '../src/acquire.ts'
@@ -57,60 +58,227 @@ describe('Basalt parameter surface', () => {
       'port',
       'host',
       'gpu',
-      'vram-reserve-mib',
-      'parallel',
+      'gpuMode',
+      'gpuShare',
+      'peerReserveMib',
       'vision',
-      'model',
-      'kv',
-      'maxContext',
-      'expertCache',
       'prefill',
-      'residentExperts',
       'spec',
+      'video',
+      'videoMaxTokens',
+      'imageUrlHost',
+      'imageDir',
+      'imageRemoteOnly',
+      'parallel',
+      'maxRunning',
+      'kvPool',
+      'stallSeconds',
+      'vram-reserve-mib',
+      'kv',
+      'kvResident',
+      'maxContext',
+      'ropeScaling',
+      'ropeScale',
+      'expertCache',
+      'residentExperts',
+      'temperature',
+      'topP',
+      'topK',
+      'minP',
+      'presencePenalty',
+      'frequencyPenalty',
+      'repetitionPenalty',
+      'penaltyLastN',
+      'seed',
+      'reasoningEffort',
+      'reasoningBudgetTokens',
+      'thinkingLoopTokens',
+      'answerRoom',
+      'lazy',
+      'maxPayloadMib',
+      'modelCacheMib',
+      'fitMaxTokens',
+      'idleUnload',
+      'idleSleep',
+      'minFreeVramMib',
+      'grammar',
+      'model',
+      'alias',
     ])
   })
 
-  it('gives every spec a config deploy target in the server, models, or engine block', () => {
-    const byKey = Object.fromEntries(BASALT_PARAMETERS.map((spec) => [spec.key, spec]))
-    // The shared server options nest under `server` in basalt_config.json.
-    for (const key of ['port', 'host']) {
-      expect(byKey[key]?.deploy).toEqual({ target: 'config', block: 'server' })
+  it('places every spec in the block its upstream Where column names', () => {
+    // `server` for the shared server options, `models[]` for a docs `entry`
+    // row, `engine` for an engine flag (docs/configuration/index.md). Only
+    // the plugin-side `video` switch carries no config target: the envelope
+    // gate that turns it into the presence of `video-max-tokens` is the
+    // adapter's (TASK-004), and an unexpected entry key stops the start.
+    expect(Object.fromEntries(BASALT_PARAMETERS.map((spec) => configBlock(spec)))).toEqual({
+      port: 'server',
+      host: 'server',
+      gpu: 'models[]',
+      gpuMode: 'models[]',
+      gpuShare: 'models[]',
+      peerReserveMib: 'engine',
+      vision: 'models[]',
+      prefill: 'engine',
+      spec: 'engine',
+      video: 'none',
+      videoMaxTokens: 'models[]',
+      imageUrlHost: 'server',
+      imageDir: 'server',
+      imageRemoteOnly: 'server',
+      parallel: 'models[]',
+      maxRunning: 'models[]',
+      kvPool: 'models[]',
+      stallSeconds: 'engine',
+      'vram-reserve-mib': 'engine',
+      kv: 'engine',
+      kvResident: 'engine',
+      // max-context is a docs engine row; the plugin's entry placement is the
+      // accepted deviation the gap file's section 2 records for every model.
+      maxContext: 'models[]',
+      ropeScaling: 'engine',
+      ropeScale: 'engine',
+      expertCache: 'engine',
+      residentExperts: 'engine',
+      temperature: 'models[]',
+      topP: 'models[]',
+      topK: 'models[]',
+      minP: 'models[]',
+      presencePenalty: 'models[]',
+      frequencyPenalty: 'models[]',
+      repetitionPenalty: 'models[]',
+      penaltyLastN: 'models[]',
+      seed: 'models[]',
+      reasoningEffort: 'models[]',
+      reasoningBudgetTokens: 'models[]',
+      thinkingLoopTokens: 'models[]',
+      answerRoom: 'models[]',
+      lazy: 'server',
+      maxPayloadMib: 'server',
+      modelCacheMib: 'server',
+      fitMaxTokens: 'models[]',
+      idleUnload: 'models[]',
+      idleSleep: 'models[]',
+      minFreeVramMib: 'models[]',
+      grammar: 'models[]',
+      model: 'models[]',
+      // The alias is adapter-stamped today, but it declares its docs block.
+      alias: 'models[]',
+    })
+  })
+
+  it('spells every config key as the dash form the config parser matches', () => {
+    // Keys are flag names without dashes, and the parser only lowercases and
+    // turns `_` into `-` (docs/configuration/index.md#how-settings-are-given:31,
+    // serve/config.py:154-156), so each camelCase form key names its flag
+    // spelling in `deploy.key`.
+    for (const spec of BASALT_PARAMETERS) {
+      const target = configTarget(spec)
+      if (target === undefined) continue
+      expect(target.key ?? spec.key).toMatch(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)
     }
-    // The per-model settings merge into the single `models` array entry; the
-    // maxContext key names its dash flag spelling in `deploy.key`.
-    for (const key of ['gpu', 'parallel', 'vision', 'model']) {
-      expect(byKey[key]?.deploy).toEqual({ target: 'config', block: 'models[]' })
-    }
-    expect(byKey['maxContext']?.deploy).toEqual({
-      target: 'config',
-      block: 'models[]',
-      key: 'max-context',
-    })
-    // The shared engine flags nest under `engine`; the multi-word keys name
-    // their dash flag spelling in `deploy.key`.
-    expect(byKey['vram-reserve-mib']?.deploy).toEqual({
-      target: 'config',
-      block: 'engine',
-    })
-    expect(byKey['kv']?.deploy).toEqual({ target: 'config', block: 'engine' })
-    expect(byKey['expertCache']?.deploy).toEqual({
-      target: 'config',
-      block: 'engine',
-      key: 'expert-cache',
-    })
-    expect(byKey['prefill']?.deploy).toEqual({ target: 'config', block: 'engine' })
-    expect(byKey['residentExperts']?.deploy).toEqual({
-      target: 'config',
-      block: 'engine',
-      key: 'resident-experts',
-    })
-    expect(byKey['spec']?.deploy).toEqual({ target: 'config', block: 'engine' })
   })
 
   it('offers the kv, vision, and expert-cache option lists', () => {
-    expect(BASALT_KV_OPTIONS.map((option) => option.value)).toEqual(['fp16', 'int8', 'q4_0', 'k8v4'])
+    // The kv list is the union of the per-model sets upstream documents
+    // (docs/configuration/index.md#context-and-kv-cache:97,
+    // docs/models/index.md:18); each note names the models that take it.
+    expect(BASALT_KV_OPTIONS.map((option) => option.value)).toEqual([
+      'fp16',
+      'int8',
+      'q4_0',
+      'k8v4',
+      'k8v5',
+      'nvfp4',
+      'fp8',
+    ])
+    for (const option of BASALT_KV_OPTIONS) {
+      expect(option.note).toBeTruthy()
+    }
     expect(BASALT_VISION_OPTIONS.map((option) => option.value)).toEqual(['off', 'dynamic', 'cpu'])
     expect(BASALT_EXPERT_CACHE_OPTIONS.map((option) => option.value)).toEqual(['auto'])
+  })
+
+  it('declares no default where the upstream rule is absence', () => {
+    // A spec with neither a config value nor a default is left out of the
+    // rendered file (core spec-render.ts specConfigValue), which is the honest
+    // encoding for the fields upstream leaves off: the per-model drafting
+    // window (`spec`), the slot levers one model family or the other refuses,
+    // the model's own RoPE rule, the nine sampling keys a pack's `sampling`
+    // block answers for, and the idle and payload ceilings.
+    expect(
+      BASALT_PARAMETERS.filter((spec) => spec.defaultValue === undefined).map((spec) => spec.key),
+    ).toEqual([
+      'gpu',
+      'gpuMode',
+      'gpuShare',
+      'spec',
+      'imageUrlHost',
+      'imageDir',
+      'maxRunning',
+      'kvPool',
+      'ropeScaling',
+      'ropeScale',
+      'temperature',
+      'topP',
+      'topK',
+      'minP',
+      'presencePenalty',
+      'frequencyPenalty',
+      'repetitionPenalty',
+      'penaltyLastN',
+      'seed',
+      'reasoningEffort',
+      'modelCacheMib',
+      'idleUnload',
+      'idleSleep',
+      'minFreeVramMib',
+      'model',
+      'alias',
+    ])
+  })
+
+  it('keeps the video switch and the Custom Arguments rows out of the file', () => {
+    // Upstream has no `video` key and no `customArgs` key, and an unexpected
+    // name in either block stops the start (serve/config.py:204-235). The
+    // video switch gates `video-max-tokens` in the adapter's envelope render
+    // (TASK-004); the Custom Arguments rows ride the serve command line.
+    const content = configFileFromSpecs(
+      BASALT_PARAMETERS,
+      {
+        video: true,
+        videoMaxTokens: 4096,
+        customArgs: [{ key: '--ram-reserve-mib', value: '4096' }],
+      },
+      'json',
+    )
+    const object = JSON.parse(content) as {
+      server: Record<string, unknown>
+      models: Record<string, unknown>[]
+      engine: Record<string, unknown>
+    }
+    expect(object.models[0]).not.toHaveProperty('video')
+    expect(object.engine).not.toHaveProperty('video')
+    expect(object.engine).not.toHaveProperty('customArgs')
+    expect(object.server).not.toHaveProperty('customArgs')
+    // The budget the switch gates does render its own value.
+    expect(object.models[0]?.['video-max-tokens']).toBe(4096)
+  })
+
+  it('renders a comma-separated repeatable key as the list the file wants', () => {
+    // A repeatable option takes a list in the config file
+    // (docs/configuration/index.md#how-settings-are-given:31), so one form row
+    // of comma-separated hosts or directories renders as that list.
+    const content = configFileFromSpecs(
+      BASALT_PARAMETERS,
+      { imageUrlHost: 'a.example, b.example', imageDir: 'images' },
+      'json',
+    )
+    const object = JSON.parse(content) as { server: Record<string, unknown> }
+    expect(object.server['image-url-host']).toEqual(['a.example', 'b.example'])
+    expect(object.server['image-dir']).toEqual(['images'])
   })
 
   it('reads the model key from the config, falling back to an empty string', () => {
@@ -144,57 +312,114 @@ describe('Basalt parameter surface', () => {
       engine: Record<string, unknown>
     }
     // The shared server options nest under `server`.
-    expect(object.server).toEqual({ port: 8090, host: '127.0.0.1' })
+    expect(object.server).toEqual({
+      port: 8090,
+      host: '127.0.0.1',
+      'image-remote-only': false,
+      lazy: false,
+      'max-payload-mib': 256,
+    })
     // The per-model settings merge into the one `models` entry, the
     // multi-word key under its dash flag spelling.
     expect(object.models).toHaveLength(1)
     expect(object.models[0]).toEqual({
       gpu: '0,1',
-      parallel: 2,
       vision: 'dynamic',
-      model: 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt',
+      'video-max-tokens': 8192,
+      parallel: 2,
       'max-context': 32768,
+      'reasoning-budget-tokens': 0,
+      'thinking-loop-tokens': 256,
+      'answer-room': 'auto',
+      'fit-max-tokens': false,
+      grammar: true,
+      model: 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt',
     })
     // The shared engine flags nest under `engine`, the multi-word keys under
     // their dash flag spellings.
     expect(object.engine).toEqual({
+      'peer-reserve-mib': 600,
+      prefill: 'auto',
+      spec: 8,
+      'stall-seconds': 60,
       'vram-reserve-mib': 1024,
       kv: 'int8',
+      'kv-resident': 0,
       'expert-cache': 'auto',
-      prefill: 'auto',
       'resident-experts': true,
-      spec: 8,
     })
   })
 
   it('renders the spec defaults for unset settings and omits the defaultless gpu', () => {
     // Only the model and the kv format are set. Every spec that declares a
-    // defaultValue renders that default; gpu has no default and is unset, so
-    // it stays out of the models entry and the engine picks the card itself.
+    // defaultValue renders that default; the specs whose upstream rule is
+    // absence stay out, so `spec` and the slot, sampling and rope keys all
+    // keep the engine's or the pack's own rule, and gpu stays out too so the
+    // engine picks the card itself.
     const content = configFileFromSpecs(BASALT_PARAMETERS, { model: 'm.basalt', kv: 'int8' }, 'json')
     const object = JSON.parse(content) as {
       server: Record<string, unknown>
       models: Record<string, unknown>[]
       engine: Record<string, unknown>
     }
-    expect(object.server).toEqual({ port: 8080, host: '127.0.0.1' })
+    expect(object.server).toEqual({
+      port: 8080,
+      host: '127.0.0.1',
+      'image-remote-only': false,
+      lazy: false,
+      'max-payload-mib': 256,
+    })
     expect(object.models).toHaveLength(1)
     expect(object.models[0]).toEqual({
-      parallel: 1,
       vision: 'off',
+      'video-max-tokens': 8192,
+      parallel: 1,
+      'max-context': 8192,
+      'reasoning-budget-tokens': 0,
+      'thinking-loop-tokens': 256,
+      'answer-room': 'auto',
+      'fit-max-tokens': false,
+      grammar: true,
       model: 'm.basalt',
-      'max-context': 4096,
     })
     expect(object.engine).toEqual({
+      'peer-reserve-mib': 600,
+      prefill: 'auto',
+      'stall-seconds': 60,
       'vram-reserve-mib': 700,
       kv: 'int8',
+      'kv-resident': 0,
       'expert-cache': 'auto',
-      prefill: 'auto',
       'resident-experts': true,
-      spec: 8,
     })
   })
 })
+
+/**
+ * configTarget is a spec's config deploy target, or undefined for a spec that
+ * declares none (the plugin-side `video` switch).
+ */
+function configTarget(spec: ParameterSpec): ConfigTarget | undefined {
+  const deploy = spec.deploy
+  const targets: readonly ParameterDeploy[] =
+    deploy === undefined
+      ? []
+      : Array.isArray(deploy)
+        ? (deploy as readonly ParameterDeploy[])
+        : [deploy as ParameterDeploy]
+  return targets.find((entry) => entry.target === 'config') as ConfigTarget | undefined
+}
+
+/** The config-arm member of the deploy union, the one that carries a block. */
+type ConfigTarget = Extract<ParameterDeploy, { target: 'config' }>
+
+/**
+ * configBlock maps a spec key to the config block its deploy target names, or
+ * `none` for a spec with no config target.
+ */
+function configBlock(spec: ParameterSpec): [string, string] {
+  return [spec.key, configTarget(spec)?.block ?? 'none']
+}
 
 describe('Basalt Blackwell constraint', () => {
   const gpuSpec = BASALT_PARAMETERS.find((spec) => spec.key === 'gpu')
@@ -213,6 +438,12 @@ describe('Basalt Blackwell constraint', () => {
 
   it('passes on a Blackwell card (SM 120)', () => {
     expect(constraint!('0', profile(120))).toEqual({ ok: true })
+  })
+
+  it('passes on the Arm64 integrated card (SM 121)', () => {
+    // The Arm64 build targets compute capability 12.1 (docs/arm64.md#building),
+    // so the DGX Spark card is accepted beside the x86-64 SM 120 one.
+    expect(constraint!('0', profile(121))).toEqual({ ok: true })
   })
 
   it('fires for a card below SM 120', () => {
@@ -599,24 +830,41 @@ describe('BasaltAdapter.renderLaunch', () => {
     }
     expect(Object.keys(envelope)).toEqual(['version', 'models', 'engine', 'server'])
     expect(envelope.version).toBe(BASALT_CONFIG_VERSION)
-    expect(envelope.server).toEqual({ port: 8090, host: '127.0.0.1' })
+    expect(envelope.server).toEqual({
+      port: 8090,
+      host: '127.0.0.1',
+      'image-remote-only': false,
+      lazy: false,
+      'max-payload-mib': 256,
+    })
     expect(envelope.models).toEqual([
       {
         gpu: '0,1',
-        parallel: 2,
         vision: 'dynamic',
-        model: join('models', 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt'),
+        'video-max-tokens': 8192,
+        parallel: 2,
         'max-context': 32768,
+        'reasoning-budget-tokens': 0,
+        'thinking-loop-tokens': 256,
+        'answer-room': 'auto',
+        'fit-max-tokens': false,
+        grammar: true,
+        model: join('models', 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt'),
+        // The adapter's stamp wins over the surface's `alias` field, so the
+        // published name is what `/v1/models` lists.
         alias: BASALT_SERVED_MODEL_ID,
       },
     ])
     expect(envelope.engine).toEqual({
+      'peer-reserve-mib': 600,
+      prefill: 'auto',
+      spec: 8,
+      'stall-seconds': 60,
       'vram-reserve-mib': 1024,
       kv: 'int8',
+      'kv-resident': 0,
       'expert-cache': 'auto',
-      prefill: 'auto',
       'resident-experts': true,
-      spec: 8,
     })
   })
 
