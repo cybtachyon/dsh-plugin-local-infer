@@ -89,7 +89,7 @@ Answers are written here as they arrive; task files carry the same decisions.
 ### Phase 3 - Implementation
 
  - [x] [TASK-003-parameters-surface](docs/PLAN-basalt-refresh-TASK-003-parameters-surface.md)
- - [ ] [TASK-004-adapter-video](docs/PLAN-basalt-refresh-TASK-004-adapter-video.md)
+ - [x] [TASK-004-adapter-video](docs/PLAN-basalt-refresh-TASK-004-adapter-video.md)
  - [x] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
  - [x] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
   - [x] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
@@ -547,3 +547,36 @@ Gates: `pnpm build` (verify-emit 788 artifacts, tree stable after the
 force), providers/bundle/ui/service 39 files 889 passed, full suite 104
 files 2083 passed, `pnpm typecheck`, `pnpm typecheck:tests`, and `pnpm lint`
 clean.
+
+### TASK-004 adapter-video (2026-12-03)
+
+Deliverable: the envelope seal and argv of
+`packages/providers/src/engines/basalt/basaltAdapter.ts` plus the tests in
+`packages/providers/tests/basalt.spec.ts`. No `basalt.ts` data, parameter
+surface, OS profile, dep, default, VRAM, preset, or guideline file was
+touched.
+
+- A `basaltFactsRow` read resolves the facts row by the artifact file the
+  config's model resolves to (registry key, file name, or the engine
+  default; a custom `.basalt` path has no row and gates nothing). The seal
+  then suppresses `parallel` for `parallelRefused` rows (ruling on issue 1:
+  KV-pool packs no longer receive the declared default), renders
+  `video-max-tokens` only when the `video` switch is on and the row lists
+  video (ruling on issue 7: the 8192 default is gone for off/unsupported),
+  and omits a `kv` the row's `kvFormats` refuse instead of shipping a
+  start-breaking value. `configContentWithModelPath` stamping and the
+  placeholder/alias flow unchanged.
+- `customArgFlags(config)` merges into the serve argv after the
+  `--engine-bin` pair, mirroring the infernix/ninfer pattern (accepted
+  customArgs deviation now wired).
+- `modelInput` adds `'video'` when vision is on, the switch is on, and the
+  resolved row lists the input; off vision stays `text` only; a row-less
+  custom artifact keeps `text, image`.
+- Alias precedence confirmed and pinned: the adapter's `basaltServedName`
+  stamp overrides the surface's `alias` field for table packs (a Gemma 4
+  row included).
+
+Gates: `pnpm build` (verify-emit 788 artifacts; the tree named only the six
+intended files: the adapter src, its four lib artifacts, the test),
+providers 482 passed, full suite 104 files 2089 passed, `pnpm typecheck`,
+`pnpm typecheck:tests`, and `pnpm lint` clean.

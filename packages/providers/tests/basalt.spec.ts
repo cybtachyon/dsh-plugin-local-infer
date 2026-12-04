@@ -13,6 +13,7 @@ import {
 } from 'dsh-plugin-local-infer/core'
 import type {
   CommandOutcome,
+  Config,
   FetchResult,
   HardwareProfile,
   LaunchPlan,
@@ -753,6 +754,24 @@ function modelEntryPath(plan: LaunchPlan): unknown {
 }
 
 /**
+ * sealedEnvelope renders a config through the adapter and parses the sealed
+ * v2 envelope, so the per-model gating specs assert on the models entry and
+ * the engine block exactly as the deploy step would write them.
+ */
+function sealedEnvelope(adapter: BasaltAdapter, config: Config): {
+  entry: Record<string, unknown>
+  engine: Record<string, unknown>
+} {
+  const envelope = JSON.parse(
+    adapter.renderLaunch(config, ADAPTER_HW).configFile?.content ?? '{}',
+  ) as {
+    models?: Record<string, unknown>[]
+    engine?: Record<string, unknown>
+  }
+  return { entry: envelope.models?.[0] ?? {}, engine: envelope.engine ?? {} }
+}
+
+/**
  * basaltStubHost is a stub LifecycleHost that records every run, writeFile,
  * and spawn call in a single ordered sequence, so the adapter's deploy step
  * can be asserted on without a real build, model download, or spawn.
@@ -931,7 +950,6 @@ describe('BasaltAdapter.renderLaunch', () => {
       {
         gpu: '0,1',
         vision: 'dynamic',
-        'video-max-tokens': 8192,
         parallel: 2,
         'max-context': 32768,
         'reasoning-budget-tokens': 0,
@@ -945,6 +963,9 @@ describe('BasaltAdapter.renderLaunch', () => {
         alias: BASALT_SERVED_MODEL_ID,
       },
     ])
+    // The video switch is off (the default), so the Q3 gate keeps the budget
+    // out of the entry even for this video-capable pack.
+    expect(envelope.models?.[0]).not.toHaveProperty('video-max-tokens')
     expect(envelope.engine).toEqual({
       'peer-reserve-mib': 600,
       prefill: 'auto',
@@ -1047,6 +1068,130 @@ describe('BasaltAdapter.renderLaunch', () => {
     const windows: HardwareProfile = { ...ADAPTER_HW, os: 'windows' }
     const plan = adapter.renderLaunch({}, windows)
     expect(plan.argv?.[0]).toBe(join('bin', 'basalt.exe'))
+  })
+
+  it('renders video-max-tokens only when the video switch meets a video-capable model', () => {
+    // The Q3 gate: the plugin `video` switch (a keyless spec) renders the
+    // budget through this adapter seal alone, and the facts row of the
+    // resolved artifact decides whether the model may carry it.
+    const { host } = basaltStubHost()
+    const adapter = new BasaltAdapter(host)
+    // Switch on + the default pack's row lists video (resolution by the
+    // bare config, the registry key, and the artifact file alike): the entry
+    // carries the configured budget, the spec default when untouched.
+    expect(sealedEnvelope(adapter, { video: true }).entry['video-max-tokens']).toBe(8192)
+    expect(
+      sealedEnvelope(adapter, { video: true, model: BASALT_DEFAULT_MODEL_ID }).entry[
+        'video-max-tokens'
+      ],
+    ).toBe(8192)
+    expect(
+      sealedEnvelope(adapter, { video: true, model: BASALT_MODEL_FILE }).entry['video-max-tokens'],
+    ).toBe(8192)
+    expect(
+      sealedEnvelope(adapter, { video: true, videoMaxTokens: 4096 }).entry['video-max-tokens'],
+    ).toBe(4096)
+    // Switch off (the default and the explicit off): the key stays out even
+    // for the video-capable pack.
+    expect(sealedEnvelope(adapter, {}).entry['video-max-tokens']).toBeUndefined()
+    expect(sealedEnvelope(adapter, { video: false }).entry['video-max-tokens']).toBeUndefined()
+    // Switch on + a model whose row reads no video (DeepSeek: text, image):
+    // the key stays out, resolved by registry key and by artifact file.
+    expect(
+      sealedEnvelope(adapter, { video: true, model: BASALT_DEEPSEEK_MODEL_ID }).entry[
+        'video-max-tokens'
+      ],
+    ).toBeUndefined()
+    const deepseekFile = BASALT_MODEL_FACTS[BASALT_DEEPSEEK_MODEL_ID].file
+    expect(
+      sealedEnvelope(adapter, { video: true, model: deepseekFile }).entry['video-max-tokens'],
+    ).toBeUndefined()
+    // A custom .basalt path has no facts row and gates nothing: the switch
+    // alone decides.
+    expect(
+      sealedEnvelope(adapter, { video: true, model: 'models/m.basalt' }).entry['video-max-tokens'],
+    ).toBe(8192)
+    expect(
+      sealedEnvelope(adapter, { video: false, model: 'models/m.basalt' }).entry['video-max-tokens'],
+    ).toBeUndefined()
+  })
+
+  it('drops parallel from the entry for a model whose facts row refuses it', () => {
+    // TASK-003 issue 1: the KV-pool packs take their slots from the pool and
+    // refuse the fixed-slot flag (docs/configuration/index.md#slots:155);
+    // the facts row suppresses the declared default and the typed value.
+    const { host } = basaltStubHost()
+    const adapter = new BasaltAdapter(host)
+    // Qwen3.8-Flash-Next runs fixed slots: the default and the typed value
+    // both render into the entry.
+    expect(sealedEnvelope(adapter, { model: BASALT_DEFAULT_MODEL_ID }).entry.parallel).toBe(1)
+    expect(
+      sealedEnvelope(adapter, { model: BASALT_DEFAULT_MODEL_ID, parallel: 2 }).entry.parallel,
+    ).toBe(2)
+    // Qwen3.8-27B is KV-pool (parallelRefused): the typed value and the
+    // declared default both stay out, by registry key and by artifact file.
+    expect(sealedEnvelope(adapter, { model: 'qwen38-27b', parallel: 2 }).entry.parallel).toBeUndefined()
+    expect(sealedEnvelope(adapter, { model: 'qwen38-27b' }).entry.parallel).toBeUndefined()
+    const qwen38File = BASALT_MODEL_FACTS['qwen38-27b'].file
+    expect(
+      sealedEnvelope(adapter, { model: qwen38File, parallel: 2 }).entry.parallel,
+    ).toBeUndefined()
+    // A custom .basalt path gates nothing: the value renders.
+    expect(sealedEnvelope(adapter, { model: 'models/m.basalt', parallel: 2 }).entry.parallel).toBe(2)
+  })
+
+  it('omits a kv format the model does not accept instead of shipping a refusal', () => {
+    // A model runs its own kv set and refuses a value outside it with the
+    // start (docs/models/index.md:18); the form shows one union list for
+    // every model, so the seal drops the key and the pack's own kvDefault
+    // (key absent) rules.
+    const { host } = basaltStubHost()
+    const adapter = new BasaltAdapter(host)
+    // A format inside the row's set renders, and the declared default fp16
+    // is in every row's set.
+    expect(sealedEnvelope(adapter, { model: 'qwen38-27b', kv: 'nvfp4' }).engine.kv).toBe('nvfp4')
+    expect(sealedEnvelope(adapter, { model: 'qwen38-27b' }).engine.kv).toBe('fp16')
+    // q4_0 belongs to Qwen3.8-Flash-Next alone, k8v4 with it: on Qwen3.8-27B
+    // and DeepSeek the key stays out.
+    expect(sealedEnvelope(adapter, { model: 'qwen38-27b', kv: 'q4_0' }).engine.kv).toBeUndefined()
+    expect(
+      sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, kv: 'k8v4' }).engine.kv,
+    ).toBeUndefined()
+    // DeepSeek's own fp8 renders.
+    expect(sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, kv: 'fp8' }).engine.kv).toBe(
+      'fp8',
+    )
+    // A custom artifact with no row keeps the value: the pass-through rule.
+    expect(sealedEnvelope(adapter, { model: 'models/m.basalt', kv: 'q4_0' }).engine.kv).toBe('q4_0')
+  })
+
+  it('appends the Custom Arguments rows after the engine-bin pair', () => {
+    // The card's Custom Arguments rows ride the serve command line, words
+    // argparse does not know go to the engine as typed (serve/config.py:
+    // 59-72); the merge mirrors the infernix and ninfer adapters.
+    const { host } = basaltStubHost()
+    const adapter = new BasaltAdapter(host)
+    const plan = adapter.renderLaunch(
+      {
+        customArgs: [
+          { key: '--ram-reserve-mib', value: '4096' },
+          { key: '--no-warmup' },
+          { key: '  ' },
+        ],
+      },
+      ADAPTER_HW,
+    )
+    expect(plan.argv).toEqual([
+      join('bin', 'basalt'),
+      'serve',
+      '--config',
+      basaltConfigPath(),
+      '--engine-bin',
+      join('bin', 'basalt'),
+      '--ram-reserve-mib',
+      '4096',
+      '--no-warmup',
+    ])
   })
 })
 
@@ -1542,6 +1687,71 @@ describe('BasaltAdapter model data', () => {
     // A pinned GPU number (a string or a number) enables the image input.
     expect(adapter.modelInput({ vision: '2' })).toEqual(['text', 'image'])
     expect(adapter.modelInput({ vision: 2 })).toEqual(['text', 'image'])
+  })
+
+  it('reports the video modality only when the switch meets a video-capable model', () => {
+    // Upstream gates video on vision plus FFmpeg; the plugin `video` switch
+    // additionally demands the resolved artifact's facts row to list the
+    // input (docs/models/index.md:17), so the card never offers a modality
+    // a row that refuses video parts cannot read.
+    const { host } = basaltStubHost()
+    const adapter = new BasaltAdapter(host)
+    // Switch on + the row lists video: resolved by the bare config (the
+    // engine default), the registry key, and the artifact file alike.
+    const videoCapable = ['text', 'image', 'video']
+    expect(adapter.modelInput({ vision: 'dynamic', video: true })).toEqual(videoCapable)
+    expect(
+      adapter.modelInput({ vision: 'dynamic', video: true, model: BASALT_DEFAULT_MODEL_ID }),
+    ).toEqual(videoCapable)
+    expect(
+      adapter.modelInput({
+        vision: 'dynamic',
+        video: true,
+        model: `models/${BASALT_MODEL_FACTS['qwen38-27b'].file}`,
+      }),
+    ).toEqual(videoCapable)
+    // Switch off keeps today's image-only report.
+    expect(adapter.modelInput({ vision: 'dynamic' })).toEqual(['text', 'image'])
+    expect(adapter.modelInput({ vision: 'dynamic', video: false })).toEqual(['text', 'image'])
+    // A row without video (DeepSeek reads text and image) reports none even
+    // with the switch on.
+    expect(
+      adapter.modelInput({ vision: 'dynamic', video: true, model: BASALT_DEEPSEEK_MODEL_ID }),
+    ).toEqual(['text', 'image'])
+    // off vision reports text only: the switch cannot lift the upstream
+    // vision gate.
+    expect(adapter.modelInput({ vision: 'off', video: true })).toEqual(['text'])
+    // A custom artifact with no facts row keeps the text/image report: the
+    // switch cannot verify an unlisted pack's capability.
+    expect(adapter.modelInput({ vision: 'dynamic', video: true, model: 'models/m.basalt' })).toEqual(
+      ['text', 'image'],
+    )
+  })
+
+  it('keeps the basaltServedName stamp ahead of the alias field value', () => {
+    // The surface declares `alias`, so a typed value renders into the block
+    // map, but the envelope seal restamps the entry from basaltServedName
+    // (the facts-table servedName scan) and the registrar publishes that
+    // same resolution: /v1/models always lists what DSH routes to.
+    const { host } = basaltStubHost()
+    const adapter = new BasaltAdapter(host)
+    const plan = adapter.renderLaunch(
+      { model: BASALT_DEEPSEEK_MODEL_ID, alias: 'My Custom Name' },
+      ADAPTER_HW,
+    )
+    expect(sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, alias: 'My Custom Name' }).entry.alias).toBe(
+      BASALT_DEEPSEEK_SERVED_MODEL_ID,
+    )
+    expect(plan.configFile?.content).toContain(BASALT_DEEPSEEK_SERVED_MODEL_ID)
+    expect(plan.configFile?.content).not.toContain('My Custom Name')
+    expect(
+      adapter.modelRef({ model: BASALT_DEEPSEEK_MODEL_ID, alias: 'My Custom Name' }),
+    ).toEqual({ id: BASALT_DEEPSEEK_SERVED_MODEL_ID, name: BASALT_DEEPSEEK_SERVED_MODEL_ID })
+    // A later table row keeps its served name the same way.
+    const gemma = BASALT_MODEL_FACTS['gemma-4-31b']
+    expect(sealedEnvelope(adapter, { model: gemma.file, alias: 'other name' }).entry.alias).toBe(
+      gemma.servedName,
+    )
   })
 
   it('signs the launch with the basalt binary and the config port carried outside argv', () => {

@@ -7,8 +7,9 @@
  * the served model land in the `basalt_config.json` the plan's `configFile`
  * carries (the spec surface rendered with `configFileFromSpecs` into the
  * versioned v2 envelope the 0.3.0 serve CLI accepts), and the argv carries
- * the CLI-only `--engine-bin` flag, so it stays fixed no matter how many
- * settings the form offers. The base process deploy builds the engine in the
+ * the CLI-only `--engine-bin` flag plus the card's Custom Arguments rows
+ * (`customArgFlags`), so it stays fixed no matter how many settings the form
+ * offers. The base process deploy builds the engine in the
  * checkout (the acquisition build steps), lands the config file, and spawns
  * the serve command, with `beforeSpawn` downloading the `.basalt` model into
  * the model directory and stamping the artifact path into the config entry
@@ -23,6 +24,7 @@ import {
   EngineAdapter,
   configContentWithModelPath,
   configFileFromSpecs,
+  customArgFlags,
   downloadModelArtifact,
   healthStateFromPoll,
   isLocalArtifactName,
@@ -53,11 +55,13 @@ import {
   BASALT_DEFAULT_MODEL_ID,
   BASALT_DEFAULT_PORT,
   BASALT_MODEL_FILE,
+  BASALT_MODEL_FACTS,
   BASALT_MODEL_REPO,
   BASALT_PARAMETERS,
   basaltModelKey,
   basaltServedName,
 } from './basalt.ts'
+import type { BasaltKvFormat, BasaltModelFacts } from './basalt.ts'
 
 /**
  * The `.basalt` artifact extension, the local-file marker in the model rule.
@@ -95,10 +99,26 @@ type BasaltConfigBlocks = {
 }
 
 /**
+ * basaltFactsRow returns the BASALT_MODEL_FACTS row of the resolved artifact
+ * file, or undefined when no table row names it. Registry-key selections are
+ * already mapped to their artifact file by `basaltModelFileName`, so the
+ * lookup by resolved file covers every selection form; a custom `.basalt`
+ * path with no row gates nothing (pass-through, the GLM-5.3-Flash manual
+ * conversion route). The row drives the per-model envelope gates and the
+ * `video` modality report.
+ */
+function basaltFactsRow(modelFile: string): BasaltModelFacts | undefined {
+  const file = basename(modelFile)
+  return Object.values(BASALT_MODEL_FACTS).find((facts) => facts.file === file)
+}
+
+/**
  * basaltConfigContent seals the block map the shared spec renderer produces
  * from `BASALT_PARAMETERS` into the versioned v2 envelope shape: the version
  * stamp plus the three blocks in the upstream key order, with the single
  * models entry restamped with the given artifact path and served alias. The
+ * entry and the engine block are then gated per model through the resolved
+ * artifact's facts row (a row-less custom artifact passes through). The
  * adapter's `configFileContent` override resolves both from the config and
  * carries the envelope rationale.
  */
@@ -106,11 +126,36 @@ function basaltConfigContent(config: Config, modelPath: string, modelFile: strin
   const blocks = JSON.parse(
     configFileFromSpecs(BASALT_PARAMETERS, config, 'json'),
   ) as BasaltConfigBlocks
+  const facts = basaltFactsRow(modelFile)
+  const entry: Record<string, unknown> = { ...blocks.models?.[0] }
+  // A flag the model lacks stops the start from a model entry
+  // (docs/configuration/models.md#checks-at-start), so the per-model keys
+  // ride the resolved artifact's facts row: the KV-pool and one-sequence
+  // models take no slot flag (docs/configuration/index.md#slots:155-156),
+  // and `video-max-tokens` renders only when the plugin `video` switch is on
+  // and the model reads video parts (docs/models/index.md:17; the Q3
+  // ruling - the switch has no spec key, so this is its only renderer).
+  if (facts?.parallelRefused === true) delete entry.parallel
+  const videoReads = facts === undefined || facts.inputs.includes('video')
+  if (!(config.video === true && videoReads)) delete entry['video-max-tokens']
+  const engine: Record<string, unknown> = { ...blocks.engine }
+  if (
+    facts !== undefined &&
+    typeof engine.kv === 'string' &&
+    !facts.kvFormats.includes(engine.kv as BasaltKvFormat)
+  ) {
+    // Each model runs its own `kv` set and refuses a value outside it at
+    // the start (docs/models/index.md:18); the form shows one union list for
+    // every model (BASALT_KV_OPTIONS), so the row omits a refusal rather
+    // than shipping a start-breaking value, leaving the pack's kvDefault
+    // (no key) in charge.
+    delete engine.kv
+  }
   return JSON.stringify(
     {
       version: BASALT_CONFIG_VERSION,
-      models: [{ ...blocks.models?.[0], model: modelPath, alias: basaltServedName(modelFile) }],
-      engine: blocks.engine ?? {},
+      models: [{ ...entry, model: modelPath, alias: basaltServedName(modelFile) }],
+      engine,
       server: blocks.server ?? {},
     },
     null,
@@ -166,7 +211,8 @@ function basaltDownloadEntry(
  * `basalt serve --config --engine-bin` process plan (the settings and the
  * served model ride the versioned config file the base renders from the
  * adapter's declared config file name; the argv carries the CLI-only
- * `--engine-bin` flag); the base process deploy syncs the engine, with
+ * `--engine-bin` flag plus the card's Custom Arguments rows); the base
+ * process deploy syncs the engine, with
  * `beforeSpawn` downloading the model and stamping the artifact path into
  * the config entry, then lands the stamped config file, resolves the
  * build-tree argv, and spawns the serve command; `healthCheck` polls the
@@ -226,17 +272,25 @@ export class BasaltAdapter extends EngineAdapter {
   }
 
   override modelInput(config: Config): string[] {
-    // The vision control gates the image input. off (the default) reads no
-    // pictures; every other value (dynamic, cpu, a pinned GPU number spelled
-    // as a string or a number) does.
+    // The vision control gates the image input. off (the default) reads
+    // neither pictures nor video; every other value (dynamic, cpu, a pinned
+    // GPU number spelled as a string or a number) reads pictures. Video
+    // rides the image input: upstream gates it on vision plus FFmpeg
+    // presence, and the plugin `video` switch additionally demands the
+    // resolved artifact's facts row to list the input
+    // (docs/models/index.md:17): a row without `video` refuses a video
+    // part, and an artifact with no row keeps the text/image report
+    // because the switch cannot verify an unlisted pack's capability.
     const vision = config.vision
-    if (typeof vision === 'number') {
-      return ['text', 'image']
+    const imageReads =
+      typeof vision === 'number' ||
+      (typeof vision === 'string' && vision !== '' && vision !== 'off')
+    if (!imageReads) return ['text']
+    const facts = basaltFactsRow(basaltModelFileName(basaltModelKey(config)))
+    if (config.video === true && facts?.inputs.includes('video') === true) {
+      return ['text', 'image', 'video']
     }
-    if (typeof vision === 'string' && vision !== '' && vision !== 'off') {
-      return ['text', 'image']
-    }
-    return ['text']
+    return ['text', 'image']
   }
 
   /**
@@ -289,14 +343,28 @@ export class BasaltAdapter extends EngineAdapter {
     // never empty.
     const modelValue = basaltModelKey(config)
     const modelFile = basaltModelFileName(modelValue)
+    // The card's Custom Arguments rows ride the serve command line after the
+    // CLI-only --engine-bin pair: words argparse does not know go to the
+    // engine as typed (serve/config.py:59-72) and the command line beats the
+    // file (docs/configuration/index.md#how-settings-are-given:34), the
+    // established merge of the infernix and ninfer adapters.
+    const customArgs = customArgFlags(config)
     return {
       engineId: this.id,
       kind: 'process',
       // The serve CLI takes every setting and the model from the config
       // file, so the argv stays fixed. --engine-bin is CLI-only (refused in
       // the config file): it pins the build-tree binary the first token
-      // already names.
-      argv: [binaryPath, 'serve', '--config', configFile.path, '--engine-bin', binaryPath],
+      // already names, and the Custom Arguments rows follow it.
+      argv: [
+        binaryPath,
+        'serve',
+        '--config',
+        configFile.path,
+        '--engine-bin',
+        binaryPath,
+        ...customArgs,
+      ],
       env: {},
       ...(modelDirectory === '' ? {} : { modelDirectory }),
       // The raw config.model value stamps the plan's modelId (a bare config
@@ -309,7 +377,8 @@ export class BasaltAdapter extends EngineAdapter {
       healthUrl: this.healthUrl(port),
       os: _hw.os,
       // Every setting and the served model ride the v2 config file the
-      // deploy step writes; --engine-bin is the only argv addition.
+      // deploy step writes; --engine-bin and the Custom Arguments rows are
+      // the only argv additions.
       configFile,
     }
   }

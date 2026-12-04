@@ -34,3 +34,39 @@ Update `packages/providers/src/engines/basalt/basaltAdapter.ts` and
   per vision+video state, one new-pack modelRef/renderLaunch case, the
   parallel suppression row, and the customArgs argv merge.
 - `pnpm typecheck` passes.
+
+## Result (2026-12-03)
+
+All changes are in `basaltAdapter.ts` plus `basalt.spec.ts`; no `basalt.ts`
+data, parameter surface, OS profile, dep, default, VRAM, preset, or
+guideline file was touched.
+
+Envelope per-model gating (`basaltConfigContent`): a new `basaltFactsRow`
+resolves the `BASALT_MODEL_FACTS` row from the artifact file the config's
+model resolves to (registry key, file name, or the engine default; a custom
+`.basalt` path has no row and gates nothing). The seal then drops `parallel`
+from the entry when the row sets `parallelRefused` (TASK-003 issue 1), and
+renders `video-max-tokens` only when the `video` switch is on AND the row's
+`inputs` lists video (TASK-003 issue 7: the spec's 8192 default no longer
+reaches the file for an unsupported pack or a switched-off card). A `kv`
+value outside the row's `kvFormats` gets the key omitted, not shipped
+(a refusal stops the start, `docs/models/index.md:18`), leaving the pack's
+`kvDefault` in charge. The `configContentWithModelPath` stamping and the
+placeholder/alias flow are untouched.
+
+`modelInput`: reports `video` beside `text`/`image` only when vision is on,
+the `video` switch is on, and the resolved row lists the input; off vision
+reports `text` alone (upstream gates video on vision); a row-less custom
+artifact keeps `text, image` because the switch cannot verify an unlisted
+pack's capability.
+
+`renderLaunch` now merges `customArgFlags(config)` into the serve argv after
+the `--engine-bin` pair, the infernix/ninfer call pattern. The
+`basaltServedName` stamp still overrides the surface's `alias` value (the
+stamp is written after the entry spread), pinned by a new precedence test
+covering a table pack and a Gemma 4 row.
+
+Gates: `pnpm build` (verify-emit 788 artifacts; the tree names only the six
+intended files, no phantom churn), `npx vitest run packages/providers` 482
+passed, full suite 104 files 2089 passed, `pnpm typecheck`,
+`pnpm typecheck:tests`, and `pnpm lint` clean.

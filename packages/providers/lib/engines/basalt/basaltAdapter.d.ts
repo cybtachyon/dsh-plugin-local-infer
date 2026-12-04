@@ -7,8 +7,9 @@
  * the served model land in the `basalt_config.json` the plan's `configFile`
  * carries (the spec surface rendered with `configFileFromSpecs` into the
  * versioned v2 envelope the 0.3.0 serve CLI accepts), and the argv carries
- * the CLI-only `--engine-bin` flag, so it stays fixed no matter how many
- * settings the form offers. The base process deploy builds the engine in the
+ * the CLI-only `--engine-bin` flag plus the card's Custom Arguments rows
+ * (`customArgFlags`), so it stays fixed no matter how many settings the form
+ * offers. The base process deploy builds the engine in the
  * checkout (the acquisition build steps), lands the config file, and spawns
  * the serve command, with `beforeSpawn` downloading the `.basalt` model into
  * the model directory and stamping the artifact path into the config entry
@@ -32,7 +33,8 @@ export declare const BASALT_CONFIG_FILE = "basalt_config.json";
  * `basalt serve --config --engine-bin` process plan (the settings and the
  * served model ride the versioned config file the base renders from the
  * adapter's declared config file name; the argv carries the CLI-only
- * `--engine-bin` flag); the base process deploy syncs the engine, with
+ * `--engine-bin` flag plus the card's Custom Arguments rows); the base
+ * process deploy syncs the engine, with
  * `beforeSpawn` downloading the model and stamping the artifact path into
  * the config entry, then lands the stamped config file, resolves the
  * build-tree argv, and spawns the serve command; `healthCheck` polls the
