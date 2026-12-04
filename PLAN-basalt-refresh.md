@@ -206,6 +206,17 @@ evidence)
   specDefault documents the engine default the omitted `spec` defers to;
   contextCeiling is pinned against the vram rows' nativeMaxContext.
 
+### Parent rulings after TASK-009 and TASK-010 (034c08b, 37a8b3d)
+
+- Stale eight-id header lists corrected to the nine accepted
+  `cmake/models.cmake` ids (adds `gemma4`), and the video description now
+  names all three video-reading models: parent follow-up commit `6eab55a`.
+- Uncovered-line notes (repeatableList pass-through, artifact-missing
+  guard): accepted as honest degradation, no threshold pressure.
+- `docs/zh/README.md` Basalt parity: deferred (pre-existing: the file
+  carried no Basalt section before this refresh).
+- Orchestrator prompt.md verified free of Basalt claims; untouched.
+
 ### TASK-001 update-clone (2026-12-03)
 
 Clone state at `/home/derek/.cache/dsh/infer/basalt`:
