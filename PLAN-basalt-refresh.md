@@ -187,6 +187,25 @@ evidence)
 - **Arm64 capability-mismatch hint (item 4):** deferred; no plugin-side
   mechanism names the mismatch today.
 
+### Parent rulings after TASK-004 (7e0e8ad)
+
+- **Vision-spelling gate:** declined for this refresh; the facts table has
+  no per-model vision-mode column and a facts-schema change is out of
+  scope. Upstream refuses bad spellings at start; option notes carry the
+  per-model truth.
+- **Custom-pack asymmetry kept:** unknown .basalt packs pass
+  `video-max-tokens` through when the switch is on (no row gates nothing;
+  an explicit user switch is the intent signal) while `modelInput`
+  withholds `video` (advertising an unknown capability to DSH is the worse
+  failure). Kept as shipped, deliberate.
+- **Per-model form hints for video:** deferred with the existing
+  per-model-notes rulings.
+- **Future-tense basalt.ts spec comments (TASK-004-era):** ride TASK-010 as
+  comment-only touch-ups.
+- **Unread facts columns (specDefault, contextCeiling):** accepted;
+  specDefault documents the engine default the omitted `spec` defers to;
+  contextCeiling is pinned against the vram rows' nativeMaxContext.
+
 ### TASK-001 update-clone (2026-12-03)
 
 Clone state at `/home/derek/.cache/dsh/infer/basalt`:
