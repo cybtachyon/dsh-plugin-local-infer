@@ -19,20 +19,22 @@ function rule(id: string): Guideline {
 }
 
 describe('built-in guideline data', () => {
-  it('carries the five built-in rules with unique ids and sane levels', () => {
+  it('carries the six built-in rules with unique ids and sane levels', () => {
     expect(BUILTIN_GUIDELINES.map((guideline) => guideline.id)).toEqual([
       'docker-not-installed',
       'host-tiers-exceed-host-ram',
       'wsl2-dflash2-needs-pin-memory',
       'infernix-dflash2-needs-draft-model',
       'basalt-needs-blackwell',
+      'basalt-open-host-needs-api-key',
     ])
-    expect(new Set(BUILTIN_GUIDELINES.map((guideline) => guideline.id)).size).toBe(5)
+    expect(new Set(BUILTIN_GUIDELINES.map((guideline) => guideline.id)).size).toBe(6)
     expect(rule('docker-not-installed').level).toBe('error')
     expect(rule('host-tiers-exceed-host-ram').level).toBe('warn')
     expect(rule('wsl2-dflash2-needs-pin-memory').level).toBe('error')
     expect(rule('infernix-dflash2-needs-draft-model').level).toBe('error')
     expect(rule('basalt-needs-blackwell').level).toBe('error')
+    expect(rule('basalt-open-host-needs-api-key').level).toBe('warn')
   })
 
   it('fires docker-not-installed on a docker build mode or the docker-only engine', () => {
@@ -116,7 +118,7 @@ describe('built-in guideline data', () => {
     ).toBe(false)
   })
 
-  it('fires basalt-needs-blackwell only on a basalt config without an sm_120 card', () => {
+  it('fires basalt-needs-blackwell only off an sm_120 or sm_121 card', () => {
     const sm86: HardwareProfile = {
       ...baseHw,
       gpu: { name: 'NVIDIA GeForce RTX 3090', vramGiB: 24, sm: 86 },
@@ -125,15 +127,36 @@ describe('built-in guideline data', () => {
       ...baseHw,
       gpu: { name: 'NVIDIA Blackwell', vramGiB: 32, sm: 120 },
     }
+    const sm121: HardwareProfile = {
+      ...baseHw,
+      gpu: { name: 'NVIDIA Blackwell (Arm64)', vramGiB: 32, sm: 121 },
+    }
     // A basalt config on a non-Blackwell card fires the rule.
     expect(rule('basalt-needs-blackwell').when({ engine: 'basalt' }, sm86)).toBe(true)
     // A basalt config with no detected GPU fires the rule (no card at all).
     expect(rule('basalt-needs-blackwell').when({ engine: 'basalt' }, baseHw)).toBe(true)
     // A basalt config on an sm_120 card stays silent.
     expect(rule('basalt-needs-blackwell').when({ engine: 'basalt' }, sm120)).toBe(false)
+    // An sm_121 Arm64 Blackwell card is the other accepted generation
+    // (docs/arm64.md#building:15), silent like sm_120.
+    expect(rule('basalt-needs-blackwell').when({ engine: 'basalt' }, sm121)).toBe(false)
+    expect(rule('basalt-needs-blackwell').when({ engine: 'ninfer' }, sm121)).toBe(false)
     // A non-basalt config never fires the rule, even on a non-Blackwell card.
     expect(rule('basalt-needs-blackwell').when({ engine: 'ninfer' }, sm86)).toBe(false)
     expect(rule('basalt-needs-blackwell').when({}, sm86)).toBe(false)
+  })
+
+  it('fires basalt-open-host-needs-api-key only on a basalt 0.0.0.0 host', () => {
+    // The card cannot render the CLI-only api-key, so an open basalt host
+    // warns and names the serve-command fix.
+    expect(rule('basalt-open-host-needs-api-key').when({ engine: 'basalt', host: '0.0.0.0' }, baseHw)).toBe(true)
+    // The loopback default and a specific address stay silent.
+    expect(rule('basalt-open-host-needs-api-key').when({ engine: 'basalt', host: '127.0.0.1' }, baseHw)).toBe(false)
+    expect(rule('basalt-open-host-needs-api-key').when({ engine: 'basalt', host: '10.0.0.5' }, baseHw)).toBe(false)
+    // An unset host (the form default fills 127.0.0.1) stays silent.
+    expect(rule('basalt-open-host-needs-api-key').when({ engine: 'basalt' }, baseHw)).toBe(false)
+    // Other engines serving 0.0.0.0 never fire the Basalt rule.
+    expect(rule('basalt-open-host-needs-api-key').when({ engine: 'ninfer', host: '0.0.0.0' }, baseHw)).toBe(false)
   })
 })
 
@@ -149,6 +172,7 @@ describe('built-in guideline registration', () => {
       'wsl2-dflash2-needs-pin-memory',
       'infernix-dflash2-needs-draft-model',
       'basalt-needs-blackwell',
+      'basalt-open-host-needs-api-key',
     ])
   })
 })

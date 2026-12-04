@@ -1,10 +1,11 @@
 /**
  * Built-in hardware guidelines. The rules that every engine shares, expressed
  * as `Guideline` data over (config, hardware): the docker-availability gate,
- * the host RAM tier ceiling, the WSL2 pin-memory boot abort, and the Basalt
- * Blackwell (sm_120) gate. Each is registered with `ctx.localInfer` by the
- * provider `apply`, so a per-engine override or an extra rule composes on top
- * without touching these.
+ * the host RAM tier ceiling, the WSL2 pin-memory boot abort, the Basalt
+ * Blackwell (sm_120 and sm_121) gate, and the Basalt open-host API-key
+ * warning. Each is registered with `ctx.localInfer` by the provider `apply`,
+ * so a per-engine override or an extra rule composes on top without
+ * touching these.
  *
  * The rules that need the registered VramModel (the estimator-backed
  * "exceeds usable VRAM" and "spec needs draft weights" rules) live in the
@@ -84,16 +85,37 @@ export const BUILTIN_GUIDELINES: readonly Guideline[] = [
       infernixDraftModelPath(config) === null,
   },
   {
-    // Basalt is Blackwell-only: the engine is compiled for sm_120 and its
-    // NVFP4 expert kernels need it. A basalt config on a card that reports a
-    // different SM number (or no card at all) cannot boot, so the rule names
-    // the fix before the engine starts. It is basalt-specific: only basalt
-    // configs carry the engine key, so every other engine stays silent.
+    // Basalt is Blackwell-only: the engine is built for sm_120 on x86-64
+    // and sm_121 on Arm64 (docs/arm64.md#building:15,23), and its NVFP4
+    // expert kernels need that generation. A basalt config on a card that
+    // reports a different SM number (or no card at all) cannot boot, so the
+    // rule names the fix before the engine starts. The two accepted numbers
+    // mirror the gpu spec's hardwareConstraint in the Basalt surface. It is
+    // basalt-specific: only basalt configs carry the engine key, so every
+    // other engine stays silent.
     id: 'basalt-needs-blackwell',
     level: 'error',
     message:
-      'Basalt needs an NVIDIA Blackwell GPU (SM 120). This machine reports a different SM number, or no GPU at all.',
+      'Basalt needs an NVIDIA Blackwell GPU (SM 120 on x86-64, SM 121 on Arm64). This machine reports a different SM number, or no GPU at all.',
     anchors: ['gpu'],
-    when: (config, hw) => config.engine === 'basalt' && hw.gpu?.sm !== 120,
+    when: (config, hw) => {
+      const sm = hw.gpu?.sm
+      return config.engine === 'basalt' && sm !== 120 && sm !== 121
+    },
+  },
+  {
+    // Upstream never binds an open host without an API key
+    // (docs/configuration/index.md#server:59), and the key is command line
+    // only: it cannot be carried in the config file the plugin renders
+    // (index.md#server:60). So a basalt config that names 0.0.0.0 needs the
+    // key added outside the surface (the serve command or Custom Arguments)
+    // or a loopback host, and only a warning can name it: the card cannot
+    // set the key itself.
+    id: 'basalt-open-host-needs-api-key',
+    level: 'warn',
+    message:
+      'Basalt is asked to serve on 0.0.0.0. Upstream never binds an open host without an API key, and the key is command line only: pass --api-key on the serve command (a Custom Argument), or keep the host on 127.0.0.1.',
+    anchors: ['host'],
+    when: (config) => config.engine === 'basalt' && config.host === '0.0.0.0',
   },
 ]

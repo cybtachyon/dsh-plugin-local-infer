@@ -28,8 +28,9 @@ describe('local-infer-providers scaffold', () => {
     ])
     // The plugin registers the built-in presets: the two NInfer measured
     // presets, the three Hyper-Qwen tiers (distinct by label, one isDefault),
-    // and the Basalt Blackwell long-context preset per model (wildcard class).
-    expect(ctx.localInfer.registeredPresets()).toHaveLength(7)
+    // and the Basalt Blackwell long-context preset per model (wildcard
+    // class, one per facts-table artifact).
+    expect(ctx.localInfer.registeredPresets()).toHaveLength(15)
     expect(
       ctx.localInfer
         .registeredPresets()
@@ -37,6 +38,14 @@ describe('local-infer-providers scaffold', () => {
         .sort(),
     ).toEqual([
       'basalt/deepseek-v41-flash/*',
+      'basalt/ernie-55-flash/*',
+      'basalt/gemma-4-12b/*',
+      'basalt/gemma-4-26b-a4b/*',
+      'basalt/gemma-4-31b/*',
+      'basalt/hy4-flash/*',
+      'basalt/inkling-2-mini/*',
+      'basalt/qwen36-35b-a3b/*',
+      'basalt/qwen38-27b/*',
       'basalt/qwen38-flash-next/*',
       'hyperqwen/qwen3-27b/24g-sm86',
       'hyperqwen/qwen3-27b/24g-sm86',
@@ -50,6 +59,7 @@ describe('local-infer-providers scaffold', () => {
       'wsl2-dflash2-needs-pin-memory',
       'infernix-dflash2-needs-draft-model',
       'basalt-needs-blackwell',
+      'basalt-open-host-needs-api-key',
     ])
     expect(ctx.localInfer.registeredVramModels().map((model) => model.id)).toEqual([
       'qwen3-27b',
@@ -57,6 +67,14 @@ describe('local-infer-providers scaffold', () => {
       'qwen3-35b',
       'qwen38-flash-next',
       'deepseek-v41-flash',
+      'qwen38-27b',
+      'qwen36-35b-a3b',
+      'hy4-flash',
+      'inkling-2-mini',
+      'ernie-55-flash',
+      'gemma-4-26b-a4b',
+      'gemma-4-31b',
+      'gemma-4-12b',
     ])
   })
 })

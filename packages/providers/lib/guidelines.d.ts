@@ -1,10 +1,11 @@
 /**
  * Built-in hardware guidelines. The rules that every engine shares, expressed
  * as `Guideline` data over (config, hardware): the docker-availability gate,
- * the host RAM tier ceiling, the WSL2 pin-memory boot abort, and the Basalt
- * Blackwell (sm_120) gate. Each is registered with `ctx.localInfer` by the
- * provider `apply`, so a per-engine override or an extra rule composes on top
- * without touching these.
+ * the host RAM tier ceiling, the WSL2 pin-memory boot abort, the Basalt
+ * Blackwell (sm_120 and sm_121) gate, and the Basalt open-host API-key
+ * warning. Each is registered with `ctx.localInfer` by the provider `apply`,
+ * so a per-engine override or an extra rule composes on top without
+ * touching these.
  *
  * The rules that need the registered VramModel (the estimator-backed
  * "exceeds usable VRAM" and "spec needs draft weights" rules) live in the

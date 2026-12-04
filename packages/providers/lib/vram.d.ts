@@ -6,9 +6,11 @@
  * capacity report, not estimated from parameter counts. The provenance note on
  * each model names the exact weight artifact the figures apply to, because the
  * runtime also recognizes other weight profiles with different resident sizes.
- * The Basalt models are the estimated sets for the engine's `.basalt`
- * artifacts: the measured figures are not yet available, so their terms are
- * estimated from the model size and flagged `source: 'estimated'`.
+ * The Basalt models are the estimated sets for the engine's ten loadable
+ * `.basalt` artifacts, keyed to the BASALT_MODEL_FACTS model ids: the
+ * measured figures are not yet available, so their terms are estimated from
+ * the model size (for the eight new packs, the weights floor at the
+ * published file size) and flagged `source: 'estimated'`.
  * @module dsh-plugin-local-infer/providers/vram
  */
 import type { VramModel } from 'dsh-plugin-local-infer/core';
@@ -34,17 +36,18 @@ export declare function ninferVramModel(modelId: string): VramModel | undefined;
  * against the engine: the weights price a ~48B-total-parameter MoE in NVFP4
  * (0.5 bytes per parameter, ~24 GiB), and the KV per-token terms price a
  * 48-layer, 8-KV-head, 128-head-dim GQA layout across the four KV formats
- * Basalt serves (fp16, int8, q4_0, k8v4). The `source: 'estimated'` flag is
- * what keeps the meter from reading these as authoritative.
+ * the model takes from the format list (fp16, int8, q4_0, k8v4, k8v5). The
+ * `source: 'estimated'` flag is what keeps the meter from reading these as
+ * authoritative.
  *
  * Basalt's `spec` setting is a token-window count (a number), not a named
- * speculation backend, so neither model carries a `speculation` table or a
+ * speculation backend, so no Basalt model carries a `speculation` table or a
  * `specKey`: the estimator prices them from the base terms.
  */
 export declare const BASALT_VRAM_MODELS: readonly VramModel[];
 /**
- * Resolves a Basalt VramModel by its registry id, `qwen38-flash-next` or
- * `deepseek-v41-flash`.
+ * Resolves a Basalt VramModel by its registry id, one of the
+ * BASALT_MODEL_FACTS model ids the default list carries.
  */
 export declare function basaltVramModel(modelId: string): VramModel | undefined;
 //# sourceMappingURL=vram.d.ts.map

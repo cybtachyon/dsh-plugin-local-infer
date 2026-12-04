@@ -92,7 +92,7 @@ Answers are written here as they arrive; task files carry the same decisions.
  - [ ] [TASK-004-adapter-video](docs/PLAN-basalt-refresh-TASK-004-adapter-video.md)
  - [x] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
  - [x] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
-  - [ ] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
+  - [x] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
  - [ ] [TASK-008-refactor-engine-pass](docs/PLAN-basalt-refresh-TASK-008-refactor-engine-pass.md)
 
 ### Phase 4 - Verification and docs
@@ -497,3 +497,53 @@ Notes for the parent:
  full suite 2080 passed, `pnpm typecheck`, `pnpm typecheck:tests`, and
  `pnpm lint` clean; the new assertions were seen red (7 failures) with the
  profile wiring reverted.
+
+### TASK-007 models-defaults (2026-12-03)
+
+Deliverable: `BASALT_MODEL_FACTS` in `basalt.ts`, the ten-row Basalt per-model
+facts table (model id to label, context ceiling, accepted kv set plus default,
+inputs, default spec, parallel refusal flag, build id, pack repo, artifact
+file, served name), one cited row per `.basalt` artifact at `d7c2f0c9`; the
+two existing pack constants stay the values the first two rows carry, and
+`basaltServedName` now resolves through the table's servedName column with the
+basename fallback. `model-defaults.ts` projects its ten Basalt rows straight
+from the table (DEFAULT_MODELS total 22, the first row stays Qwen3.8-Flash-Next
+the UI reads as the engine face). `vram.ts` grows to ten Basalt rows (13
+registered total): every accepted kv format priced so the core estimator never
+meets an unmeasured pick, the flash-next row gains `k8v5: 79872` (published
+928 B per cell, `configuration/index.md:97`), the DeepSeek row gains
+`fp8: 13248` (published 920/3,200 ratio of its fp16 width), and the eight new
+rows are flagged `estimated` per Q6. `presets.ts` ships one wildcard-class
+long-context default preset per artifact (BUILTIN_PRESETS total 15): int8 for
+the four artifacts whose narrow option is int8, fp8 for the six whose it is
+fp8; the DeepSeek row gained its pack's `kv: 'fp8'`. `guidelines.ts`:
+`basalt-needs-blackwell` accepts sm 120 and 121 (`arm64.md:15,23`), and the
+new `basalt-open-host-needs-api-key` warn fires on a Basalt `0.0.0.0` host
+(`index.md#server:59-60`: upstream never binds an open host keyless, and the
+key is command-line only). Q4 kept all three Gemma 4 sizes (one repo, three
+files); Q5 kept GLM-5.3-Flash out with the manual-conversion note in the
+header.
+
+Notes for the parent:
+
+1. `specDefault`, `parallelRefused`, and `inputs` are carried in the table but
+   not yet read at runtime: TASK-004's envelope gating and the `spec` surface
+   default are their planned consumers. `contextCeiling` is mirrored today as
+   each VRAM row's `nativeMaxContext` and pinned equal to it in
+   `vram.spec.ts`.
+2. Estimate provenance: the Gemma fp16 per-token figures derive from the
+   guide's 32 GB fit table (`gemma4.md:91-97`) with fp8 read as half width;
+   the Inkling row does not price the 84.5 MiB FP8 ring buffer or the 4 KiB
+   drafter (caveated at the row); new rows take `weightsBytes` as published
+   file GB at 1e9 while the two existing rows keep their prior figures
+   untouched.
+3. The served names of the eight new rows are the upstream `name` field of
+   `docs/models/models.json` (spaced, e.g. `Gemma 4 26B A4B`); the two
+   constant-pinned served ids are unchanged because they are user-visible.
+4. The TASK file carries no "Task completed." checkbox, so the Phase 3 row
+   above is the only flip for this task.
+
+Gates: `pnpm build` (verify-emit 788 artifacts, tree stable after the
+force), providers/bundle/ui/service 39 files 889 passed, full suite 104
+files 2083 passed, `pnpm typecheck`, `pnpm typecheck:tests`, and `pnpm lint`
+clean.

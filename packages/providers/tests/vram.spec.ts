@@ -7,6 +7,7 @@ import {
   basaltVramModel,
   ninferVramModel,
 } from '../src/vram.ts'
+import { BASALT_MODEL_FACTS, type BasaltModelId } from '../src/engines/basalt/basalt.ts'
 
 const HW_3090: HardwareProfile = {
   gpu: { name: 'NVIDIA GeForce RTX 3090', vramGiB: 24, sm: 86 },
@@ -207,44 +208,57 @@ describe('NInfer VramModel data', () => {
 })
 
 describe('Basalt VramModel data', () => {
-  it('registers both .basalt artifacts as estimated models', () => {
-    expect(BASALT_VRAM_MODELS.map((model) => model.id)).toEqual([
-      'qwen38-flash-next',
-      'deepseek-v41-flash',
-    ])
+  it('registers one estimated model per facts-table artifact', () => {
+    // The rows cover the facts table exactly, in table order.
+    expect(BASALT_VRAM_MODELS.map((model) => model.id)).toEqual(
+      Object.keys(BASALT_MODEL_FACTS),
+    )
     for (const model of BASALT_VRAM_MODELS) {
       // The measured figures are not yet available, so the model is flagged
       // estimated and the meter never reads it as authoritative.
       expect(model.source).toBe('estimated')
+      // Each row's context cap is the facts table's ceiling for the model.
+      expect(model.nativeMaxContext).toBe(
+        BASALT_MODEL_FACTS[model.id as BasaltModelId].contextCeiling,
+      )
     }
-    expect(basaltVramModel('qwen38-flash-next')?.nativeMaxContext).toBe(262144)
-    // The DeepSeek pack's context cap from the v0.3.0 release notes.
-    expect(basaltVramModel('deepseek-v41-flash')?.nativeMaxContext).toBe(1048576)
     expect(basaltVramModel('qwen3-27b')).toBeUndefined()
   })
 
-  it('prices the four Basalt KV formats, with the wider format costing more', () => {
+  it('prices every KV format the facts table accepts for the model', () => {
+    // A row prices exactly the formats its model accepts, so the estimator
+    // has a term for every value the form can pair with that model.
+    for (const model of BASALT_VRAM_MODELS) {
+      const facts = BASALT_MODEL_FACTS[model.id as BasaltModelId]
+      expect(Object.keys(model.kvBytesPerToken).sort()).toEqual(
+        [...facts.kvFormats].sort(),
+      )
+    }
     const model = basaltVramModel('qwen38-flash-next')!
-    // The KV per-token terms price the four formats Basalt serves, in the
-    // order the wider the format, the more bytes per token.
+    // The KV per-token terms price the five formats the model takes, and
+    // the wider the format, the more bytes per token.
     expect(model.kvBytesPerToken).toEqual({
       fp16: 196608,
       int8: 98304,
       q4_0: 49152,
       k8v4: 73728,
+      k8v5: 79872,
     })
     // The keyed row reads optional; the pinned toEqual above is the presence
     // guarantee this lookup repeats for the comparison matchers' number args.
-    const kvBytes = (format: 'fp16' | 'int8' | 'q4_0'): number => {
+    const kvBytes = (format: 'fp16' | 'int8' | 'q4_0' | 'k8v5'): number => {
       const bytes = model.kvBytesPerToken[format]
       if (bytes === undefined) throw new Error(`no ${format} term in the KV row`)
       return bytes
     }
     expect(kvBytes('fp16')).toBeGreaterThan(kvBytes('int8'))
     expect(kvBytes('int8')).toBeGreaterThan(kvBytes('q4_0'))
-    // The DeepSeek pack has no KV-format choice, so its row carries the
-    // single format under the fp16 key the kv surface defaults to.
-    expect(basaltVramModel('deepseek-v41-flash')?.kvBytesPerToken).toEqual({ fp16: 46080 })
+    // The DeepSeek pack defaults to fp8 and takes fp16; the fp8 term is
+    // priced from upstream's published 920-to-3,200 B pair.
+    expect(basaltVramModel('deepseek-v41-flash')?.kvBytesPerToken).toEqual({
+      fp16: 46080,
+      fp8: 13248,
+    })
   })
 
   it('labels every estimate estimated, so the meter never reads it as a measurement', () => {

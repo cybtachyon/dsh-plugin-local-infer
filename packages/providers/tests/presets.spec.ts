@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_PRESETS, PRESET_SOURCES, extractJsonBlock } from '../src/index.ts'
+import {
+  BASALT_MODEL_FACTS,
+  type BasaltModelId,
+} from '../src/engines/basalt/basalt.ts'
 import type { Preset } from 'dsh-plugin-local-infer/core'
 
 describe('BUILTIN_PRESETS', () => {
@@ -29,7 +33,7 @@ describe('BUILTIN_PRESETS', () => {
 
   it('ships the Basalt Blackwell long-context preset per model on the wildcard class', () => {
     const basalt = BUILTIN_PRESETS.filter(preset => preset.engineId === 'basalt')
-    expect(basalt).toHaveLength(2)
+    expect(basalt).toHaveLength(10)
     const preset = basalt[0]
     // Basalt runs on any Blackwell card, so the preset is keyed to the
     // wildcard class, not a specific card.
@@ -40,14 +44,21 @@ describe('BUILTIN_PRESETS', () => {
       kv: 'int8',
       maxContext: 32768,
     })
-    // The DeepSeek row is that model's own default (the resolver keys
-    // presets by the engine/model/class triple) and carries no kv: the
-    // pack has no KV-format choice.
+    // The DeepSeek row pins the pack's own fp8 default: the form's kv
+    // default (fp16) would otherwise override it for this model.
     const deepseek = basalt[1]
     expect(deepseek?.modelId).toBe('deepseek-v41-flash')
     expect(deepseek?.hardwareClass).toBe('*')
     expect(deepseek?.isDefault).toBe(true)
-    expect(deepseek?.values).toEqual({ maxContext: 32768 })
+    expect(deepseek?.values).toEqual({ kv: 'fp8', maxContext: 32768 })
+    // Every row shares the 32k starting context (inside every facts-table
+    // ceiling) and names a kv format from the model's accepted set.
+    for (const row of basalt) {
+      expect(row.hardwareClass).toBe('*')
+      expect(row.isDefault).toBe(true)
+      expect(row.values.maxContext).toBe(32768)
+      expect(BASALT_MODEL_FACTS[row.modelId as BasaltModelId].kvFormats).toContain(row.values.kv)
+    }
   })
 
   it('keys every preset by its exact triple and a source tag', () => {

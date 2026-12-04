@@ -6,9 +6,11 @@
  * capacity report, not estimated from parameter counts. The provenance note on
  * each model names the exact weight artifact the figures apply to, because the
  * runtime also recognizes other weight profiles with different resident sizes.
- * The Basalt models are the estimated sets for the engine's `.basalt`
- * artifacts: the measured figures are not yet available, so their terms are
- * estimated from the model size and flagged `source: 'estimated'`.
+ * The Basalt models are the estimated sets for the engine's ten loadable
+ * `.basalt` artifacts, keyed to the BASALT_MODEL_FACTS model ids: the
+ * measured figures are not yet available, so their terms are estimated from
+ * the model size (for the eight new packs, the weights floor at the
+ * published file size) and flagged `source: 'estimated'`.
  * @module dsh-plugin-local-infer/providers/vram
  */
 
@@ -266,11 +268,12 @@ export function ninferVramModel(modelId: string): VramModel | undefined {
  * against the engine: the weights price a ~48B-total-parameter MoE in NVFP4
  * (0.5 bytes per parameter, ~24 GiB), and the KV per-token terms price a
  * 48-layer, 8-KV-head, 128-head-dim GQA layout across the four KV formats
- * Basalt serves (fp16, int8, q4_0, k8v4). The `source: 'estimated'` flag is
- * what keeps the meter from reading these as authoritative.
+ * the model takes from the format list (fp16, int8, q4_0, k8v4, k8v5). The
+ * `source: 'estimated'` flag is what keeps the meter from reading these as
+ * authoritative.
  *
  * Basalt's `spec` setting is a token-window count (a number), not a named
- * speculation backend, so neither model carries a `speculation` table or a
+ * speculation backend, so no Basalt model carries a `speculation` table or a
  * `specKey`: the estimator prices them from the base terms.
  */
 export const BASALT_VRAM_MODELS: readonly VramModel[] = [
@@ -287,6 +290,11 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
       int8: 98304,
       q4_0: 49152,
       k8v4: 73728,
+      // k8v5: K as Q8_0 (1 byte an element) plus V as Q5_1 (5/8 of a byte),
+      // on the row's own geometry. The published per-cell figure is 928 B
+      // against k8v4's 816 (docs/configuration/index.md:97); the row keeps
+      // its single geometry convention instead of reconciling cell figures.
+      k8v5: 79872,
     },
   },
   // The DeepSeek-V4.1-Flash UD-IQ1_M pack
@@ -297,12 +305,16 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
   // requantizes them to UD-IQ1_M's ~1.7 bits per weight, ~1.3e11 bytes
   // (~121 GiB) resident. The checkpoint's other ~393 GB of engram lookup
   // tables stream from RAM and file, so they add no resident weights and no
-  // term prices them. The KV: the pack has no KV-format choice, so the
-  // engine's single format is priced under the `fp16` key the kv surface
-  // defaults to; a DeepSeek latent-KV (MLA-family) layout carries ~576
+  // term prices them. The KV: the pack defaults to fp8 and takes fp16 as
+  // the alternative (docs/models/index.md:18), and the form's kv default
+  // (fp16) is priced; a DeepSeek latent-KV (MLA-family) layout carries ~576
   // fp16 elements per layer (~1152 bytes), and ~46080 bytes per token is
   // that order at ~40 attention layers, the compact pool that makes the
-  // pack's 1,048,576-token cap a ~48 GB KV pool at all. The workspace,
+  // pack's 1,048,576-token cap a ~48 GB KV pool at all. Upstream's own pair
+  // is 3,200 B per position at fp16 against 920 at fp8
+  // (docs/configuration/index.md:97, FP8 window rows and FP4 compressed
+  // rows), so fp8 is priced at that published 0.2875 share of the row's
+  // fp16 estimate rather than a flat 8-bit halving. The workspace,
   // fixed-session, and per-token activation terms ride at the Blackwell
   // order for a model this size, a few times the Qwen estimates.
   {
@@ -315,13 +327,169 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     seqPerToken: 0.125,
     kvBytesPerToken: {
       fp16: 46080,
+      fp8: 13248,
+    },
+  },
+  // Qwen3.8-27B (QUASAR NVFP4 pack): the weights floor at the published
+  // 21.1 GB file (docs/basalt-api-gap.md section 11; a `.basalt` file also
+  // carries non-weight sections, so the floor is low by that much). The KV
+  // terms are the guide's published per-position figures over the 16 gated
+  // attention layers (docs/models/qwen38-27b.md:34-38). The workspace and
+  // activation terms ride the Qwen row's order for a model this size.
+  {
+    id: 'qwen38-27b',
+    source: 'estimated',
+    weightsBytes: 21100000000,
+    workspaceBytes: 536870912,
+    nativeMaxContext: 262144,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 65536,
+      int8: 33792,
+      nvfp4: 18432,
+      k8v5: 29696,
+    },
+  },
+  // Qwen3.6-35B-A3B (NVFP4 pack): weights floor at the published 22.6 GB
+  // file. The int8 and k8v5 KV terms are the guide's published per-position
+  // figures over the 10 gated attention layers
+  // (docs/models/qwen36-35b-a3b.md:19); fp16 is estimated at twice the int8
+  // code width and nvfp4 at the 27B sibling's nvfp4-to-int8 share.
+  {
+    id: 'qwen36-35b-a3b',
+    source: 'estimated',
+    weightsBytes: 22600000000,
+    workspaceBytes: 536870912,
+    nativeMaxContext: 262144,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 21094,
+      int8: 10547,
+      nvfp4: 5748,
+      k8v5: 9318,
+    },
+  },
+  // Hy4-flash (NVFP4 pack): weights floor at the published 158.7 GB file.
+  // The KV terms are the guide's published per-position figures over the
+  // 12 sparse-MLA layers (docs/models/hy4-flash.md:67-70). The workspace,
+  // fixed-session, and per-token activation terms ride the DeepSeek row's
+  // order for a big sparse MoE.
+  {
+    id: 'hy4-flash',
+    source: 'estimated',
+    weightsBytes: 158700000000,
+    workspaceBytes: 1073741824,
+    nativeMaxContext: 1048576,
+    seqFixedBytes: 33554432,
+    seqPerToken: 0.125,
+    kvBytesPerToken: {
+      fp16: 14600,
+      fp8: 8600,
+    },
+  },
+  // Inkling-2-Mini (NVFP4 MX8 pack): weights floor at the published 19.6 GB
+  // file. The KV terms are the guide's published per-position figures for
+  // the 8 full-attention visits (docs/models/inkling2.md:47-48). The figure
+  // is flat and the model's layout is mixed: the 20 sliding-window layers'
+  // rings stay FP8 at a fixed 84.5 MiB total that does not grow per
+  // position, and the drafter's full layer adds 4 KiB per position when
+  // drafting runs; neither is priced (gap section 7).
+  {
+    id: 'inkling-2-mini',
+    source: 'estimated',
+    weightsBytes: 19600000000,
+    workspaceBytes: 536870912,
+    nativeMaxContext: 1048576,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 32768,
+      fp8: 16384,
+      int8: 18432,
+      nvfp4: 10240,
+    },
+  },
+  // ERNIE-5.5-Flash (MXFP4 preview pack): weights floor at the published
+  // 166.7 GB file. The KV terms are the guide's approximate per-token
+  // figures for the compressed HCA and FP8 MLA-DSA pair
+  // (docs/models/ernie55.md:61-63). The activation terms ride the DeepSeek
+  // row's order for a big sparse MoE.
+  {
+    id: 'ernie-55-flash',
+    source: 'estimated',
+    weightsBytes: 166700000000,
+    workspaceBytes: 1073741824,
+    nativeMaxContext: 1048576,
+    seqFixedBytes: 33554432,
+    seqPerToken: 0.125,
+    kvBytesPerToken: {
+      fp8: 4500,
+      fp16: 8700,
+    },
+  },
+  // The three Gemma 4 packs (shared repo, `gemma4` build id). Weights floor
+  // at the published files. No per-position figure is published; each fp16
+  // term is estimated from the guide's 32 GB fit table
+  // (docs/models/gemma4.md:91-97): the cache the start plans for one
+  // whole-context conversation is the card's room between the on-card
+  // weights and the reported free space, divided by the positions that fit;
+  // fp8 is estimated at the half width. The sliding layers' rings are fixed
+  // size, so only the full layers' cells grow per position. The 26B A4B's
+  // experts can spill to RAM, so its resident weights floor is lower than
+  // the file on a small card; the file is the one-card bound.
+  {
+    id: 'gemma-4-26b-a4b',
+    source: 'estimated',
+    weightsBytes: 18400000000,
+    workspaceBytes: 536870912,
+    nativeMaxContext: 262144,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 22528,
+      fp8: 11264,
+    },
+  },
+  // The 31B fit row gives about 123,600 fp16 and about 238,200 fp8
+  // positions beside its 20.6 GiB of weights (docs/models/gemma4.md:95):
+  // the 11.4 GiB between gives ~99,000 and ~51,400 bytes per position, the
+  // pair priced below. Its weights do not fit a 16 GB card.
+  {
+    id: 'gemma-4-31b',
+    source: 'estimated',
+    weightsBytes: 26100000000,
+    workspaceBytes: 536870912,
+    nativeMaxContext: 262144,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 98304,
+      fp8: 49152,
+    },
+  },
+  // The 12B rows fit 262,144 fp16 positions with 15.2 GiB free on a 32 GB
+  // card (docs/models/gemma4.md:96): the ~5.3 GiB of cache gives ~21,000
+  // bytes per position, the figure priced below.
+  {
+    id: 'gemma-4-12b',
+    source: 'estimated',
+    weightsBytes: 14400000000,
+    workspaceBytes: 536870912,
+    nativeMaxContext: 262144,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 21504,
+      fp8: 10752,
     },
   },
 ]
 
 /**
- * Resolves a Basalt VramModel by its registry id, `qwen38-flash-next` or
- * `deepseek-v41-flash`.
+ * Resolves a Basalt VramModel by its registry id, one of the
+ * BASALT_MODEL_FACTS model ids the default list carries.
  */
 export function basaltVramModel(modelId: string): VramModel | undefined {
   return BASALT_VRAM_MODELS.find(model => model.id === modelId)

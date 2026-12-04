@@ -31,6 +31,14 @@
  * neither the sibling config keys nor the chosen model, so a wrong pairing is
  * refused by the engine at start, naming the values or limits that fit.
  *
+ * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
+ * ten loadable models' context ceilings, accepted kv sets and defaults,
+ * input types, drafter-window defaults, slot-family refusals, build ids,
+ * pack repos, published artifact files, and served names, keyed by the
+ * registry model id. The default model list (model-defaults.ts) and the
+ * served-name stamp below read the table, so pack identity lives once; the
+ * VRAM and preset rows (vram.ts, presets.ts) are keyed to its model ids.
+ *
  * The data is the surface; the adapter composes it into a `LaunchPlan`.
  * Adding a setting here is a data edit, never an adapter rewire.
  * @module dsh-plugin-local-infer/providers/engines/basalt/basalt
@@ -97,6 +105,87 @@ export declare const BASALT_DEEPSEEK_SERVED_MODEL_ID = "DeepSeek-V4.1-Flash";
  */
 export declare const BASALT_SERVED_MODEL_ID = "Qwen3.8-Flash-Next NVIDIA-NVFP4";
 /**
+ * The KV cache storage formats the card's `kv` field offers: the value set
+ * of BASALT_KV_OPTIONS, written as a union so the facts table below can key
+ * the per-model accepted sets.
+ */
+export type BasaltKvFormat = 'fp16' | 'int8' | 'q4_0' | 'k8v4' | 'k8v5' | 'nvfp4' | 'fp8';
+/** The input types a `.basalt` pack can read, from the models.json `input` lists. */
+export type BasaltModelInput = 'text' | 'image' | 'video';
+/**
+ * The pack's own `spec` drafter-window default. 'drafts-plus-anchor' is the
+ * Gemma 4 rule: the assistant drafter's own draft count plus the anchor
+ * token, a number the plugin does not read from the pack (the form leaves
+ * the field unset and the pack's rule rules).
+ */
+export type BasaltSpecDefault = number | 'drafts-plus-anchor';
+/**
+ * The registry model ids of the ten loadable `.basalt` models, the keys of
+ * BASALT_MODEL_FACTS, DEFAULT_MODELS' basalt rows, the Basalt VramModel ids,
+ * and the Basalt preset keys.
+ */
+export type BasaltModelId = typeof BASALT_DEFAULT_MODEL_ID | typeof BASALT_DEEPSEEK_MODEL_ID | 'qwen38-27b' | 'qwen36-35b-a3b' | 'hy4-flash' | 'inkling-2-mini' | 'ernie-55-flash' | 'gemma-4-26b-a4b' | 'gemma-4-31b' | 'gemma-4-12b';
+/**
+ * One BASALT_MODEL_FACTS row: the per-model facts a card or a plan needs to
+ * know about one `.basalt` pack, all cited to the upstream docs at clone
+ * commit `d7c2f0c9`.
+ */
+export interface BasaltModelFacts {
+    /** The card Model dropdown label: the model name and the published pack's quantization. */
+    readonly label: string;
+    /** The `maxContext` ceiling, the docs/models/index.md:12 `--max-context` cap. */
+    readonly contextCeiling: number;
+    /** The `kv` values the model accepts, in docs/models/index.md:18 order. */
+    readonly kvFormats: readonly BasaltKvFormat[];
+    /** The `kv` the pack runs when the setting stays absent. */
+    readonly kvDefault: BasaltKvFormat;
+    /** The input types the pack reads, docs/models/index.md:16-17. */
+    readonly inputs: readonly BasaltModelInput[];
+    /**
+     * The window the pack's drafter uses when `spec` stays absent,
+     * docs/models/index.md:13.
+     */
+    readonly specDefault: BasaltSpecDefault;
+    /**
+     * True when the engine refuses the `parallel` flag for this model: the
+     * KV-pool family (slots come from the pool, `max-running` caps them) and
+     * the one-sequence models take no slot flag
+     * (docs/configuration/index.md#slots:155-156).
+     */
+    readonly parallelRefused: boolean;
+    /**
+     * The architecture build id the BASALT_MODELS build-target flag names,
+     * docs/models/index.md:9.
+     */
+    readonly buildId: string;
+    /** The pack's Hugging Face repo, the models.json `pack` field. */
+    readonly repo: string;
+    /** The published `.basalt` file the deploy step downloads from the repo. */
+    readonly file: string;
+    /**
+     * The name the API answers to and `/v1/models` lists (the config entry's
+     * `alias` stamp). The two packs the engine shipped before this plugin
+     * carried them keep their historical served ids; the later rows carry the
+     * models.json `name` field.
+     */
+    readonly servedName: string;
+}
+/**
+ * BASALT_MODEL_FACTS is the Basalt per-model facts table, keyed by registry
+ * model id in the order the card's Model dropdown lists the ten loadable
+ * models. Every row gathers what the engine and the card need per model, so
+ * the pack facts live once: the default model list projects its basalt rows
+ * from here (model-defaults.ts), the adapter's served-name stamp reads the
+ * `servedName` column, and the VRAM and preset rows key to these ids. The
+ * DSpark, MTP, DFlash, DFly2, and Gemma assistant drafters are all sections
+ * inside the single `.basalt` file, so each model has one download artifact.
+ * GLM-5.3-Flash has no published pack (models.json:13 `pack: null`), so Q5
+ * leaves it out: its manual conversion outputs arrive through a Custom model
+ * path and the `basaltServedName` basename fallback. The row-by-row capture
+ * with the pack sizes is `docs/basalt-api-gap.md` section 11.
+ */
+export declare const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts>>;
+/**
  * The KV cache storage formats Basalt serves, in the order the form
  * dropdown lists them. The union is the choice list because the surface is
  * one list for every model; each `note` names the models that take the
@@ -104,8 +193,8 @@ export declare const BASALT_SERVED_MODEL_ID = "Qwen3.8-Flash-Next NVIDIA-NVFP4";
  * figures of `docs/configuration/index.md#context-and-kv-cache:97` and
  * `docs/models/index.md:18`. A model refuses another model's value and stops
  * the start naming the values it runs, which is the enforcement the surface
- * cannot do: the per-model table that could pick per-model values is a later
- * task's deliverable (TASK-007).
+ * cannot do: the form shows one list for every model, and the per-model
+ * accepted sets and defaults live in BASALT_MODEL_FACTS above.
  */
 export declare const BASALT_KV_OPTIONS: readonly EnumOption[];
 /**
@@ -150,11 +239,13 @@ export declare function basaltModelKey(config: Config): string;
  * basaltServedName returns the model name a `.basalt` artifact answers to
  * at the API: the name the serve server reports and `/v1/models` lists
  * (the config entry's `alias`, stamped from here), and a request may
- * equally name the artifact's own file name. The two artifacts the default
- * list carries map to their published served ids, because each pack's
- * stored `meta.name` is not knowable to the plugin for arbitrary files;
- * any other artifact file answers to its basename, the engine's own
- * file-name rule. Takes the resolved artifact file (the name or path
+ * equally name the artifact's own file name. The ten artifacts the default
+ * list carries map to the served names of the facts table
+ * (BASALT_MODEL_FACTS), because each pack's stored `meta.name` is not
+ * knowable to the plugin for arbitrary files; any other artifact file
+ * answers to its basename, the engine's own file-name rule, which is how a
+ * manually converted pack (a GLM-5.3-Flash conversion, say) is served. Takes
+ * the resolved artifact file (the name or path
  * `basaltModelFileName` produces); the adapter's `modelRef` and
  * `renderLaunch` alias stamp both call it, so the published id and the
  * served alias cannot drift apart.

@@ -31,6 +31,14 @@
  * neither the sibling config keys nor the chosen model, so a wrong pairing is
  * refused by the engine at start, naming the values or limits that fit.
  *
+ * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
+ * ten loadable models' context ceilings, accepted kv sets and defaults,
+ * input types, drafter-window defaults, slot-family refusals, build ids,
+ * pack repos, published artifact files, and served names, keyed by the
+ * registry model id. The default model list (model-defaults.ts) and the
+ * served-name stamp below read the table, so pack identity lives once; the
+ * VRAM and preset rows (vram.ts, presets.ts) are keyed to its model ids.
+ *
  * The data is the surface; the adapter composes it into a `LaunchPlan`.
  * Adding a setting here is a data edit, never an adapter rewire.
  * @module dsh-plugin-local-infer/providers/engines/basalt/basalt
@@ -97,6 +105,191 @@ export const BASALT_DEEPSEEK_SERVED_MODEL_ID = 'DeepSeek-V4.1-Flash';
  */
 export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
 /**
+ * BASALT_MODEL_FACTS is the Basalt per-model facts table, keyed by registry
+ * model id in the order the card's Model dropdown lists the ten loadable
+ * models. Every row gathers what the engine and the card need per model, so
+ * the pack facts live once: the default model list projects its basalt rows
+ * from here (model-defaults.ts), the adapter's served-name stamp reads the
+ * `servedName` column, and the VRAM and preset rows key to these ids. The
+ * DSpark, MTP, DFlash, DFly2, and Gemma assistant drafters are all sections
+ * inside the single `.basalt` file, so each model has one download artifact.
+ * GLM-5.3-Flash has no published pack (models.json:13 `pack: null`), so Q5
+ * leaves it out: its manual conversion outputs arrive through a Custom model
+ * path and the `basaltServedName` basename fallback. The row-by-row capture
+ * with the pack sizes is `docs/basalt-api-gap.md` section 11.
+ */
+export const BASALT_MODEL_FACTS = {
+    // Qwen3.8-Flash-Next: the default pack a bare config names
+    // (docs/models/index.md:10). Video rides the image input
+    // (docs/models/index.md:17). The slot model is contested:
+    // docs/running.md#concurrent-requests:12 and docs/models/qwen38-flash-
+    // next.md:66 describe KV-pool slots capped with `--max-running`, while
+    // docs/configuration/index.md#slots:155 lists it among the fixed-slot
+    // models with a `parallel` ceiling of 8; the table reads it fixed.
+    [BASALT_DEFAULT_MODEL_ID]: {
+        label: 'Basalt Qwen3.8-Flash-Next (NVFP4 DQ6_K)',
+        contextCeiling: 262144,
+        kvFormats: ['fp16', 'int8', 'q4_0', 'k8v4', 'k8v5'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image', 'video'],
+        specDefault: 8, // MTP drafter in the pack
+        parallelRefused: false,
+        buildId: 'qwen4exp',
+        repo: BASALT_MODEL_REPO,
+        file: BASALT_MODEL_FILE,
+        servedName: BASALT_SERVED_MODEL_ID,
+    },
+    // DeepSeek-V4.1-Flash: the pack the v0.3.0 release notes name, fp8 KV by
+    // default (920 B per position, docs/configuration/index.md:97). KV-pool
+    // slots, most 8 (docs/running.md#concurrent-requests:13).
+    [BASALT_DEEPSEEK_MODEL_ID]: {
+        label: 'Basalt DeepSeek-V4.1-Flash (UD-IQ1_M)',
+        contextCeiling: 1048576,
+        kvFormats: ['fp8', 'fp16'],
+        kvDefault: 'fp8',
+        inputs: ['text', 'image'],
+        specDefault: 6, // DSpark drafter inside the pack (docs/model-file/deepseek.md:9-15)
+        parallelRefused: true,
+        buildId: 'deepseek41',
+        repo: BASALT_DEEPSEEK_MODEL_REPO,
+        file: BASALT_DEEPSEEK_MODEL_FILE,
+        servedName: BASALT_DEEPSEEK_SERVED_MODEL_ID,
+    },
+    // Qwen3.8-27B: the dense pack built from QUASAR's checkpoint
+    // (docs/models/index.md:10); the context passes 262,144 only with
+    // `--rope-scaling yarn` (index.md:12). KV-pool, up to 64 requests
+    // (docs/models/qwen38-27b.md:64); DFlash 2 block drafter, else the MTP
+    // layer (index.md:13).
+    'qwen38-27b': {
+        label: 'Basalt Qwen3.8-27B (NVFP4)',
+        contextCeiling: 262144,
+        kvFormats: ['fp16', 'int8', 'nvfp4', 'k8v5'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image', 'video'],
+        specDefault: 16,
+        parallelRefused: true,
+        buildId: 'qwen35',
+        repo: 'jesdga/Qwen3.8-27B-Basalt',
+        file: 'Qwen3.8-27B-QUASAR-NVFP4.basalt',
+        servedName: 'Qwen3.8 27B',
+    },
+    // Qwen3.6-35B-A3B: the MoE pack built from Qwen's BF16 checkpoint
+    // (docs/models/index.md:10). One card (docs/models/qwen36-35b-a3b.md:19);
+    // KV-pool, up to 64 requests (:20).
+    'qwen36-35b-a3b': {
+        label: 'Basalt Qwen3.6-35B-A3B (NVFP4)',
+        contextCeiling: 262144,
+        kvFormats: ['fp16', 'int8', 'nvfp4', 'k8v5'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image', 'video'],
+        specDefault: 8, // MTP drafter in the pack
+        parallelRefused: true,
+        buildId: 'qwen35moe',
+        repo: 'jesdga/Qwen3.6-35B-A3B-Basalt',
+        file: 'Qwen3.6-35B-A3B-NVFP4.basalt',
+        servedName: 'Qwen3.6 35B A3B',
+    },
+    // Hy4-flash: the NVFP4 pack built from Tencent's BF16 checkpoint
+    // (docs/models/index.md:10). Fixed slots: `parallel` runs to 8
+    // (docs/configuration/index.md#slots:155).
+    'hy4-flash': {
+        label: 'Basalt Hy4-flash (NVFP4)',
+        contextCeiling: 1048576,
+        kvFormats: ['fp16', 'fp8'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image'],
+        specDefault: 6, // DFly2 block drafter in the pack
+        parallelRefused: false,
+        buildId: 'hy4flash',
+        repo: 'jesdga/Hy4-flash-Basalt',
+        file: 'Hy4-flash-NVFP4.basalt',
+        servedName: 'Hy4-flash',
+    },
+    // Inkling-2-Mini: NVFP4-MX8 is the repo's only published pack;
+    // `Inkling-2-Mini-NVFP4-DQ8.basalt` is named loadable
+    // (docs/models/inkling2.md:19) but not published. KV-pool, 64 requests
+    // on one card since 0.6.0 (docs/changelog/index.md:9). Its
+    // `vram-reserve-mib` default is the one exception in the surface notes:
+    // unset, which is 1 GiB (docs/configuration/index.md#expert-cache-and-
+    // memory:108).
+    'inkling-2-mini': {
+        label: 'Basalt Inkling-2-Mini (NVFP4 MX8)',
+        contextCeiling: 1048576,
+        kvFormats: ['fp16', 'fp8', 'int8', 'nvfp4'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image'],
+        specDefault: 8, // DSpark drafter in the pack (BF16, 0.6 GB)
+        parallelRefused: true,
+        buildId: 'inkling2',
+        repo: 'jesdga/Inkling-2-Mini-Basalt',
+        file: 'Inkling-2-Mini-NVFP4-MX8.basalt',
+        servedName: 'Inkling 2 Mini',
+    },
+    // ERNIE-5.5-Flash: the text-only preview (docs/models/ernie55.md:7), the
+    // one pack published with its DSpark drafter attached
+    // (docs/models/ernie55.md:11-16). Sequential: one slot per pass, takes no
+    // slot flag (docs/models/index.md:22).
+    'ernie-55-flash': {
+        label: 'Basalt ERNIE-5.5-Flash (MXFP4)',
+        contextCeiling: 1048576,
+        kvFormats: ['fp8', 'fp16'],
+        kvDefault: 'fp8',
+        inputs: ['text'],
+        specDefault: 8, // DSpark, 3-stage, up to 7 tokens a window (docs/model-file/ernie55.md:26)
+        parallelRefused: true,
+        buildId: 'ernie55',
+        repo: 'florian862-art/ERNIE-5.5-Flash-Preview-Basalt',
+        file: 'ERNIE-5.5-Flash-Preview-MXFP4.basalt',
+        servedName: 'ERNIE 5.5 Flash',
+    },
+    // The three Gemma 4 packs share one repo, the `gemma4` build id, and the
+    // assistant drafter, whose `--spec` default is its own draft count plus
+    // the anchor (docs/models/gemma4.md:49). All three are KV-pool with
+    // `parallel` refused; the 26B A4B caps `--max-running` at 16 for its
+    // size (docs/models/gemma4.md:88). Built from Google's BF16 checkpoints
+    // (docs/models/index.md:10).
+    'gemma-4-26b-a4b': {
+        label: 'Basalt Gemma-4-26B-A4B (NVFP4 F8)',
+        contextCeiling: 262144,
+        kvFormats: ['fp16', 'fp8'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image'],
+        specDefault: 'drafts-plus-anchor',
+        parallelRefused: true,
+        buildId: 'gemma4',
+        repo: 'jesdga/Gemma-4-Basalt',
+        file: 'Gemma-4-26B-A4B-it-NVFP4-F8.basalt',
+        servedName: 'Gemma 4 26B A4B',
+    },
+    'gemma-4-31b': {
+        label: 'Basalt Gemma-4-31B (NVFP4 F8)',
+        contextCeiling: 262144,
+        kvFormats: ['fp16', 'fp8'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image'],
+        specDefault: 'drafts-plus-anchor',
+        parallelRefused: true,
+        buildId: 'gemma4',
+        repo: 'jesdga/Gemma-4-Basalt',
+        file: 'Gemma-4-31B-it-NVFP4-F8.basalt',
+        servedName: 'Gemma 4 31B',
+    },
+    // The 12B pack reads text only (docs/models/index.md:16).
+    'gemma-4-12b': {
+        label: 'Basalt Gemma-4-12B (F8)',
+        contextCeiling: 262144,
+        kvFormats: ['fp16', 'fp8'],
+        kvDefault: 'fp16',
+        inputs: ['text'],
+        specDefault: 'drafts-plus-anchor',
+        parallelRefused: true,
+        buildId: 'gemma4',
+        repo: 'jesdga/Gemma-4-Basalt',
+        file: 'Gemma-4-12B-it-F8.basalt',
+        servedName: 'Gemma 4 12B',
+    },
+};
+/**
  * The KV cache storage formats Basalt serves, in the order the form
  * dropdown lists them. The union is the choice list because the surface is
  * one list for every model; each `note` names the models that take the
@@ -104,8 +297,8 @@ export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
  * figures of `docs/configuration/index.md#context-and-kv-cache:97` and
  * `docs/models/index.md:18`. A model refuses another model's value and stops
  * the start naming the values it runs, which is the enforcement the surface
- * cannot do: the per-model table that could pick per-model values is a later
- * task's deliverable (TASK-007).
+ * cannot do: the form shows one list for every model, and the per-model
+ * accepted sets and defaults live in BASALT_MODEL_FACTS above.
  */
 export const BASALT_KV_OPTIONS = [
     {
@@ -379,7 +572,7 @@ export const BASALT_PARAMETERS = [
     {
         key: 'spec',
         label: 'Speculation',
-        description: 'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B, and GLM-5.3-Flash is off until asked.',
+        description: 'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B, the Gemma 4 packs use their assistant drafter\'s own draft count plus the anchor, and GLM-5.3-Flash is off until asked.',
         form: { kind: 'number', min: 0, max: 16, step: 1, unit: 'tokens' },
         group: 'Engine',
         // No defaultValue on purpose (docs/configuration/index.md#drafting:141,
@@ -552,9 +745,11 @@ export const BASALT_PARAMETERS = [
         // is 8192 (include/basalt/program/options.hpp:19), not the 4096 this spec
         // used to seed. The form cap is the widest per-model ceiling
         // (docs/models/index.md:12); the old 262,144 cap blocked four models.
-        // Per-model ceilings and floors stay notes until the Basalt facts table
-        // (TASK-007) can key them. The key lands in the models entry, a placement
-        // the server accepts beside the docs' engine row (gap section 2).
+        // The per-model ceilings are keyed in BASALT_MODEL_FACTS; the form keeps
+        // one wide range because its field sees neither the sibling keys nor the
+        // chosen model (this file's header). The key lands in the models entry, a
+        // placement the server accepts beside the docs' engine row (gap section
+        // 2).
         deploy: { target: 'config', block: 'models[]', key: 'max-context' },
     },
     {
@@ -830,8 +1025,8 @@ export const BASALT_PARAMETERS = [
         // adapter owns the value: BasaltAdapter.configFileContent restamps the
         // entry's `alias` from basaltServedName after the surface renders, so a
         // value typed here is overridden today (the plugin cannot know an
-        // arbitrary pack's stored meta.name). TASK-007 keeps the stamp, keyed to
-        // the per-model table's served names.
+        // arbitrary pack's stored meta.name). The stamp is keyed to the
+        // BASALT_MODEL_FACTS servedName column.
         deploy: { target: 'config', block: 'models[]', key: 'alias' },
     },
 ];
@@ -848,21 +1043,23 @@ export function basaltModelKey(config) {
  * basaltServedName returns the model name a `.basalt` artifact answers to
  * at the API: the name the serve server reports and `/v1/models` lists
  * (the config entry's `alias`, stamped from here), and a request may
- * equally name the artifact's own file name. The two artifacts the default
- * list carries map to their published served ids, because each pack's
- * stored `meta.name` is not knowable to the plugin for arbitrary files;
- * any other artifact file answers to its basename, the engine's own
- * file-name rule. Takes the resolved artifact file (the name or path
+ * equally name the artifact's own file name. The ten artifacts the default
+ * list carries map to the served names of the facts table
+ * (BASALT_MODEL_FACTS), because each pack's stored `meta.name` is not
+ * knowable to the plugin for arbitrary files; any other artifact file
+ * answers to its basename, the engine's own file-name rule, which is how a
+ * manually converted pack (a GLM-5.3-Flash conversion, say) is served. Takes
+ * the resolved artifact file (the name or path
  * `basaltModelFileName` produces); the adapter's `modelRef` and
  * `renderLaunch` alias stamp both call it, so the published id and the
  * served alias cannot drift apart.
  */
 export function basaltServedName(modelValue) {
     const file = basename(modelValue);
-    if (file === BASALT_MODEL_FILE)
-        return BASALT_SERVED_MODEL_ID;
-    if (file === BASALT_DEEPSEEK_MODEL_FILE)
-        return BASALT_DEEPSEEK_SERVED_MODEL_ID;
+    for (const facts of Object.values(BASALT_MODEL_FACTS)) {
+        if (facts.file === file)
+            return facts.servedName;
+    }
     return file;
 }
 //# sourceMappingURL=basalt.js.map

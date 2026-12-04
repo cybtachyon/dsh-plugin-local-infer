@@ -23,7 +23,7 @@ import type { ParameterDeploy, ParameterSpec } from 'dsh-plugin-local-infer/core
 import localInferProviders from '../src/index.ts'
 import { ENGINES } from '../src/engines.ts'
 import { engineOsProfile, engineSource } from '../src/acquire.ts'
-import { defaultModelsForEngine } from '../src/model-defaults.ts'
+import { defaultModelFor, defaultModelsForEngine } from '../src/model-defaults.ts'
 import { BASALT_VRAM_MODELS, basaltVramModel } from '../src/vram.ts'
 import { BUILTIN_GUIDELINES } from '../src/guidelines.ts'
 import { BUILTIN_PRESETS } from '../src/presets.ts'
@@ -42,10 +42,12 @@ import {
   BASALT_DEEPSEEK_SERVED_MODEL_ID,
   BASALT_EXPERT_CACHE_OPTIONS,
   BASALT_KV_OPTIONS,
+  BASALT_MODEL_FACTS,
   BASALT_PARAMETERS,
   BASALT_SERVED_MODEL_ID,
   BASALT_VISION_OPTIONS,
   basaltModelKey,
+  basaltServedName,
 } from '../src/engines/basalt/basalt.ts'
 import { BASALT_LINUX } from '../src/engines/basalt/basaltLinux.ts'
 import { BASALT_MACOS } from '../src/engines/basalt/basaltMacOS.ts'
@@ -585,18 +587,27 @@ describe('Basalt registration', () => {
     expect(engineOsProfile('basalt', 'windows')).toBe(BASALT_WINDOWS)
   })
 
-  it('carries the two default models the adapter constants name', () => {
+  it('carries the facts-table artifacts as default models, in table order', () => {
     const models = defaultModelsForEngine('basalt')
-    expect(models).toHaveLength(2)
-    expect(models.map((model) => model.modelId)).toEqual([
-      BASALT_DEFAULT_MODEL_ID,
-      BASALT_DEEPSEEK_MODEL_ID,
-    ])
-    // Each artifact downloads from its own repo, named by the constants.
-    expect(models[0]?.url).toBe(`https://huggingface.co/${BASALT_MODEL_REPO}`)
+    const rows = Object.entries(BASALT_MODEL_FACTS)
+    expect(models).toHaveLength(rows.length)
+    // The list is projected from the table, so it mirrors the table's order.
+    expect(models.map((model) => model.modelId)).toEqual(rows.map(([modelId]) => modelId))
+    // Each artifact downloads from the repo and file its table row names.
+    for (const [modelId, facts] of rows) {
+      const row = defaultModelFor('basalt', modelId)
+      expect(row?.label).toBe(facts.label)
+      expect(row?.url).toBe(`https://huggingface.co/${facts.repo}`)
+      expect(row?.file).toBe(facts.file)
+    }
+    // The adapter constants pin the first two rows: the UI reads the first
+    // row as the engine's face, and the DeepSeek row was the second shipped.
+    expect(models[0]?.modelId).toBe(BASALT_DEFAULT_MODEL_ID)
     expect(models[0]?.file).toBe(BASALT_MODEL_FILE)
-    expect(models[1]?.url).toBe(`https://huggingface.co/${BASALT_DEEPSEEK_MODEL_REPO}`)
+    expect(models[1]?.modelId).toBe(BASALT_DEEPSEEK_MODEL_ID)
     expect(models[1]?.file).toBe(BASALT_DEEPSEEK_MODEL_FILE)
+    // GLM-5.3-Flash stays out of the table, so no row resolves for it (Q5).
+    expect(defaultModelFor('basalt', 'glm-53-flash')).toBeUndefined()
   })
 
   it('registers the basalt adapter with the provider seam', async () => {
@@ -611,11 +622,10 @@ describe('Basalt registration', () => {
 })
 
 describe('Basalt VRAM, guideline, and preset data', () => {
-  it('registers both .basalt artifacts as estimated VRAM models', () => {
-    expect(BASALT_VRAM_MODELS.map((model) => model.id)).toEqual([
-      'qwen38-flash-next',
-      'deepseek-v41-flash',
-    ])
+  it('registers one estimated VRAM model per facts-table artifact', () => {
+    expect(BASALT_VRAM_MODELS.map((model) => model.id)).toEqual(
+      Object.keys(BASALT_MODEL_FACTS),
+    )
     for (const model of BASALT_VRAM_MODELS) {
       // The measured figures are not yet available, so the model is flagged
       // estimated and the meter never reads it as authoritative.
@@ -626,7 +636,7 @@ describe('Basalt VRAM, guideline, and preset data', () => {
     expect(basaltVramModel('qwen3-27b')).toBeUndefined()
   })
 
-  it('fires the basalt-needs-blackwell guideline only off an sm_120 card', () => {
+  it('fires the basalt-needs-blackwell guideline only off an sm_120 or sm_121 card', () => {
     const rule = BUILTIN_GUIDELINES.find((guideline) => guideline.id === 'basalt-needs-blackwell')
     expect(rule).toBeDefined()
     expect(rule?.level).toBe('error')
@@ -644,36 +654,72 @@ describe('Basalt VRAM, guideline, and preset data', () => {
       os: 'linux',
       cpuThreads: 8,
     }
+    // The GB10 class: SM 121 is the Blackwell part on Arm64 hosts
+    // (docs/arm64.md:15,23).
+    const sm121: HardwareProfile = {
+      gpu: { name: 'NVIDIA GB10', vramGiB: 16, sm: 121 },
+      dockerAvailable: false,
+      wsl2: false,
+      os: 'linux',
+      cpuThreads: 8,
+    }
     // The sm_86 card with the GPU key absent: the exactOptionalPropertyTypes
     // shape of "no detected GPU", which the rule reads by value.
     const { gpu: _noGpu, ...smNoGpu } = sm86
     // A basalt config on a non-Blackwell card, or with no detected GPU, fires.
     expect(rule?.when({ engine: 'basalt' }, sm86)).toBe(true)
     expect(rule?.when({ engine: 'basalt' }, smNoGpu)).toBe(true)
-    // A basalt config on an sm_120 card stays silent, and a non-basalt config
-    // never fires the rule.
+    // A basalt config on either Blackwell card stays silent, and a non-basalt
+    // config never fires the rule.
     expect(rule?.when({ engine: 'basalt' }, sm120)).toBe(false)
+    expect(rule?.when({ engine: 'basalt' }, sm121)).toBe(false)
     expect(rule?.when({ engine: 'ninfer' }, sm86)).toBe(false)
+    expect(rule?.when({ engine: 'ninfer' }, sm121)).toBe(false)
   })
 
-  it('ships a Basalt Blackwell long-context preset per model on the wildcard class', () => {
+  it('ships a Basalt Blackwell long-context preset per artifact on the wildcard class', () => {
     const basalt = BUILTIN_PRESETS.filter((preset) => preset.engineId === 'basalt')
-    expect(basalt).toHaveLength(2)
-    const qwen = basalt[0]
-    // Basalt runs on any Blackwell card, so the preset is keyed to the
-    // wildcard class, not a specific card.
-    expect(qwen?.modelId).toBe('qwen38-flash-next')
-    expect(qwen?.hardwareClass).toBe('*')
-    expect(qwen?.isDefault).toBe(true)
-    expect(qwen?.values).toMatchObject({ kv: 'int8', maxContext: 32768 })
-    // The DeepSeek row is its model's default too (rows are keyed by the
-    // engine/model/class triple), and it carries no kv: the pack has no
-    // KV-format choice.
-    const deepseek = basalt[1]
-    expect(deepseek?.modelId).toBe('deepseek-v41-flash')
-    expect(deepseek?.hardwareClass).toBe('*')
-    expect(deepseek?.isDefault).toBe(true)
-    expect(deepseek?.values).toEqual({ maxContext: 32768 })
+    expect(basalt).toHaveLength(Object.keys(BASALT_MODEL_FACTS).length)
+    for (const preset of basalt) {
+      // Basalt runs on any Blackwell card, so each preset is keyed to the
+      // wildcard class, not a specific card, and every row is its model's
+      // default (rows are keyed by the engine/model/class triple).
+      expect(preset.hardwareClass).toBe('*')
+      expect(preset.isDefault).toBe(true)
+      expect(preset.values.maxContext).toBe(32768)
+    }
+    expect(basalt[0]?.modelId).toBe('qwen38-flash-next')
+    expect(basalt[0]?.values).toEqual({ kv: 'int8', maxContext: 32768 })
+    // The DeepSeek row carries its pack's narrow KV option beside the
+    // context: below the surface default fp16, fp8 is the only choice.
+    const deepseek = basalt.find((preset) => preset.modelId === 'deepseek-v41-flash')
+    expect(deepseek?.values).toEqual({ kv: 'fp8', maxContext: 32768 })
+  })
+})
+
+describe('Basalt facts table consistency', () => {
+  it('keys the default models, VRAM rows, and presets to the table ids', () => {
+    const entries = Object.entries(BASALT_MODEL_FACTS)
+    const ids = entries.map(([modelId]) => modelId)
+    // The three registries project the table, so their id lists are the
+    // table's key list in the same order.
+    expect(defaultModelsForEngine('basalt').map((model) => model.modelId)).toEqual(ids)
+    expect(BASALT_VRAM_MODELS.map((model) => model.id)).toEqual(ids)
+    const basaltPresets = BUILTIN_PRESETS.filter((preset) => preset.engineId === 'basalt')
+    expect(basaltPresets.map((preset) => preset.modelId)).toEqual(ids)
+    // Served names are the resolution key for the config entry alias and
+    // /v1/models, so the table column stays unique.
+    expect(new Set(entries.map(([, facts]) => facts.servedName)).size).toBe(entries.length)
+  })
+
+  it('resolves every served name through the table scan, basename first', () => {
+    for (const facts of Object.values(BASALT_MODEL_FACTS)) {
+      expect(basaltServedName(facts.file)).toBe(facts.servedName)
+      // A cache path into the same artifact resolves by its basename.
+      expect(basaltServedName(`/cache/dir/${facts.file}`)).toBe(facts.servedName)
+    }
+    // An unknown artifact keeps the basename fallback.
+    expect(basaltServedName('models/m.basalt')).toBe('m.basalt')
   })
 })
 
@@ -1470,6 +1516,14 @@ describe('BasaltAdapter model data', () => {
     const deepseek = { id: BASALT_DEEPSEEK_SERVED_MODEL_ID, name: BASALT_DEEPSEEK_SERVED_MODEL_ID }
     expect(adapter.modelRef({ model: BASALT_DEEPSEEK_MODEL_ID })).toEqual(deepseek)
     expect(adapter.modelRef({ model: BASALT_DEEPSEEK_MODEL_FILE })).toEqual(deepseek)
+    // Every facts-table artifact publishes its table servedName, reached
+    // through the table scan whether the config carries the file name or a
+    // path into it.
+    for (const facts of Object.values(BASALT_MODEL_FACTS)) {
+      const tableServed = { id: facts.servedName, name: facts.servedName }
+      expect(adapter.modelRef({ model: facts.file })).toEqual(tableServed)
+      expect(adapter.modelRef({ model: `models/${facts.file}` })).toEqual(tableServed)
+    }
     // A custom .basalt pick publishes its basename: the engine accepts the
     // artifact's own file name beside the served name.
     expect(adapter.modelRef({ model: 'models/m.basalt' })).toEqual({

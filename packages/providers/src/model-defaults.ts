@@ -7,10 +7,13 @@
  * n-gram volume the `--ngram-volume` flag reads). Strata carries the two
  * models the README's Models section links (Gyro and DeepSeek V4.1-Flash),
  * each named by the model the engine accepts and the repo it downloads.
- * Basalt carries the two `.basalt` artifacts the engine serves (the
- * Qwen3.8-Flash-Next NVFP4 conversion and the DeepSeek-V4.1-Flash UD-IQ1_M
- * pack, each named by the repo and file the adapter's deploy step
- * downloads).
+ * Basalt carries the ten `.basalt` artifacts upstream publishes (Qwen3.8-
+ * Flash-Next, DeepSeek-V4.1-Flash, Qwen3.8-27B, Qwen3.6-35B-A3B, Hy4-flash,
+ * Inkling-2-Mini, ERNIE-5.5-Flash, and the three Gemma 4 sizes), projected
+ * straight from the BASALT_MODEL_FACTS table, so each row's label, repo, and
+ * file live once. GLM-5.3-Flash has no published pack, so it carries no
+ * default row: a manually converted `.basalt` file reaches the engine
+ * through the card's Custom model path.
  *
  * The list is the single source the card's Model dropdown, the model
  * presence check, and the hf CLI download route read. Adding a model is a
@@ -19,14 +22,7 @@
  */
 
 import type { DefaultModel } from 'dsh-plugin-local-infer/core'
-import {
-  BASALT_DEFAULT_MODEL_ID,
-  BASALT_MODEL_FILE,
-  BASALT_MODEL_REPO,
-  BASALT_DEEPSEEK_MODEL_FILE,
-  BASALT_DEEPSEEK_MODEL_ID,
-  BASALT_DEEPSEEK_MODEL_REPO,
-} from './engines/basalt/basalt.ts'
+import { BASALT_MODEL_FACTS } from './engines/basalt/basalt.ts'
 
 /**
  * DEFAULT_MODELS is the default model list, in the order the card lists them.
@@ -121,25 +117,19 @@ export const DEFAULT_MODELS: readonly DefaultModel[] = [
     label: 'Strata DeepSeek V4.1-Flash (2.00 bpw)',
     url: 'https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF',
   },
-  // The two `.basalt` artifacts the engine serves: for each, the weights,
-  // tokenizer, chat template, drafter, vision projector, and default
-  // sampling all come from the one file. The repos and files ride the
-  // adapter constants, so the download route and the deploy step share one
-  // source.
-  {
-    engineId: 'basalt',
-    modelId: BASALT_DEFAULT_MODEL_ID,
-    label: 'Basalt Qwen3.8-Flash-Next (NVFP4 DQ6_K)',
-    url: `https://huggingface.co/${BASALT_MODEL_REPO}`,
-    file: BASALT_MODEL_FILE,
-  },
-  {
-    engineId: 'basalt',
-    modelId: BASALT_DEEPSEEK_MODEL_ID,
-    label: 'Basalt DeepSeek-V4.1-Flash (UD-IQ1_M)',
-    url: `https://huggingface.co/${BASALT_DEEPSEEK_MODEL_REPO}`,
-    file: BASALT_DEEPSEEK_MODEL_FILE,
-  },
+  // The ten `.basalt` artifacts, projected from the BASALT_MODEL_FACTS table
+  // in table order (the Model dropdown's order, Qwen3.8-Flash-Next first).
+  // For each, the weights, tokenizer, chat template, drafter, vision
+  // projector, and default sampling all come from the one file, and the
+  // label, repo, and file ride the table, so the download route and the
+  // deploy step share one source.
+  ...Object.entries(BASALT_MODEL_FACTS).map(([modelId, facts]) => ({
+    engineId: 'basalt' as const,
+    modelId,
+    label: facts.label,
+    url: `https://huggingface.co/${facts.repo}`,
+    file: facts.file,
+  })),
 ]
 
 /**

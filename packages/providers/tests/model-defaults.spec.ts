@@ -9,17 +9,18 @@ import {
   BASALT_DEEPSEEK_MODEL_REPO,
   BASALT_MODEL_FILE,
   BASALT_MODEL_REPO,
+  BASALT_MODEL_FACTS,
 } from '../src/engines/basalt/basalt.ts'
 
 describe('DEFAULT_MODELS', () => {
-  it('carries the fourteen default models: three NInfer, two per other dense-Qwen engine, three Infernix, two Strata, two Basalt', () => {
-    expect(DEFAULT_MODELS).toHaveLength(14)
+  it('carries the twenty-two default models: three NInfer, two per other dense-Qwen engine, three Infernix, two Strata, ten Basalt', () => {
+    expect(DEFAULT_MODELS).toHaveLength(22)
     expect(defaultModelsForEngine('ninfer')).toHaveLength(3)
     expect(defaultModelsForEngine('hyperqwen')).toHaveLength(2)
     expect(defaultModelsForEngine('llamacpp')).toHaveLength(2)
     expect(defaultModelsForEngine('infernix')).toHaveLength(3)
     expect(defaultModelsForEngine('strata')).toHaveLength(2)
-    expect(defaultModelsForEngine('basalt')).toHaveLength(2)
+    expect(defaultModelsForEngine('basalt')).toHaveLength(10)
   })
 
   it('carries the two Strata models the README links: Gyro and DeepSeek V4.1-Flash', () => {
@@ -46,14 +47,44 @@ describe('DEFAULT_MODELS', () => {
       'https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-GGUF',
       'https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt',
       'https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt',
+      'https://huggingface.co/jesdga/Qwen3.8-27B-Basalt',
+      'https://huggingface.co/jesdga/Qwen3.6-35B-A3B-Basalt',
+      'https://huggingface.co/jesdga/Hy4-flash-Basalt',
+      'https://huggingface.co/jesdga/Inkling-2-Mini-Basalt',
+      'https://huggingface.co/florian862-art/ERNIE-5.5-Flash-Preview-Basalt',
+      'https://huggingface.co/jesdga/Gemma-4-Basalt',
+      'https://huggingface.co/jesdga/Gemma-4-Basalt',
+      'https://huggingface.co/jesdga/Gemma-4-Basalt',
     ])
   })
 
-  it('carries the two Basalt artifacts the engine serves, named by the adapter constants', () => {
+  it('carries the ten Basalt artifacts the engine serves, projected from the facts table', () => {
     const basalt = defaultModelsForEngine('basalt')
-    expect(basalt.map((entry) => entry.modelId)).toEqual(['qwen38-flash-next', 'deepseek-v41-flash'])
-    // The repos and files ride the adapter constants, so the download route
-    // and the deploy step share one source.
+    expect(basalt.map((entry) => entry.modelId)).toEqual([
+      'qwen38-flash-next',
+      'deepseek-v41-flash',
+      'qwen38-27b',
+      'qwen36-35b-a3b',
+      'hy4-flash',
+      'inkling-2-mini',
+      'ernie-55-flash',
+      'gemma-4-26b-a4b',
+      'gemma-4-31b',
+      'gemma-4-12b',
+    ])
+    // The entries are the facts table projected: label, url, and file ride
+    // the table rows, so the download route and the deploy step share one
+    // source. Object.entries order is the table order, dropdown first entry
+    // Qwen3.8-Flash-Next.
+    const rows = Object.entries(BASALT_MODEL_FACTS)
+    expect(basalt).toHaveLength(rows.length)
+    for (const [index, [modelId, facts]] of rows.entries()) {
+      expect(basalt[index]?.modelId).toBe(modelId)
+      expect(basalt[index]?.label).toBe(facts.label)
+      expect(basalt[index]?.url).toBe(`https://huggingface.co/${facts.repo}`)
+      expect(basalt[index]?.file).toBe(facts.file)
+    }
+    // The two original entries still ride the adapter constants.
     expect(basalt[0]?.url).toBe(`https://huggingface.co/${BASALT_MODEL_REPO}`)
     expect(basalt[0]?.file).toBe(BASALT_MODEL_FILE)
     expect(basalt[1]?.url).toBe(`https://huggingface.co/${BASALT_DEEPSEEK_MODEL_REPO}`)
