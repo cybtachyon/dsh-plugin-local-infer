@@ -97,7 +97,7 @@ Answers are written here as they arrive; task files carry the same decisions.
 
 ### Phase 4 - Verification and docs
 
- - [ ] [TASK-009-tests-green](docs/PLAN-basalt-refresh-TASK-009-tests-green.md)
+ - [x] [TASK-009-tests-green](docs/PLAN-basalt-refresh-TASK-009-tests-green.md)
  - [ ] [TASK-010-docs-readme](docs/PLAN-basalt-refresh-TASK-010-docs-readme.md)
  - [ ] [TASK-011-live-validation](docs/PLAN-basalt-refresh-TASK-011-live-validation.md)
 
@@ -626,3 +626,40 @@ providers/service/ui/core 65 files 1333 passed, full suite 104 files 2089
 passed (unchanged count), `pnpm typecheck`, `pnpm typecheck:tests`, and
 `pnpm lint` clean. No test was added or edited: every moved path kept its
 existing pins.
+
+### TASK-009 tests-green (2026-12-03)
+
+Consolidated gate pass at one HEAD, `114b732e9ff41b2fd7b751f1f1f458a7430b1006`
+(HEAD before and after; `git status --porcelain` empty at every measurement).
+Every gate was green as landed: no source, test, or `lib` file changed, so
+there are no fix commits between `114b732` and this plan commit.
+
+- `pnpm build`: `tsc -b --force`, client bundle, `build-format.mjs`,
+  `verify-emit: 788 tsc artifacts intact`. Tree clean after.
+- `pnpm typecheck`: clean. `pnpm typecheck:tests`: clean (all eight
+  packages).
+- `pnpm test`: 104 files, 2089 tests passed.
+- `pnpm test:coverage`: exit 0, every `vitest.config.ts` threshold cleared.
+  All files: 96.83 lines / 96.34 functions / 88.07 branches / 96.40
+  statements against 90 / 93 / 78 / 90. The new Basalt code is well
+  covered: the `providers/src/engines/basalt` group reads 99.09 lines /
+  100 functions / 91.02 branches / 98.30 statements, with
+  `basaltFfmpeg.ts` and the three OS profiles at 100; `guidelines.ts`
+  (open-host rule included), `model-defaults.ts`, `presets.ts`, and
+  `vram.ts` all read 100.
+- `pnpm lint`: clean.
+- `prek run --files` over the 70 paths `git diff --name-only
+  09418c2..114b732` names (the six implementation commits plus the
+  interleaved docs-plan commits): all hooks passed, `jactionlint` skipped
+  (no workflow files in the set).
+
+Notes for the parent:
+
+1. Two uncovered lines inside the new Basalt code, both branch-coverable
+   but under no threshold pressure: the non-string pass-through early
+   return of `repeatableList` (`basalt.ts:548`) and the adapter's
+   "model artifact missing (no hub-cache snapshot after download)"
+   failure guard (`basaltAdapter.ts:450`).
+2. The TASK-009 file carried no completion checkbox; the TASK-008
+   precedent line `- [x] Task completed (2026-12-03).` was added to it
+   under a Findings heading, and the Phase 4 index row was flipped.
