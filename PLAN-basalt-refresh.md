@@ -171,6 +171,22 @@ evidence)
   deliberate explicit ruling; widening to a future SM is a one-line pair
   edit, not this refresh.
 
+### Parent rulings after TASK-005 (816ac74)
+
+- **Assertion-home deviation accepted:** the build-step pins live in
+  `packages/providers/tests/basalt.spec.ts`; no duplicate copy in
+  `engine-os.spec.ts`.
+- **`-DBASALT_MODELS=all` build cost:** accepted as the only safe default
+  (no per-pack build mechanism exists); TASK-010 must document narrowing the
+  id list in the README.
+- **Windows toolchain tension:** TASK-006 owns a header-comment refresh in
+  `basaltWindows.ts` citing upstream's documented floor (MSVC 19.44 /
+  VS 2022, `docs/platforms.md`) alongside the step's VS 18 Community
+  vcvars64 target; the step path itself stays (this machine's toolchain),
+  and `SYSTEM_DEPS` floors stay untouched.
+- **Arm64 capability-mismatch hint (item 4):** deferred; no plugin-side
+  mechanism names the mismatch today.
+
 ### TASK-001 update-clone (2026-12-03)
 
 Clone state at `/home/derek/.cache/dsh/infer/basalt`:

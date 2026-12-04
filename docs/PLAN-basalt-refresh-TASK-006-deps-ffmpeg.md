@@ -19,6 +19,12 @@ Phase 3 - Implementation. Depends on: TASK-002.
 - Wire `BASALT_FFMPEG` into `BASALT_LINUX` (and thus macOS) and
   `BASALT_WINDOWS` `deps` lists per the Q3 gating decision.
 - `deps.ts`: confirm the basalt engine dep plan carries the new dep id.
+- Header-comment refresh in `basaltWindows.ts`: cite upstream's documented
+  Windows floor (MSVC 19.44 / VS 2022, CMake 3.24+, Ninja, per
+  `docs/platforms.md` at d7c2f0c9) beside the step's VS 18 Community
+  vcvars64 target (this machine's toolchain); replace the uncited "Build
+  requires compiler 19.50 or newer" claim. Do not change the step string or
+  SYSTEM_DEPS floors.
 
 **Decision (Q3):** option (a). The dep rides the OS profile deps lists (Get
 can satisfy video users); the `video` toggle gates only the config rendering
