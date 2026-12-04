@@ -43,6 +43,9 @@ export declare function ninferVramModel(modelId: string): VramModel | undefined;
  * Basalt's `spec` setting is a token-window count (a number), not a named
  * speculation backend, so no Basalt model carries a `speculation` table or a
  * `specKey`: the estimator prices them from the base terms.
+ * Each row's `nativeMaxContext` is the facts table's documented
+ * `contextCeiling` for the model; only the byte figures are the row's own
+ * estimates.
  */
 export declare const BASALT_VRAM_MODELS: readonly VramModel[];
 /**

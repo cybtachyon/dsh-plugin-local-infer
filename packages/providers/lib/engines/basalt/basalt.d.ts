@@ -236,13 +236,23 @@ export declare const BASALT_PARAMETERS: readonly ParameterSpec[];
  */
 export declare function basaltModelKey(config: Config): string;
 /**
+ * basaltFactsRow returns the BASALT_MODEL_FACTS row of the resolved artifact
+ * file, or undefined when no table row names it. Registry-key selections are
+ * already mapped to their artifact file by `basaltModelFileName`, so the
+ * lookup by resolved file (a name or a path; it reads the basename) covers
+ * every selection form; a custom `.basalt` path with no row gates nothing
+ * (pass-through, the GLM-5.3-Flash manual conversion route). The adapter's
+ * per-model envelope gates and the served-name stamp below are its readers.
+ */
+export declare function basaltFactsRow(modelFile: string): BasaltModelFacts | undefined;
+/**
  * basaltServedName returns the model name a `.basalt` artifact answers to
  * at the API: the name the serve server reports and `/v1/models` lists
  * (the config entry's `alias`, stamped from here), and a request may
  * equally name the artifact's own file name. The ten artifacts the default
  * list carries map to the served names of the facts table
- * (BASALT_MODEL_FACTS), because each pack's stored `meta.name` is not
- * knowable to the plugin for arbitrary files; any other artifact file
+ * (basaltFactsRow), because each pack's stored `meta.name` is not knowable
+ * to the plugin for arbitrary files; any other artifact file
  * answers to its basename, the engine's own file-name rule, which is how a
  * manually converted pack (a GLM-5.3-Flash conversion, say) is served. Takes
  * the resolved artifact file (the name or path
@@ -251,4 +261,12 @@ export declare function basaltModelKey(config: Config): string;
  * served alias cannot drift apart.
  */
 export declare function basaltServedName(modelValue: string): string;
+/**
+ * basaltSmSupported answers whether a reported SM number is one the engine
+ * runs: SM 120 on x86-64 Blackwell cards, SM 121 on the Arm64 integrated GPU
+ * (docs/arm64.md#building:15, the deliberate accepted pair). The `gpu` spec's
+ * hardwareConstraint and the basalt-needs-blackwell guideline both gate on
+ * it; a future capability widens the pair here, in one place.
+ */
+export declare function basaltSmSupported(sm: number | undefined): boolean;
 //# sourceMappingURL=basalt.d.ts.map

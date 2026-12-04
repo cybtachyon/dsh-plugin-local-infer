@@ -93,7 +93,7 @@ Answers are written here as they arrive; task files carry the same decisions.
  - [x] [TASK-005-os-build-profiles](docs/PLAN-basalt-refresh-TASK-005-os-build-profiles.md)
  - [x] [TASK-006-deps-ffmpeg](docs/PLAN-basalt-refresh-TASK-006-deps-ffmpeg.md)
   - [x] [TASK-007-models-defaults](docs/PLAN-basalt-refresh-TASK-007-models-defaults.md)
- - [ ] [TASK-008-refactor-engine-pass](docs/PLAN-basalt-refresh-TASK-008-refactor-engine-pass.md)
+  - [x] [TASK-008-refactor-engine-pass](docs/PLAN-basalt-refresh-TASK-008-refactor-engine-pass.md)
 
 ### Phase 4 - Verification and docs
 
@@ -599,3 +599,30 @@ Gates: `pnpm build` (verify-emit 788 artifacts; the tree named only the six
 intended files: the adapter src, its four lib artifacts, the test),
 providers 482 passed, full suite 104 files 2089 passed, `pnpm typecheck`,
 `pnpm typecheck:tests`, and `pnpm lint` clean.
+
+### TASK-008 refactor-engine-pass (2026-12-03)
+
+Deliverable: the behavior-preserving dedupe of the five implementation
+commits' files, with the per-risk findings in the task file. No observable
+bytes moved: config envelope, argv, presets, VRAM rows, defaults, dep
+blocks, build steps, and guideline verdicts are the values the five commits
+shipped.
+
+- Moved to the facts table's module (`basalt.ts`): exported
+  `basaltFactsRow` (the artifact-file lookup `basaltServedName` looped and
+  the adapter duplicated), and `basaltSmSupported` (the accepted SM 120/121
+  pair the `gpu` constraint and `guidelines.ts` restated).
+- `presets.ts` projects its ten Basalt rows from `BASALT_MODEL_FACTS`
+  (`basaltPresetKv`, `BASALT_PRESET_MAX_CONTEXT`); `vram.ts` reads each
+  row's `nativeMaxContext` from the table's `contextCeiling`;
+  `basaltPythonBinary` (exported from `basaltPython.ts`) is the one
+  interpreter read for the pip and FFmpeg probes.
+- Bloaters, data clumps, and overengineering: none found; the argument is
+  in the task file.
+
+Gates: `pnpm build` (verify-emit 788 artifacts; the tree named only the 31
+intended files: 7 src, 24 `lib` artifacts; no phantom churn),
+providers/service/ui/core 65 files 1333 passed, full suite 104 files 2089
+passed (unchanged count), `pnpm typecheck`, `pnpm typecheck:tests`, and
+`pnpm lint` clean. No test was added or edited: every moved path kept its
+existing pins.

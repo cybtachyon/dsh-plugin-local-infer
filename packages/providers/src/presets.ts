@@ -23,9 +23,9 @@ import type {
   PresetSource,
 } from 'dsh-plugin-local-infer/core'
 import {
-  BASALT_DEEPSEEK_MODEL_ID,
-  BASALT_DEFAULT_MODEL_ID,
+  BASALT_MODEL_FACTS,
 } from './engines/basalt/basalt.ts'
+import type { BasaltKvFormat, BasaltModelFacts } from './engines/basalt/basalt.ts'
 
 /**
  * The hardware class every built-in preset is sourced for: a 24 GiB Ampere
@@ -135,150 +135,57 @@ const HYPERQWEN_PRESETS: readonly Preset[] = [
   },
 ]
 
+/** The source tag every Basalt preset row carries. */
+const BASALT_PRESET_SOURCE = 'Basalt built-in (Blackwell long-context starting config)'
+
+/**
+ * The starting context every Basalt preset row sets: 32k tokens, inside the
+ * contextCeiling of every facts-table model (the per-model ceilings and
+ * their citations live in BASALT_MODEL_FACTS).
+ */
+const BASALT_PRESET_MAX_CONTEXT = 32768
+
+/**
+ * basaltPresetKv picks the preset's KV format for one facts row: int8 where
+ * the model accepts it, else the other narrow format fp8 (per-model accepted
+ * sets, docs/models/index.md:18). Pinning the narrow format matters for
+ * DeepSeek-V4.1-Flash and ERNIE-5.5-Flash: their packs default to fp8 and
+ * the surface renders the shared engine-block kv key with its fp16 default
+ * for these models too.
+ */
+function basaltPresetKv(facts: BasaltModelFacts): BasaltKvFormat {
+  return facts.kvFormats.includes('int8') ? 'int8' : 'fp8'
+}
+
 /**
  * The Basalt built-in presets, keyed to the wildcard hardware class. Basalt
  * is Blackwell-only, so each row is the sane long-context starting config
  * the resolver offers for one artifact on any detected Blackwell card, and
  * each model's own row is its default (the resolver keys presets by the
  * exact engine/model/class triple). The rows cover every artifact the
- * BASALT_MODEL_FACTS table carries, in table order. Each sets a 32k context
- * (inside every model's ceiling there) and one KV format narrower than the
- * form's fp16 default, taken from the model's accepted set: int8 for the
- * four models that accept it, fp8 for the six whose only narrow option is
- * fp8 (including DeepSeek-V4.1-Flash and ERNIE-5.5-Flash, whose packs
- * default to fp8 and which the form's fp16 default would otherwise
- * override). The rotated and experimental formats (q4_0, k8v4, k8v5,
- * nvfp4) stay user choices, not starting configs. The engine's own spec
- * defaults (the drafter window, the expert cache, the resident experts)
- * stay at their surface defaults.
+ * BASALT_MODEL_FACTS table carries, projected in table order, so a new
+ * facts row carries its preset without a second edit here. Each row sets
+ * the shared starting context (inside every model's ceiling) and one KV
+ * format narrower than the form's fp16 default, picked from the model's
+ * accepted set by basaltPresetKv. The rotated and experimental formats
+ * (q4_0, k8v4, k8v5, nvfp4) stay user choices, not starting configs. The
+ * engine's own spec defaults (the drafter window, the expert cache, the
+ * resident experts) stay at their surface defaults.
  */
-const BASALT_PRESETS: readonly Preset[] = [
-  {
-    engineId: 'basalt',
-    modelId: BASALT_DEFAULT_MODEL_ID,
+const BASALT_PRESETS: readonly Preset[] = Object.entries(BASALT_MODEL_FACTS).map(
+  ([modelId, facts]) => ({
+    engineId: 'basalt' as const,
+    modelId,
     hardwareClass: WILDCARD_HARDWARE_CLASS,
     values: {
-      kv: 'int8',
-      maxContext: 32768,
+      kv: basaltPresetKv(facts),
+      maxContext: BASALT_PRESET_MAX_CONTEXT,
     },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
+    source: BASALT_PRESET_SOURCE,
     label: 'long-context',
     isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: BASALT_DEEPSEEK_MODEL_ID,
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    // The pack's own default is fp8 (docs/models/index.md:18); the row
-    // pins it, because the surface renders the shared engine-block kv key
-    // with its fp16 default for this model too.
-    values: {
-      kv: 'fp8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'qwen38-27b',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'int8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'qwen36-35b-a3b',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'int8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'hy4-flash',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'fp8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'inkling-2-mini',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'int8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'ernie-55-flash',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    // fp8 is the pack's own default (docs/models/index.md:18), pinned for
-    // the same reason as the DeepSeek row.
-    values: {
-      kv: 'fp8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'gemma-4-26b-a4b',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'fp8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'gemma-4-31b',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'fp8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-  {
-    engineId: 'basalt',
-    modelId: 'gemma-4-12b',
-    hardwareClass: WILDCARD_HARDWARE_CLASS,
-    values: {
-      kv: 'fp8',
-      maxContext: 32768,
-    },
-    source: 'Basalt built-in (Blackwell long-context starting config)',
-    label: 'long-context',
-    isDefault: true,
-  },
-]
+  }),
+)
 
 /**
  * BUILTIN_PRESETS is the combined preset list the providers register with the

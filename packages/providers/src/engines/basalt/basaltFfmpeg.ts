@@ -35,6 +35,7 @@
 
 import type { HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core'
 import { probe } from '../../systemDeps.ts'
+import { basaltPythonBinary } from './basaltPython.ts'
 
 // The four libraries video input loads (docs/platforms.md#ffmpeg-for-video:71
 // -72). find_library returns None for a name the loader cannot resolve, and a
@@ -74,15 +75,14 @@ export const BASALT_FFMPEG: SystemDep = {
   id: 'basalt-ffmpeg',
   purpose: 'provides the FFmpeg shared libraries video input loads at run time; on Windows place a shared build beside basalt.exe or on PATH',
   requiresSudo: true,
-  // The winget host names its interpreter python, the Linux and macOS hosts
-  // python3. The scripts differ because the Windows file names carry the
+  // The interpreter rides basaltPythonBinary, the same read basaltPython.ts
+  // probes. The scripts differ because the Windows file names carry the
   // release major while the POSIX loader resolves unversioned sonames.
-  detect: async (hw: HardwareProfile): Promise<boolean> => {
-    const host = hw.os === 'windows'
-      ? { binary: 'python', script: WINDOWS_PROBE }
-      : { binary: 'python3', script: POSIX_PROBE }
-    return probe(host.binary, ['-c', host.script])(hw)
-  },
+  detect: async (hw: HardwareProfile): Promise<boolean> =>
+    probe(
+      basaltPythonBinary(hw.os),
+      ['-c', hw.os === 'windows' ? WINDOWS_PROBE : POSIX_PROBE],
+    )(hw),
   install: {
     // The distribution's runtime packages, which is what the loader reads
     // (docs/platforms.md#ffmpeg-for-video:72-73). The versioned names drift

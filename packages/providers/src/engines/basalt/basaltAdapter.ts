@@ -55,13 +55,13 @@ import {
   BASALT_DEFAULT_MODEL_ID,
   BASALT_DEFAULT_PORT,
   BASALT_MODEL_FILE,
-  BASALT_MODEL_FACTS,
   BASALT_MODEL_REPO,
   BASALT_PARAMETERS,
+  basaltFactsRow,
   basaltModelKey,
   basaltServedName,
 } from './basalt.ts'
-import type { BasaltKvFormat, BasaltModelFacts } from './basalt.ts'
+import type { BasaltKvFormat } from './basalt.ts'
 
 /**
  * The `.basalt` artifact extension, the local-file marker in the model rule.
@@ -96,20 +96,6 @@ type BasaltConfigBlocks = {
   server?: Record<string, unknown>
   models?: Record<string, unknown>[]
   engine?: Record<string, unknown>
-}
-
-/**
- * basaltFactsRow returns the BASALT_MODEL_FACTS row of the resolved artifact
- * file, or undefined when no table row names it. Registry-key selections are
- * already mapped to their artifact file by `basaltModelFileName`, so the
- * lookup by resolved file covers every selection form; a custom `.basalt`
- * path with no row gates nothing (pass-through, the GLM-5.3-Flash manual
- * conversion route). The row drives the per-model envelope gates and the
- * `video` modality report.
- */
-function basaltFactsRow(modelFile: string): BasaltModelFacts | undefined {
-  const file = basename(modelFile)
-  return Object.values(BASALT_MODEL_FACTS).find((facts) => facts.file === file)
 }
 
 /**

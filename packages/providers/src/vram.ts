@@ -18,6 +18,7 @@ import type { Config, VramModel } from 'dsh-plugin-local-infer/core'
 import {
   BASALT_DEEPSEEK_MODEL_ID,
   BASALT_DEFAULT_MODEL_ID,
+  BASALT_MODEL_FACTS,
 } from './engines/basalt/basalt.ts'
 
 /**
@@ -275,6 +276,9 @@ export function ninferVramModel(modelId: string): VramModel | undefined {
  * Basalt's `spec` setting is a token-window count (a number), not a named
  * speculation backend, so no Basalt model carries a `speculation` table or a
  * `specKey`: the estimator prices them from the base terms.
+ * Each row's `nativeMaxContext` is the facts table's documented
+ * `contextCeiling` for the model; only the byte figures are the row's own
+ * estimates.
  */
 export const BASALT_VRAM_MODELS: readonly VramModel[] = [
   {
@@ -282,7 +286,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 24000000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 262144,
+    nativeMaxContext: BASALT_MODEL_FACTS[BASALT_DEFAULT_MODEL_ID].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {
@@ -322,7 +326,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 130000000000,
     workspaceBytes: 1073741824,
-    nativeMaxContext: 1048576,
+    nativeMaxContext: BASALT_MODEL_FACTS[BASALT_DEEPSEEK_MODEL_ID].contextCeiling,
     seqFixedBytes: 33554432,
     seqPerToken: 0.125,
     kvBytesPerToken: {
@@ -341,7 +345,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 21100000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 262144,
+    nativeMaxContext: BASALT_MODEL_FACTS['qwen38-27b'].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {
@@ -361,7 +365,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 22600000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 262144,
+    nativeMaxContext: BASALT_MODEL_FACTS['qwen36-35b-a3b'].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {
@@ -381,7 +385,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 158700000000,
     workspaceBytes: 1073741824,
-    nativeMaxContext: 1048576,
+    nativeMaxContext: BASALT_MODEL_FACTS['hy4-flash'].contextCeiling,
     seqFixedBytes: 33554432,
     seqPerToken: 0.125,
     kvBytesPerToken: {
@@ -401,7 +405,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 19600000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 1048576,
+    nativeMaxContext: BASALT_MODEL_FACTS['inkling-2-mini'].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {
@@ -421,7 +425,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 166700000000,
     workspaceBytes: 1073741824,
-    nativeMaxContext: 1048576,
+    nativeMaxContext: BASALT_MODEL_FACTS['ernie-55-flash'].contextCeiling,
     seqFixedBytes: 33554432,
     seqPerToken: 0.125,
     kvBytesPerToken: {
@@ -444,7 +448,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 18400000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 262144,
+    nativeMaxContext: BASALT_MODEL_FACTS['gemma-4-26b-a4b'].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {
@@ -461,7 +465,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 26100000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 262144,
+    nativeMaxContext: BASALT_MODEL_FACTS['gemma-4-31b'].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {
@@ -477,7 +481,7 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
     source: 'estimated',
     weightsBytes: 14400000000,
     workspaceBytes: 536870912,
-    nativeMaxContext: 262144,
+    nativeMaxContext: BASALT_MODEL_FACTS['gemma-4-12b'].contextCeiling,
     seqFixedBytes: 10485760,
     seqPerToken: 0.0625,
     kvBytesPerToken: {

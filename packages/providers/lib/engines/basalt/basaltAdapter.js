@@ -23,7 +23,7 @@ import { EngineAdapter, configContentWithModelPath, configFileFromSpecs, customA
 import { nodeLifecycleHost } from "../../adapters.js";
 import { engineBinary, engineBuildDir, syncEngineForDeploy } from "../../acquire.js";
 import { defaultModelFor, defaultModelsForEngine } from "../../model-defaults.js";
-import { BASALT_CONFIG_VERSION, BASALT_DEFAULT_MODEL_ID, BASALT_DEFAULT_PORT, BASALT_MODEL_FILE, BASALT_MODEL_FACTS, BASALT_MODEL_REPO, BASALT_PARAMETERS, basaltModelKey, basaltServedName, } from "./basalt.js";
+import { BASALT_CONFIG_VERSION, BASALT_DEFAULT_MODEL_ID, BASALT_DEFAULT_PORT, BASALT_MODEL_FILE, BASALT_MODEL_REPO, BASALT_PARAMETERS, basaltFactsRow, basaltModelKey, basaltServedName, } from "./basalt.js";
 /**
  * The `.basalt` artifact extension, the local-file marker in the model rule.
  * It is the initializer of the adapter's declared modelFileExtensions (the
@@ -43,19 +43,6 @@ export { BASALT_MODEL_FILE, BASALT_MODEL_REPO } from "./basalt.js";
  * the model directory, the hub cache, or the engine checkout.
  */
 export const BASALT_CONFIG_FILE = 'basalt_config.json';
-/**
- * basaltFactsRow returns the BASALT_MODEL_FACTS row of the resolved artifact
- * file, or undefined when no table row names it. Registry-key selections are
- * already mapped to their artifact file by `basaltModelFileName`, so the
- * lookup by resolved file covers every selection form; a custom `.basalt`
- * path with no row gates nothing (pass-through, the GLM-5.3-Flash manual
- * conversion route). The row drives the per-model envelope gates and the
- * `video` modality report.
- */
-function basaltFactsRow(modelFile) {
-    const file = basename(modelFile);
-    return Object.values(BASALT_MODEL_FACTS).find((facts) => facts.file === file);
-}
 /**
  * basaltConfigContent seals the block map the shared spec renderer produces
  * from `BASALT_PARAMETERS` into the versioned v2 envelope shape: the version

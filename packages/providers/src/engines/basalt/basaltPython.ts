@@ -25,6 +25,16 @@ const PYTHON_PROBE =
   'import regex, numpy, jinja2, yaml, tqdm, PIL, psutil'
 
 /**
+ * basaltPythonBinary names the system interpreter a Basalt dep probe reads:
+ * the winget host's `python`, the Linux and macOS hosts' `python3` (a
+ * python3 pinned to POSIX only would read a fed Windows interpreter as
+ * missing forever). Both Basalt engine-dep probes share this one read.
+ */
+export function basaltPythonBinary(os: HardwareProfile['os']): 'python' | 'python3' {
+  return os === 'windows' ? 'python' : 'python3'
+}
+
+/**
  * The Python packages the Basalt serve/ server needs (requirements.txt at
  * d7c2f0c9: numpy, jinja2, markupsafe, regex, pyyaml, tqdm, pillow, pypdf,
  * psutil). The C++ basalt binary launches the Python server, which fails at
@@ -50,11 +60,9 @@ export const BASALT_PYTHON: SystemDep = {
   // Upstream needs Python 3.10+ (docs/platforms.md#platforms:15); the version
   // assert keeps an older interpreter from passing the probe and failing the
   // launch at import. The probe reads the interpreter its install block fed:
-  // the winget host names it python, the Linux and macOS hosts python3 (a
-  // python3 pinned to POSIX only would read a fed Windows interpreter as
-  // missing forever).
+  // basaltPythonBinary names it per OS.
   detect: async (hw: HardwareProfile): Promise<boolean> =>
-    probe(hw.os === 'windows' ? 'python' : 'python3', ['-c', PYTHON_PROBE])(hw),
+    probe(basaltPythonBinary(hw.os), ['-c', PYTHON_PROBE])(hw),
   install: {
     // PEP 668: on Arch / CachyOS, Debian 12+, and Ubuntu 23.04+ the system
     // python3 is externally managed, so the pip install passes

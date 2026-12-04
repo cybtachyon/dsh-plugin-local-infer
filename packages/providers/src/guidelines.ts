@@ -16,6 +16,7 @@
 
 import type { Guideline } from 'dsh-plugin-local-infer/core'
 import { infernixDraftModelPath } from './engines/infernix/infernix.ts'
+import { basaltSmSupported } from './engines/basalt/basalt.ts'
 
 /**
  * One pinned Host StateImage, in bytes. The NInfer measured figure for the
@@ -90,18 +91,16 @@ export const BUILTIN_GUIDELINES: readonly Guideline[] = [
     // expert kernels need that generation. A basalt config on a card that
     // reports a different SM number (or no card at all) cannot boot, so the
     // rule names the fix before the engine starts. The two accepted numbers
-    // mirror the gpu spec's hardwareConstraint in the Basalt surface. It is
-    // basalt-specific: only basalt configs carry the engine key, so every
-    // other engine stays silent.
+    // are gated through basaltSmSupported, the same read the gpu spec's
+    // hardwareConstraint makes in the Basalt surface. It is basalt-specific:
+    // only basalt configs carry the engine key, so every other engine stays
+    // silent.
     id: 'basalt-needs-blackwell',
     level: 'error',
     message:
       'Basalt needs an NVIDIA Blackwell GPU (SM 120 on x86-64, SM 121 on Arm64). This machine reports a different SM number, or no GPU at all.',
     anchors: ['gpu'],
-    when: (config, hw) => {
-      const sm = hw.gpu?.sm
-      return config.engine === 'basalt' && sm !== 120 && sm !== 121
-    },
+    when: (config, hw) => config.engine === 'basalt' && !basaltSmSupported(hw.gpu?.sm),
   },
   {
     // Upstream never binds an open host without an API key

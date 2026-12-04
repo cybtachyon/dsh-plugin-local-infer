@@ -14,7 +14,14 @@
  * addressed from here.
  * @module dsh-plugin-local-infer/providers/engines/basalt/basaltPython
  */
-import type { SystemDep } from 'dsh-plugin-local-infer/core';
+import type { HardwareProfile, SystemDep } from 'dsh-plugin-local-infer/core';
+/**
+ * basaltPythonBinary names the system interpreter a Basalt dep probe reads:
+ * the winget host's `python`, the Linux and macOS hosts' `python3` (a
+ * python3 pinned to POSIX only would read a fed Windows interpreter as
+ * missing forever). Both Basalt engine-dep probes share this one read.
+ */
+export declare function basaltPythonBinary(os: HardwareProfile['os']): 'python' | 'python3';
 /**
  * The Python packages the Basalt serve/ server needs (requirements.txt at
  * d7c2f0c9: numpy, jinja2, markupsafe, regex, pyyaml, tqdm, pillow, pypdf,
