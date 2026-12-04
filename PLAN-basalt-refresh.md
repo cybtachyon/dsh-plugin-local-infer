@@ -3,8 +3,9 @@
 Objective: bring `dsh-plugin-local-infer`'s Basalt engine implementation into
 100% agreement with the current upstream CLI/config API
 (https://github.com/jesdga95/basalt, local clone
-`/home/derek/.cache/dsh/infer/basalt`, at `f19f69e6`, 2,136 commits behind
-`origin/main`). Covers the Linux/macOS/Windows engine profiles, the
+`/home/derek/.cache/dsh/infer/basalt`, at `d7c2f0c9` = `origin/main` HEAD
+since TASK-001; baseline was `f19f69e6`). Covers the Linux/macOS/Windows
+engine profiles, the
 `basalt_config.json` parameter surface, the new video input support and its
 FFmpeg runtime dependency, and seven new default models with DSpark drafter
 support. Task bodies live in `docs/PLAN-basalt-refresh-TASK-###-*.md`.
@@ -110,6 +111,38 @@ Answers are written here as they arrive; task files carry the same decisions.
 
 (append per task: clone state after TASK-001, gate outputs, validation
 evidence)
+
+### Parent rulings after TASK-002 (drive Phase 3)
+
+- **Per-model facts home (issue 10):** a Basalt-local facts table in
+  `packages/providers/src/engines/basalt/basalt.ts` (model id -> context
+  ceiling, accepted kv set, inputs incl. video, default `spec`, parallel
+  ceiling, build id, pack repo + artifact file + served name). Core's
+  `DefaultModel` stays capability-free; capability data is Basalt's.
+- **Cross-field validation limit:** `hardwareConstraint(value, hw)` sees
+  neither sibling config keys nor the chosen model, so per-model kv/vision/
+  parallel enforcement rides the union option lists with per-model notes;
+  the engine refuses bad pairings at start (documented behavior).
+- **`spec`:** drop the pinned default of 8 so the engine's per-model default
+  (the facts table records them) rules when the field is unset; the form
+  keeps the control with `0` meaning off.
+- **`maxContext`:** default 8192 (engine default), form max 1,048,576; the
+  facts table records per-model ceilings.
+- **Open-host guard (issue 5):** new guideline in `guidelines.ts` (its `when`
+  gets full config): engine basalt + `host` 0.0.0.0 => warning naming the
+  CLI-only `api-key` requirement. TASK-007.
+- **FFmpeg dep gating (issue 6):** dep plans take no config input, so
+  `BASALT_FFMPEG` always rides the Basalt OS profile deps lists; comments
+  state it is required only for video input. The `video` toggle gates only
+  the config rendering (TASK-004).
+- **Windows VS path and arm64 (TASK-005 note):** keep the existing VS 18
+  Community path; arm64 has no plugin-wide CPU-arch concept, so
+  `-DCMAKE_CUDA_ARCHITECTURES=121` stays a README/known-limitation note, not
+  this refresh's scope. Only `-DBASALT_MODELS=all` lands in buildSteps.
+- **Stale-binary startup (issue 9):** accepted; TASK-011's Auto-Rebuild
+  resolves it. No plugin action.
+- **sm_121 guideline mismatch (issue 2):** fixed inside TASK-003 (basalt.ts
+  gpu constraint) and TASK-007 (guidelines.ts), as scheduled.
 
 ### TASK-001 update-clone (2026-12-03)
 
