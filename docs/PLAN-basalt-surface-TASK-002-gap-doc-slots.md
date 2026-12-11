@@ -42,3 +42,19 @@ rewritten where they stand.
   the coverage roll-up after the surface settles.
 - The file stays valid Markdown, and `prek run --files docs/basalt-api-gap.md`
   passes.
+
+## Result (2026-12-10, executed by the parent agent)
+
+- Header baseline and the "How to read" carrier rule now name `3548683`, and the
+  capture-scope bullet names the 0.7.0, 0.7.2, and 0.7.3 API moves with the
+  `docs/changelog/index.md:7-10` rows behind them.
+- Section 1.7 rewritten: `max-running` cites `index.md#slots:182` with
+  `serve/config.py:27` and `:629`, and records that the spec's absent default is the
+  upstream default of 1; `parallel` keeps its row as a removed key with the
+  `defaultValue: 1` mechanism that made it a live defect; `kv-pool` cites
+  `index.md#slots:183`; `stall-seconds` cites `index.md#stalled-requests:189`.
+- Section 12's fixed-slot question replaced with the 0.7.0 settlement, quoting
+  `0.7.0.md#upgrading:50`. Section 11's DeepSeek and Hy4-flash cells no longer claim
+  a slot ceiling of 8 or fixed slots.
+- Left for TASK-003 by design: the remaining `d7c2f0c9` baseline sites and every
+  other line-number citation in the file.

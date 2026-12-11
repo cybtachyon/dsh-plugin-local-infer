@@ -82,7 +82,7 @@ effects are semantic:
 ### Phase 1: Baseline and audit record
 
 - [x] [TASK-001-rebaseline-citations](docs/PLAN-basalt-surface-TASK-001-rebaseline-citations.md)
-- [ ] [TASK-002-gap-doc-slots](docs/PLAN-basalt-surface-TASK-002-gap-doc-slots.md)
+- [x] [TASK-002-gap-doc-slots](docs/PLAN-basalt-surface-TASK-002-gap-doc-slots.md)
 - [ ] [TASK-003-gap-doc-citation-sweep](docs/PLAN-basalt-surface-TASK-003-gap-doc-citation-sweep.md)
 
 ### Phase 2: Remove the `parallel` parameter

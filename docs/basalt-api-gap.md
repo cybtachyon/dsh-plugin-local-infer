@@ -1,7 +1,9 @@
 # Basalt API gap (TASK-002)
 
-Phase 2 capture. Upstream truth is the clone at `d7c2f0c9f05f289275bbe0f9f1580ce14d6e281e`
-(`v0.6.2-376-gd7c2f0c9`, branch `main`). The plugin side is
+Phase 2 capture, re-baselined on the 0.7.x API. Upstream truth is the clone at
+`354868317e0a41d0bb64210a915d813ecc85e2ba` (branch `main`, 2026-12-11, the docs of
+release `0.7.3`). The previous capture read
+`d7c2f0c9f05f289275bbe0f9f1580ce14d6e281e` (`v0.6.2-376-gd7c2f0c9`). The plugin side is
 `packages/providers/src/engines/basalt/` plus the Basalt rows of `model-defaults.ts`,
 `vram.ts`, `presets.ts`, `guidelines.ts`, `deps.ts`, and `platform.ts` as they stand on
 this branch.
@@ -9,7 +11,8 @@ this branch.
 ## How to read this file
 
 - Every row cites its carrier as `docs/<file>#<heading>` with the line of the row at
-  `d7c2f0c9` (read it with `git show d7c2f0c9:docs/<file>`). Source-level truth is cited
+  `3548683`. Read it in the checked-out tree of a depth-one clone of `main`: that clone
+  fetches no tags, so `git describe` has no name to give it. Source-level truth is cited
   `path:line`.
 - Engine-flag spelling truth is the source, not the binary: `--list-flags` is generated
   from the flag literals in `src/program/cli`, `src/program/generate`, `src/program/serve`,
@@ -19,12 +22,16 @@ this branch.
   `serve/config.py:607-765` (`build_parser`), `:24-28` (`ENTRY_OPTIONS`, `MODEL_OPTIONS`),
   and `:185-245` (`load_config_file`). The checkout's `bin/basalt` is a stale build of the
   previous snapshot and predates `--list-flags`; it was never run for this file.
-- The plugin's surface was captured against the previous clone commit `f19f69e6`, which
-  `git describe` reads `v0.3.2-39-gf19f69e6` (2026-11-08). Everything between `v0.3.2` and
-  `d7c2f0c9` is in scope; `docs/changelog/index.md:8-10` names the releases that moved the
-  API (`0.5.7` replaced the multi-GPU settings and removed `gpu: auto`; `0.6.0` made
-  `-DBASALT_MODELS` required, removed `--slot-full-context`, and added Arm64; `0.6.1` added
-  Qwen3.6-35B-A3B and GLM-5.3-Flash).
+- The surface was first captured against clone commit `f19f69e6`, which `git describe`
+  read `v0.3.2-39-gf19f69e6` (2026-11-08), then re-captured at `d7c2f0c9`, and is
+  re-captured here at `3548683`. Everything between `d7c2f0c9` and `3548683` is in
+  scope; `docs/changelog/index.md:7-10` names the releases that moved the API
+  (`0.7.0` removed `--batch`, `--slots`, and the config's `parallel`, and added
+  Qwen4-35B-A3B; `0.7.2` added the 8-bit Qwen4-35B-A3B pack; `0.7.3` put that pack's
+  NVFP4 K/V on the tensor cores). What moved between `v0.3.2` and `d7c2f0c9` stays
+  recorded where it was written: `0.5.7` replaced the multi-GPU settings and removed
+  `gpu: auto`; `0.6.0` made `-DBASALT_MODELS` required, removed `--slot-full-context`,
+  and added Arm64; `0.6.1` added Qwen3.6-35B-A3B and GLM-5.3-Flash.
 - Verdicts follow the recorded Q2 answer (curated surface): **fix** is one of the existing
   13 `BASALT_PARAMETERS` refreshed, the `video` boolean, `video-max-tokens`, or a new field
   in the Q2 groups A, B-core, H, J, L, N, O, or `customArgs`; **defer** means reachable
@@ -142,10 +149,10 @@ in the doc, so out of the curated surface): `--mock-engine`, `--script`, `--toke
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `max-running` (`index.md#slots:154`; `serve/config.py:620-625`) | entry, 1..64 (`PARALLEL_MAX`, `serve/config.py:21`), default the model's most | absent | needed by every KV-pool model: Qwen3.6-35B-A3B, Qwen3.8-27B, Gemma 4, Inkling 2 Mini, DeepSeek (`index.md:154`), plus Flash-Next per `docs/running.md#concurrent-requests:12-13` and `docs/models/qwen38-flash-next.md#parallel-slots:66` | fix (H) |
-| `parallel` (`index.md#slots:155`; `docs/running.md#concurrent-requests:23`) | entry, 1..64, default 1, fixed-slot models only | `parallel` number spec, bound 1..8 (`basalt.ts:221-229`) | the bound is 64, not 8; ceilings per model: fixed-slot models that batch fewer slots stop the start naming the limit, "Hy4-flash and Flash-Next 8"; GLM and ERNIE run one slot and take no slot flag; KV-pool models refuse `parallel` outright | fix (existing spec) |
-| `kv-pool` (`index.md#slots:156`) | entry, switch with `--no-kv-pool`, on | absent | off needs `max-running` 2 or more; DeepSeek refuses it | fix (H) |
-| `stall-seconds` (`index.md#stalled-requests:162`) | engine, seconds, 60 (0 = never) | absent | | fix (H) |
+| `max-running` (`index.md#slots:182`; `serve/config.py:27` `MODEL_OPTIONS`, `:629` the `running_count` argument) | entry, 1..64, default 1 | `maxRunning` number spec, bound 1..64, no `defaultValue` | "1 given is the same as leaving it out, on every model", so the absent key is the default and an untouched field stays out of the entry; slots come from the model's KV pool, and a card that cannot hold them all beside one conversation gets fewer, never a smaller context; GLM and ERNIE run one slot and refuse the key | fix (H), landed |
+| `parallel` (`0.7.0.md#upgrading:50`) | removed upstream with `--batch` and `--slots` (#1286), no row in the Slots table | was a `parallel` number spec bound 1..8 with `defaultValue: 1`, deleted at 7f590db | "a config that still has `parallel` stops at start", and the declared default meant the empty-config render shipped `models[0].parallel` for every model the adapter gate let through; a `parallel` left in a saved config now renders nothing, because the renderer walks the declared specs | removed, landed |
+| `kv-pool` (`index.md#slots:183`; `serve/config.py:27`, `:638`) | entry, switch with `--no-kv-pool`, on | `kvPool` boolean spec, no `defaultValue` | off needs `max-running` 2 or more; DeepSeek refuses it | fix (H), landed |
+| `stall-seconds` (`index.md#stalled-requests:189`) | engine, seconds, 60 (`0` = never) | `stallSeconds` number spec, default 60 | none | fix (H), landed |
 
 ### 1.8 Conversation cache (all defer)
 
@@ -322,10 +329,10 @@ guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the
 | Model | Build id | maxContext | Input | `kv` formats (default) | Slot and card notes | Pack repo | Published `.basalt` (size) | Drafter |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Qwen3.8-Flash-Next | `qwen4exp` | 262144 | text, image, video | fp16 (default), int8, q4_0, k8v4, k8v5 (experimental) | maxGpus 8; peer to 4 cards, split to 8 (`docs/models/index.md:19-20`); slot model contested, see section 12 | `jesdga/Qwen3.8-Flash-Next-Basalt` | `Qwen3.8-FN-NVFP4-DQ6_K.basalt` (131.7, default per `docs/models/index.md:10`), `-NVFP4-DQ8` (132.4), `-Q8_0` (192.2), `-UD-IQ1_S` (70.4), `-UD-IQ1_M` (72.0), `-UD-IQ2_XS` (79.9), `-UD-IQ3_XXS` (87.6), `-UD-IQ4_XS` (97.6), `-UD-Q4_K_XL` (115.3), `-UD-Q5_K_XL` (162.3), `-UD-Q6_K_XL` (173.1) | MTP in the pack, `--spec` 8 |
-| DeepSeek-V4.1-Flash | `deepseek41` | 1048576 | text, image | fp8 (default), fp16 | maxGpus 5; KV-pool, most slots 8 (`docs/running.md#concurrent-requests:13`) | `jesdga/DeepSeek-V4.1-Flash-1017-Basalt` | `DeepSeek-V4.1-Flash-1017-UD-IQ1_M.basalt` (260.0, default), `-UD-IQ2_XXS.basalt` (285.5), `-NVFP4.basalt` (428.4; named in the guide at `docs/models/deepseek41.md:17-19` and published) | DSpark `dspark/gguf` inside the pack (`docs/model-file/deepseek.md:9-15`), `--spec` 6 |
+| DeepSeek-V4.1-Flash | `deepseek41` | 1048576 | text, image | fp8 (default), fp16 | maxGpus 5; KV-pool slots, `max-running` up to 64 (`docs/changelog/0.7.0.md#upgrading:50`) | `jesdga/DeepSeek-V4.1-Flash-1017-Basalt` | `DeepSeek-V4.1-Flash-1017-UD-IQ1_M.basalt` (260.0, default), `-UD-IQ2_XXS.basalt` (285.5), `-NVFP4.basalt` (428.4; named in the guide at `docs/models/deepseek41.md:17-19` and published) | DSpark `dspark/gguf` inside the pack (`docs/model-file/deepseek.md:9-15`), `--spec` 6 |
 | Qwen3.8-27B | `qwen35` | 262144 (past it with `--rope-scaling yarn`, `docs/models/index.md:12`) | text, image, video | fp16 (default), int8, nvfp4, k8v5 (experimental) | maxGpus 8; KV-pool, up to 64 requests (`docs/models/qwen38-27b.md:64`) | `jesdga/Qwen3.8-27B-Basalt` | `Qwen3.8-27B-QUASAR-NVFP4.basalt` (21.1); the repo holds this one file, so `Qwen3.8-27B-QUASAR-NVFP4-UBTree.basalt` at `docs/model-file/qwen38-27b.md:47` is a converter output, not a published pack | DFlash 2 block drafter in the pack (else the MTP layer), `--spec` 16 |
 | Qwen3.6-35B-A3B | `qwen35moe` | 262144 | text, image, video | fp16 (default), int8, nvfp4, k8v5 (experimental) | maxGpus 1; multi-GPU refused (`docs/models/qwen36-35b-a3b.md:19`); KV-pool, up to 64 (`:20`) | `jesdga/Qwen3.6-35B-A3B-Basalt` | `Qwen3.6-35B-A3B-NVFP4.basalt` (22.6) | MTP in the pack, `--spec` 8 |
-| Hy4-flash | `hy4flash` | 1048576 | text, image | fp16 (default), fp8 | maxGpus 4; fixed slots, `parallel` ceiling 8 (`docs/configuration/index.md#slots:155`) | `jesdga/Hy4-flash-Basalt` | `Hy4-flash-NVFP4.basalt` (158.7); `Hy4-flash-Q4_K_M-test.basalt` is a test-pack conversion (`docs/model-file/hy4-flash.md:39`), not a published pack | DFly2 in the pack, `--spec` 6 |
+| Hy4-flash | `hy4flash` | 1048576 | text, image | fp16 (default), fp8 | maxGpus 4; KV-pool slots, `max-running` up to 64 (`docs/changelog/0.7.0.md#upgrading:50`) | `jesdga/Hy4-flash-Basalt` | `Hy4-flash-NVFP4.basalt` (158.7); `Hy4-flash-Q4_K_M-test.basalt` is a test-pack conversion (`docs/model-file/hy4-flash.md:39`), not a published pack | DFly2 in the pack, `--spec` 6 |
 | Inkling-2-Mini | `inkling2` | 1048576 | text, image | fp16 (default), fp8, int8, nvfp4 | maxGpus 2; KV-pool, 64 requests on one card since 0.6.0 (`docs/changelog/index.md:9`); `vram-reserve-mib` default unset, 1 GiB (`index.md#expert-cache-and-memory:108`) | `jesdga/Inkling-2-Mini-Basalt` | `Inkling-2-Mini-NVFP4-MX8.basalt` (19.6) is the only pack in the repo; `Inkling-2-Mini-NVFP4-DQ8.basalt` is named as loadable at `docs/models/inkling2.md:19-21` but is not published | DSpark in the pack (BF16, 0.6 GB), `--spec` 8 |
 | ERNIE-5.5-Flash | `ernie55` | 1048576 | text (preview is text-only, `docs/models/ernie55.md:7`) | fp8 (default), fp16 | maxGpus 4; sequential, 1 slot per pass, takes no slot flag (`docs/models/index.md:22`, `docs/configuration/index.md#slots:155`) | `florian862-art/ERNIE-5.5-Flash-Preview-Basalt` | `ERNIE-5.5-Flash-Preview-MXFP4.basalt` (166.7, published with DSpark attached, `docs/models/ernie55.md:11-16`) | DSpark `dspark` section, 3-stage, up to 7 tokens a window (`docs/model-file/ernie55.md:26`, `docs/models/ernie55.md:50`), `--spec` 8 |
 | Gemma-4-26B-A4B | `gemma4` | 262144 | text, image | fp16 (default), fp8 (`docs/models/index.md:18`) | maxGpus 1; KV-pool, `--max-running` up to 16 for this size (`docs/models/gemma4.md:88`) | `jesdga/Gemma-4-Basalt` | `Gemma-4-26B-A4B-it-NVFP4-F8.basalt` (18.4) | assistant drafter in the pack, `--spec` default its draft count plus one (`docs/models/index.md:13`) |
@@ -357,13 +364,15 @@ guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the
 
 ## 12. Upstream rows that disagree
 
-- Is Qwen3.8-Flash-Next a KV-pool model or a fixed-slot model? `docs/running.md#concurrent-requests:12-13`
-  lists it among the models whose slots come from the KV pool, and
-  `docs/models/qwen38-flash-next.md#parallel-slots:66` says its slots come from the elastic
-  KV and are capped with `--max-running`. `docs/configuration/index.md#slots:154-155` puts
-  it in the fixed-slot group with `parallel` (needing `kv int8` above 1) and leaves it out
-  of the `max-running` list. Flagged. The safe plugin reading: expose both fields, and let
-  the engine refuse the wrong one (the refusal names the limit, `index.md#slots:155`).
+- Settled by `0.7.0`, which removed the disagreement rather than resolving it. The
+  question was whether Qwen3.8-Flash-Next takes KV-pool slots or fixed `parallel`
+  slots: `docs/running.md#concurrent-requests` listed it among the KV-pool models while
+  the Slots table put it in the fixed-slot group. `0.7.0.md#upgrading:50` retired the
+  fixed-slot path outright: "Every model with more than one slot (Qwen3.6-35B-A3B,
+  Qwen3.8-27B, Gemma 4, Inkling 2 Mini, Qwen3.8-Flash-Next, DeepSeek-V4.1-Flash,
+  Hy4-flash and Qwen4-35B-A3B) makes its slots from its KV pool, and `--max-running`
+  caps them (up to 64)." One slot lever remains, so the surface exposes one, and the
+  plugin's `parallel` spec is deleted with it.
 - Which models read video? `docs/running.md#video:243` names Qwen3.8-Flash-Next and
   Qwen3.8-27B and says the others do not. `docs/models/models.json:6` gives Qwen3.6-35B-A3B
   `["text","image","video"]` and its guide row `docs/models/index.md:17` says "with images,
