@@ -102,7 +102,7 @@ places it in. The knock-on effects are semantic:
 - [x] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
 - [x] [TASK-017-kv-dtype-key](docs/PLAN-basalt-surface-TASK-017-kv-dtype-key.md)
 - [x] [TASK-016-engine-citation-recite](docs/PLAN-basalt-surface-TASK-016-engine-citation-recite.md)
-- [ ] [TASK-018-python-floor](docs/PLAN-basalt-surface-TASK-018-python-floor.md)
+- [x] [TASK-018-python-floor](docs/PLAN-basalt-surface-TASK-018-python-floor.md)
 
 ### Phase 4: Tests, gate, refactor
 
@@ -164,6 +164,15 @@ places it in. The knock-on effects are semantic:
 
 ## Findings and rulings
 
+- The largest finding is outside this plan's scope and is left unfixed. `probe()` in
+  `packages/providers/src/systemDeps.ts:34` awaits `execFile` imported from
+  `node:child_process` at `:18` without a callback, so the await resolves on spawn and
+  the helper returns `true` whatever the child exits with. TASK-018 measured it: the
+  Basalt Python dependency read green on 3.10, 3.11, 3.12, and 3.14 alike, before and
+  after the floor moved, while the promisified copy correctly read false, false, true,
+  true. The same helper backs every engine's dependency probes. The fix is one
+  `promisify` plus a decision about what each engine then starts reporting red on real
+  machines, which is a behaviour change across all engines and belongs in its own plan.
 - TASK-017's KV key rename carries a user-visible cost, stated here so it is not lost.
   This repo has no migration or read-side alias for a renamed spec key, so a Basalt card
   that had pinned a KV format loses the pin. The field draws empty, the stale `kv` entry
