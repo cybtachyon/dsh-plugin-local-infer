@@ -90,7 +90,7 @@ effects are semantic:
 - [x] [TASK-004-drop-parallel-spec](docs/PLAN-basalt-surface-TASK-004-drop-parallel-spec.md)
 - [x] [TASK-005-drop-slot-facts-and-gate](docs/PLAN-basalt-surface-TASK-005-drop-slot-facts-and-gate.md)
 - [x] [TASK-006-concurrency-specs](docs/PLAN-basalt-surface-TASK-006-concurrency-specs.md)
-- [ ] [TASK-007-stray-parallel-prose](docs/PLAN-basalt-surface-TASK-007-stray-parallel-prose.md)
+- [x] [TASK-007-stray-parallel-prose](docs/PLAN-basalt-surface-TASK-007-stray-parallel-prose.md)
 
 ### Phase 3: Surface and model recapture
 
@@ -99,6 +99,7 @@ effects are semantic:
 - [ ] [TASK-010-option-lists-refresh](docs/PLAN-basalt-surface-TASK-010-option-lists-refresh.md)
 - [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
 - [ ] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
+- [ ] [TASK-016-engine-citation-recite](docs/PLAN-basalt-surface-TASK-016-engine-citation-recite.md)
 
 ### Phase 4: Tests, gate, refactor
 
@@ -134,6 +135,9 @@ effects are semantic:
 - TASK-004 to TASK-010 block TASK-011, whose counts must describe the finished
   surface.
 - TASK-011 blocks TASK-012; TASK-012 blocks TASK-013; TASK-013 blocks TASK-014.
+- TASK-016 runs after TASK-008, TASK-010, and TASK-015, the tasks that still add or
+  move comment lines in the engine directory, and before TASK-012, so the citation
+  pass is the last edit those comments receive.
 
 - TASK-005 deleted the facts column, the adapter's slot gate, and five facts-row
   comments that asserted a slot family upstream no longer names, keeping the two
