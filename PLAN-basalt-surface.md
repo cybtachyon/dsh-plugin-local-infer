@@ -23,11 +23,14 @@ it with
 
 ## Audit result
 
-A scripted diff of the 49 `BASALT_PARAMETERS` config keys against the settings
-tables of `docs/configuration/index.md` (143 settings rows parsed from the first
-table cell of every row, bundled rows expanded) reports exactly one key the
-latest docs no longer name: `parallel`. Every other key is still published, in
-the block the plugin places it in. The knock-on effects are semantic:
+A scripted diff (`/tmp/basalt/coverage-diff.mjs`, upstream tables parsed from the
+first cell of every settings row of `docs/configuration/index.md`, bundled rows
+expanded) reports 143 upstream settings keys against the 49 `BASALT_PARAMETERS`
+specs, 48 of which render a config key (the plugin-side `video` switch declares no
+config target). The partition is 47 covered plus 96 deferred to Custom Arguments,
+and exactly one rendered key the latest docs no longer name: `parallel`. Every
+other key is still published, in the block the plugin places it in. The knock-on
+effects are semantic:
 
 - `max-running` is the only slot lever. Entry key, `1..64`, default `1`, and "1
   given is the same as leaving it out, on every model".
