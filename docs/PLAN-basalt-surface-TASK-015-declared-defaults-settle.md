@@ -40,6 +40,26 @@ own rule apply, or keep it and state in the spec comment what the pinned value b
 that the model's own rule does not. Say which, and why, in the commit message. Do
 not change a value without settling its default.
 
+## Owner's ruling, 2026-12-10
+
+Drop the declared default on all four: `videoMaxTokens` (8192), `kv` ('fp16'),
+`residentExperts` (true), and `vram-reserve-mib` (700). Three reasons.
+
+- It is the same shape as the defect that broke Basalt. A declared default always
+  ships, so the plugin decides on the pack's behalf.
+- Two specs in the neighbouring group, `maxRunning` and `kvPool`, already ship no
+  default precisely because upstream's rule is on-by-absence. Consistency is worth
+  more than a pre-filled field.
+- `kv` is the worst of the four: `models.json` gives each pack its own `kvDefault`, and
+  DeepSeek-V4.1-Flash's is `fp8`. Pinning `fp16` costs that pack memory on every launch.
+
+Drop only where the probe proves it is safe. Before and after each change, print the
+rendered config for the default card and for a DeepSeek-V4.1-Flash card, and run the
+VRAM estimate for both at the same token count. A drop that leaves an estimate unable
+to price the card, or a client field that requires a value, is a regression: keep the
+default there, name the constraint in the spec comment, and say so in the Result.
+Absence must mean "the pack decides" in the card's copy, not "unset".
+
 ## Definition of done
 
 - Each of the four specs above either declares no default or carries a comment that

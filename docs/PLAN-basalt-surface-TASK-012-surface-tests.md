@@ -28,6 +28,33 @@ the surface cannot drift back.
 - Any test that asserts a rendered Basalt config's exact key set needs the new
   eleventh model considered.
 
+## Red set handed to this task, enumerated by the tasks that made it
+
+Eleven assertions are red on the current tree. Each is a pin on a fact that changed,
+not a defect. Verify each against the shipped data before editing, and add anything this
+list missed.
+
+- `packages/providers/tests/basalt.spec.ts`, three config renders: fixtures around lines
+  299, 330, 377, 890, and 951 feed a `parallel` value or expect a `parallel` key. The
+  key is gone from the surface, so the expectation goes. The invariant to add in its
+  place is that a rendered `models[]` entry names no key the upstream tables do not
+  publish.
+- `packages/providers/tests/vram.spec.ts:240` toEqual pins the Flash-Next VRAM row's
+  five kv literals. TASK-009 added `nvfp4: 55296`, so the pin takes the sixth entry, and
+  the comment above it still says "the five formats".
+- `packages/providers/tests/model-defaults.spec.ts`, three: total models 22 to 23,
+  Basalt rows ten to eleven, and the repo-url list gains `jesdga/Qwen4-35B-A3B-Basalt`.
+  One of the three also carries a hand-written list of model ids; prefer deriving it
+  from `BASALT_MODEL_FACTS` over extending the literal.
+- `packages/providers/tests/presets.spec.ts:36` pins ten Basalt presets: now eleven.
+- `packages/providers/tests/providers.spec.ts:33` and
+  `packages/bundle/tests/bundle.spec.ts:65` both pin the registered preset total at
+  fifteen: now sixteen. Same change, two files.
+
+A count pin that restates a derived collection is the weaker form of the bug that broke
+Basalt: a literal that silently disagrees with data. Where a test can assert against the
+source of truth instead of a number, do that and say so in the Result section.
+
 ## Definition of done
 
 - `npx vitest run` over the whole repo passes, with no skipped or deleted case that
