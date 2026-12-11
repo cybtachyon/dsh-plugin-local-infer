@@ -117,10 +117,13 @@ function basaltConfigContent(config: Config, modelPath: string, modelFile: strin
   // A flag the model lacks stops the start from a model entry
   // (docs/configuration/models.md#checks-at-start), so the per-model keys
   // ride the resolved artifact's facts row: the KV-pool and one-sequence
-  // models take no slot flag (docs/configuration/index.md#slots:155-156),
-  // and `video-max-tokens` renders only when the plugin `video` switch is on
-  // and the model reads video parts (docs/models/index.md:17; the Q3
-  // ruling - the switch has no spec key, so this is its only renderer).
+  // models take no slot flag (the Slots table at 3548683 carries `max-running`
+  // and `kv-pool` only, docs/configuration/index.md#slots:182-183, with "GLM
+  // and ERNIE run one slot and refuse it" at :182; upstream 0.7.0 removed
+  // `parallel` itself, docs/changelog/0.7.0.md#upgrading:50), and
+  // `video-max-tokens` renders only when the plugin `video` switch is on and
+  // the model reads video parts (docs/models/index.md:17; the Q3 ruling - the
+  // switch has no spec key, so this is its only renderer).
   if (facts?.parallelRefused === true) delete entry.parallel
   const videoReads = facts === undefined || facts.inputs.includes('video')
   if (!(config.video === true && videoReads)) delete entry['video-max-tokens']
