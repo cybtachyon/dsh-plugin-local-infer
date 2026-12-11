@@ -101,7 +101,8 @@ places it in. The knock-on effects are semantic:
 - [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
 - [x] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
 - [x] [TASK-017-kv-dtype-key](docs/PLAN-basalt-surface-TASK-017-kv-dtype-key.md)
-- [ ] [TASK-016-engine-citation-recite](docs/PLAN-basalt-surface-TASK-016-engine-citation-recite.md)
+- [x] [TASK-016-engine-citation-recite](docs/PLAN-basalt-surface-TASK-016-engine-citation-recite.md)
+- [ ] [TASK-018-python-floor](docs/PLAN-basalt-surface-TASK-018-python-floor.md)
 
 ### Phase 4: Tests, gate, refactor
 
@@ -144,6 +145,9 @@ places it in. The knock-on effects are semantic:
   estimator and every other engine name it `kvDtype`, so Basalt cards never price a KV
   format. It runs before TASK-016, because it edits the same spec, and before TASK-012,
   because the rename turns more pins red.
+- TASK-018 was opened by TASK-016: the Basalt Python plan and probe accept 3.10 while
+  upstream 0.7.0 requires 3.12 for `basalt serve`. It runs before TASK-012 for the same
+  reason as TASK-017, because its probe assertion is a pin TASK-012 must move.
 
 - TASK-005 deleted the facts column, the adapter's slot gate, and five facts-row
   comments that asserted a slot family upstream no longer names, keeping the two
