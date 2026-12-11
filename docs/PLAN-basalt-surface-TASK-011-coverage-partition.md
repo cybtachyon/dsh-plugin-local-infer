@@ -5,6 +5,20 @@
 Re-run the settings-coverage diff against the finished surface and write its
 numbers, from the script's own output, into `docs/basalt-api-gap.md`.
 
+## Numbers already verified by the parent agent
+
+A re-run at the current surface, saved whole at `/tmp/basalt/coverage-current.txt`:
+
+- upstream settings keys: 143
+- plugin specs: 48, of which one declares no config target
+- config keys the surface renders: 47
+- partition: covered 47 plus deferred 96 equals 143, with no rendered key missing from
+  the upstream tables
+
+Re-run the script to confirm it still reproduces this, then use the saved run's list of
+the 96 deferred keys rather than re-deriving it. If your run disagrees with these
+figures, your run wins and the disagreement is the finding: say which key moved.
+
 ## Method
 
 The parent agent left a working extractor at `/tmp/basalt/coverage-diff.mjs`. Run
