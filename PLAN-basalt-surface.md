@@ -87,7 +87,7 @@ effects are semantic:
 
 ### Phase 2: Remove the `parallel` parameter
 
-- [ ] [TASK-004-drop-parallel-spec](docs/PLAN-basalt-surface-TASK-004-drop-parallel-spec.md)
+- [x] [TASK-004-drop-parallel-spec](docs/PLAN-basalt-surface-TASK-004-drop-parallel-spec.md)
 - [ ] [TASK-005-drop-slot-facts-and-gate](docs/PLAN-basalt-surface-TASK-005-drop-slot-facts-and-gate.md)
 - [ ] [TASK-006-concurrency-specs](docs/PLAN-basalt-surface-TASK-006-concurrency-specs.md)
 - [ ] [TASK-007-stray-parallel-prose](docs/PLAN-basalt-surface-TASK-007-stray-parallel-prose.md)
@@ -137,12 +137,25 @@ effects are semantic:
 
 ## Findings and rulings
 
-- Declared defaults are a defect class, not a style matter. The direction that
-  broke Basalt is a spec declaring a default for a key upstream removed. The
-  guideline above now covers that, and TASK-015 covers the four specs whose pinned
-  default now overrides a per-model upstream rule, from the scripted
-  default-versus-row comparison at the baseline: `videoMaxTokens`,
+- The defect's blast radius is two packs, and its mechanism was a declared default,
+  not a stale config value. `parallel` was the Concurrency group's first entry with
+  `defaultValue: 1`, so the empty-config render carried `models[0].parallel = 1` for
+  the two facts rows the gate let through, `qwen38-flash-next` and `hy4-flash`, and
+  upstream 0.7.0 stops the start on that key. TASK-004's before-and-after probe is in
+  its Result section. TASK-015 covers the same mechanism for the specs whose pinned
+  default now overrides a per-model upstream rule: `videoMaxTokens`,
   `vram-reserve-mib`, `residentExperts`, and `kv`.
+- Two follow-ons TASK-004 left standing, both owned: `delete entry.parallel` in
+  `basaltAdapter.ts` is now unreachable dead code that TASK-005 removes with the
+  column, and `docs/basalt-api-gap.md` still documents `parallel` as a live spec,
+  citing a `basalt.ts` range the removal deleted. TASK-002 rewrites those rows.
+- The two rows that let the key through, `qwen38-flash-next` and `hy4-flash`,
+  contradict upstream: the 0.7.0 Upgrading line lists both among the KV-pool models.
+  That is the evidence for deleting the `parallelRefused` column outright rather than
+  re-pointing it at `max-running`, the ruling the owner chose.
+- With Basalt out of the key, the `collectSpecs()` cross-engine dedupe for
+  `parallel` is now llama.cpp against Strata only. Both keep their own flag, which
+  is correct: it is a real option on each of those engines.
 - The `d7c2f0c9` citations inside test files stay. The Basalt spec and dependency
   specs cite the Python and FFmpeg pages that TASK-001 deliberately did not
   re-read, so their anchor is still the tree those claims were verified against.
