@@ -17,6 +17,7 @@
 - Hyper-Qwen (vLLM)
 - Infernix
 - Strata
+- Basalt
 - ...更多即将推出。
 
 ![插件截图](https://raw.githubusercontent.com/cybtachyon/dsh-plugin-local-infer/refs/heads/main/docs/screenshot-20261014.png)
@@ -93,8 +94,43 @@ Web UI：点击 **插件** → **添加插件** → 粘贴 `dsh-plugin-local-inf
 | llama.cpp         | 是           | 是                | 已指定，在二进制可用之前未验证。                   |
 | Infernix          | 否           | 是 (cmake + CUDA)  | NInfer 的 C++/CUDA 分支，针对单张 RTX 50 系 GPU 的 Qwen 模型调优；仅本地构建。 |
 | Strata            | 是           | 否                | 占位符引擎；在其标志集落地之前，其参数表面为空。   |
+| Basalt            | 否           | 是 (cmake + CUDA)  | 仅限 Blackwell 的 C++/CUDA 引擎，服务于 `.basalt` 制品包（SM 120，Arm64 上的 SM 121）。参见 [Basalt](#basalt)。 |
 
 运行时要求：Node `^24.22.3 || >=26.13.1`、pnpm 12.11.2（由 `mise.toml` 固定），以及 `@deepseek-ai/cordis >= 4.0.6-alpha.2` 同级依赖。
+
+### Basalt
+
+[Basalt](https://github.com/jesdga95/basalt) 是一个服务于 `.basalt` 模型制品包的 C++/CUDA 引擎。一个制品包就是一个文件：权重、分词器、聊天模板、草稿模型（drafter）与视觉投影器全部包含在其中，插件为每个模型恰好下载一个文件。上游的平台是 Linux x64、Windows x64，以及配备集成 Blackwell GPU 的 Arm64 主机（DGX Spark 上的 Linux，RTX Spark 笔记本上的 Windows on Arm）；不存在 Apple 路径，因此 macOS 没有 Basalt 支持。该引擎仅限 Blackwell：它需要计算能力为 SM 120（x86-64 机器）或 SM 121（Arm64 集成 GPU，例如 DGX Spark 的那颗）的 NVIDIA GPU，任何其他 GPU 都会在引擎被要求启动之前就在硬件检查处报错。服务本身还需要 Python 3.12 或更新版本：低于该版本上游的服务器会在启动时停止，依赖面板中的 Basalt 行会探测这个下限。
+
+**模型。** Model 下拉框提供 11 个已发布的 `.basalt` 制品包，每个都从其 Hugging Face 仓库下载：
+
+| 模型               | 制品包仓库（Hugging Face）                    | 制品包文件 |
+| ------------------ | --------------------------------------------- | -------------------------------------------------- |
+| Qwen3.8-Flash-Next | `jesdga/Qwen3.8-Flash-Next-Basalt`            | `Qwen3.8-FN-NVFP4-DQ6_K.basalt`                    |
+| DeepSeek-V4.1-Flash| `jesdga/DeepSeek-V4.1-Flash-1017-Basalt`      | `DeepSeek-V4.1-Flash-1017-UD-IQ1_M.basalt`         |
+| Qwen3.8-27B        | `jesdga/Qwen3.8-27B-Basalt`                   | `Qwen3.8-27B-QUASAR-NVFP4.basalt`                  |
+| Qwen4-35B-A3B      | `jesdga/Qwen4-35B-A3B-Basalt`                 | `Qwen4-35B-A3B-NVFP4.basalt`                       |
+| Qwen3.6-35B-A3B    | `jesdga/Qwen3.6-35B-A3B-Basalt`               | `Qwen3.6-35B-A3B-NVFP4.basalt`                     |
+| Hy4-flash          | `jesdga/Hy4-flash-Basalt`                     | `Hy4-flash-NVFP4.basalt`                           |
+| Inkling-2-Mini     | `jesdga/Inkling-2-Mini-Basalt`                | `Inkling-2-Mini-NVFP4-MX8.basalt`                  |
+| ERNIE-5.5-Flash    | `florian862-art/ERNIE-5.5-Flash-Preview-Basalt` | `ERNIE-5.5-Flash-Preview-MXFP4.basalt`           |
+| Gemma 4 26B A4B    | `jesdga/Gemma-4-Basalt`                       | `Gemma-4-26B-A4B-it-NVFP4-F8.basalt`              |
+| Gemma 4 31B        | `jesdga/Gemma-4-Basalt`                       | `Gemma-4-31B-it-NVFP4-F8.basalt`                  |
+| Gemma 4 12B        | `jesdga/Gemma-4-Basalt`                       | `Gemma-4-12B-it-F8.basalt`                        |
+
+草稿模型是同一个 `.basalt` 文件内的一个区段（MTP、DSpark、DFlash、DFly2，或 Gemma 4 的 assistant drafter），因此不存在单独的草稿模型下载；卡片上的 **Speculation** 字段是唯一的草稿模型控制项，每个制品包自带其默认的推测窗口。
+
+**GLM-5.3-Flash。** 引擎同样会编译 GLM-5.3-Flash 架构（`glm5next`），但上游没有为它发布 `.basalt` 制品包，所以它没有下拉行。可以用上游的 `tools/convert/convert.py` 从 Unsloth 的 GGUF 分片转换一个，然后把卡片上的 **Model path** 字段指向得到的文件；它以文件的基本名称对外服务。
+
+**视频输入。** 卡片上的 **Video input** 开关允许在消息中指定视频。上游没有视频开关：视频依赖 vision 加上 FFmpeg；该开关允许卡片把 **Video token budget**（`video-max-tokens`）加入模型条目，而只有在设置了预算时该键才会写入文件，因此未作改动的卡片让制品包自身的视频预算生效（上游：模型自身的视频预算，Qwen4-35B-A3B 为 12,288 个图像 token，其余为 8192）。一次可用的视频运行需要 vision 开启、FFmpeg 运行时库（6 到 9 版；Basalt 自身既不链接也不打包任何 FFmpeg 代码），以及一个能读取视频的模型：Qwen3.8-Flash-Next、Qwen3.8-27B、Qwen4-35B-A3B 与 Qwen3.6-35B-A3B。上游的 `running.md` 只点名前三个，并把 Qwen3.6-35B-A3B 从两份清单中都略去；插件遵循机器可读的 `docs/models/models.json`，依据 `docs/basalt-api-gap.md` 第 12 节的裁定。在 Linux 上，依赖面板安装发行版的运行时包（apt 块锁定的是 Ubuntu 26.04 一代的包名；更旧的发行版需要把该行改成自己的包名）。在 Windows 上该行只做探测：没有能证明可把 DLL 放到引擎加载位置的 winget 包，因此需要把共享的 FFmpeg 构建（来自 gyan.dev 或 BtbN）解包到 `basalt.exe` 旁边，或 `PATH` 上的目录里。
+
+**构建。** 构建步骤会传入上游必需的 configure 选项；不带它的 configure 会停止：
+
+```
+cmake -S <checkout> -B <checkout>/build -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all && cmake --build <checkout>/build -j
+```
+
+在 Windows 上，同一个 configure 在 MSVC 开发者 shell 内以 Ninja 生成器运行（随包的步骤调用 `vcvars64.bat`）。`all` 会构建全部模型架构，这是安全的默认值：漏掉某个模型的构建会在加载该制品包文件时拒绝它。它也是最慢的构建，而 DeepSeek-V4.1-Flash 占据其中大部分时间。当这台机器只会运行部分制品包时，编辑卡片上的构建命令以列出这些架构 id，并为分号分隔的列表加引号（例如 `-DBASALT_MODELS="qwen4exp;gemma4"`）。这些 id：`qwen4exp` Qwen3.8-Flash-Next 与 Qwen4-35B-A3B，`deepseek41` DeepSeek-V4.1-Flash，`qwen35` Qwen3.8-27B，`qwen35moe` Qwen3.6-35B-A3B，`hy4flash` Hy4-flash，`inkling2` Inkling-2-Mini，`ernie55` ERNIE-5.5-Flash，`gemma4` 全部三种 Gemma 4 尺寸，以及 `glm5next` GLM-5.3-Flash。
 
 ## 硬件指南
 
