@@ -232,7 +232,9 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
     servedName: BASALT_SERVED_MODEL_ID,
   },
   // DeepSeek-V4.1-Flash: the pack the v0.3.0 release notes name, fp8 KV by
-  // default (920 B per position, docs/configuration/index.md:97).
+  // default (920 bytes per position,
+  // docs/configuration/index.md#context-and-kv-cache:120, the `kv` row, and
+  // docs/models/deepseek41.md:78).
   [BASALT_DEEPSEEK_MODEL_ID]: {
     label: 'Basalt DeepSeek-V4.1-Flash (UD-IQ1_M)',
     contextCeiling: 1048576,
@@ -247,7 +249,8 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
   },
   // Qwen3.8-27B: the dense pack built from QUASAR's checkpoint
   // (docs/models/index.md:10); the context passes 262,144 only with
-  // `--rope-scaling yarn` (index.md:12). KV-pool, up to 64 requests
+  // `--rope-scaling yarn` (index.md:12). One request runs at a time unless
+  // `--max-running` asks for up to 64 slots from the model's KV pool
   // (docs/models/qwen38-27b.md:64); DFlash 2 block drafter, else the MTP
   // layer (index.md:13).
   'qwen38-27b': {
@@ -263,8 +266,9 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
     servedName: 'Qwen3.8 27B',
   },
   // Qwen3.6-35B-A3B: the MoE pack built from Qwen's BF16 checkpoint
-  // (docs/models/index.md:10). One card (docs/models/qwen36-35b-a3b.md:19);
-  // KV-pool, up to 64 requests (:20).
+  // (docs/models/index.md:10). Single card only, multi-GPU refused
+  // (docs/models/qwen36-35b-a3b.md:18); one request runs at a time unless
+  // `--max-running` asks for up to 64 slots from the KV pool (:20).
   'qwen36-35b-a3b': {
     label: 'Basalt Qwen3.6-35B-A3B (NVFP4)',
     contextCeiling: 262144,
@@ -293,11 +297,13 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
   },
   // Inkling-2-Mini: NVFP4-MX8 is the repo's only published pack;
   // `Inkling-2-Mini-NVFP4-DQ8.basalt` is named loadable
-  // (docs/models/inkling2.md:19) but not published. KV-pool, 64 requests
-  // on one card since 0.6.0 (docs/changelog/index.md:9). Its
-  // `vram-reserve-mib` default is the one exception in the surface notes:
-  // unset, which is 1 GiB (docs/configuration/index.md#expert-cache-and-
-  // memory:108).
+  // (docs/models/inkling2.md:19) but not published. One request runs at a
+  // time unless `--max-running` asks for up to 64 slots, on one card or two
+  // (docs/models/inkling2.md:222), while the models index leaves this model's
+  // slot figure not measured (docs/models/index.md:22). Its unset
+  // `vram-reserve-mib` is the 1 GiB it shares with Gemma 4, and the model
+  // sizes its spill and sessions against the reserve it is given
+  // (docs/configuration/index.md#expert-cache-and-memory:131).
   'inkling-2-mini': {
     label: 'Basalt Inkling-2-Mini (NVFP4 MX8)',
     contextCeiling: 1048576,
@@ -328,7 +334,10 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
   // The three Gemma 4 packs share one repo, the `gemma4` build id, and the
   // assistant drafter, whose `--spec` default is its own draft count plus
   // the anchor (docs/models/gemma4.md:49). Built from Google's BF16
-  // checkpoints (docs/models/index.md:10).
+  // checkpoints (docs/models/index.md:10). One request runs at a time unless
+  // `--max-running` asks for up to 64 slots from the KV pool
+  // (docs/models/gemma4.md:87), while the models index leaves this model's
+  // slot figure not measured (docs/models/index.md:22).
   'gemma-4-26b-a4b': {
     label: 'Basalt Gemma-4-26B-A4B (NVFP4 F8)',
     contextCeiling: 262144,
@@ -751,11 +760,12 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     deploy: { target: 'config', block: 'server', key: 'image-remote-only' },
   },
 
-  // --- Concurrency: the slot knobs of a KV-pool model. `max-running` caps how
-  // many pool slots run at once, `kv-pool` decides how a slot's KV cells are
-  // backed (docs/configuration/index.md#slots:182-183). Upstream 0.7.0 removed
-  // the fixed-slot `parallel` key; a config that still names it stops at start
-  // (docs/changelog/0.7.0.md#upgrading:50).
+  // --- Concurrency: one lever per slot question. `max-running` decides how
+  // many pool slots run at once; `kv-pool` decides how their KV cells are
+  // backed (docs/configuration/index.md#slots:182-183). Upstream 0.7.0 left
+  // these two and removed every other slot control: a model makes its slots
+  // from its KV pool and `--max-running` caps them, and a config naming a
+  // removed control stops at start (docs/changelog/0.7.0.md#upgrading:50).
   {
     key: 'maxRunning',
     label: 'Max running requests',
@@ -795,7 +805,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     form: { kind: 'number', min: 0, step: 1, unit: 'seconds' },
     defaultValue: 60,
     group: 'Concurrency',
-    // docs/configuration/index.md#stalled-requests:162: an engine flag,
+    // docs/configuration/index.md#stalled-requests:189: an engine flag,
     // 60 seconds, 0 = never.
     deploy: { target: 'config', block: 'engine', key: 'stall-seconds' },
   },
@@ -805,14 +815,16 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'vram-reserve-mib',
     label: 'VRAM Reserved',
     description:
-      'How much VRAM (in MiB) to keep free on the main card for graphs, scratch and the head. At least 256, or 128 on Linux, and it is raised to the floor the kernels need when a big parallel count asks (320 for --parallel 4 on Linux). Qwen3.8-Flash-Next lowers it to 300 on a card with too few slots; Inkling-2-Mini leaves it unset and holds 1 GiB, and sizes its spill against the figure it is given.',
+      'How much VRAM (in MiB) to keep free on the main card for graphs, scratch and the head. Unset means each model\'s own spare: 700 on Qwen3.8-Flash-Next, which lowers it to 300 on a card with too few slots; 1 GiB on Gemma 4 and Inkling-2-Mini; 1536 on Hy4-flash with one card, 512 a card on a split. A value given means the same on every model and is kept, 0 included. The one exception is a floor the model needs, 128 MiB on Linux and 256 on Windows and WSL2: a smaller value is raised to it, and the start log says so. Inkling-2-Mini sizes its spill and sessions against the figure it is given.',
     form: { kind: 'number', min: 128, max: 8000, step: 1, unit: 'MiB' },
     defaultValue: 700,
     group: 'Memory',
-    // docs/configuration/index.md#expert-cache-and-memory:108 and the floors
-    // of docs/running.md#memory-floors:202. The form floor is Linux's 128
-    // (the old 256 made a legal Linux value unsettable); the per-model floors
-    // stay text, as the other per-model bounds in this surface do.
+    // docs/configuration/index.md#expert-cache-and-memory:131 (the row's unset
+    // per-model spare and its one floor exception) and the floor bullet of
+    // docs/running.md#memory-floors:276 (below the floor a driver pages GPU
+    // memory). The form floor is Linux's 128 (the old 256 made a legal Linux
+    // value unsettable); the per-model spares stay text, as the other
+    // per-model bounds in this surface do.
     deploy: { target: 'config', block: 'engine' },
   },
   {
@@ -872,7 +884,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
       'Extends the context past the length the model was trained on. Qwen3.8-Flash-Next and Qwen3.8-27B only. It is fixed for the run and changes every position\'s rotation, short prompts included, so a run that needs the trained precision leaves it unset. Qwen3.8-27B reaches a max context of 262,144 times the RoPE scale with yarn.',
     form: { kind: 'enum', options: [...ROPE_SCALING_OPTIONS] },
     group: 'Memory',
-    // docs/configuration/index.md#context-and-kv-cache:99: the default is the
+    // docs/configuration/index.md#context-and-kv-cache:122: the default is the
     // model's own value, else none, so an untouched field stays out and the
     // pack's rule applies. The yarn-* detail keys stay on Custom Arguments per
     // the Q2 answer.
@@ -886,7 +898,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     // A typed factor: a 1-to-N drag strip is not a useful way to enter 2.0.
     form: { kind: 'number', min: 1, step: 0.1, slider: false },
     group: 'Memory',
-    // docs/configuration/index.md#context-and-kv-cache:100: the model's own
+    // docs/configuration/index.md#context-and-kv-cache:123: the model's own
     // factor, else 1, so no default here.
     deploy: { target: 'config', block: 'engine', key: 'rope-scale' },
   },
