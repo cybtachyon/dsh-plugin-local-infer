@@ -1,4 +1,4 @@
-# Basalt API gap (TASK-002)
+# Basalt API gap
 
 Phase 2 capture, re-baselined on the 0.7.x API. Upstream truth is the clone at
 `354868317e0a41d0bb64210a915d813ecc85e2ba` (branch `main`, 2026-12-11, the docs of
@@ -10,6 +10,10 @@ this branch.
 
 ## How to read this file
 
+- Verdict cells name tasks from the 0.6.x capture pass that made each fix, such as
+  `fix (TASK-005)`. That plan is no longer in the tree; section 14 says what each id
+  owned. The 0.7.x pass that re-baselined this file kept no task ids of its own in the
+  cells, and its commits are the record.
 - Every row cites its carrier as `docs/<file>#<heading>` with the line of the row at
   `3548683`. Read it in the checked-out tree of a depth-one clone of `main`: that clone
   fetches no tags, so `git describe` has no name to give it. Source-level truth is cited
@@ -226,8 +230,8 @@ Carriers: `docs/building.md#building-only-some-models`, `docs/platforms.md#build
 | Upstream truth (carrier, line) | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- |
 | `-DBASALT_MODELS=<ids>` is required: a configure that leaves it out stops and says so; ids are `qwen4exp`, `deepseek41`, `qwen35`, `qwen35moe`, `hy4flash`, `inkling2`, `ernie55`, `glm5next`; `all` builds every model (`building.md#building-only-some-models:20-32`) | Linux/macOS step `cmake -S {dir} -B {dir}/build -DCMAKE_BUILD_TYPE=Release && cmake --build` (`basaltLinux.ts:21-23`); Windows step with `-G Ninja` (`basaltWindows.ts:24-26`) | the option is missing, so both routes fail at configure | fix (TASK-005): add `-DBASALT_MODELS=all`, or a per-model list fed by the selected defaults |
-| Windows: MSVC 19.44 (VS 2022), CMake 3.24+, Ninja, CUDA 13, Python 3.10+; from a Developer prompt or after `vcvarsall.bat x64`; the executables land in `bin/` (`platforms.md#building-on-windows:94-106`, `platforms.md#platforms:14`) | the step calls the VS 18 Community `vcvars64.bat` by absolute path (`basaltWindows.ts:25`) | the hardcoded path names a different Visual Studio generation than the doc's floor; the tested Windows-on-Arm pair is MSVC 19.52 with CUDA 13.5 (`arm64.md#windows-on-arm:32`) | fix (TASK-005): resolve the developer prompt instead of pinning one edition |
-| Linux and Arm64: GCC 13+, CMake 3.24+, CUDA 13, Python 3.10+ (`platforms.md#platforms:14-15`) | deps `cmake`, `compiler`, `cudaToolkit`, `hfCli`, `git`, `BASALT_PYTHON` (`basaltLinux.ts:33-43`) | nothing enforces the GCC or CMake floors; the CUDA dep is untested per its own comment (`systemDeps.ts:136-138`) | fix (TASK-005/TASK-006): version floors as probe notes |
+| Windows: MSVC 19.44 (VS 2022), CMake 3.24+, Ninja, CUDA 13, Python 3.12+; from a Developer prompt or after `vcvarsall.bat x64`; the executables land in `bin/` (`platforms.md#building-on-windows:94-106`, `platforms.md#platforms:14`) | the step calls the VS 18 Community `vcvars64.bat` by absolute path (`basaltWindows.ts:25`) | the hardcoded path names a different Visual Studio generation than the doc's floor; the tested Windows-on-Arm pair is MSVC 19.52 with CUDA 13.5 (`arm64.md#windows-on-arm:32`) | fix (TASK-005): resolve the developer prompt instead of pinning one edition |
+| Linux and Arm64: GCC 13+, CMake 3.24+, CUDA 13, Python 3.12+ (`platforms.md#platforms:14-15`) | deps `cmake`, `compiler`, `cudaToolkit`, `hfCli`, `git`, `BASALT_PYTHON` (`basaltLinux.ts:33-43`) | nothing enforces the GCC or CMake floors; the CUDA dep is untested per its own comment (`systemDeps.ts:136-138`) | fix (TASK-005/TASK-006): version floors as probe notes |
 | Arm64 builds for compute capability 12.1 with `-DCMAKE_CUDA_ARCHITECTURES=121`; a binary holds one capability and refuses a card of another (`arm64.md#building:15,24`) | no arch concept: `HardwareProfile` carries `os` only (`packages/core/src/hardware.ts:20-28`), and no provider file names `arm64` | the plugin cannot build or launch on a DGX Spark or an RTX Spark laptop | fix (TASK-005): an arch-aware build step, or a documented "x86-64 only" gate |
 | `-DPEER_ADA=ON` lets an sm_89 Ada card act as a peer for Flash-Next, GLM-5.3-Flash, DeepSeek and Hy4-flash (`platforms.md#platforms:7-9`; `gpus.md#gpus:17-18`) | no build-flag surface at all | | defer |
 | Release archives exist for linux-x64, linux-arm64 and windows-x64 and need driver R580+, CUDA 13 runtime libraries, glibc 2.38 (Linux), and a `.venv` for the server (`platforms.md#release-archives:17-43`) | no prebuilt-binary route for Basalt: `binaryDeps` is undeclared, so `ENGINE_DEP_PLANS.basalt` carries no `binary` entry (`deps.ts:101-108`) | source build only, which is slow for a 2,136-commit engine | defer (TASK-005 may note it) |
@@ -242,7 +246,7 @@ Carrier: `requirements.txt` at `d7c2f0c9`; the interpreter rule
 | Upstream truth | Plugin state (`basaltPython.ts:34-52`) | Delta | Verdict |
 | --- | --- | --- | --- |
 | Pinned: `numpy` (three python-version selectors), `jinja2`, `markupsafe`, `regex`, `pyyaml`, `tqdm`, `pillow`, `pypdf`, `psutil` (`requirements.txt:1-13`) | probe imports `regex, numpy, jinja2, yaml, tqdm, PIL, psutil`; installs `numpy jinja2 markupsafe regex pyyaml tqdm pillow psutil` unpinned | `pypdf` is absent from both lists; the server raises "this server cannot read PDF documents: pypdf is missing" only when a request names a PDF (`serve/api/documents.py:254-256`) | fix (TASK-006) |
-| Python 3.10+ (`platforms.md#platforms:15`; `platforms.md#release-archives:34`) | probe runs `python3` with no version floor | a 3.9 host passes the probe and fails at import | fix (TASK-006) |
+| Python 3.12+ (`platforms.md#platforms:15`, `platforms.md#release-archives:39`, enforced at `serve/server.py:25-27`) | the probe asserts `sys.version_info >= (3, 12)` (`basaltPython.ts:38`) | the floor moved with 0.7.0 (#1259), and the plugin followed. The dep plan still only probes: no install block selects an interpreter, so a host shipping 3.10 or 3.11 reads the dependency as missing with no upgrade route offered | landed, with a gap left |
 | Unpinned installs drift from the tested versions | unpinned across apt, dnf, pacman, brew and winget blocks | version drift is a live-support risk, not a hard break | defer, note |
 | `.venv` at the archive or checkout root is the interpreter `basalt serve` prefers (`src/platform/system.cpp:231`; `platforms.md#release-archives:34-39`) | installs into the system interpreter because a dep command carries no checkout directory (`basaltPython.ts:10-15`) | the `--python` flag exists (`src/program/cli/serve.cpp:36`) and could point at a checkout venv | defer, note |
 | `requirements-test.txt` adds `safetensors` for the tool tests | not installed | the plugin never runs the engine's own suites | defer |
@@ -356,7 +360,7 @@ guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the
   and every `PACK.basalt`, `FILE.basalt`, `BASE.basalt` placeholder in `docs/model-file/`.
 - Not published despite being named as loadable: `Inkling-2-Mini-NVFP4-DQ8.basalt`
   (`docs/models/inkling2.md:19-21`).
-- Drafter truth for TASK-004 and TASK-007: every drafter named here, DSpark included,
+- Drafter truth behind the `spec` option and the per-model preset rows: every drafter named here, DSpark included,
   lives inside the single `.basalt` file (`docs/model-file.md:3`; the optional
   `dspark/gguf` section `docs/basalt-file-changelog.md:38`; the `dspark` section appended by
   `tools/convert/dspark_ernie55_attach.py`, `docs/model-file/ernie55.md:6-13`). No pack
@@ -395,7 +399,7 @@ guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the
 
 ## 13. Pre-existing plugin issues found during this pass
 
-Not caused by TASK-002, listed for the parent agent's decision:
+Not caused by this capture, listed for whoever picks up the next one:
 
 1. `basalt.ts:187-196` still suggests `auto` for `gpu`. Upstream has rejected it since
    0.5.7 (`docs/configuration/gpus.md#gpus:23`, `docs/changelog/0.5.7.md#upgrading`), so any
@@ -424,9 +428,14 @@ Not caused by TASK-002, listed for the parent agent's decision:
    rebuilt; the plan forbids these tasks from building it.
 10. `DefaultModel` (`packages/core/src/models.ts:14-20`) has no capability fields, so
     per-model `kv`, `vision`, context and `spec` truth has no home in the current data model;
-    TASK-003 and TASK-007 must agree on a Basalt-side table before either lands.
+    the per-model truth therefore sits in the Basalt-side facts table (`BASALT_MODEL_FACTS`), which `vram.ts` and the preset rows both read.
 
-## 14. Fix roll-up by task
+## 14. Fix roll-up by task, the 0.6.x capture pass
+
+The task ids below belong to the earlier plan that wrote sections 1 through 13, and that plan
+is gone from the tree. The rows say what that pass shipped. Its counts are the 0.6.x
+figures, and `parallel` in the first row is the parameter the 0.7.x pass removed; section
+15 is the current partition.
 
 | Task | Fix rows owned |
 | --- | --- |
