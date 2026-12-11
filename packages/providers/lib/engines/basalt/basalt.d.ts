@@ -4,11 +4,12 @@
  * repository's `docs/configuration/index.md` settings tables at clone commit
  * `3548683` (branch `main`, 2026-12-11, latest release 0.7.3); the row-by-row
  * capture with every citation is `docs/basalt-api-gap.md`. Upstream 0.7.0
- * moved the slot lever the Concurrency group still names: "`--batch`,
+ * removed the fixed-slot lever this surface once carried: "`--batch`,
  * `--slots` and the config's `parallel` are gone (#1286)", every model with
  * more than one slot "makes its slots from its KV pool", and "`--max-running`
  * caps them (up to 64)" (docs/changelog/0.7.0.md#upgrading:50). A config that
- * still has `parallel` stops at start. Basalt is a C++/CUDA engine for the
+ * still has `parallel` stops at start, so the surface declares no `parallel`
+ * spec. Basalt is a C++/CUDA engine for the
  * `.basalt` models, Blackwell-only (SM 120 on x86-64, SM 121 on Arm64). Every
  * setting lands in a v2 `basalt_config.json` file the deploy step writes, so
  * each spec carries a `config` deploy target naming where the value nests, one
@@ -17,7 +18,7 @@
  * `entry` row), or the shared `engine` flags; the `BasaltAdapter` renders the
  * file with `configFileFromSpecs` and passes it to `basalt serve --config`.
  *
- * The surface is the curated Q2 set: 49 specs over eight form groups
+ * The surface is the curated Q2 set: 48 specs over eight form groups
  * (Engine, Vision, Concurrency, Memory, Sampling, Reasoning, Server,
  * Artifacts). Upstream's remaining settings stay reachable through the card's
  * Custom Arguments rows (the `customArgs` config key): that key is a

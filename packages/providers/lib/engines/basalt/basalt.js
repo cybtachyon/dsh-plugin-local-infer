@@ -4,11 +4,12 @@
  * repository's `docs/configuration/index.md` settings tables at clone commit
  * `3548683` (branch `main`, 2026-12-11, latest release 0.7.3); the row-by-row
  * capture with every citation is `docs/basalt-api-gap.md`. Upstream 0.7.0
- * moved the slot lever the Concurrency group still names: "`--batch`,
+ * removed the fixed-slot lever this surface once carried: "`--batch`,
  * `--slots` and the config's `parallel` are gone (#1286)", every model with
  * more than one slot "makes its slots from its KV pool", and "`--max-running`
  * caps them (up to 64)" (docs/changelog/0.7.0.md#upgrading:50). A config that
- * still has `parallel` stops at start. Basalt is a C++/CUDA engine for the
+ * still has `parallel` stops at start, so the surface declares no `parallel`
+ * spec. Basalt is a C++/CUDA engine for the
  * `.basalt` models, Blackwell-only (SM 120 on x86-64, SM 121 on Arm64). Every
  * setting lands in a v2 `basalt_config.json` file the deploy step writes, so
  * each spec carries a `config` deploy target naming where the value nests, one
@@ -17,7 +18,7 @@
  * `entry` row), or the shared `engine` flags; the `BasaltAdapter` renders the
  * file with `configFileFromSpecs` and passes it to `basalt serve --config`.
  *
- * The surface is the curated Q2 set: 49 specs over eight form groups
+ * The surface is the curated Q2 set: 48 specs over eight form groups
  * (Engine, Vision, Concurrency, Memory, Sampling, Reasoning, Server,
  * Artifacts). Upstream's remaining settings stay reachable through the card's
  * Custom Arguments rows (the `customArgs` config key): that key is a
@@ -655,22 +656,11 @@ export const BASALT_PARAMETERS = [
         // docs/configuration/index.md#vision:188, image-sources.md#image-sources:16.
         deploy: { target: 'config', block: 'server', key: 'image-remote-only' },
     },
-    // --- Concurrency: the slot knobs. `parallel` is the fixed-slot lever,
-    // `max-running` and `kv-pool` the KV-pool ones; a model refuses the family
-    // it is not in, naming its own limit (docs/configuration/index.md#slots).
-    {
-        key: 'parallel',
-        label: 'Parallel requests',
-        description: 'How many requests decode at once, 1 to 64, for a model that runs a fixed number of slots. Every slot can reach the whole max context, so N slots take N times its KV; lower the max context when they do not fit. A model whose slots come from its KV pool refuses this key, and a model that batches fewer slots stops the start naming its limit (Qwen3.8-Flash-Next and Hy4-flash 8).',
-        form: { kind: 'number', min: 1, max: 64, step: 1, unit: 'lanes' },
-        defaultValue: 1,
-        group: 'Concurrency',
-        // docs/configuration/index.md#slots:155 (1..64, PARALLEL_MAX at
-        // serve/config.py:21). The old 8 was the per-model ceiling of two models,
-        // not the key's bound. Per-model ceilings stay in the text: a
-        // hardwareConstraint sees neither the chosen model nor its sibling keys.
-        deploy: { target: 'config', block: 'models[]' },
-    },
+    // --- Concurrency: the slot knobs of a KV-pool model. `max-running` caps how
+    // many pool slots run at once, `kv-pool` decides how a slot's KV cells are
+    // backed (docs/configuration/index.md#slots:182-183). Upstream 0.7.0 removed
+    // the fixed-slot `parallel` key; a config that still names it stops at start
+    // (docs/changelog/0.7.0.md#upgrading:50).
     {
         key: 'maxRunning',
         label: 'Max running requests',
