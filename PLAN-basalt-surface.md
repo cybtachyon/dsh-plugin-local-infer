@@ -69,6 +69,10 @@ effects are semantic:
   arithmetic must reproduce the fix, new, and deferred partition.
 - Every `file.md#line` citation that survives a re-cite is re-verified by
   `grep -n` of its carrier string against the clone, not by recall.
+- `specConfigValue` is `config[spec.key] ?? spec.defaultValue`, so a declared
+  `defaultValue` ships whether or not the field was touched. Any spec whose default
+  names a key upstream removed, or pins a figure upstream now calls "the model's
+  own", is a defect or a recorded ruling. TASK-015 settles them.
 - Curation rule for the recapture: the card's Custom Arguments rows keep carrying
   the settings the surface does not name. A setting earns a spec only when its
   latest row changed meaning for a value the card already renders.
@@ -94,6 +98,7 @@ effects are semantic:
 - [ ] [TASK-009-model-surface-rows](docs/PLAN-basalt-surface-TASK-009-model-surface-rows.md)
 - [ ] [TASK-010-option-lists-refresh](docs/PLAN-basalt-surface-TASK-010-option-lists-refresh.md)
 - [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
+- [ ] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
 
 ### Phase 4: Tests, gate, refactor
 
@@ -104,15 +109,19 @@ effects are semantic:
 ## Task dependencies
 
 - Running order, after the TASK-001 finding: TASK-004 next, then TASK-005,
-  TASK-006, TASK-007, then the TASK-002 and TASK-003 doc work, then TASK-008
-  through TASK-014.
+  TASK-006, TASK-007, then TASK-015, then the TASK-002 and TASK-003 doc work, then
+  TASK-008 through TASK-014. TASK-015 precedes TASK-011 because its answers move the
+  config-render tests TASK-012 pins.
 - TASK-004 is a defect fix, not a cleanup. The `parallel` spec carries
-  `defaultValue: 1`, `specConfigValue` falls back to the spec default, and
-  Qwen3.8-Flash-Next carries no slot refusal, so an untouched Basalt config
-  renders `"parallel": 1` into the `models[]` entry today. Upstream 0.7.0 stops
-  the start on a config that carries that key, so every Basalt launch against
-  0.7.x is broken until TASK-004 lands. Found while proving the render through
-  `configFileFromSpecs(BASALT_PARAMETERS, {}, 'json')` during TASK-001.
+  `defaultValue: 1`, `specConfigValue` falls back to the spec default, and two of
+  the ten facts rows carry `parallelRefused: false`, `qwen38-flash-next` and
+  `hy4-flash`, so an untouched Basalt config on either pack renders `"parallel": 1`
+  into the `models[]` entry today. The other eight are unaffected only because the
+  adapter gate strips the key. Upstream 0.7.0 stops the start on a config that
+  carries that key, so a launch on those two packs against 0.7.x fails until
+  TASK-004 lands. Found while proving the render through
+  `configFileFromSpecs(BASALT_PARAMETERS, {}, 'json')` during TASK-001; the
+  two-pack scope came from its report.
 - TASK-001 and TASK-002 and TASK-003 change no behavior; TASK-003 verifies
   TASK-002's output, so it runs after it.
 - TASK-004 is independent of TASK-005.
@@ -125,3 +134,18 @@ effects are semantic:
 - TASK-004 to TASK-010 block TASK-011, whose counts must describe the finished
   surface.
 - TASK-011 blocks TASK-012; TASK-012 blocks TASK-013; TASK-013 blocks TASK-014.
+
+## Findings and rulings
+
+- Declared defaults are a defect class, not a style matter. The direction that
+  broke Basalt is a spec declaring a default for a key upstream removed. The
+  guideline above now covers that, and TASK-015 covers the four specs whose pinned
+  default now overrides a per-model upstream rule, from the scripted
+  default-versus-row comparison at the baseline: `videoMaxTokens`,
+  `vram-reserve-mib`, `residentExperts`, and `kv`.
+- The `d7c2f0c9` citations inside test files stay. The Basalt spec and dependency
+  specs cite the Python and FFmpeg pages that TASK-001 deliberately did not
+  re-read, so their anchor is still the tree those claims were verified against.
+  Re-citing them to `3548683` would claim a verification nobody ran. Ruled: leave,
+  and re-cite them together with their own pages at the next pass over the Basalt
+  dependency data.
