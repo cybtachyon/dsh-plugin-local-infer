@@ -100,7 +100,7 @@ places it in. The knock-on effects are semantic:
 - [x] [TASK-010-option-lists-refresh](docs/PLAN-basalt-surface-TASK-010-option-lists-refresh.md)
 - [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
 - [x] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
-- [ ] [TASK-017-kv-dtype-key](docs/PLAN-basalt-surface-TASK-017-kv-dtype-key.md)
+- [x] [TASK-017-kv-dtype-key](docs/PLAN-basalt-surface-TASK-017-kv-dtype-key.md)
 - [ ] [TASK-016-engine-citation-recite](docs/PLAN-basalt-surface-TASK-016-engine-citation-recite.md)
 
 ### Phase 4: Tests, gate, refactor
@@ -160,6 +160,21 @@ places it in. The knock-on effects are semantic:
 
 ## Findings and rulings
 
+- TASK-017's KV key rename carries a user-visible cost, stated here so it is not lost.
+  This repo has no migration or read-side alias for a renamed spec key, so a Basalt card
+  that had pinned a KV format loses the pin. The field draws empty, the stale `kv` entry
+  round-trips inert in the saved provider record, and the launch falls back to the pack's
+  own `kvDefault`. One re-pick in the card recovers it, and nothing prompts for it.
+- Two mismatches of the same class are recorded and deliberately not fixed here, because
+  neither is a Basalt-surface-versus-upstream defect. Basalt's `vram-reserve-mib` never
+  reaches the estimator's `reserveMiB`, so a reserve set on a Basalt card does not move
+  the meter. And `hyperqwen.ts:100` still spells its KV format `kv`; Hyper-Qwen registers
+  no VRAM model, so nothing notices. Each rename there carries the same stored-config
+  cost as the one just paid, and each deserves its own decision.
+- Upstream contradicts itself twice in the model tables, and the surface follows the
+  per-setting table and the model guides rather than the summary row: the card counts for
+  DeepSeek, Hy4-flash, and ERNIE, and whether Qwen4-35B-A3B's peer card runs DFlash 2 or
+  the MTP drafter. Both are recorded in the spec comments with both citations.
 - The defect's blast radius is two packs, and its mechanism was a declared default,
   not a stale config value. `parallel` was the Concurrency group's first entry with
   `defaultValue: 1`, so the empty-config render carried `models[0].parallel = 1` for

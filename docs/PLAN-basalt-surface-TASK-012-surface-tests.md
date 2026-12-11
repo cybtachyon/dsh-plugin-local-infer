@@ -61,3 +61,19 @@ source of truth instead of a number, do that and say so in the Result section.
   covered a real invariant. Record any case removed and why.
 - The new cases fail when reverted by hand, checked by running each one twice.
 - Coverage thresholds in `vitest.config.ts` still hold: run `pnpm test:coverage`.
+
+## Second batch of pins, from TASK-017's KV key rename
+
+TASK-017 renamed the Basalt spec key `kv` to `kvDtype`, keeping the written file spelling
+`kv`. Fifteen assertions are red in `packages/providers`, sixteen whole-suite. Three are
+new key-name pins, and the rename also deepened several already-red tests:
+
+- `basalt.spec.ts:60` surface key list: expects `'kv'` between `'vram-reserve-mib'` and
+  `'kvResident'`; the key is `'kvDtype'`.
+- `basalt.spec.ts:118` block-placement map: expects `kv: 'engine'`; now `kvDtype`.
+- `basalt.spec.ts:691` Blackwell preset: expects `{ kv: 'int8', ... }`; now `kvDtype`.
+- Same rename inside already-red tests, which need the same edit once their baseline
+  failure is cleared: `basalt.spec.ts:302`, `:347`, `:360`, `:391`, `:893`, `:973`,
+  `:695`, and `:1126`, `:1135`, `:1139` in "omits a kv format the model does not accept".
+- `presets.spec.ts:44` and `:53`: Basalt preset `values` spell the format `kvDtype`.
+  `presets.spec.ts:31` is Hyper-Qwen's own `kv` key and stays.

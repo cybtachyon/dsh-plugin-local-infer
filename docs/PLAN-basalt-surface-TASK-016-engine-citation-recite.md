@@ -44,3 +44,10 @@ owns them if they drift.
 - The three sibling-file anchors are settled by one of the two honest routes above.
 - `pnpm build`, `pnpm typecheck`, `pnpm lint`, and `npx vitest run packages/providers`
   pass, and the same three `parallel` config-input test failures are the only red.
+
+## One site outside the engine directory
+
+- `packages/providers/src/vram.ts:319`, a comment claiming "the form's kv default
+  (fp16)". TASK-015 dropped that default and TASK-017 renamed the key to `kvDtype`, so
+  the sentence names a retired default and a retired key. This task takes that single
+  line; nothing else in `vram.ts`.
