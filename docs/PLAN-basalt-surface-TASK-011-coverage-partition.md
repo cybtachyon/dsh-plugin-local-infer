@@ -7,6 +7,14 @@ numbers, from the script's own output, into `docs/basalt-api-gap.md`.
 
 ## Method
 
+The parent agent left a working extractor at `/tmp/basalt/coverage-diff.mjs`. Run
+it as `node /tmp/basalt/coverage-diff.mjs <clone>/docs/configuration/index.md
+packages/providers/src/engines/basalt/basalt.ts`; it already expands the bundled
+rows, maps each spec through its `deploy.key` or its dashed key, skips the specs
+that declare no config target, and prints the partition so that
+`covered + deferred = upstream` reproduces on a re-run. Verify it against the
+clone before trusting it, and keep its output in the commit message.
+
 1. Script the extraction: the first cell of every settings row of
    `docs/configuration/index.md` at the baseline, expanding the bundled rows
    (`temperature ... seed`, `tfs ... smoothing-curve`, `cost-*`, `rope-*`,
