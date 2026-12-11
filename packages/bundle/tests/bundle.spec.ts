@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { parse as parseYaml } from 'yaml'
 import { Context } from '@deepseek-ai/cordis'
 import LocalInfer from 'dsh-plugin-local-infer/service'
-import localInferProviders from 'dsh-plugin-local-infer/providers'
+import localInferProviders, { BUILTIN_PRESETS } from 'dsh-plugin-local-infer/providers'
 import localInferTool from 'dsh-plugin-local-infer/tool'
 import localInferUi from 'dsh-plugin-local-infer/ui'
 import localInferOrchestrator from 'dsh-plugin-local-infer/orchestrator'
@@ -61,8 +61,10 @@ describe('local-infer bundle', () => {
     ])
     // The providers row registers the built-in presets (two NInfer, three
     // Hyper-Qwen tiers, one Basalt Blackwell per facts-table artifact)
-    // alongside the hardware guidelines.
-    expect(ctx.localInfer.registeredPresets()).toHaveLength(15)
+    // alongside the hardware guidelines. The bundle test reads the shipped
+    // list the package exports, so a new pack moves no number here; the exact
+    // preset triples are pinned in providers.spec.ts.
+    expect(ctx.localInfer.registeredPresets()).toHaveLength(BUILTIN_PRESETS.length)
     // The providers row registers the built-in hardware guidelines.
     expect(ctx.localInfer.registeredGuidelines().map((guideline) => guideline.id)).toEqual([
       'docker-not-installed',

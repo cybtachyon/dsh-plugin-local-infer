@@ -33,7 +33,9 @@ describe('BUILTIN_PRESETS', () => {
 
   it('ships the Basalt Blackwell long-context preset per model on the wildcard class', () => {
     const basalt = BUILTIN_PRESETS.filter(preset => preset.engineId === 'basalt')
-    expect(basalt).toHaveLength(10)
+    // One row per facts-table artifact, so the count rides the table (its own
+    // row set is pinned in basalt.spec.ts).
+    expect(basalt).toHaveLength(Object.keys(BASALT_MODEL_FACTS).length)
     const preset = basalt[0]
     // Basalt runs on any Blackwell card, so the preset is keyed to the
     // wildcard class, not a specific card.
@@ -41,23 +43,27 @@ describe('BUILTIN_PRESETS', () => {
     expect(preset?.hardwareClass).toBe('*')
     expect(preset?.isDefault).toBe(true)
     expect(preset?.values).toMatchObject({
-      kv: 'int8',
+      kvDtype: 'int8',
       maxContext: 32768,
     })
-    // The DeepSeek row pins the pack's own fp8 default: the form's kv
-    // default (fp16) would otherwise override it for this model.
+    // The DeepSeek row pins fp8: the form declares no KV default (TASK-015), so
+    // the row is the only thing that starts this pack on the format its pack
+    // names rather than on the one it would pick alone.
     const deepseek = basalt[1]
     expect(deepseek?.modelId).toBe('deepseek-v41-flash')
     expect(deepseek?.hardwareClass).toBe('*')
     expect(deepseek?.isDefault).toBe(true)
-    expect(deepseek?.values).toEqual({ kv: 'fp8', maxContext: 32768 })
+    expect(deepseek?.values).toEqual({ kvDtype: 'fp8', maxContext: 32768 })
     // Every row shares the 32k starting context (inside every facts-table
-    // ceiling) and names a kv format from the model's accepted set.
+    // ceiling) and names a KV format, on the surface key the resolver and the
+    // estimator read, from the model's accepted set.
     for (const row of basalt) {
       expect(row.hardwareClass).toBe('*')
       expect(row.isDefault).toBe(true)
       expect(row.values.maxContext).toBe(32768)
-      expect(BASALT_MODEL_FACTS[row.modelId as BasaltModelId].kvFormats).toContain(row.values.kv)
+      expect(BASALT_MODEL_FACTS[row.modelId as BasaltModelId].kvFormats).toContain(
+        row.values.kvDtype,
+      )
     }
   })
 

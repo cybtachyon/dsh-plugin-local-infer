@@ -54,6 +54,47 @@ import { BASALT_LINUX } from '../src/engines/basalt/basaltLinux.ts'
 import { BASALT_MACOS } from '../src/engines/basalt/basaltMacOS.ts'
 import { BASALT_WINDOWS } from '../src/engines/basalt/basaltWindows.ts'
 
+/**
+ * UPSTREAM_ENTRY_KEYS lists the settings the Basalt settings tables publish for
+ * a `models[]` entry, pasted from docs/configuration/index.md at the
+ * `3548683` baseline (Basalt 0.7.3): the Server table's `model entry` and
+ * `entry` rows (:59-90, with the nine sampling keys on the shared row at :84)
+ * and the entry rows of Model and GPUs (:110-112), Slots (:182-183), and Vision
+ * (:218-223). It is upstream's vocabulary, not a restatement of the surface, so
+ * the case that reads it measures the surface against the doc.
+ */
+const UPSTREAM_ENTRY_KEYS: readonly string[] = [
+  'model',
+  'alias',
+  'fit-max-tokens',
+  'idle-unload',
+  'idle-sleep',
+  'min-free-vram-mib',
+  'grammar',
+  'temperature',
+  'top-p',
+  'top-k',
+  'min-p',
+  'presence-penalty',
+  'frequency-penalty',
+  'repetition-penalty',
+  'penalty-last-n',
+  'seed',
+  'reasoning-effort',
+  'reasoning-budget-tokens',
+  'thinking-loop-tokens',
+  'thinking-max-codeblocks',
+  'answer-room',
+  'gpu',
+  'gpu-mode',
+  'gpu-share',
+  'max-running',
+  'kv-pool',
+  'vision',
+  'vision-exe',
+  'video-max-tokens',
+]
+
 describe('Basalt parameter surface', () => {
   it('ships the basalt config surface, one spec per setting, in form order', () => {
     const keys = BASALT_PARAMETERS.map((spec) => spec.key)
@@ -76,7 +117,7 @@ describe('Basalt parameter surface', () => {
       'kvPool',
       'stallSeconds',
       'vram-reserve-mib',
-      'kv',
+      'kvDtype',
       'kvResident',
       'maxContext',
       'ropeScaling',
@@ -134,7 +175,7 @@ describe('Basalt parameter surface', () => {
       kvPool: 'models[]',
       stallSeconds: 'engine',
       'vram-reserve-mib': 'engine',
-      kv: 'engine',
+      kvDtype: 'engine',
       kvResident: 'engine',
       // max-context is a docs engine row; the plugin's entry placement is the
       // accepted deviation the gap file's section 2 records for every model.
@@ -202,13 +243,32 @@ describe('Basalt parameter surface', () => {
     expect(BASALT_EXPERT_CACHE_OPTIONS.map((option) => option.value)).toEqual(['auto'])
   })
 
+  it('offers the GPU mode list the upstream mode rows name, pool included', () => {
+    // The mode list is upstream's, not a narrower copy: the Model and GPUs row
+    // names peer, split, and pool (the server's mode, and this engine always
+    // starts `basalt serve`), and calls tensor a reserved name every model
+    // refuses (docs/configuration/index.md#model-and-gpus:111,
+    // docs/configuration/gpus.md#modes:35-39). Pool is the mode the 0.7.x
+    // surface added, and it stays offered while the field keeps no default, so
+    // an untouched card never sends a mode a one-card run would reject.
+    const gpuMode = BASALT_PARAMETERS.find((spec) => spec.key === 'gpuMode')
+    expect(gpuMode?.form).toMatchObject({
+      kind: 'enum',
+      options: [{ value: 'peer' }, { value: 'split' }, { value: 'pool' }, { value: 'tensor' }],
+    })
+    expect(gpuMode?.defaultValue).toBeUndefined()
+  })
+
   it('declares no default where the upstream rule is absence', () => {
     // A spec with neither a config value nor a default is left out of the
     // rendered file (core spec-render.ts specConfigValue), which is the honest
     // encoding for the fields upstream leaves off: the per-model drafting
     // window (`spec`), the slot levers one model family or the other refuses,
     // the model's own RoPE rule, the nine sampling keys a pack's `sampling`
-    // block answers for, and the idle and payload ceilings.
+    // block answers for, and the idle and payload ceilings. The KV format, the
+    // video budget, the reserve, and the resident-expert lever joined the list
+    // when the 0.7.x packs took those rules (TASK-015); a typed value still
+    // renders, and an untouched field keeps the pack's own answer.
     expect(
       BASALT_PARAMETERS.filter((spec) => spec.defaultValue === undefined).map((spec) => spec.key),
     ).toEqual([
@@ -216,12 +276,16 @@ describe('Basalt parameter surface', () => {
       'gpuMode',
       'gpuShare',
       'spec',
+      'videoMaxTokens',
       'imageUrlHost',
       'imageDir',
       'maxRunning',
       'kvPool',
+      'vram-reserve-mib',
+      'kvDtype',
       'ropeScaling',
       'ropeScale',
+      'residentExperts',
       'temperature',
       'topP',
       'topK',
@@ -268,6 +332,56 @@ describe('Basalt parameter surface', () => {
     expect(object.models[0]?.['video-max-tokens']).toBe(4096)
   })
 
+  it('names no entry key the upstream settings tables do not publish', () => {
+    // The invariant that carries what the pre-0.7 slot gate used to check by
+    // hand: the surface may put only a published setting into a `models[]`
+    // entry. An unexpected name in any block stops the start
+    // (serve/config.py:204-235), and Basalt 0.7.0 removed the fixed-slot lever
+    // outright (docs/changelog/0.7.0.md#upgrading:50), so a key upstream never
+    // published is a config the engine refuses.
+    const published = new Set(UPSTREAM_ENTRY_KEYS)
+    const entryKeys = BASALT_PARAMETERS.map((spec) => ({
+      block: configTarget(spec)?.block,
+      key: configTarget(spec)?.key ?? spec.key,
+    }))
+      .filter((entry) => entry.block === 'models[]')
+      .map((entry) => entry.key)
+    // max-context is the one accepted deviation the gap file's section 2
+    // records: a docs engine row (docs/configuration/index.md:119) the plugin
+    // has always written into the entry for every model, pinned as intentional
+    // by the block-placement case above.
+    expect(entryKeys.filter((key) => !published.has(key))).toEqual(['max-context'])
+    // A rendered entry carries those keys and nothing else, so the same check
+    // holds for the file the deploy step writes with the spec defaults alone.
+    const object = JSON.parse(
+      configFileFromSpecs(BASALT_PARAMETERS, { model: 'm.basalt' }, 'json'),
+    ) as { models: Record<string, unknown>[] }
+    const rendered = Object.keys(object.models[0] ?? {}).filter((key) => !published.has(key))
+    expect(rendered).toEqual(['max-context'])
+    // The removed lever is out of both vocabularies, so no config render can
+    // bring the key back.
+    expect(entryKeys).not.toContain('parallel')
+    expect(BASALT_PARAMETERS.map((spec) => spec.key)).not.toContain('parallel')
+  })
+
+  it('writes nothing for a parallel value a pre-0.7 config still carries', () => {
+    // A config saved before the 0.7.x surface change can still hold the removed
+    // slot lever in its store. The renderer walks the declared specs, never the
+    // config's own keys, so the undeclared value reaches no block and the file
+    // is the one the same config writes without it. That matters: upstream says
+    // a config that still names `parallel` stops at the start
+    // (docs/changelog/0.7.0.md#upgrading:50), so a saved value must never reach
+    // the file.
+    const blocks = (config: Config): unknown =>
+      JSON.parse(configFileFromSpecs(BASALT_PARAMETERS, config, 'json')) as unknown
+    expect(blocks({ model: 'm.basalt', parallel: 4 })).toEqual(blocks({ model: 'm.basalt' }))
+    const object = JSON.parse(
+      configFileFromSpecs(BASALT_PARAMETERS, { model: 'm.basalt', parallel: 4 }, 'json'),
+    ) as { models: Record<string, unknown>[]; engine: Record<string, unknown> }
+    expect(object.models[0]).not.toHaveProperty('parallel')
+    expect(object.engine).not.toHaveProperty('parallel')
+  })
+
   it('renders a comma-separated repeatable key as the list the file wants', () => {
     // A repeatable option takes a list in the config file
     // (docs/configuration/index.md#how-settings-are-given:31), so one form row
@@ -296,10 +410,9 @@ describe('Basalt parameter surface', () => {
       host: '127.0.0.1',
       gpu: '0,1',
       'vram-reserve-mib': 1024,
-      parallel: 2,
       vision: 'dynamic',
       model: 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt',
-      kv: 'int8',
+      kvDtype: 'int8',
       maxContext: 32768,
       expertCache: 'auto',
       prefill: 'auto',
@@ -326,8 +439,6 @@ describe('Basalt parameter surface', () => {
     expect(object.models[0]).toEqual({
       gpu: '0,1',
       vision: 'dynamic',
-      'video-max-tokens': 8192,
-      parallel: 2,
       'max-context': 32768,
       'reasoning-budget-tokens': 0,
       'thinking-loop-tokens': 256,
@@ -337,7 +448,8 @@ describe('Basalt parameter surface', () => {
       model: 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt',
     })
     // The shared engine flags nest under `engine`, the multi-word keys under
-    // their dash flag spellings.
+    // their dash flag spellings, and the KV format under the flag spelling its
+    // deploy target declares, which the surface key does not.
     expect(object.engine).toEqual({
       'peer-reserve-mib': 600,
       prefill: 'auto',
@@ -354,10 +466,14 @@ describe('Basalt parameter surface', () => {
   it('renders the spec defaults for unset settings and omits the defaultless gpu', () => {
     // Only the model and the kv format are set. Every spec that declares a
     // defaultValue renders that default; the specs whose upstream rule is
-    // absence stay out, so `spec` and the slot, sampling and rope keys all
-    // keep the engine's or the pack's own rule, and gpu stays out too so the
-    // engine picks the card itself.
-    const content = configFileFromSpecs(BASALT_PARAMETERS, { model: 'm.basalt', kv: 'int8' }, 'json')
+    // absence stay out, so `spec`, the video budget, the reserve, the resident
+    // experts, and the slot, sampling and rope keys all keep the pack's own
+    // rule, and gpu stays out too so the engine picks the card itself.
+    const content = configFileFromSpecs(
+      BASALT_PARAMETERS,
+      { model: 'm.basalt', kvDtype: 'int8' },
+      'json',
+    )
     const object = JSON.parse(content) as {
       server: Record<string, unknown>
       models: Record<string, unknown>[]
@@ -373,8 +489,6 @@ describe('Basalt parameter surface', () => {
     expect(object.models).toHaveLength(1)
     expect(object.models[0]).toEqual({
       vision: 'off',
-      'video-max-tokens': 8192,
-      parallel: 1,
       'max-context': 8192,
       'reasoning-budget-tokens': 0,
       'thinking-loop-tokens': 256,
@@ -387,11 +501,9 @@ describe('Basalt parameter surface', () => {
       'peer-reserve-mib': 600,
       prefill: 'auto',
       'stall-seconds': 60,
-      'vram-reserve-mib': 700,
       kv: 'int8',
       'kv-resident': 0,
       'expert-cache': 'auto',
-      'resident-experts': true,
     })
   })
 })
@@ -547,7 +659,7 @@ describe('Basalt OS profiles', () => {
     // Q3 ruling: dep plans take no config input, so the FFmpeg dep always
     // rides the profiles and the `video` toggle gates only the config
     // rendering. It is required only for video input
-    // (docs/platforms.md#ffmpeg-for-video:71-72 at d7c2f0c9). Upstream names
+    // (docs/platforms.md#ffmpeg-for-video:76-77 at 3548683). Upstream names
     // shared DLLs beside basalt.exe or on PATH, so no winget install command
     // is invented for Windows: the winget block is the empty list that
     // renders the by-hand note.
@@ -558,7 +670,7 @@ describe('Basalt OS profiles', () => {
   })
 
   it('carries pypdf in the serve pip install, requirements.txt included', () => {
-    // requirements.txt at d7c2f0c9 pins pypdf==7.0.1 for document input; the
+    // requirements.txt:9 at 3548683 pins pypdf==7.0.1 for document input; the
     // dep installs it on every manager. The probe omits it on purpose: the
     // server imports pypdf lazily (serve/api/documents.py:251-257), so its
     // absence never stops a start.
@@ -688,15 +800,43 @@ describe('Basalt VRAM, guideline, and preset data', () => {
       expect(preset.values.maxContext).toBe(32768)
     }
     expect(basalt[0]?.modelId).toBe('qwen38-flash-next')
-    expect(basalt[0]?.values).toEqual({ kv: 'int8', maxContext: 32768 })
-    // The DeepSeek row carries its pack's narrow KV option beside the
-    // context: below the surface default fp16, fp8 is the only choice.
+    expect(basalt[0]?.values).toEqual({ kvDtype: 'int8', maxContext: 32768 })
+    // The DeepSeek row carries its pack's narrow KV option beside the context:
+    // fp8 is the format the pack names, spelled on the surface key the resolver
+    // and the estimator read (TASK-017).
     const deepseek = basalt.find((preset) => preset.modelId === 'deepseek-v41-flash')
-    expect(deepseek?.values).toEqual({ kv: 'fp8', maxContext: 32768 })
+    expect(deepseek?.values).toEqual({ kvDtype: 'fp8', maxContext: 32768 })
   })
 })
 
 describe('Basalt facts table consistency', () => {
+  it('carries one row per published pack, with no per-model slot column', () => {
+    // The table is the source the three registries project, so its row set is
+    // pinned here, against the pack list docs/models/models.json publishes at
+    // the `3548683` baseline: twelve model rows (:3-14), of which GLM-5.3-Flash
+    // (:14) names no pack, so eleven remain, in table order. Qwen4-35B-A3B is
+    // the pack the 0.7.x baseline added (docs/changelog/0.7.0.md:3).
+    expect(Object.keys(BASALT_MODEL_FACTS)).toEqual([
+      'qwen38-flash-next',
+      'deepseek-v41-flash',
+      'qwen38-27b',
+      'qwen4-35b-a3b',
+      'qwen36-35b-a3b',
+      'hy4-flash',
+      'inkling-2-mini',
+      'ernie-55-flash',
+      'gemma-4-26b-a4b',
+      'gemma-4-31b',
+      'gemma-4-12b',
+    ])
+    // 0.7.0 removed the fixed-slot lever (docs/changelog/0.7.0.md#upgrading:50),
+    // so the table publishes no per-model slot refusal and no row may grow one
+    // back: the surface declares no `parallel` to refuse.
+    for (const facts of Object.values(BASALT_MODEL_FACTS)) {
+      expect(facts).not.toHaveProperty('parallelRefused')
+    }
+  })
+
   it('keys the default models, VRAM rows, and presets to the table ids', () => {
     const entries = Object.entries(BASALT_MODEL_FACTS)
     const ids = entries.map(([modelId]) => modelId)
@@ -887,10 +1027,9 @@ describe('BasaltAdapter.renderLaunch', () => {
       host: '127.0.0.1',
       gpu: '0,1',
       'vram-reserve-mib': 1024,
-      parallel: 2,
       vision: 'dynamic',
       model: 'models/Qwen3.8-FN-NVFP4-DQ6_K.basalt',
-      kv: 'int8',
+      kvDtype: 'int8',
       maxContext: 32768,
       expertCache: 'auto',
       prefill: 'auto',
@@ -948,7 +1087,6 @@ describe('BasaltAdapter.renderLaunch', () => {
       {
         gpu: '0,1',
         vision: 'dynamic',
-        parallel: 2,
         'max-context': 32768,
         'reasoning-budget-tokens': 0,
         'thinking-loop-tokens': 256,
@@ -1074,41 +1212,52 @@ describe('BasaltAdapter.renderLaunch', () => {
     // resolved artifact decides whether the model may carry it.
     const { host } = basaltStubHost()
     const adapter = new BasaltAdapter(host)
-    // Switch on + the default pack's row lists video (resolution by the
-    // bare config, the registry key, and the artifact file alike): the entry
-    // carries the configured budget, the spec default when untouched.
-    expect(sealedEnvelope(adapter, { video: true }).entry['video-max-tokens']).toBe(8192)
-    expect(
-      sealedEnvelope(adapter, { video: true, model: BASALT_DEFAULT_MODEL_ID }).entry[
-        'video-max-tokens'
-      ],
-    ).toBe(8192)
-    expect(
-      sealedEnvelope(adapter, { video: true, model: BASALT_MODEL_FILE }).entry['video-max-tokens'],
-    ).toBe(8192)
     expect(
       sealedEnvelope(adapter, { video: true, videoMaxTokens: 4096 }).entry['video-max-tokens'],
     ).toBe(4096)
-    // Switch off (the default and the explicit off): the key stays out even
-    // for the video-capable pack.
+    // Switch on + the default pack's row lists video, resolved by the registry
+    // key and by the artifact file alike: the entry carries the typed budget.
+    expect(
+      sealedEnvelope(
+        adapter,
+        { video: true, videoMaxTokens: 4096, model: BASALT_DEFAULT_MODEL_ID },
+      ).entry['video-max-tokens'],
+    ).toBe(4096)
+    expect(
+      sealedEnvelope(adapter, { video: true, videoMaxTokens: 4096, model: BASALT_MODEL_FILE })
+        .entry['video-max-tokens'],
+    ).toBe(4096)
+    // The budget declares no default (TASK-015), so the switch alone keeps the
+    // key out and the pack's own token budget rules.
+    expect(sealedEnvelope(adapter, { video: true }).entry['video-max-tokens']).toBeUndefined()
+    // Switch off (the default and the explicit off): the key stays out even for
+    // the video-capable pack with a budget typed.
     expect(sealedEnvelope(adapter, {}).entry['video-max-tokens']).toBeUndefined()
-    expect(sealedEnvelope(adapter, { video: false }).entry['video-max-tokens']).toBeUndefined()
+    expect(
+      sealedEnvelope(adapter, { video: false, videoMaxTokens: 4096 }).entry['video-max-tokens'],
+    ).toBeUndefined()
     // Switch on + a model whose row reads no video (DeepSeek: text, image):
     // the key stays out, resolved by registry key and by artifact file.
     expect(
-      sealedEnvelope(adapter, { video: true, model: BASALT_DEEPSEEK_MODEL_ID }).entry[
-        'video-max-tokens'
-      ],
+      sealedEnvelope(
+        adapter,
+        { video: true, videoMaxTokens: 4096, model: BASALT_DEEPSEEK_MODEL_ID },
+      ).entry['video-max-tokens'],
     ).toBeUndefined()
     const deepseekFile = BASALT_MODEL_FACTS[BASALT_DEEPSEEK_MODEL_ID].file
     expect(
-      sealedEnvelope(adapter, { video: true, model: deepseekFile }).entry['video-max-tokens'],
+      sealedEnvelope(adapter, { video: true, videoMaxTokens: 4096, model: deepseekFile }).entry[
+        'video-max-tokens'
+      ],
     ).toBeUndefined()
     // A custom .basalt path has no facts row and gates nothing: the switch
     // alone decides.
     expect(
-      sealedEnvelope(adapter, { video: true, model: 'models/m.basalt' }).entry['video-max-tokens'],
-    ).toBe(8192)
+      sealedEnvelope(
+        adapter,
+        { video: true, videoMaxTokens: 4096, model: 'models/m.basalt' },
+      ).entry['video-max-tokens'],
+    ).toBe(4096)
     expect(
       sealedEnvelope(adapter, { video: false, model: 'models/m.basalt' }).entry['video-max-tokens'],
     ).toBeUndefined()
@@ -1121,22 +1270,30 @@ describe('BasaltAdapter.renderLaunch', () => {
     // (key absent) rules.
     const { host } = basaltStubHost()
     const adapter = new BasaltAdapter(host)
-    // A format inside the row's set renders, and the declared default fp16
-    // is in every row's set.
-    expect(sealedEnvelope(adapter, { model: 'qwen38-27b', kv: 'nvfp4' }).engine.kv).toBe('nvfp4')
-    expect(sealedEnvelope(adapter, { model: 'qwen38-27b' }).engine.kv).toBe('fp16')
+    // A format inside the row's set renders, under the file's own `kv`
+    // spelling, which the surface key (kvDtype) is not.
+    expect(
+      sealedEnvelope(adapter, { model: 'qwen38-27b', kvDtype: 'nvfp4' }).engine.kv,
+    ).toBe('nvfp4')
+    // The format declares no default (TASK-015), so an untouched field keeps
+    // the key out and the pack's own format rules.
+    expect(sealedEnvelope(adapter, { model: 'qwen38-27b' }).engine.kv).toBeUndefined()
     // q4_0 belongs to Qwen3.8-Flash-Next alone, k8v4 with it: on Qwen3.8-27B
     // and DeepSeek the key stays out.
-    expect(sealedEnvelope(adapter, { model: 'qwen38-27b', kv: 'q4_0' }).engine.kv).toBeUndefined()
     expect(
-      sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, kv: 'k8v4' }).engine.kv,
+      sealedEnvelope(adapter, { model: 'qwen38-27b', kvDtype: 'q4_0' }).engine.kv,
+    ).toBeUndefined()
+    expect(
+      sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, kvDtype: 'k8v4' }).engine.kv,
     ).toBeUndefined()
     // DeepSeek's own fp8 renders.
-    expect(sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, kv: 'fp8' }).engine.kv).toBe(
-      'fp8',
-    )
+    expect(
+      sealedEnvelope(adapter, { model: BASALT_DEEPSEEK_MODEL_ID, kvDtype: 'fp8' }).engine.kv,
+    ).toBe('fp8')
     // A custom artifact with no row keeps the value: the pass-through rule.
-    expect(sealedEnvelope(adapter, { model: 'models/m.basalt', kv: 'q4_0' }).engine.kv).toBe('q4_0')
+    expect(
+      sealedEnvelope(adapter, { model: 'models/m.basalt', kvDtype: 'q4_0' }).engine.kv,
+    ).toBe('q4_0')
   })
 
   it('appends the Custom Arguments rows after the engine-bin pair', () => {

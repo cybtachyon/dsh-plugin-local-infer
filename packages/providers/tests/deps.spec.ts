@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { renderInstallString } from 'dsh-plugin-local-infer/core'
@@ -85,7 +87,7 @@ describe('SystemDep install data', () => {
     // environment-specific; the assertion is that it degrades to a boolean
     // (the checkDeps contract) instead of throwing.
     expect(typeof (await dep.detect!(APT))).toBe('boolean')
-    // pypdf (requirements.txt at d7c2f0c9) rides the list for PDF document
+    // pypdf (requirements.txt:9 at 3548683) rides the list for PDF document
     // input; the server imports it lazily, so the probe omits it.
     const install = 'python3 -m pip install numpy jinja2 markupsafe regex pyyaml tqdm pillow pypdf psutil'
     // PEP 668: on Arch / CachyOS, Debian 12+, and Ubuntu 23.04+ the system
@@ -113,9 +115,32 @@ describe('SystemDep install data', () => {
     ])
   })
 
+  it('gates the Basalt serve interpreter on the Python 3.12 floor', () => {
+    // 0.7.0 raised the server's floor to 3.12 (docs/changelog/0.7.0.md:52), the
+    // platform table names CUDA 13 with 3.12+ (docs/platforms.md#platforms:15),
+    // and the server checks the floor and exits 2 before its imports
+    // (serve/server.py:25-27), all at the `3548683` baseline. The dep's probe
+    // carries that floor as its own assert, and the probe is a private const
+    // behind a shell-out whose answer is host-specific (and, with the shared
+    // probe helper's unawaited child, always green), so the pin reads the
+    // shipped module text: the one interpreter floor the module states.
+    const source = readFileSync(
+      fileURLToPath(new URL('../src/engines/basalt/basaltPython.ts', import.meta.url)),
+      'utf8',
+    )
+    const floors = [...source.matchAll(/sys\.version_info >= \((\d+), (\d+)\)/g)].map((match) => [
+      Number(match[1]),
+      Number(match[2]),
+    ])
+    expect(floors).toEqual([[3, 12]])
+    // The card copy names the same floor, so the gate reads the same to the
+    // user as it runs.
+    expect(BASALT_PYTHON.purpose).toContain('Python 3.12+')
+  })
+
   it('probes the FFmpeg runtime libraries Basalt loads for video, not the CLI', async () => {
     // Video input loads libavformat, libavcodec, libavutil and libswscale at
-    // run time (docs/platforms.md#ffmpeg-for-video:71-72 at d7c2f0c9), so the
+    // run time (docs/platforms.md#ffmpeg-for-video:76-77 at 3548683), so the
     // probe asks the host interpreter to load the four through ctypes:
     // find_library plus dlopen on python3, CDLL over the release-suffixed DLL
     // names on python. The install blocks name the distribution's runtime
@@ -139,7 +164,7 @@ describe('SystemDep install data', () => {
     // The apt set is the Ubuntu 26.04 (FFmpeg 8) generation; the versioned
     // names drift with the distro release and apt takes no alternatives
     // syntax, so the command names one release's set (the doc names
-    // libavformat62 and the libavformat60 set on 24.04, :72-73).
+    // libavformat62 and the libavformat60 set on 24.04, :77-78).
     expect(dep.install.apt?.commands).toEqual([
       'sudo apt-get install -y libavformat62 libavcodec62 libavutil60 libswscale9',
     ])
@@ -147,7 +172,7 @@ describe('SystemDep install data', () => {
     expect(dep.install.pacman?.commands).toEqual(['sudo pacman -S --noconfirm ffmpeg'])
     expect(dep.install.brew?.commands).toEqual(['brew install ffmpeg'])
     // Probe-only on winget: upstream wants shared DLLs beside basalt.exe or
-    // in a PATH directory (gyan.dev or BtbN, :73-74) and no winget package
+    // in a PATH directory (gyan.dev or BtbN, :78-79) and no winget package
     // provably places them there, so no command is invented. The empty list
     // renders the by-hand note, and the purpose names the manual step.
     expect(dep.install.winget?.commands).toEqual([])

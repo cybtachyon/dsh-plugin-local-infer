@@ -13,14 +13,19 @@ import {
 } from '../src/engines/basalt/basalt.ts'
 
 describe('DEFAULT_MODELS', () => {
-  it('carries the twenty-two default models: three NInfer, two per other dense-Qwen engine, three Infernix, two Strata, ten Basalt', () => {
-    expect(DEFAULT_MODELS).toHaveLength(22)
+  it('carries three NInfer, two per other dense-Qwen engine, three Infernix, two Strata, and one default per Basalt facts row', () => {
+    // The five non-Basalt engines contribute their twelve literal rows; the
+    // Basalt half is the facts table projected, so its size rides the table
+    // rather than a second number to update with every pack. The table's own
+    // row set is pinned in basalt.spec.ts, where the data lives.
+    const basaltRows = Object.keys(BASALT_MODEL_FACTS).length
+    expect(DEFAULT_MODELS).toHaveLength(12 + basaltRows)
     expect(defaultModelsForEngine('ninfer')).toHaveLength(3)
     expect(defaultModelsForEngine('hyperqwen')).toHaveLength(2)
     expect(defaultModelsForEngine('llamacpp')).toHaveLength(2)
     expect(defaultModelsForEngine('infernix')).toHaveLength(3)
     expect(defaultModelsForEngine('strata')).toHaveLength(2)
-    expect(defaultModelsForEngine('basalt')).toHaveLength(10)
+    expect(defaultModelsForEngine('basalt')).toHaveLength(basaltRows)
   })
 
   it('carries the two Strata models the README links: Gyro and DeepSeek V4.1-Flash', () => {
@@ -48,6 +53,7 @@ describe('DEFAULT_MODELS', () => {
       'https://huggingface.co/jesdga/Qwen3.8-Flash-Next-Basalt',
       'https://huggingface.co/jesdga/DeepSeek-V4.1-Flash-1017-Basalt',
       'https://huggingface.co/jesdga/Qwen3.8-27B-Basalt',
+      'https://huggingface.co/jesdga/Qwen4-35B-A3B-Basalt',
       'https://huggingface.co/jesdga/Qwen3.6-35B-A3B-Basalt',
       'https://huggingface.co/jesdga/Hy4-flash-Basalt',
       'https://huggingface.co/jesdga/Inkling-2-Mini-Basalt',
@@ -58,20 +64,11 @@ describe('DEFAULT_MODELS', () => {
     ])
   })
 
-  it('carries the ten Basalt artifacts the engine serves, projected from the facts table', () => {
+  it('carries the Basalt artifacts the engine serves, projected from the facts table', () => {
     const basalt = defaultModelsForEngine('basalt')
-    expect(basalt.map((entry) => entry.modelId)).toEqual([
-      'qwen38-flash-next',
-      'deepseek-v41-flash',
-      'qwen38-27b',
-      'qwen36-35b-a3b',
-      'hy4-flash',
-      'inkling-2-mini',
-      'ernie-55-flash',
-      'gemma-4-26b-a4b',
-      'gemma-4-31b',
-      'gemma-4-12b',
-    ])
+    // The list is the table's key order, so it rides the table: the row set
+    // itself is pinned against upstream's model registry in basalt.spec.ts.
+    expect(basalt.map((entry) => entry.modelId)).toEqual(Object.keys(BASALT_MODEL_FACTS))
     // The entries are the facts table projected: label, url, and file ride
     // the table rows, so the download route and the deploy step share one
     // source. Object.entries order is the table order, dropdown first entry

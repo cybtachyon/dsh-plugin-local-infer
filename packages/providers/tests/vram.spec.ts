@@ -235,7 +235,7 @@ describe('Basalt VramModel data', () => {
       )
     }
     const model = basaltVramModel('qwen38-flash-next')!
-    // The KV per-token terms price the five formats the model takes, and
+    // The KV per-token terms price the six formats the model takes, and
     // the wider the format, the more bytes per token.
     expect(model.kvBytesPerToken).toEqual({
       fp16: 196608,
@@ -243,22 +243,59 @@ describe('Basalt VramModel data', () => {
       q4_0: 49152,
       k8v4: 73728,
       k8v5: 79872,
+      nvfp4: 55296,
     })
     // The keyed row reads optional; the pinned toEqual above is the presence
     // guarantee this lookup repeats for the comparison matchers' number args.
-    const kvBytes = (format: 'fp16' | 'int8' | 'q4_0' | 'k8v5'): number => {
+    const kvBytes = (format: 'fp16' | 'int8' | 'q4_0' | 'k8v5' | 'nvfp4'): number => {
       const bytes = model.kvBytesPerToken[format]
       if (bytes === undefined) throw new Error(`no ${format} term in the KV row`)
       return bytes
     }
     expect(kvBytes('fp16')).toBeGreaterThan(kvBytes('int8'))
     expect(kvBytes('int8')).toBeGreaterThan(kvBytes('q4_0'))
+    // nvfp4's 4.5-bit code (4-bit E2M1 with an E4M3 scale per 16 values) sits
+    // between int8's byte and q4_0's half-byte on this row's geometry.
+    expect(kvBytes('int8')).toBeGreaterThan(kvBytes('nvfp4'))
+    expect(kvBytes('nvfp4')).toBeGreaterThan(kvBytes('q4_0'))
     // The DeepSeek pack defaults to fp8 and takes fp16; the fp8 term is
     // priced from upstream's published 920-to-3,200 B pair.
     expect(basaltVramModel('deepseek-v41-flash')?.kvBytesPerToken).toEqual({
       fp16: 46080,
       fp8: 13248,
     })
+  })
+
+  it('prices a card that names its KV format, instead of answering not-measured', () => {
+    // TASK-017's dead meter: the estimator reads the format from `config.kvDtype`
+    // (packages/core/src/estimator.ts) and answers not-measured when that key is
+    // absent, while the Basalt config file spells the setting `kv`. So every
+    // facts row's own default format, spelled the way the surface declares it,
+    // has to put a KV term on the estimate. The file's spelling, handed over as
+    // a config key, names the estimator nothing: that read is the not-measured
+    // answer every Basalt card used to show.
+    const blackwell: HardwareProfile = {
+      gpu: { name: 'NVIDIA Blackwell', vramGiB: 32, sm: 120 },
+      dockerAvailable: false,
+      wsl2: false,
+      os: 'linux',
+      cpuThreads: 16,
+    }
+    for (const [modelId, facts] of Object.entries(BASALT_MODEL_FACTS)) {
+      const estimate = estimateVram(
+        basaltVramModel(modelId as BasaltModelId)!,
+        { model: modelId, kvDtype: facts.kvDefault, maxContext: 4096 },
+        blackwell,
+      )
+      expect(estimate.verdict.status).not.toBe('not-measured')
+      expect(estimate.breakdown.kv).toBeGreaterThan(0)
+    }
+    const retiredSpelling = estimateVram(
+      basaltVramModel('qwen38-flash-next')!,
+      { model: 'qwen38-flash-next', kv: 'int8', maxContext: 4096 },
+      blackwell,
+    )
+    expect(retiredSpelling.verdict.status).toBe('not-measured')
   })
 
   it('labels every estimate estimated, so the meter never reads it as a measurement', () => {

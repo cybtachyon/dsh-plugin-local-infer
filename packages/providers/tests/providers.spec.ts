@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import LocalInfer from 'dsh-plugin-local-infer/service'
 import localInferProviders, { apply, inject, name } from '../src/index.ts'
+import { BASALT_MODEL_FACTS } from '../src/engines/basalt/basalt.ts'
 
 describe('local-infer-providers scaffold', () => {
   it('exposes the object-plugin shape the loader and ctx.plugin both accept', () => {
@@ -29,8 +30,11 @@ describe('local-infer-providers scaffold', () => {
     // The plugin registers the built-in presets: the two NInfer measured
     // presets, the three Hyper-Qwen tiers (distinct by label, one isDefault),
     // and the Basalt Blackwell long-context preset per model (wildcard
-    // class, one per facts-table artifact).
-    expect(ctx.localInfer.registeredPresets()).toHaveLength(15)
+    // class, one per facts-table artifact). The Basalt half rides the facts
+    // table; the exact triples below pin which presets those are.
+    expect(ctx.localInfer.registeredPresets()).toHaveLength(
+      5 + Object.keys(BASALT_MODEL_FACTS).length,
+    )
     expect(
       ctx.localInfer
         .registeredPresets()
@@ -47,6 +51,7 @@ describe('local-infer-providers scaffold', () => {
       'basalt/qwen36-35b-a3b/*',
       'basalt/qwen38-27b/*',
       'basalt/qwen38-flash-next/*',
+      'basalt/qwen4-35b-a3b/*',
       'hyperqwen/qwen3-27b/24g-sm86',
       'hyperqwen/qwen3-27b/24g-sm86',
       'hyperqwen/qwen3-27b/24g-sm86',
@@ -68,6 +73,7 @@ describe('local-infer-providers scaffold', () => {
       'qwen38-flash-next',
       'deepseek-v41-flash',
       'qwen38-27b',
+      'qwen4-35b-a3b',
       'qwen36-35b-a3b',
       'hy4-flash',
       'inkling-2-mini',
