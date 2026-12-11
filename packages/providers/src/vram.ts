@@ -316,8 +316,8 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
   // (~121 GiB) resident. The checkpoint's other ~393 GB of engram lookup
   // tables stream from RAM and file, so they add no resident weights and no
   // term prices them. The KV: the pack defaults to fp8 and takes fp16 as
-  // the alternative (docs/models/index.md:18), and the form's kv default
-  // (fp16) is priced; a DeepSeek latent-KV (MLA-family) layout carries ~576
+  // the alternative (docs/models/index.md:18), and the row prices both
+  // formats; a DeepSeek latent-KV (MLA-family) layout carries ~576
   // fp16 elements per layer (~1152 bytes), and ~46080 bytes per token is
   // that order at ~40 attention layers, the compact pool that makes the
   // pack's 1,048,576-token cap a ~48 GB KV pool at all. Upstream's own pair

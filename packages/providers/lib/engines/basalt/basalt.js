@@ -24,7 +24,7 @@
  * Custom Arguments rows (the `customArgs` config key): that key is a
  * card-owned field with no spec, the `modelDirectory` precedent, and the
  * serve command line is their home, where words argparse does not know go to
- * the engine as typed (`serve/config.py:59-72`); the Basalt adapter appends
+ * the engine as typed (`serve/config.py:60-73`); the Basalt adapter appends
  * them to the serve argv after the `--engine-bin` pair, and a name the
  * binary does not list fails the launch.
  *
@@ -120,7 +120,7 @@ export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
  * `servedName` column, and the VRAM and preset rows key to these ids. The
  * DSpark, MTP, DFlash, DFly2, and Gemma assistant drafters are all sections
  * inside the single `.basalt` file, so each model has one download artifact.
- * GLM-5.3-Flash has no published pack (models.json:13 `pack: null`), so Q5
+ * GLM-5.3-Flash has no published pack (docs/models/models.json:14 `pack: null`), so Q5
  * leaves it out: its manual conversion outputs arrive through a Custom model
  * path and the `basaltServedName` basename fallback. The row-by-row capture
  * with the pack sizes is `docs/basalt-api-gap.md` section 11.
@@ -160,10 +160,10 @@ export const BASALT_MODEL_FACTS = {
     },
     // Qwen3.8-27B: the dense pack built from QUASAR's checkpoint
     // (docs/models/index.md:10); the context passes 262,144 only with
-    // `--rope-scaling yarn` (index.md:12). One request runs at a time unless
+    // `--rope-scaling yarn` (docs/models/index.md:12). One request runs at a time unless
     // `--max-running` asks for up to 64 slots from the model's KV pool
     // (docs/models/qwen38-27b.md:64); DFlash 2 block drafter, else the MTP
-    // layer (index.md:13).
+    // layer (docs/models/index.md:13).
     'qwen38-27b': {
         label: 'Basalt Qwen3.8-27B (NVFP4)',
         contextCeiling: 262144,
@@ -257,7 +257,7 @@ export const BASALT_MODEL_FACTS = {
         kvFormats: ['fp8', 'fp16'],
         kvDefault: 'fp8',
         inputs: ['text'],
-        specDefault: 8, // DSpark, 3-stage, up to 7 tokens a window (docs/model-file/ernie55.md:26)
+        specDefault: 8, // DSpark, 3-stage, up to 7 tokens a window (docs/models/ernie55.md:50)
         buildId: 'ernie55',
         repo: 'florian862-art/ERNIE-5.5-Flash-Preview-Basalt',
         file: 'ERNIE-5.5-Flash-Preview-MXFP4.basalt',
@@ -428,7 +428,7 @@ const GPU_MODE_OPTIONS = [
     { value: 'tensor', label: 'tensor', note: 'the name is reserved; no model runs it' },
 ];
 /**
- * The RoPE scaling rules of `docs/configuration/index.md#context-and-kv-cache:99`,
+ * The RoPE scaling rules of `docs/configuration/index.md#context-and-kv-cache:122`,
  * a Qwen3.8-Flash-Next and Qwen3.8-27B knob.
  */
 const ROPE_SCALING_OPTIONS = [
@@ -461,7 +461,7 @@ const REASONING_EFFORT_OPTIONS = [
 /**
  * The `answer-room` choices: `auto` lets the engine size the room, and the
  * combo control takes a free-text whole number for a fixed one
- * (`serve/config.py:572-582` accepts either).
+ * (`serve/config.py:586-596` accepts either).
  */
 const ANSWER_ROOM_OPTIONS = [
     {
@@ -472,9 +472,9 @@ const ANSWER_ROOM_OPTIONS = [
     },
 ];
 /**
- * The repeatable-key spelling: `docs/configuration/index.md#how-settings-are-given:31`
+ * The repeatable-key spelling: `docs/configuration/index.md#how-settings-are-given:33-34`
  * gives a repeatable option a list in the config file, and the server reads a
- * list or one value (`serve/config.py:138-145`). One comma-separated form row
+ * list or one value (`serve/config.py:146-148`). One comma-separated form row
  * therefore renders as the list the key wants, with blanks dropped.
  */
 function repeatableList(value) {
@@ -528,11 +528,11 @@ export const BASALT_PARAMETERS = [
         description: 'The cards the model runs on, numbered as nvidia-smi numbers them: 0 for one card, 0,1 for several, or all for every visible card in order. The first card named is the main card. Two or more cards need a GPU mode; one card takes none. Left unset the engine takes GPU 0 and warns once about the cards it leaves idle.',
         form: { kind: 'text', placeholder: '0' },
         group: 'Engine',
-        // docs/configuration/index.md#model-and-gpus:87 and gpus.md#gpus:11: the
+        // docs/configuration/index.md#model-and-gpus:110 and gpus.md#gpus:11: the
         // values are "0", "0,1" or "all". `auto` has been a refused value since
         // 0.5.7 (gpus.md#gpus:23), so the field no longer suggests it.
         // Basalt is Blackwell-only: the engine is compiled for SM 120 (the x86-64
-        // cards) or SM 121 (the Arm64 integrated GPU, docs/arm64.md#building:15),
+        // cards) or SM 121 (the Arm64 integrated GPU, docs/arm64.md:3-5),
         // and its NVFP4 expert kernels need one. The accepted capability pair is
         // gated in basaltSmSupported (the same read the basalt-needs-blackwell
         // guideline makes); a card of another capability, or no card at all,
@@ -569,8 +569,8 @@ export const BASALT_PARAMETERS = [
         description: 'The relative share of each card named by GPU, one positive number per card in GPU order, for example 3,1. What the share divides follows the mode: the bytes each card holds under split, the experts and prompt layers under peer. Left unset the mode picks the split from the free VRAM at start.',
         form: { kind: 'text', placeholder: '3,1' },
         group: 'Engine',
-        // docs/configuration/index.md#model-and-gpus:89. The file takes the comma
-        // string or a list of numbers (serve/config.py:133-137), and an error
+        // docs/configuration/index.md#model-and-gpus:112. The file takes the comma
+        // string or a list of numbers (serve/config.py:138-141), and an error
         // with one card, so the field stays unset for a single-card run.
         deploy: { target: 'config', block: 'models[]', key: 'gpu-share' },
     },
@@ -583,7 +583,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 0, step: 1, unit: 'MiB', slider: false },
         defaultValue: 600,
         group: 'Engine',
-        // docs/configuration/index.md#model-and-gpus:90: an engine flag, MiB,
+        // docs/configuration/index.md#model-and-gpus:113: an engine flag, MiB,
         // default 600. In the engine block a flag a model lacks is left out for
         // that model, so the declared default is safe for every model.
         deploy: { target: 'config', block: 'engine', key: 'peer-reserve-mib' },
@@ -595,9 +595,9 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'combo', options: [...BASALT_VISION_OPTIONS] },
         defaultValue: 'off',
         group: 'Engine',
-        // docs/configuration/index.md#vision:185. Only Qwen3.8-Flash-Next takes
+        // docs/configuration/index.md#vision:218. Only Qwen3.8-Flash-Next takes
         // cpu or a GPU number; the notes carry that, because the key is refused
-        // as a boolean (serve/config.py:120-125) and a mode a model lacks stops
+        // as a boolean (serve/config.py:122-126) and a mode a model lacks stops
         // the start (docs/models/index.md:16).
         deploy: { target: 'config', block: 'models[]' },
     },
@@ -610,7 +610,7 @@ export const BASALT_PARAMETERS = [
         group: 'Engine',
         // docs/configuration/index.md#prompt-processing:156: `auto`, `auto:N`
         // (N of 8192, 16384 or 32768, the ceiling auto may pick; the CLI help at
-        // src/program/cli/help.cpp:180-185), or a token count. Flash-Next only.
+        // src/program/cli/help.cpp:180-184), or a token count. Flash-Next only.
         deploy: { target: 'config', block: 'engine' },
     },
     {
@@ -639,7 +639,7 @@ export const BASALT_PARAMETERS = [
         group: 'Vision',
         // An empty deploy target list: upstream has no video key, and an
         // unexpected key in a model entry stops the start
-        // (serve/config.py:204-235). Upstream gates video on vision plus FFmpeg
+        // (serve/config.py:203-250). Upstream gates video on vision plus FFmpeg
         // presence; the Q3 decision gives the card an explicit switch, and the
         // adapter's envelope seal applies it: the sealed entry keeps
         // `video-max-tokens` only when this switch is on and the resolved
@@ -671,7 +671,7 @@ export const BASALT_PARAMETERS = [
         description: 'A host whose http(s) image URLs other machines may load, spelled HOST or HOST:PORT. Separate several hosts with commas. This machine may always load its own files; turn on Treat local as remote to close that too.',
         form: { kind: 'text', placeholder: 'img.example.com' },
         group: 'Vision',
-        // docs/configuration/index.md#vision:186 and
+        // docs/configuration/index.md#vision:220 and
         // docs/configuration/image-sources.md#image-sources:18.
         toConfig: repeatableList,
         deploy: { target: 'config', block: 'server', key: 'image-url-host' },
@@ -682,7 +682,7 @@ export const BASALT_PARAMETERS = [
         description: 'A directory whose image files other machines may load; separate several with commas. A path is read relative to the config file. Nothing outside the listed directories is readable by a remote request.',
         form: { kind: 'text', placeholder: 'images' },
         group: 'Vision',
-        // docs/configuration/index.md#vision:187; a repeatable directory key.
+        // docs/configuration/index.md#vision:221; a repeatable directory key.
         toConfig: repeatableList,
         deploy: { target: 'config', block: 'server', key: 'image-dir' },
     },
@@ -693,7 +693,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'boolean' },
         defaultValue: false,
         group: 'Vision',
-        // docs/configuration/index.md#vision:188, image-sources.md#image-sources:16.
+        // docs/configuration/index.md#vision:222, image-sources.md#image-sources:16.
         deploy: { target: 'config', block: 'server', key: 'image-remote-only' },
     },
     // --- Concurrency: one lever per slot question. `max-running` decides how
@@ -866,12 +866,12 @@ export const BASALT_PARAMETERS = [
         // (docs/configuration/models.md#checks-at-start:35).
         deploy: { target: 'config', block: 'engine', key: 'resident-experts' },
     },
-    // --- Sampling: the nine keys of docs/configuration/index.md#server:76. A
+    // --- Sampling: the nine keys of docs/configuration/index.md#server:84. A
     // request's own field wins, then these, then the model file's `sampling`
     // block, then the engine's (docs/configuration/sampling.md:1-4), so no spec
     // here carries a defaultValue: an untouched field stays out of the entry and
     // the pack's own sampling defaults rule. Bounds are
-    // docs/configuration/sampling.md:8-15, and a request that sends an
+    // docs/configuration/sampling.md:9-16, and a request that sends an
     // out-of-range value gets a 400 naming the field.
     {
         key: 'temperature',
@@ -947,7 +947,7 @@ export const BASALT_PARAMETERS = [
         group: 'Sampling',
         deploy: { target: 'config', block: 'models[]' },
     },
-    // --- Reasoning: the thinking knobs of docs/configuration/index.md#server:77-80.
+    // --- Reasoning: the thinking knobs of docs/configuration/index.md#server:86-90.
     {
         key: 'reasoningEffort',
         label: 'Reasoning effort',
@@ -966,7 +966,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 0, step: 1, unit: 'tokens' },
         defaultValue: 0,
         group: 'Reasoning',
-        // docs/configuration/index.md#server:78: an integer, default 0.
+        // docs/configuration/index.md#server:87: an integer, default 0.
         deploy: { target: 'config', block: 'models[]', key: 'reasoning-budget-tokens' },
     },
     {
@@ -976,7 +976,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 0, step: 1, unit: 'tokens' },
         defaultValue: 256,
         group: 'Reasoning',
-        // docs/configuration/index.md#server:79: an integer, default 256.
+        // docs/configuration/index.md#server:88: an integer, default 256.
         deploy: { target: 'config', block: 'models[]', key: 'thinking-loop-tokens' },
     },
     {
@@ -986,12 +986,12 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'combo', options: [...ANSWER_ROOM_OPTIONS] },
         defaultValue: 'auto',
         group: 'Reasoning',
-        // docs/configuration/index.md#server:80: `auto` or a whole number, and
-        // serve/config.py:572-582 reads either; the combo takes the number.
+        // docs/configuration/index.md#server:90: `auto` or a whole number, and
+        // serve/config.py:586-596 reads either; the combo takes the number.
         deploy: { target: 'config', block: 'models[]', key: 'answer-room' },
     },
     // --- Server: the serve-side switches and ceilings of
-    // docs/configuration/index.md#server:65-73 (the entry-side ones of that
+    // docs/configuration/index.md#server:67-76 (the entry-side ones of that
     // table ride the models[] block, where upstream puts them).
     {
         key: 'lazy',
@@ -1000,7 +1000,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'boolean' },
         defaultValue: false,
         group: 'Server',
-        // docs/configuration/index.md#server:67: a server switch, off.
+        // docs/configuration/index.md#server:69: a server switch, off.
         deploy: { target: 'config', block: 'server' },
     },
     {
@@ -1010,7 +1010,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'number', min: 1, step: 1, unit: 'MiB', slider: false },
         defaultValue: 256,
         group: 'Server',
-        // docs/configuration/index.md#server:73: a server MiB ceiling, default 256.
+        // docs/configuration/index.md#server:76: a server MiB ceiling, default 256.
         deploy: { target: 'config', block: 'server', key: 'max-payload-mib' },
     },
     {
@@ -1019,7 +1019,7 @@ export const BASALT_PARAMETERS = [
         description: 'Parks a model the router switches away from in RAM, up to this many MiB over all parked models, so switching back is a RAM copy instead of an SSD load. It needs several models in one config file and Linux; the plugin renders one model entry per config, so the figure changes nothing until that changes.',
         form: { kind: 'number', min: 1, step: 1, unit: 'MiB', slider: false },
         group: 'Server',
-        // docs/configuration/index.md#server:70: MiB, off by absence. Low value
+        // docs/configuration/index.md#server:72: MiB, off by absence. Low value
         // while the renderer emits one models entry (gap section 2).
         deploy: { target: 'config', block: 'server', key: 'model-cache-mib' },
     },
@@ -1030,7 +1030,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'boolean' },
         defaultValue: false,
         group: 'Server',
-        // docs/configuration/index.md#server:65: an entry switch, off.
+        // docs/configuration/index.md#server:67: an entry switch, off.
         deploy: { target: 'config', block: 'models[]', key: 'fit-max-tokens' },
     },
     {
@@ -1039,7 +1039,7 @@ export const BASALT_PARAMETERS = [
         description: 'Unloads the model after this many seconds idle, freeing VRAM for other programs; the next request loads it again. Leave it unset to stay loaded.',
         form: { kind: 'number', min: 1, step: 1, unit: 'seconds', slider: false },
         group: 'Server',
-        // docs/configuration/index.md#server:68: entry seconds, off by absence.
+        // docs/configuration/index.md#server:70: entry seconds, off by absence.
         deploy: { target: 'config', block: 'models[]', key: 'idle-unload' },
     },
     {
@@ -1048,7 +1048,7 @@ export const BASALT_PARAMETERS = [
         description: 'Puts the model to sleep after this many seconds idle: VRAM freed, RAM kept, wake in seconds instead of a full reload. Linux only, and the card has no per-OS gate on form fields, so leave it unset on another system.',
         form: { kind: 'number', min: 1, step: 1, unit: 'seconds', slider: false },
         group: 'Server',
-        // docs/configuration/index.md#server:69: entry seconds, off by absence,
+        // docs/configuration/index.md#server:71: entry seconds, off by absence,
         // Linux only (docs/running.md#sleep---idle-sleep); the platform caveat is
         // the field's own text because the surface has no OS gate (gap 1.1).
         deploy: { target: 'config', block: 'models[]', key: 'idle-sleep' },
@@ -1059,7 +1059,7 @@ export const BASALT_PARAMETERS = [
         description: 'Loads an unloaded model only when at least this much VRAM (in MiB) is free, and answers 503 until then. Leave it unset to load whenever a request asks.',
         form: { kind: 'number', min: 1, step: 1, unit: 'MiB', slider: false },
         group: 'Server',
-        // docs/configuration/index.md#server:71: an entry integer, off by absence.
+        // docs/configuration/index.md#server:73: an entry integer, off by absence.
         deploy: { target: 'config', block: 'models[]', key: 'min-free-vram-mib' },
     },
     {
@@ -1069,7 +1069,7 @@ export const BASALT_PARAMETERS = [
         form: { kind: 'boolean' },
         defaultValue: true,
         group: 'Server',
-        // docs/configuration/index.md#server:72: an entry switch with the
+        // docs/configuration/index.md#server:74: an entry switch with the
         // --no-grammar pair, on by default, so the declared true is the engine's
         // own value.
         deploy: { target: 'config', block: 'models[]' },
@@ -1089,7 +1089,7 @@ export const BASALT_PARAMETERS = [
         description: 'The model name the API reports on /v1/models and that a request may name. Leave it unset and the engine uses the name stored in the pack; the plugin stamps the name it publishes for the artifact instead, and that stamp wins.',
         form: { kind: 'text', placeholder: 'the name in the pack' },
         group: 'Artifacts',
-        // docs/configuration/index.md#server:58: a model-entry string defaulting
+        // docs/configuration/index.md#server:60: a model-entry string defaulting
         // to the name in the file. Declared here for the user's control, but the
         // adapter owns the value: BasaltAdapter.configFileContent restamps the
         // entry's `alias` from basaltServedName after the surface renders, so a
@@ -1142,7 +1142,7 @@ export function basaltServedName(modelValue) {
 /**
  * basaltSmSupported answers whether a reported SM number is one the engine
  * runs: SM 120 on x86-64 Blackwell cards, SM 121 on the Arm64 integrated GPU
- * (docs/arm64.md#building:15, the deliberate accepted pair). The `gpu` spec's
+ * (docs/arm64.md:3-5, the deliberate accepted pair). The `gpu` spec's
  * hardwareConstraint and the basalt-needs-blackwell guideline both gate on
  * it; a future capability widens the pair here, in one place.
  */

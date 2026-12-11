@@ -24,7 +24,7 @@
  * Custom Arguments rows (the `customArgs` config key): that key is a
  * card-owned field with no spec, the `modelDirectory` precedent, and the
  * serve command line is their home, where words argparse does not know go to
- * the engine as typed (`serve/config.py:59-72`); the Basalt adapter appends
+ * the engine as typed (`serve/config.py:60-73`); the Basalt adapter appends
  * them to the serve argv after the `--engine-bin` pair, and a name the
  * binary does not list fails the launch.
  *
@@ -179,7 +179,7 @@ export interface BasaltModelFacts {
  * `servedName` column, and the VRAM and preset rows key to these ids. The
  * DSpark, MTP, DFlash, DFly2, and Gemma assistant drafters are all sections
  * inside the single `.basalt` file, so each model has one download artifact.
- * GLM-5.3-Flash has no published pack (models.json:13 `pack: null`), so Q5
+ * GLM-5.3-Flash has no published pack (docs/models/models.json:14 `pack: null`), so Q5
  * leaves it out: its manual conversion outputs arrive through a Custom model
  * path and the `basaltServedName` basename fallback. The row-by-row capture
  * with the pack sizes is `docs/basalt-api-gap.md` section 11.
@@ -264,7 +264,7 @@ export declare function basaltServedName(modelValue: string): string;
 /**
  * basaltSmSupported answers whether a reported SM number is one the engine
  * runs: SM 120 on x86-64 Blackwell cards, SM 121 on the Arm64 integrated GPU
- * (docs/arm64.md#building:15, the deliberate accepted pair). The `gpu` spec's
+ * (docs/arm64.md:3-5, the deliberate accepted pair). The `gpu` spec's
  * hardwareConstraint and the basalt-needs-blackwell guideline both gate on
  * it; a future capability widens the pair here, in one place.
  */

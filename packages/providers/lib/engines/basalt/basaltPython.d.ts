@@ -25,7 +25,9 @@ export declare function basaltPythonBinary(os: HardwareProfile['os']): 'python' 
 /**
  * The Python packages the Basalt serve/ server needs (requirements.txt at
  * d7c2f0c9: numpy, jinja2, markupsafe, regex, pyyaml, tqdm, pillow, pypdf,
- * psutil). The C++ basalt binary launches the Python server, which fails at
+ * psutil). The line citations in this file attest the `d7c2f0c9` tree, not
+ * the `3548683` baseline of the current clone; they were not re-read against
+ * it. The C++ basalt binary launches the Python server, which fails at
  * import when a module is missing, so the launch reads as a 120-attempt
  * health-poll timeout. The serve CLI resolves its python as
  * <src_dir>/.venv/bin/python if present, else the system python3

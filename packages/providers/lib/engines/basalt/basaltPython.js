@@ -31,7 +31,9 @@ export function basaltPythonBinary(os) {
 /**
  * The Python packages the Basalt serve/ server needs (requirements.txt at
  * d7c2f0c9: numpy, jinja2, markupsafe, regex, pyyaml, tqdm, pillow, pypdf,
- * psutil). The C++ basalt binary launches the Python server, which fails at
+ * psutil). The line citations in this file attest the `d7c2f0c9` tree, not
+ * the `3548683` baseline of the current clone; they were not re-read against
+ * it. The C++ basalt binary launches the Python server, which fails at
  * import when a module is missing, so the launch reads as a 120-attempt
  * health-poll timeout. The serve CLI resolves its python as
  * <src_dir>/.venv/bin/python if present, else the system python3
@@ -51,10 +53,10 @@ export const BASALT_PYTHON = {
     id: 'basalt-pip',
     purpose: 'installs the Basalt serve server Python requirements',
     requiresSudo: true,
-    // Upstream needs Python 3.10+ (docs/platforms.md#platforms:15); the version
-    // assert keeps an older interpreter from passing the probe and failing the
-    // launch at import. The probe reads the interpreter its install block fed:
-    // basaltPythonBinary names it per OS.
+    // Upstream needs Python 3.10+ at d7c2f0c9 (docs/platforms.md#platforms:15);
+    // the version assert keeps an older interpreter from passing the probe and
+    // failing the launch at import. The probe reads the interpreter its
+    // install block fed: basaltPythonBinary names it per OS.
     detect: async (hw) => probe(basaltPythonBinary(hw.os), ['-c', PYTHON_PROBE])(hw),
     install: {
         // PEP 668: on Arch / CachyOS, Debian 12+, and Ubuntu 23.04+ the system

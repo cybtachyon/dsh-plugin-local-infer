@@ -252,8 +252,8 @@ export class BasaltAdapter extends EngineAdapter {
         const modelFile = basaltModelFileName(modelValue);
         // The card's Custom Arguments rows ride the serve command line after the
         // CLI-only --engine-bin pair: words argparse does not know go to the
-        // engine as typed (serve/config.py:59-72) and the command line beats the
-        // file (docs/configuration/index.md#how-settings-are-given:34), the
+        // engine as typed (serve/config.py:60-73) and the command line beats the
+        // file (docs/configuration/index.md#how-settings-are-given:36), the
         // established merge of the infernix and ninfer adapters.
         const customArgs = customArgFlags(config);
         return {
