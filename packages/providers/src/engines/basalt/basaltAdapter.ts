@@ -132,7 +132,8 @@ function basaltConfigContent(config: Config, modelPath: string, modelFile: strin
     // the start (docs/models/index.md:18); the form shows one union list for
     // every model (BASALT_KV_OPTIONS), so the row omits a refusal rather
     // than shipping a start-breaking value, leaving the pack's kvDefault
-    // (no key) in charge.
+    // (no key) in charge. The block key is the file's `kv` spelling of the
+    // card's `kvDtype` spec key, the one the renderer writes deploy.key under.
     delete engine.kv
   }
   return JSON.stringify(

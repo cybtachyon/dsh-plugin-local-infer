@@ -128,9 +128,9 @@ export const BASALT_DEEPSEEK_SERVED_MODEL_ID = 'DeepSeek-V4.1-Flash'
 export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4'
 
 /**
- * The KV cache storage formats the card's `kv` field offers: the value set
- * of BASALT_KV_OPTIONS, written as a union so the facts table below can key
- * the per-model accepted sets.
+ * The KV cache storage formats the card's `kvDtype` field offers: the value
+ * set of BASALT_KV_OPTIONS, written as a union so the facts table below can
+ * key the per-model accepted sets.
  */
 export type BasaltKvFormat = 'fp16' | 'int8' | 'q4_0' | 'k8v4' | 'k8v5' | 'nvfp4' | 'fp8'
 
@@ -881,14 +881,18 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     deploy: { target: 'config', block: 'engine' },
   },
   {
-    key: 'kv',
+    key: 'kvDtype',
     label: 'KV cache format',
     description:
       'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Each model takes its own set of values and refuses the others with the list it runs. Left alone, the model runs the format it carries: DeepSeek-V4.1-Flash and ERNIE-5.5-Flash carry fp8, the rest fp16.',
     form: { kind: 'enum', options: [...BASALT_KV_OPTIONS] },
     group: 'Memory',
-    // kv stays in the top-level engine block, unlike the upstream v1-to-v2
-    // migration's default. No defaultValue: each pack names its own format
+    // The plugin-side key is the estimator's name: estimateVram reads
+    // config.kvDtype (packages/core/src/estimator.ts:287), and deploy.key
+    // below keeps the file's upstream spelling, so the written config and the
+    // cited row still read `kv`. The format stays in the top-level engine
+    // block, unlike the upstream v1-to-v2 migration's default. No defaultValue:
+    // each pack names its own format
     // (docs/configuration/index.md#context-and-kv-cache:120, the `--kv` row
     // of docs/models/index.md:18), and a pinned fp16 charged the two packs
     // that carry fp8 extra memory on every launch (DeepSeek-V4.1-Flash pays
@@ -899,7 +903,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     // untouched field staying key-less is the one spelling that follows each
     // pack's rule. An explicit choice the facts row refuses is dropped before
     // the file is written (basaltAdapter.ts basaltConfigContent).
-    deploy: { target: 'config', block: 'engine' },
+    deploy: { target: 'config', block: 'engine', key: 'kv' },
   },
   {
     key: 'kvResident',

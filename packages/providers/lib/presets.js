@@ -131,14 +131,15 @@ const BASALT_PRESET_SOURCE = 'Basalt built-in (Blackwell long-context starting c
  */
 const BASALT_PRESET_MAX_CONTEXT = 32768;
 /**
- * basaltPresetKv picks the preset's KV format for one facts row: int8 where
- * the model accepts it, else the other narrow format fp8 (per-model accepted
- * sets, docs/models/index.md:18). Pinning the narrow format matters for
- * DeepSeek-V4.1-Flash and ERNIE-5.5-Flash: their packs default to fp8 and
- * the surface renders the shared engine-block kv key with its fp16 default
- * for these models too.
+ * basaltPresetKvDtype picks the preset's KV format for one facts row: int8
+ * where the model accepts it, else the other narrow format fp8 (per-model
+ * accepted sets, docs/models/index.md:18). Pinning the narrow format matters
+ * for DeepSeek-V4.1-Flash and ERNIE-5.5-Flash: their packs default to fp8,
+ * and the spec declares no default, so this row is the only thing naming a
+ * format for an untouched card. It is keyed to the spec key `kvDtype`, the
+ * name the VRAM estimator prices the format under.
  */
-function basaltPresetKv(facts) {
+function basaltPresetKvDtype(facts) {
     return facts.kvFormats.includes('int8') ? 'int8' : 'fp8';
 }
 /**
@@ -150,10 +151,10 @@ function basaltPresetKv(facts) {
  * BASALT_MODEL_FACTS table carries, projected in table order, so a new
  * facts row carries its preset without a second edit here. Each row sets
  * the shared starting context (inside every model's ceiling) and one KV
- * format narrower than the form's fp16 default, picked from the model's
- * accepted set by basaltPresetKv. The rotated and experimental formats
- * (q4_0, k8v4, k8v5, nvfp4) stay user choices, not starting configs. The
- * engine's own spec defaults (the drafter window, the expert cache, the
+ * format narrower than the widest one the form offers, picked from the
+ * model's accepted set by basaltPresetKvDtype. The rotated and experimental
+ * formats (q4_0, k8v4, k8v5, nvfp4) stay user choices, not starting configs.
+ * The engine's own spec defaults (the drafter window, the expert cache, the
  * resident experts) stay at their surface defaults.
  */
 const BASALT_PRESETS = Object.entries(BASALT_MODEL_FACTS).map(([modelId, facts]) => ({
@@ -161,7 +162,7 @@ const BASALT_PRESETS = Object.entries(BASALT_MODEL_FACTS).map(([modelId, facts])
     modelId,
     hardwareClass: WILDCARD_HARDWARE_CLASS,
     values: {
-        kv: basaltPresetKv(facts),
+        kvDtype: basaltPresetKvDtype(facts),
         maxContext: BASALT_PRESET_MAX_CONTEXT,
     },
     source: BASALT_PRESET_SOURCE,

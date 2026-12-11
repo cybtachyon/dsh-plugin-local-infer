@@ -112,9 +112,9 @@ export declare const BASALT_DEEPSEEK_SERVED_MODEL_ID = "DeepSeek-V4.1-Flash";
  */
 export declare const BASALT_SERVED_MODEL_ID = "Qwen3.8-Flash-Next NVIDIA-NVFP4";
 /**
- * The KV cache storage formats the card's `kv` field offers: the value set
- * of BASALT_KV_OPTIONS, written as a union so the facts table below can key
- * the per-model accepted sets.
+ * The KV cache storage formats the card's `kvDtype` field offers: the value
+ * set of BASALT_KV_OPTIONS, written as a union so the facts table below can
+ * key the per-model accepted sets.
  */
 export type BasaltKvFormat = 'fp16' | 'int8' | 'q4_0' | 'k8v4' | 'k8v5' | 'nvfp4' | 'fp8';
 /** The input types a `.basalt` pack can read, from the models.json `input` lists. */
