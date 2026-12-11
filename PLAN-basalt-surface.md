@@ -88,7 +88,7 @@ effects are semantic:
 ### Phase 2: Remove the `parallel` parameter
 
 - [x] [TASK-004-drop-parallel-spec](docs/PLAN-basalt-surface-TASK-004-drop-parallel-spec.md)
-- [ ] [TASK-005-drop-slot-facts-and-gate](docs/PLAN-basalt-surface-TASK-005-drop-slot-facts-and-gate.md)
+- [x] [TASK-005-drop-slot-facts-and-gate](docs/PLAN-basalt-surface-TASK-005-drop-slot-facts-and-gate.md)
 - [ ] [TASK-006-concurrency-specs](docs/PLAN-basalt-surface-TASK-006-concurrency-specs.md)
 - [ ] [TASK-007-stray-parallel-prose](docs/PLAN-basalt-surface-TASK-007-stray-parallel-prose.md)
 
@@ -134,6 +134,19 @@ effects are semantic:
 - TASK-004 to TASK-010 block TASK-011, whose counts must describe the finished
   surface.
 - TASK-011 blocks TASK-012; TASK-012 blocks TASK-013; TASK-013 blocks TASK-014.
+
+- TASK-005 deleted the facts column, the adapter's slot gate, and five facts-row
+  comments that asserted a slot family upstream no longer names, keeping the two
+  claims the model guides still support. It left a citation-drift ledger that the
+  task owning each line must clear, because each cited line now carries a different
+  row: the DeepSeek facts row cites `docs/configuration/index.md:97` for the 920
+  bytes-per-position figure, and line 97 is now the server `script` row while the
+  figure lives at `:120` beside `docs/models/deepseek41.md:78`; the Inkling 2 Mini
+  row cites `docs/changelog/index.md:9`, which is the 0.7.1 row, for a rule that
+  belongs to `docs/changelog/0.7.0.md` Upgrading. Both are TASK-008 territory. The
+  `maxRunning` and `kvPool` specs still cite the Slots rows at `#slots:154` and
+  `#slots:156`, which sit at `:182` and `:183`, and `maxRunning` still claims a
+  per-model ceiling of "DeepSeek 8". Both are TASK-006 territory.
 
 ## Findings and rulings
 
