@@ -40,11 +40,11 @@
  *
  * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
  * ten loadable models' context ceilings, accepted kv sets and defaults,
- * input types, drafter-window defaults, slot-family refusals, build ids,
- * pack repos, published artifact files, and served names, keyed by the
- * registry model id. The default model list (model-defaults.ts) and the
- * served-name stamp below read the table, so pack identity lives once; the
- * VRAM and preset rows (vram.ts, presets.ts) are keyed to its model ids.
+ * input types, drafter-window defaults, build ids, pack repos, published
+ * artifact files, and served names, keyed by the registry model id. The
+ * default model list (model-defaults.ts) and the served-name stamp below
+ * read the table, so pack identity lives once; the VRAM and preset rows
+ * (vram.ts, presets.ts) are keyed to its model ids.
  *
  * The data is the surface; the adapter composes it into a `LaunchPlan`.
  * Adding a setting here is a data edit, never an adapter rewire.
@@ -153,13 +153,6 @@ export interface BasaltModelFacts {
      * docs/models/index.md:13.
      */
     readonly specDefault: BasaltSpecDefault;
-    /**
-     * True when the engine refuses the `parallel` flag for this model: the
-     * KV-pool family (slots come from the pool, `max-running` caps them) and
-     * the one-sequence models take no slot flag
-     * (docs/configuration/index.md#slots:155-156).
-     */
-    readonly parallelRefused: boolean;
     /**
      * The architecture build id the BASALT_MODELS build-target flag names,
      * docs/models/index.md:9.

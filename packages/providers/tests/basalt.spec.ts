@@ -1114,30 +1114,6 @@ describe('BasaltAdapter.renderLaunch', () => {
     ).toBeUndefined()
   })
 
-  it('drops parallel from the entry for a model whose facts row refuses it', () => {
-    // TASK-003 issue 1: the KV-pool packs take their slots from the pool and
-    // refuse the fixed-slot flag (docs/configuration/index.md#slots:155);
-    // the facts row suppresses the declared default and the typed value.
-    const { host } = basaltStubHost()
-    const adapter = new BasaltAdapter(host)
-    // Qwen3.8-Flash-Next runs fixed slots: the default and the typed value
-    // both render into the entry.
-    expect(sealedEnvelope(adapter, { model: BASALT_DEFAULT_MODEL_ID }).entry.parallel).toBe(1)
-    expect(
-      sealedEnvelope(adapter, { model: BASALT_DEFAULT_MODEL_ID, parallel: 2 }).entry.parallel,
-    ).toBe(2)
-    // Qwen3.8-27B is KV-pool (parallelRefused): the typed value and the
-    // declared default both stay out, by registry key and by artifact file.
-    expect(sealedEnvelope(adapter, { model: 'qwen38-27b', parallel: 2 }).entry.parallel).toBeUndefined()
-    expect(sealedEnvelope(adapter, { model: 'qwen38-27b' }).entry.parallel).toBeUndefined()
-    const qwen38File = BASALT_MODEL_FACTS['qwen38-27b'].file
-    expect(
-      sealedEnvelope(adapter, { model: qwen38File, parallel: 2 }).entry.parallel,
-    ).toBeUndefined()
-    // A custom .basalt path gates nothing: the value renders.
-    expect(sealedEnvelope(adapter, { model: 'models/m.basalt', parallel: 2 }).entry.parallel).toBe(2)
-  })
-
   it('omits a kv format the model does not accept instead of shipping a refusal', () => {
     // A model runs its own kv set and refuses a value outside it with the
     // start (docs/models/index.md:18); the form shows one union list for

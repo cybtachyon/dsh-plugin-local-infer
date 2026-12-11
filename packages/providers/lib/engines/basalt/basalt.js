@@ -40,11 +40,11 @@
  *
  * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
  * ten loadable models' context ceilings, accepted kv sets and defaults,
- * input types, drafter-window defaults, slot-family refusals, build ids,
- * pack repos, published artifact files, and served names, keyed by the
- * registry model id. The default model list (model-defaults.ts) and the
- * served-name stamp below read the table, so pack identity lives once; the
- * VRAM and preset rows (vram.ts, presets.ts) are keyed to its model ids.
+ * input types, drafter-window defaults, build ids, pack repos, published
+ * artifact files, and served names, keyed by the registry model id. The
+ * default model list (model-defaults.ts) and the served-name stamp below
+ * read the table, so pack identity lives once; the VRAM and preset rows
+ * (vram.ts, presets.ts) are keyed to its model ids.
  *
  * The data is the surface; the adapter composes it into a `LaunchPlan`.
  * Adding a setting here is a data edit, never an adapter rewire.
@@ -128,11 +128,7 @@ export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
 export const BASALT_MODEL_FACTS = {
     // Qwen3.8-Flash-Next: the default pack a bare config names
     // (docs/models/index.md:10). Video rides the image input
-    // (docs/models/index.md:17). The slot model is contested:
-    // docs/running.md#concurrent-requests:12 and docs/models/qwen38-flash-
-    // next.md:66 describe KV-pool slots capped with `--max-running`, while
-    // docs/configuration/index.md#slots:155 lists it among the fixed-slot
-    // models with a `parallel` ceiling of 8; the table reads it fixed.
+    // (docs/models/index.md:17).
     [BASALT_DEFAULT_MODEL_ID]: {
         label: 'Basalt Qwen3.8-Flash-Next (NVFP4 DQ6_K)',
         contextCeiling: 262144,
@@ -140,15 +136,13 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image', 'video'],
         specDefault: 8, // MTP drafter in the pack
-        parallelRefused: false,
         buildId: 'qwen4exp',
         repo: BASALT_MODEL_REPO,
         file: BASALT_MODEL_FILE,
         servedName: BASALT_SERVED_MODEL_ID,
     },
     // DeepSeek-V4.1-Flash: the pack the v0.3.0 release notes name, fp8 KV by
-    // default (920 B per position, docs/configuration/index.md:97). KV-pool
-    // slots, most 8 (docs/running.md#concurrent-requests:13).
+    // default (920 B per position, docs/configuration/index.md:97).
     [BASALT_DEEPSEEK_MODEL_ID]: {
         label: 'Basalt DeepSeek-V4.1-Flash (UD-IQ1_M)',
         contextCeiling: 1048576,
@@ -156,7 +150,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp8',
         inputs: ['text', 'image'],
         specDefault: 6, // DSpark drafter inside the pack (docs/model-file/deepseek.md:9-15)
-        parallelRefused: true,
         buildId: 'deepseek41',
         repo: BASALT_DEEPSEEK_MODEL_REPO,
         file: BASALT_DEEPSEEK_MODEL_FILE,
@@ -174,7 +167,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image', 'video'],
         specDefault: 16,
-        parallelRefused: true,
         buildId: 'qwen35',
         repo: 'jesdga/Qwen3.8-27B-Basalt',
         file: 'Qwen3.8-27B-QUASAR-NVFP4.basalt',
@@ -190,15 +182,13 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image', 'video'],
         specDefault: 8, // MTP drafter in the pack
-        parallelRefused: true,
         buildId: 'qwen35moe',
         repo: 'jesdga/Qwen3.6-35B-A3B-Basalt',
         file: 'Qwen3.6-35B-A3B-NVFP4.basalt',
         servedName: 'Qwen3.6 35B A3B',
     },
     // Hy4-flash: the NVFP4 pack built from Tencent's BF16 checkpoint
-    // (docs/models/index.md:10). Fixed slots: `parallel` runs to 8
-    // (docs/configuration/index.md#slots:155).
+    // (docs/models/index.md:10).
     'hy4-flash': {
         label: 'Basalt Hy4-flash (NVFP4)',
         contextCeiling: 1048576,
@@ -206,7 +196,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image'],
         specDefault: 6, // DFly2 block drafter in the pack
-        parallelRefused: false,
         buildId: 'hy4flash',
         repo: 'jesdga/Hy4-flash-Basalt',
         file: 'Hy4-flash-NVFP4.basalt',
@@ -226,7 +215,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image'],
         specDefault: 8, // DSpark drafter in the pack (BF16, 0.6 GB)
-        parallelRefused: true,
         buildId: 'inkling2',
         repo: 'jesdga/Inkling-2-Mini-Basalt',
         file: 'Inkling-2-Mini-NVFP4-MX8.basalt',
@@ -234,8 +222,7 @@ export const BASALT_MODEL_FACTS = {
     },
     // ERNIE-5.5-Flash: the text-only preview (docs/models/ernie55.md:7), the
     // one pack published with its DSpark drafter attached
-    // (docs/models/ernie55.md:11-16). Sequential: one slot per pass, takes no
-    // slot flag (docs/models/index.md:22).
+    // (docs/models/ernie55.md:11-16).
     'ernie-55-flash': {
         label: 'Basalt ERNIE-5.5-Flash (MXFP4)',
         contextCeiling: 1048576,
@@ -243,7 +230,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp8',
         inputs: ['text'],
         specDefault: 8, // DSpark, 3-stage, up to 7 tokens a window (docs/model-file/ernie55.md:26)
-        parallelRefused: true,
         buildId: 'ernie55',
         repo: 'florian862-art/ERNIE-5.5-Flash-Preview-Basalt',
         file: 'ERNIE-5.5-Flash-Preview-MXFP4.basalt',
@@ -251,10 +237,8 @@ export const BASALT_MODEL_FACTS = {
     },
     // The three Gemma 4 packs share one repo, the `gemma4` build id, and the
     // assistant drafter, whose `--spec` default is its own draft count plus
-    // the anchor (docs/models/gemma4.md:49). All three are KV-pool with
-    // `parallel` refused; the 26B A4B caps `--max-running` at 16 for its
-    // size (docs/models/gemma4.md:88). Built from Google's BF16 checkpoints
-    // (docs/models/index.md:10).
+    // the anchor (docs/models/gemma4.md:49). Built from Google's BF16
+    // checkpoints (docs/models/index.md:10).
     'gemma-4-26b-a4b': {
         label: 'Basalt Gemma-4-26B-A4B (NVFP4 F8)',
         contextCeiling: 262144,
@@ -262,7 +246,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image'],
         specDefault: 'drafts-plus-anchor',
-        parallelRefused: true,
         buildId: 'gemma4',
         repo: 'jesdga/Gemma-4-Basalt',
         file: 'Gemma-4-26B-A4B-it-NVFP4-F8.basalt',
@@ -275,7 +258,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text', 'image'],
         specDefault: 'drafts-plus-anchor',
-        parallelRefused: true,
         buildId: 'gemma4',
         repo: 'jesdga/Gemma-4-Basalt',
         file: 'Gemma-4-31B-it-NVFP4-F8.basalt',
@@ -289,7 +271,6 @@ export const BASALT_MODEL_FACTS = {
         kvDefault: 'fp16',
         inputs: ['text'],
         specDefault: 'drafts-plus-anchor',
-        parallelRefused: true,
         buildId: 'gemma4',
         repo: 'jesdga/Gemma-4-Basalt',
         file: 'Gemma-4-12B-it-F8.basalt',
