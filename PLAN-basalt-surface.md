@@ -94,7 +94,7 @@ effects are semantic:
 
 ### Phase 3: Surface and model recapture
 
-- [ ] [TASK-008-model-facts-recapture](docs/PLAN-basalt-surface-TASK-008-model-facts-recapture.md)
+- [x] [TASK-008-model-facts-recapture](docs/PLAN-basalt-surface-TASK-008-model-facts-recapture.md)
 - [ ] [TASK-009-model-surface-rows](docs/PLAN-basalt-surface-TASK-009-model-surface-rows.md)
 - [ ] [TASK-010-option-lists-refresh](docs/PLAN-basalt-surface-TASK-010-option-lists-refresh.md)
 - [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
