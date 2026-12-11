@@ -190,7 +190,7 @@ export declare const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltMo
  * dropdown lists them. The union is the choice list because the surface is
  * one list for every model; each `note` names the models that take the
  * value and the bytes it costs, from the per-model sets and per-cell
- * figures of `docs/configuration/index.md#context-and-kv-cache:97` and
+ * figures of `docs/configuration/index.md#context-and-kv-cache:120` and
  * `docs/models/index.md:18`. A model refuses another model's value and stops
  * the start naming the values it runs, which is the enforcement the surface
  * cannot do: the form shows one list for every model, and the per-model
@@ -198,13 +198,13 @@ export declare const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltMo
  */
 export declare const BASALT_KV_OPTIONS: readonly EnumOption[];
 /**
- * The image-input modes, from `docs/configuration/index.md#vision:185` and
+ * The image-input modes, from `docs/configuration/index.md#vision:218` and
  * the per-model restriction of `docs/models/index.md:16`, which the notes
  * carry: only Qwen3.8-Flash-Next takes `cpu` or a GPU number, the other
- * vision models read `dynamic` only, ERNIE-5.5-Flash has no vision, and
- * GLM-5.3-Flash is not ported. A combo control offers the named modes and
- * accepts a free-text GPU number; the key refuses a boolean, so the value is
- * always one of these words or a card number.
+ * vision models read `dynamic` only, ERNIE-5.5-Flash and the Gemma 4 12B pack
+ * read text only, and GLM-5.3-Flash is not ported. A combo control offers the
+ * named modes and accepts a free-text GPU number; the key refuses a boolean,
+ * so the value is always one of these words or a card number.
  */
 export declare const BASALT_VISION_OPTIONS: readonly ComboOption[];
 /**

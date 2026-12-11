@@ -405,7 +405,7 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
  * dropdown lists them. The union is the choice list because the surface is
  * one list for every model; each `note` names the models that take the
  * value and the bytes it costs, from the per-model sets and per-cell
- * figures of `docs/configuration/index.md#context-and-kv-cache:97` and
+ * figures of `docs/configuration/index.md#context-and-kv-cache:120` and
  * `docs/models/index.md:18`. A model refuses another model's value and stops
  * the start naming the values it runs, which is the enforcement the surface
  * cannot do: the form shows one list for every model, and the per-model
@@ -415,55 +415,55 @@ export const BASALT_KV_OPTIONS: readonly EnumOption[] = [
   {
     value: 'fp16',
     label: 'fp16',
-    note: 'the widest KV pool; the default on every model but DeepSeek-V4.1-Flash and ERNIE-5.5-Flash, which default to fp8',
+    note: 'the widest KV pool, and the default on every model but DeepSeek-V4.1-Flash and ERNIE-5.5-Flash, which default to fp8; DeepSeek pays 3,200 B per position against fp8 at 920, ERNIE-5.5-Flash about 8.7 KB against about 4.5 KB',
   },
   {
     value: 'int8',
     label: 'int8',
-    note: 'about half of fp16 per position; Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B (recommended there), Qwen3.6-35B-A3B, Inkling 2 Mini',
+    note: 'about half of fp16 per position: Qwen3.8-Flash-Next, Qwen4-35B-A3B (the recommended value there), Qwen3.8-27B at 33 KiB, Qwen3.6-35B-A3B and Inkling-2-Mini at 18 KiB per position',
   },
   {
     value: 'q4_0',
     label: 'q4_0',
-    note: '4-bit after a Hadamard rotation, half of int8 again; Qwen3.8-Flash-Next, accepted and not measured on Qwen4-35B-A3B',
+    note: '4-bit after a Hadamard rotation, about half of int8 again: Qwen3.8-Flash-Next, and accepted and not measured on Qwen4-35B-A3B; no other model takes it',
   },
   {
     value: 'k8v4',
     label: 'k8v4',
-    note: 'K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1056; Qwen3.8-Flash-Next, accepted and not measured on Qwen4-35B-A3B',
+    note: 'K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1,056: Qwen3.8-Flash-Next, and accepted and not measured on Qwen4-35B-A3B; it is the one format that does not run with resident KV cells',
   },
   {
     value: 'k8v5',
     label: 'k8v5',
-    note: 'K as Q8_0, V as Q5_1, experimental and one card only: Flash-Next 928 B per cell, Qwen3.8-27B 29 KiB and Qwen3.6-35B-A3B 9.1 KiB per position; Qwen4-35B-A3B accepts it unmeasured',
+    note: 'K as Q8_0 and V as Q5_1 over a rotation of both sides, experimental, and every cell stays on one card: Flash-Next 928 B per cell (45.3% of fp16), Qwen3.8-27B 29 KiB against int8 at 33 KiB and Qwen3.6-35B-A3B 9.1 KiB against 10.3 KiB per position; accepted and not measured on Qwen4-35B-A3B; on Qwen3.8-27B it refuses resident KV cells',
   },
   {
     value: 'nvfp4',
     label: 'nvfp4',
-    note: 'E2M1 codes with an E4M3 scale per 16 channels: Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Inkling 2 Mini (its sliding-window rings stay fp8)',
+    note: 'E2M1 codes with an E4M3 scale per 16 values after a rotation, about half of int8: Qwen3.8-Flash-Next, Qwen4-35B-A3B (a measured value there) and Qwen3.6-35B-A3B; Qwen3.8-27B pays about a quarter of fp16 for it, on one card and without resident KV cells; Inkling-2-Mini 10 KiB per position with its fixed sliding-window rings left fp8',
   },
   {
     value: 'fp8',
     label: 'fp8',
-    note: 'the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (~4.5 KB); also Hy4-flash, Inkling 2 Mini, Gemma 4',
+    note: 'the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (about 4.5 KB against about 8.7 KB in fp16); also Hy4-flash, Inkling-2-Mini, which halves its full-attention caches, and the Gemma 4 packs',
   },
 ] as const
 
 /**
- * The image-input modes, from `docs/configuration/index.md#vision:185` and
+ * The image-input modes, from `docs/configuration/index.md#vision:218` and
  * the per-model restriction of `docs/models/index.md:16`, which the notes
  * carry: only Qwen3.8-Flash-Next takes `cpu` or a GPU number, the other
- * vision models read `dynamic` only, ERNIE-5.5-Flash has no vision, and
- * GLM-5.3-Flash is not ported. A combo control offers the named modes and
- * accepts a free-text GPU number; the key refuses a boolean, so the value is
- * always one of these words or a card number.
+ * vision models read `dynamic` only, ERNIE-5.5-Flash and the Gemma 4 12B pack
+ * read text only, and GLM-5.3-Flash is not ported. A combo control offers the
+ * named modes and accepts a free-text GPU number; the key refuses a boolean,
+ * so the value is always one of these words or a card number.
  */
 export const BASALT_VISION_OPTIONS: readonly ComboOption[] = [
   { value: 'off', label: 'off', note: 'no image input; the default', source: 'engine' },
   {
     value: 'dynamic',
     label: 'dynamic',
-    note: 'inside the engine, borrowing expert-cache slots while it reads; the only mode DeepSeek, Hy4-flash, Inkling 2 Mini and Gemma 4 take',
+    note: 'inside the engine, borrowing expert-cache slots while it reads; the only mode DeepSeek-V4.1-Flash, Qwen3.8-27B, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Hy4-flash, Inkling-2-Mini and the Gemma 4 26B A4B and 31B packs take',
     source: 'engine',
   },
   {
@@ -490,21 +490,35 @@ export const BASALT_EXPERT_CACHE_OPTIONS: readonly ComboOption[] = [
 ] as const
 
 /**
- * The multi-GPU modes of `docs/configuration/gpus.md#modes`, with each
- * model's card counts in the notes. `tensor` is a reserved name no model
- * runs yet, listed because the engine accepts the word and names the modes a
- * model runs when it refuses one.
+ * The multi-GPU modes of the `gpu-mode` row `docs/configuration/index.md:111`
+ * and the modes table `docs/configuration/gpus.md:41-49`, with each model's
+ * card counts in the notes. `pool` is the server's mode
+ * (`docs/configuration/gpus.md:54-59`) and the plugin always launches
+ * `basalt serve`, so the list carries it. `tensor` is a reserved name no
+ * model runs yet, listed because the engine accepts the word and names the
+ * modes a model runs when it refuses one. `docs/models/index.md:19-20`
+ * disagrees with the modes table and the model guides about `split` for
+ * DeepSeek-V4.1-Flash, Hy4-flash and ERNIE-5.5-Flash; the notes follow the
+ * table and the guides (`docs/models/deepseek41.md:85`,
+ * `docs/models/hy4-flash.md:95`, `docs/models/ernie55.md:81`). GLM-5.3-Flash
+ * runs peer on two cards (`docs/configuration/gpus.md:49`) and is named in
+ * no note here because it has no pack row.
  */
 const GPU_MODE_OPTIONS: readonly EnumOption[] = [
   {
     value: 'peer',
     label: 'peer',
-    note: 'the main card runs every layer and the rest help: Flash-Next 4, DeepSeek 5, Hy4-flash and ERNIE 4, Qwen3.8-27B and Inkling 2 Mini 2; refused for Qwen3.6-35B-A3B and Gemma 4',
+    note: 'the main card runs every layer and the rest help: Flash-Next and Qwen4-35B-A3B up to 4 (not measured on Qwen4-35B-A3B), DeepSeek-V4.1-Flash 5, Hy4-flash and ERNIE-5.5-Flash 4, Qwen3.8-27B and Inkling-2-Mini 2; refused for Qwen3.6-35B-A3B and Gemma 4',
   },
   {
     value: 'split',
     label: 'split',
-    note: 'the layers divide between the cards in order: Flash-Next and Qwen3.8-27B up to 8, DeepSeek, Hy4-flash, Inkling 2 Mini and ERNIE 2; refused for GLM-5.3-Flash',
+    note: 'the layers divide between the cards in order: Flash-Next, Qwen3.8-27B and Qwen4-35B-A3B (not measured there) up to 8, DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash 2; refused for Qwen3.6-35B-A3B and Gemma 4',
+  },
+  {
+    value: 'pool',
+    label: 'pool',
+    note: 'the server runs one single-GPU engine per named card, each with its own model and KV cache; the max running cap applies per replica, and pool has no GPU shares',
   },
   { value: 'tensor', label: 'tensor', note: 'the name is reserved; no model runs it' },
 ] as const
@@ -524,17 +538,22 @@ const ROPE_SCALING_OPTIONS: readonly EnumOption[] = [
 ] as const
 
 /**
- * The thinking levels of `docs/configuration/index.md#server:77`. The union
+ * The thinking levels of `docs/configuration/index.md:86`. The union
  * is the choice list; `docs/models/index.md:15` gives the per-model sets in
- * the notes, and a model refuses a level it does not read.
+ * the notes, and a model refuses a level it does not read. Inkling 2 Mini's
+ * chat template has one more level, `minimal` (0.1 on its own scale,
+ * `docs/models/inkling2.md:250`), and Inkling also reads a 1-to-100 number:
+ * both reach the template through a request's own reasoning field, never
+ * through this setting, whose argument list names the six words here
+ * (`serve/config.py:746`). So `minimal` stays out of the list.
  */
 const REASONING_EFFORT_OPTIONS: readonly EnumOption[] = [
   { value: 'none', label: 'none', note: 'no thinking; Gemma 4 reads only this level or thinking on' },
   { value: 'low', label: 'low', note: 'DeepSeek gives it 50 of 100; Hy4-flash renders it as high' },
   { value: 'medium', label: 'medium', note: 'DeepSeek 75; Hy4-flash renders it as high' },
-  { value: 'high', label: 'high', note: 'the level every model reads; DeepSeek and ERNIE take it for max' },
-  { value: 'xhigh', label: 'xhigh', note: 'Inkling 2 Mini only; other models refuse it' },
-  { value: 'max', label: 'max', note: 'DeepSeek 100; Inkling 2 Mini also takes a 1 to 100 number, which this form spells in Custom Arguments' },
+  { value: 'high', label: 'high', note: 'the level every model reads; Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and ERNIE-5.5-Flash take it for max, DeepSeek-V4.1-Flash for 75 of 100' },
+  { value: 'xhigh', label: 'xhigh', note: 'Inkling 2 Mini only; every other model refuses it' },
+  { value: 'max', label: 'max', note: 'DeepSeek 100; Qwen4-35B-A3B reads max as its xhigh template level; Inkling 2 Mini also reads a 1-to-100 number and a minimal level, both from a request\'s own reasoning field and not from this setting' },
 ] as const
 
 /**
@@ -637,12 +656,14 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'gpuMode',
     label: 'GPU mode',
     description:
-      'What the cards do together, needed when GPU names two or more cards and an error with one. peer keeps every layer on the main card while the others help; split divides the layers between the cards in order; tensor is a reserved name no model runs yet. A mode the model cannot run is refused with the modes it does run.',
+      'What the cards do together, needed when GPU names two or more cards and an error with one. peer keeps every layer on the main card while the others help; split divides the layers between the cards in order; pool runs one single-GPU engine per named card, the server\'s mode; tensor is a reserved name no model runs yet. A mode the model cannot run is refused with the modes it does run.',
     form: { kind: 'enum', options: [...GPU_MODE_OPTIONS] },
     group: 'Engine',
-    // docs/configuration/index.md#model-and-gpus:88: no default, so an
-    // untouched field stays out of the entry and a one-card run never sends
-    // a mode the engine would refuse.
+    // docs/configuration/index.md#model-and-gpus:111 and
+    // gpus.md#request-pooling:56: the server takes pool, and this engine
+    // always starts `basalt serve`. No default, so an untouched field stays
+    // out of the entry and a one-card run never sends a mode the engine would
+    // refuse.
     deploy: { target: 'config', block: 'models[]', key: 'gpu-mode' },
   },
   {
@@ -690,25 +711,29 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'prefill',
     label: 'Prefill chunk',
     description:
-      'The prompt is read in batched chunks of this many tokens. auto takes the largest chunk the expert cache can lend; a number pins the chunk size.',
-    form: { kind: 'text', placeholder: 'auto' },
+      'The prompt is read in batched chunks of this many tokens, on Qwen3.8-Flash-Next only. auto takes the largest chunk the expert cache can lend up to the pack\'s own ceiling; auto:8192, auto:16384 or auto:32768 caps what auto may pick; a plain number pins the chunk size.',
+    form: { kind: 'text', placeholder: 'auto or auto:N' },
     defaultValue: 'auto',
     group: 'Engine',
+    // docs/configuration/index.md#prompt-processing:156: `auto`, `auto:N`
+    // (N of 8192, 16384 or 32768, the ceiling auto may pick; the CLI help at
+    // src/program/cli/help.cpp:180-185), or a token count. Flash-Next only.
     deploy: { target: 'config', block: 'engine' },
   },
   {
     key: 'spec',
     label: 'Speculation',
     description:
-      'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B, the Gemma 4 packs use their assistant drafter\'s own draft count plus the anchor, and GLM-5.3-Flash is off until asked.',
+      'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B, the Gemma 4 packs use their assistant drafter\'s own draft count plus the anchor, and GLM-5.3-Flash is off until asked. Qwen4-35B-A3B\'s pack holds both a DFlash 2 block drafter and an MTP drafter: the drafter key picks which one drafts, dflash2 on one card or beside a peer and mtp with a layer split, and it reaches the engine through Custom Arguments.',
     form: { kind: 'number', min: 0, max: 16, step: 1, unit: 'tokens' },
     group: 'Engine',
-    // No defaultValue on purpose (docs/configuration/index.md#drafting:141,
-    // per-model defaults docs/models/index.md:13). A spec with no default and
-    // no config value is omitted by the renderer (core spec-render.ts
-    // specConfigValue), so leaving the field alone lets the engine's own
-    // per-model default rule. The pinned 8 this replaces already overrode
-    // DeepSeek's documented 6 and would pin 8 over 16, 6, and 0.
+    // No defaultValue on purpose (docs/configuration/index.md#drafting:167,
+    // the drafter key at :168, per-model defaults docs/models/index.md:13). A
+    // spec with no default and no config value is omitted by the renderer
+    // (core spec-render.ts specConfigValue), so leaving the field alone lets
+    // the engine's own per-model default rule. The pinned 8 this replaces
+    // already overrode DeepSeek's documented 6 and would pin 8 over 16, 6,
+    // and 0.
     deploy: { target: 'config', block: 'engine' },
   },
 
@@ -718,7 +743,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'video',
     label: 'Video input',
     description:
-      'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next, Qwen3.8-27B, and Qwen3.6-35B-A3B; the others refuse a video part). Off keeps the budget out of the model entry.',
+      'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B and Qwen3.6-35B-A3B; the others refuse a video part). Off keeps the budget out of the model entry.',
     form: { kind: 'boolean' },
     defaultValue: false,
     group: 'Vision',
@@ -870,20 +895,21 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'kvResident',
     label: 'Resident KV cells',
     description:
-      'Keeps this many cells of the KV cache in VRAM and the rest in page-locked RAM; 0 keeps none. Qwen3.8-Flash-Next and Qwen3.8-27B only, and it does not combine with the rotated formats (q4_0, k8v4, k8v5). Qwen3.8-Flash-Next takes at least 20,480 cells; on Qwen3.8-27B each resident position costs a little more of every decode step, and the output is unchanged.',
+      'Keeps this many cells of the KV cache in VRAM and the rest in page-locked RAM; 0 keeps none. Qwen3.8-Flash-Next, Qwen4-35B-A3B and Qwen3.8-27B only, and Qwen3.8-Flash-Next and Qwen4-35B-A3B take at least 20,480 cells. The two stream each slot\'s own cache this way, their int8, k8v5, q4_0 and nvfp4 slots share batch windows, and the output is bitwise the resident cache\'s. On Qwen3.8-27B each attention layer keeps its first cells on the card and every decoded token reads the rest over the bus, so decode slows as the figure grows, and the output is unchanged. k8v4 never runs with resident cells, and on Qwen3.8-27B the nvfp4 and k8v5 formats refuse them.',
     form: { kind: 'number', min: 0, step: 1, unit: 'cells' },
     defaultValue: 0,
     group: 'Memory',
-    // docs/configuration/index.md#context-and-kv-cache:98: an engine flag,
-    // cells or 0, default 0. An engine flag, so a model that lacks it simply
-    // leaves it out, and 0 is the upstream default for the two that read it.
+    // docs/configuration/index.md#context-and-kv-cache:121: an engine flag,
+    // cells (min 20,480 on Flash-Next and Qwen4-35B-A3B) or 0, default 0. An
+    // engine flag, so a model that lacks it simply leaves it out, and 0 is the
+    // upstream default for the three that read it.
     deploy: { target: 'config', block: 'engine', key: 'kv-resident' },
   },
   {
     key: 'maxContext',
     label: 'Max context',
     description:
-      'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache. Every slot reaches the full length. The KV pool always holds one conversation at it and the other slots come from that pool beside it, so a card that cannot hold them all runs fewer slots, never a shorter context. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
+      'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache. Every slot reaches the full length. The KV pool always holds one conversation at it and the other slots come from that pool beside it, so a card that cannot hold them all runs fewer slots, never a shorter context. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
     form: { kind: 'number', min: 256, max: 1048576, step: 256, unit: 'tokens' },
     defaultValue: 8192,
     group: 'Memory',
@@ -1047,10 +1073,11 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'reasoningEffort',
     label: 'Reasoning effort',
     description:
-      'The thinking level for requests that name no effort, thinking switch, or budget. Leave it unset to follow the default the chat template carries. The levels a model reads differ: Inkling 2 Mini adds minimal and xhigh and takes a 1-to-100 number, DeepSeek folds medium and high into 75 of 100, Hy4-flash renders every middle level as high, Gemma 4 reads only on or off, and GLM-5.3-Flash is unmeasured.',
+      'The thinking level for requests that name no effort, thinking switch, or budget. Leave it unset to follow the default the chat template carries. The levels a model reads differ: Inkling 2 Mini adds xhigh and reads a 1-to-100 number and its own minimal level, Qwen4-35B-A3B reads medium and high as high and max as xhigh, DeepSeek folds medium and high into 75 of 100, Hy4-flash renders every middle level as high, Gemma 4 reads only on or off, and GLM-5.3-Flash is unmeasured. The list is the six levels the setting itself accepts: Inkling 2 Mini\'s minimal and every model\'s number reach the chat template through a request\'s own reasoning field, so no value here can send them.',
     form: { kind: 'enum', options: [...REASONING_EFFORT_OPTIONS] },
     group: 'Reasoning',
-    // docs/configuration/index.md#server:77, per-model sets docs/models/index.md:15.
+    // docs/configuration/index.md#server:86 and serve/config.py:746, per-model
+    // sets docs/models/index.md:15, Inkling's own scale docs/models/inkling2.md:250.
     // No default: unset is the template's default.
     deploy: { target: 'config', block: 'models[]', key: 'reasoning-effort' },
   },
