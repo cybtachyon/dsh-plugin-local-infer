@@ -42,6 +42,10 @@ not change a value without settling its default.
 
 ## Owner's ruling, 2026-12-10
 
+The four specs are found in `packages/providers/src/engines/basalt/basalt.ts` by their
+deploy key, which is kebab-case: `video-max-tokens`, `kv`, the resident-experts spec, and
+`vram-reserve-mib`. The camel names used in this file are the plugin-side `key` fields.
+
 Drop the declared default on all four: `videoMaxTokens` (8192), `kv` ('fp16'),
 `residentExperts` (true), and `vram-reserve-mib` (700). Three reasons.
 
@@ -59,6 +63,14 @@ VRAM estimate for both at the same token count. A drop that leaves an estimate u
 to price the card, or a client field that requires a value, is a regression: keep the
 default there, name the constraint in the spec comment, and say so in the Result.
 Absence must mean "the pack decides" in the card's copy, not "unset".
+
+## One bound that travels with the `videoMaxTokens` ruling
+
+TASK-010 reported, and the parent confirmed: the spec's form cap is `max: 65536` and
+its description says "64 to 65536", while `docs/configuration/index.md:223` now gives
+the range as 64 to 262144. This task owns that spec, so it owns the bound. Whatever you
+decide about the `defaultValue`, the form cap and the description's stated range must
+match the row, or the card refuses a value the engine accepts.
 
 ## Definition of done
 
