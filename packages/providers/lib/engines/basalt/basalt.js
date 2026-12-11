@@ -39,7 +39,7 @@
  * refused by the engine at start, naming the values or limits that fit.
  *
  * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
- * ten loadable models' context ceilings, accepted kv sets and defaults,
+ * eleven loadable models' context ceilings, accepted kv sets and defaults,
  * input types, drafter-window defaults, build ids, pack repos, published
  * artifact files, and served names, keyed by the registry model id. The
  * default model list (model-defaults.ts) and the served-name stamp below
@@ -113,7 +113,7 @@ export const BASALT_DEEPSEEK_SERVED_MODEL_ID = 'DeepSeek-V4.1-Flash';
 export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
 /**
  * BASALT_MODEL_FACTS is the Basalt per-model facts table, keyed by registry
- * model id in the order the card's Model dropdown lists the ten loadable
+ * model id in the order the card's Model dropdown lists the eleven loadable
  * models. Every row gathers what the engine and the card need per model, so
  * the pack facts live once: the default model list projects its basalt rows
  * from here (model-defaults.ts), the adapter's served-name stamp reads the
@@ -132,7 +132,8 @@ export const BASALT_MODEL_FACTS = {
     [BASALT_DEFAULT_MODEL_ID]: {
         label: 'Basalt Qwen3.8-Flash-Next (NVFP4 DQ6_K)',
         contextCeiling: 262144,
-        kvFormats: ['fp16', 'int8', 'q4_0', 'k8v4', 'k8v5'],
+        // The `--kv` cell of docs/models/index.md:18; nvfp4 joined with 0.6.1.
+        kvFormats: ['fp16', 'int8', 'nvfp4', 'q4_0', 'k8v4', 'k8v5'],
         kvDefault: 'fp16',
         inputs: ['text', 'image', 'video'],
         specDefault: 8, // MTP drafter in the pack
@@ -174,6 +175,27 @@ export const BASALT_MODEL_FACTS = {
         repo: 'jesdga/Qwen3.8-27B-Basalt',
         file: 'Qwen3.8-27B-QUASAR-NVFP4.basalt',
         servedName: 'Qwen3.8 27B',
+    },
+    // Qwen4-35B-A3B: the MoE pack built from Qwen's BF16 checkpoint
+    // (docs/models/index.md:10), on the same engine as Qwen3.8-Flash-Next
+    // (buildId `qwen4exp`). int8 is the recommended kv; q4_0, k8v4 and k8v5
+    // are accepted and not measured (docs/models/index.md:18). KV-pool slots
+    // run up to 64 with `--max-running` (default 1)
+    // (docs/models/index.md:22). The repo also publishes
+    // `Qwen4-35B-A3B-MXFP8.basalt` (61.9 GB, the 0.7.2 8-bit pack: MXFP8
+    // experts and Q8_0 projections, one card only); the NVFP4 file is the
+    // default (docs/models/qwen4-35b-a3b.md:12-13, docs/changelog/0.7.2.md:7).
+    'qwen4-35b-a3b': {
+        label: 'Basalt Qwen4-35B-A3B (NVFP4)',
+        contextCeiling: 1048576,
+        kvFormats: ['fp16', 'int8', 'nvfp4', 'q4_0', 'k8v4', 'k8v5'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image', 'video'],
+        specDefault: 8, // DFlash 2 block drafter in the pack
+        buildId: 'qwen4exp',
+        repo: 'jesdga/Qwen4-35B-A3B-Basalt',
+        file: 'Qwen4-35B-A3B-NVFP4.basalt',
+        servedName: 'Qwen4 35B A3B',
     },
     // Qwen3.6-35B-A3B: the MoE pack built from Qwen's BF16 checkpoint
     // (docs/models/index.md:10). Single card only, multi-GPU refused
@@ -306,27 +328,27 @@ export const BASALT_KV_OPTIONS = [
     {
         value: 'int8',
         label: 'int8',
-        note: 'about half of fp16 per position; Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B, Inkling 2 Mini',
+        note: 'about half of fp16 per position; Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B (recommended there), Qwen3.6-35B-A3B, Inkling 2 Mini',
     },
     {
         value: 'q4_0',
         label: 'q4_0',
-        note: '4-bit after a Hadamard rotation, half of int8 again; Qwen3.8-Flash-Next only',
+        note: '4-bit after a Hadamard rotation, half of int8 again; Qwen3.8-Flash-Next, accepted and not measured on Qwen4-35B-A3B',
     },
     {
         value: 'k8v4',
         label: 'k8v4',
-        note: 'K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1056; Qwen3.8-Flash-Next only',
+        note: 'K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1056; Qwen3.8-Flash-Next, accepted and not measured on Qwen4-35B-A3B',
     },
     {
         value: 'k8v5',
         label: 'k8v5',
-        note: 'K as Q8_0, V as Q5_1, experimental and one card only: Flash-Next 928 B per cell, Qwen3.8-27B 29 KiB and Qwen3.6-35B-A3B 9.1 KiB per position',
+        note: 'K as Q8_0, V as Q5_1, experimental and one card only: Flash-Next 928 B per cell, Qwen3.8-27B 29 KiB and Qwen3.6-35B-A3B 9.1 KiB per position; Qwen4-35B-A3B accepts it unmeasured',
     },
     {
         value: 'nvfp4',
         label: 'nvfp4',
-        note: 'E2M1 codes with an E4M3 scale per 16 channels: Qwen3.8-27B, Qwen3.6-35B-A3B, Inkling 2 Mini (its sliding-window rings stay fp8)',
+        note: 'E2M1 codes with an E4M3 scale per 16 channels: Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Inkling 2 Mini (its sliding-window rings stay fp8)',
     },
     {
         value: 'fp8',
@@ -1059,7 +1081,7 @@ export function basaltFactsRow(modelFile) {
  * basaltServedName returns the model name a `.basalt` artifact answers to
  * at the API: the name the serve server reports and `/v1/models` lists
  * (the config entry's `alias`, stamped from here), and a request may
- * equally name the artifact's own file name. The ten artifacts the default
+ * equally name the artifact's own file name. The eleven artifacts the default
  * list carries map to the served names of the facts table
  * (basaltFactsRow), because each pack's stored `meta.name` is not knowable
  * to the plugin for arbitrary files; any other artifact file
