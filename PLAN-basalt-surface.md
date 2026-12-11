@@ -99,7 +99,8 @@ places it in. The knock-on effects are semantic:
 - [x] [TASK-009-model-surface-rows](docs/PLAN-basalt-surface-TASK-009-model-surface-rows.md)
 - [x] [TASK-010-option-lists-refresh](docs/PLAN-basalt-surface-TASK-010-option-lists-refresh.md)
 - [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
-- [ ] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
+- [x] [TASK-015-declared-defaults-settle](docs/PLAN-basalt-surface-TASK-015-declared-defaults-settle.md)
+- [ ] [TASK-017-kv-dtype-key](docs/PLAN-basalt-surface-TASK-017-kv-dtype-key.md)
 - [ ] [TASK-016-engine-citation-recite](docs/PLAN-basalt-surface-TASK-016-engine-citation-recite.md)
 
 ### Phase 4: Tests, gate, refactor
@@ -139,6 +140,10 @@ places it in. The knock-on effects are semantic:
 - TASK-016 runs after TASK-008, TASK-010, and TASK-015, the tasks that still add or
   move comment lines in the engine directory, and before TASK-012, so the citation
   pass is the last edit those comments receive.
+- TASK-017 was opened by TASK-015's probe: Basalt names its KV format `kv` while the
+  estimator and every other engine name it `kvDtype`, so Basalt cards never price a KV
+  format. It runs before TASK-016, because it edits the same spec, and before TASK-012,
+  because the rename turns more pins red.
 
 - TASK-005 deleted the facts column, the adapter's slot gate, and five facts-row
   comments that asserted a slot family upstream no longer names, keeping the two
