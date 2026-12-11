@@ -84,7 +84,7 @@ places it in. The knock-on effects are semantic:
 
 - [x] [TASK-001-rebaseline-citations](docs/PLAN-basalt-surface-TASK-001-rebaseline-citations.md)
 - [x] [TASK-002-gap-doc-slots](docs/PLAN-basalt-surface-TASK-002-gap-doc-slots.md)
-- [ ] [TASK-003-gap-doc-citation-sweep](docs/PLAN-basalt-surface-TASK-003-gap-doc-citation-sweep.md)
+- [ ] [TASK-003-gap-doc-citation-sweep](docs/PLAN-basalt-surface-TASK-003-gap-doc-citation-sweep.md) (partial: the scripted pass landed in `a13bf30`, 93 of 199 moved and 105 confirmed; the remaining 94 carry no key, no carrier, or an ambiguous one and need reading, per the task file's Status section)
 
 ### Phase 2: Remove the `parallel` parameter
 
@@ -106,7 +106,7 @@ places it in. The knock-on effects are semantic:
 
 ### Phase 4: Tests, gate, refactor
 
-- [ ] [TASK-012-surface-tests](docs/PLAN-basalt-surface-TASK-012-surface-tests.md)
+- [x] [TASK-012-surface-tests](docs/PLAN-basalt-surface-TASK-012-surface-tests.md)
 - [ ] [TASK-013-repo-gate](docs/PLAN-basalt-surface-TASK-013-repo-gate.md)
 - [ ] [TASK-014-refactor-pass](docs/PLAN-basalt-surface-TASK-014-refactor-pass.md)
 
