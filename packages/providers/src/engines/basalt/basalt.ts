@@ -762,15 +762,18 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'videoMaxTokens',
     label: 'Video token budget',
     description:
-      'The most image tokens one video may take over all of its frames, 64 to 65536. Every frame is scaled to one size so the whole video fits this budget; a larger figure keeps more detail for more KV. A video part may also ask for its own frame rate and frame count (4 to 768 frames, 2 a second by default).',
-    form: { kind: 'number', min: 64, max: 65536, step: 1, unit: 'tokens' },
-    defaultValue: 8192,
+      'The most image tokens one video may take over all of its frames, 64 to 262144. Every frame is scaled to one size so the whole video fits this budget; a larger figure keeps more detail for more KV. A video part may also ask for its own frame rate and frame count (4 to 768 frames, 2 a second by default). Left alone, the model runs its own video budget, else 8192.',
+    form: { kind: 'number', min: 64, max: 262144, step: 1, unit: 'tokens' },
     group: 'Vision',
-    // docs/configuration/index.md#vision:189, validator serve/config.py:596-604.
-    // The default matches upstream's 8192. The adapter's envelope seal
-    // renders this key into the entry only when the `video` switch is on
-    // and the resolved facts row lists video; off or unsupported runs
-    // omit the key and the engine's own 8192 stays in force.
+    // docs/configuration/index.md#vision:223 (the 64 to 262144 range, whose
+    // top the old 65536 form cap blocked, and the default "the model's own
+    // video budget, else 8192") and its `video_tokens` argparse type
+    // (serve/config.py:610-618). No defaultValue: the row's default is the
+    // pack's own budget, so the pinned 8192 decided over every pack that
+    // carries one, the same shape as the removed `parallel` defect. The
+    // adapter's envelope seal renders this key into the entry only when the
+    // `video` switch is on and the resolved facts row lists video; off or
+    // unsupported runs omit the key and the pack's own budget stays in force.
     deploy: { target: 'config', block: 'models[]', key: 'video-max-tokens' },
   },
   {
@@ -863,14 +866,16 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'vram-reserve-mib',
     label: 'VRAM Reserved',
     description:
-      'How much VRAM (in MiB) to keep free on the main card for graphs, scratch and the head. Unset means each model\'s own spare: 700 on Qwen3.8-Flash-Next, which lowers it to 300 on a card with too few slots; 1 GiB on Gemma 4 and Inkling-2-Mini; 1536 on Hy4-flash with one card, 512 a card on a split. A value given means the same on every model and is kept, 0 included. The one exception is a floor the model needs, 128 MiB on Linux and 256 on Windows and WSL2: a smaller value is raised to it, and the start log says so. Inkling-2-Mini sizes its spill and sessions against the figure it is given.',
+      'How much VRAM (in MiB) to keep free on the main card for graphs, scratch and the head. Left alone, the model keeps its own spare: 700 on Qwen3.8-Flash-Next, which lowers it to 300 on a card with too few slots; 1 GiB on Gemma 4 and Inkling-2-Mini; 1536 on Hy4-flash with one card, 512 a card on a split. A value given means the same on every model and is kept, 0 included. The one exception is a floor the model needs, 128 MiB on Linux and 256 on Windows and WSL2: a smaller value is raised to it, and the start log says so. Inkling-2-Mini sizes its spill and sessions against the figure it is given.',
     form: { kind: 'number', min: 128, max: 8000, step: 1, unit: 'MiB' },
-    defaultValue: 700,
     group: 'Memory',
     // docs/configuration/index.md#expert-cache-and-memory:131 (the row's unset
     // per-model spare and its one floor exception) and the floor bullet of
     // docs/running.md#memory-floors:276 (below the floor a driver pages GPU
-    // memory). The form floor is Linux's 128 (the old 256 made a legal Linux
+    // memory). No defaultValue: the row's spare is per model now, and the 700
+    // was the flat engine default at the old baseline, so pinning it overrode
+    // the 1 GiB Gemma 4 and Inkling-2-Mini keep and Hy4-flash's 1536 or 512 a
+    // card. The form floor is Linux's 128 (the old 256 made a legal Linux
     // value unsettable); the per-model spares stay text, as the other
     // per-model bounds in this surface do.
     deploy: { target: 'config', block: 'engine' },
@@ -879,16 +884,21 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'kv',
     label: 'KV cache format',
     description:
-      'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Each model takes its own set of values and refuses the others with the list it runs, and two of them (DeepSeek-V4.1-Flash, ERNIE-5.5-Flash) default to fp8 rather than fp16.',
+      'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Each model takes its own set of values and refuses the others with the list it runs. Left alone, the model runs the format it carries: DeepSeek-V4.1-Flash and ERNIE-5.5-Flash carry fp8, the rest fp16.',
     form: { kind: 'enum', options: [...BASALT_KV_OPTIONS] },
-    defaultValue: 'fp16',
     group: 'Memory',
     // kv stays in the top-level engine block, unlike the upstream v1-to-v2
-    // migration's default. A flag the model lacks stops the start in a
-    // model entry but is left out for that model in the engine block
-    // (upstream docs/configuration/models.md), so one surface serves every
-    // model: the fp16 default is a value every model in
-    // docs/models/index.md:18 accepts.
+    // migration's default. No defaultValue: each pack names its own format
+    // (docs/configuration/index.md#context-and-kv-cache:120, the `--kv` row
+    // of docs/models/index.md:18), and a pinned fp16 charged the two packs
+    // that carry fp8 extra memory on every launch (DeepSeek-V4.1-Flash pays
+    // 3,200 bytes a position against fp8's 920). The replaced comment argued
+    // from a flag a model lacks, which the engine does leave out of the
+    // engine block; a value a model refuses stops the start from either
+    // block (docs/configuration/models.md#checks-at-start:33-40), so an
+    // untouched field staying key-less is the one spelling that follows each
+    // pack's rule. An explicit choice the facts row refuses is dropped before
+    // the file is written (basaltAdapter.ts basaltConfigContent).
     deploy: { target: 'config', block: 'engine' },
   },
   {
@@ -965,15 +975,18 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'residentExperts',
     label: 'Resident experts',
     description:
-      'Keeps the experts the GPU does not hold in page-locked RAM, so none is read from the file again. Off falls back to a plain file mapping.',
+      'Keeps the experts the GPU does not hold in page-locked RAM, so none is read from the file again. Off falls back to a plain file mapping. Left alone, the engine sizes it from the machine, and it is on for a pack that carries a profile.',
     form: { kind: 'boolean' },
-    defaultValue: true,
     group: 'Memory',
-    // Upstream sizes this automatically when the key is absent (its
-    // `resident` automatic setting, docs/configuration/index.md#automatic-settings:47,
-    // a Qwen3.8-Flash-Next knob). The forced true is the deferred alternative:
-    // it replaces the automatic sizing with the whole complement of experts
-    // the card does not hold, which is the current card behavior.
+    // No defaultValue: the row's default is "on with a profile"
+    // (docs/configuration/index.md#expert-cache-and-memory:132), and left out,
+    // upstream sizes `resident` from the free RAM above its safety floor,
+    // capped at the experts the GPUs do not hold
+    // (docs/configuration/index.md#automatic-settings:49). The pinned true
+    // replaced that sizing with the whole complement of experts the card does
+    // not hold, on every pack. The row is a Flash-Next knob, and the engine
+    // block leaves a flag a model lacks out of it
+    // (docs/configuration/models.md#checks-at-start:35).
     deploy: { target: 'config', block: 'engine', key: 'resident-experts' },
   },
 
