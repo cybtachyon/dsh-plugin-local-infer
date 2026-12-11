@@ -7,13 +7,11 @@
  * n-gram volume the `--ngram-volume` flag reads). Strata carries the two
  * models the README's Models section links (Gyro and DeepSeek V4.1-Flash),
  * each named by the model the engine accepts and the repo it downloads.
- * Basalt carries the ten `.basalt` artifacts upstream publishes (Qwen3.8-
- * Flash-Next, DeepSeek-V4.1-Flash, Qwen3.8-27B, Qwen3.6-35B-A3B, Hy4-flash,
- * Inkling-2-Mini, ERNIE-5.5-Flash, and the three Gemma 4 sizes), projected
- * straight from the BASALT_MODEL_FACTS table, so each row's label, repo, and
- * file live once. GLM-5.3-Flash has no published pack, so it carries no
- * default row: a manually converted `.basalt` file reaches the engine
- * through the card's Custom model path.
+ * Basalt carries one row per loadable `.basalt` artifact, projected straight
+ * from the BASALT_MODEL_FACTS table, so the count and every row's label,
+ * repo, and file live once. GLM-5.3-Flash has no published pack, so it
+ * carries no default row: a manually converted `.basalt` file reaches the
+ * engine through the card's Custom model path.
  *
  * The list is the single source the card's Model dropdown, the model
  * presence check, and the hf CLI download route read. Adding a model is a

@@ -6,11 +6,12 @@
  * capacity report, not estimated from parameter counts. The provenance note on
  * each model names the exact weight artifact the figures apply to, because the
  * runtime also recognizes other weight profiles with different resident sizes.
- * The Basalt models are the estimated sets for the engine's ten loadable
- * `.basalt` artifacts, keyed to the BASALT_MODEL_FACTS model ids: the
+ * The Basalt models are the estimated sets for the loadable `.basalt`
+ * artifacts the BASALT_MODEL_FACTS table names, keyed to its model ids: the
  * measured figures are not yet available, so their terms are estimated from
- * the model size (for the eight new packs, the weights floor at the
- * published file size) and flagged `source: 'estimated'`.
+ * the model size (for the packs without a measured capacity report, the
+ * weights floor at the published file size) and flagged
+ * `source: 'estimated'`.
  * @module dsh-plugin-local-infer/providers/vram
  */
 
@@ -268,10 +269,9 @@ export function ninferVramModel(modelId: string): VramModel | undefined {
  * available, so every term is estimated from the model size, not measured
  * against the engine: the weights price a ~48B-total-parameter MoE in NVFP4
  * (0.5 bytes per parameter, ~24 GiB), and the KV per-token terms price a
- * 48-layer, 8-KV-head, 128-head-dim GQA layout across the four KV formats
- * the model takes from the format list (fp16, int8, q4_0, k8v4, k8v5). The
- * `source: 'estimated'` flag is what keeps the meter from reading these as
- * authoritative.
+ * 48-layer, 8-KV-head, 128-head-dim GQA layout at the code width of each KV
+ * format the facts table declares for the model. The `source: 'estimated'`
+ * flag is what keeps the meter from reading these as authoritative.
  *
  * Basalt's `spec` setting is a token-window count (a number), not a named
  * speculation backend, so no Basalt model carries a `speculation` table or a
@@ -299,6 +299,12 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
       // against k8v4's 816 (docs/configuration/index.md:97); the row keeps
       // its single geometry convention instead of reconciling cell figures.
       k8v5: 79872,
+      // nvfp4: 4-bit E2M1 codes with an E4M3 scale per 16 values, 4.5 bits
+      // an element, so 9/16 of the int8 term on this row's geometry
+      // (docs/configuration/index.md:120). Upstream measures nvfp4 on
+      // Qwen4-35B-A3B, its other qwen4exp model, at 0.593 of int8
+      // (docs/models/qwen4-35b-a3b.md:86); this row keeps its own width.
+      nvfp4: 55296,
     },
   },
   // The DeepSeek-V4.1-Flash UD-IQ1_M pack
@@ -353,6 +359,44 @@ export const BASALT_VRAM_MODELS: readonly VramModel[] = [
       int8: 33792,
       nvfp4: 18432,
       k8v5: 29696,
+    },
+  },
+  // Qwen4-35B-A3B (NVFP4 pack): weights floor at the published
+  // 34,384,266,513 bytes of the default Qwen4-35B-A3B-NVFP4.basalt. Most of
+  // that file is the IQ4_NL n-gram table, which `--ple-io direct` (the
+  // default) reads from the SSD (docs/models/qwen4-35b-a3b.md:18), so the
+  // floor overstates resident weights; it is the one-card bound, as on the
+  // Gemma 4 26B A4B row. maxGpus is 1, so the row carries no split or peer
+  // variant. The int8 and nvfp4 KV terms are the guide's measured pair, 7.0
+  // KB a token against int8's 11.8 (docs/models/qwen4-35b-a3b.md:86), read
+  // as decimal kB, the convention of the same doc's 1.2 kB a cell against
+  // 1.16 GiB at 1,048,576 cells (:132); fp16 is the `kv` row's halving
+  // (docs/configuration/index.md:120). Both sit above the bare K+V geometry,
+  // 10 QSA attention layers by 2 KV heads by 256 head-dim at a byte an
+  // element (docs/models/qwen4-35b-a3b.md:51), because the sparse
+  // attention's indexer keys ride in the cache too. q4_0, k8v4 and k8v5 are
+  // accepted as on Flash-Next and are not measured on this model
+  // (docs/models/qwen4-35b-a3b.md:86), so they take 1/2, 3/4 and 13/16 of
+  // this row's own int8 term, their code widths against it. The workspace and
+  // activation terms ride the Flash-Next row's order, the same qwen4exp build;
+  // upstream's 4.5 GiB fixed non-expert overhead
+  // (docs/models/qwen4-35b-a3b.md:39) is dense and drafter weights the file
+  // floor already carries.
+  {
+    id: 'qwen4-35b-a3b',
+    source: 'estimated',
+    weightsBytes: 34384266513,
+    workspaceBytes: 536870912,
+    nativeMaxContext: BASALT_MODEL_FACTS['qwen4-35b-a3b'].contextCeiling,
+    seqFixedBytes: 10485760,
+    seqPerToken: 0.0625,
+    kvBytesPerToken: {
+      fp16: 23600,
+      int8: 11800,
+      nvfp4: 7000,
+      q4_0: 5900,
+      k8v4: 8850,
+      k8v5: 9588,
     },
   },
   // Qwen3.6-35B-A3B (NVFP4 pack): weights floor at the published 22.6 GB

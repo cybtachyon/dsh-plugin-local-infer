@@ -6,11 +6,12 @@
  * capacity report, not estimated from parameter counts. The provenance note on
  * each model names the exact weight artifact the figures apply to, because the
  * runtime also recognizes other weight profiles with different resident sizes.
- * The Basalt models are the estimated sets for the engine's ten loadable
- * `.basalt` artifacts, keyed to the BASALT_MODEL_FACTS model ids: the
+ * The Basalt models are the estimated sets for the loadable `.basalt`
+ * artifacts the BASALT_MODEL_FACTS table names, keyed to its model ids: the
  * measured figures are not yet available, so their terms are estimated from
- * the model size (for the eight new packs, the weights floor at the
- * published file size) and flagged `source: 'estimated'`.
+ * the model size (for the packs without a measured capacity report, the
+ * weights floor at the published file size) and flagged
+ * `source: 'estimated'`.
  * @module dsh-plugin-local-infer/providers/vram
  */
 import type { VramModel } from 'dsh-plugin-local-infer/core';
@@ -35,10 +36,9 @@ export declare function ninferVramModel(modelId: string): VramModel | undefined;
  * available, so every term is estimated from the model size, not measured
  * against the engine: the weights price a ~48B-total-parameter MoE in NVFP4
  * (0.5 bytes per parameter, ~24 GiB), and the KV per-token terms price a
- * 48-layer, 8-KV-head, 128-head-dim GQA layout across the four KV formats
- * the model takes from the format list (fp16, int8, q4_0, k8v4, k8v5). The
- * `source: 'estimated'` flag is what keeps the meter from reading these as
- * authoritative.
+ * 48-layer, 8-KV-head, 128-head-dim GQA layout at the code width of each KV
+ * format the facts table declares for the model. The `source: 'estimated'`
+ * flag is what keeps the meter from reading these as authoritative.
  *
  * Basalt's `spec` setting is a token-window count (a number), not a named
  * speculation backend, so no Basalt model carries a `speculation` table or a
