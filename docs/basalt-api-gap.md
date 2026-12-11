@@ -63,31 +63,31 @@ Block placement is the `deploy` target of each spec; the adapter seals the envel
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `model` (`index.md#server:57`) | model entry, path, required | `model` spec (`basalt.ts:240-248`), restamped to the absolute artifact path (`basaltAdapter.ts:331-340`) | none | confirmed |
-| `alias` (`index.md#server:58`) | model entry, string, default the name in the file | not a field; the adapter stamps it from `basaltServedName` (`basalt.ts:339-343`) | no user control over the served name | fix (J) |
-| `host` (`index.md#server:59`) | server, address, `127.0.0.1`; `0.0.0.0` never without `api-key` | `host` spec (`basalt.ts:176-185`) | no guard for `0.0.0.0` without a key (see section 9) | confirmed; guard row in section 9 |
-| `port` (`index.md#server:60`) | server, integer, `8080` | `port` spec (`basalt.ts:162-175`), `BASALT_DEFAULT_PORT` | none | confirmed |
-| `api-key` (`index.md#server:61`) | command line only | absent by design | none | keep CLI-only, never a field, never the file (Q2) |
-| `api-key-file` (`index.md#server:62`) | command line only | absent | reachable as a CLI word after `serve` | defer |
-| `allowed-host` (`index.md#server:63`) | server, repeatable string | absent | list value | defer |
-| `cors-origin` (`index.md#server:64`) | server, repeatable string | absent | list value | defer |
-| `fit-max-tokens` (`index.md#server:65`) | entry, switch, off | absent | | fix (J) |
-| `open` (`index.md#server:66`) | server, switch, off | absent | the card never wants a browser opened | defer |
-| `lazy` (`index.md#server:67`) | server, switch, off | absent | | fix (J) |
-| `idle-unload` (`index.md#server:68`) | entry, seconds, off | absent | | fix (J) |
-| `idle-sleep` (`index.md#server:69`) | entry, seconds, off, Linux only | absent | Linux-only; the plugin has no OS gate on fields | fix (J), note the platform caveat |
-| `model-cache-mib` (`index.md#server:70`) | server, MiB, off, several models and Linux | absent | moot while the plugin renders one entry (section 2) | fix (J), low value |
-| `min-free-vram-mib` (`index.md#server:71`) | entry, integer, off | absent | | fix (J) |
-| `grammar` (`index.md#server:72`) | entry, switch with `--no-grammar`, on | absent, so the upstream default holds | | fix (J) |
-| `max-payload-mib` (`index.md#server:73`) | server, MiB, `256` | absent | | fix (J) |
-| `debug` (`index.md#server:74`) | server, switch, off | absent | | defer |
-| `request-lines` (`index.md#server:75`) | server, switch, off | absent | | defer |
-| `temperature`, `top-p`, `top-k`, `min-p`, `presence-penalty`, `frequency-penalty`, `repetition-penalty`, `penalty-last-n`, `seed` (`index.md#server:76`) | entry, number; integers for `top-k`, `penalty-last-n`, `seed`; default the model file's `sampling`, else the engine's | absent | 9 fields; bounds in `docs/configuration/sampling.md:8-15` (`penalty_last_n` 0..4096 with default 64 at line 14; `top_k` >= 0 with 0 or -1 off); the keys are declared at `serve/config.py:406-427` (`SAMPLING_KEYS`) | fix (L) |
-| `reasoning-effort` (`index.md#server:77`) | entry, `none`/`low`/`medium`/`high`/`xhigh`/`max`, unset | absent | per-model effort sets differ (`docs/models/index.md:15`) | fix (N) |
-| `reasoning-budget-tokens` (`index.md#server:78`) | entry, integer, `0` | absent | | fix (N) |
-| `thinking-loop-tokens` (`index.md#server:79`) | entry, integer, `256` | absent | | fix (N) |
-| `answer-room` (`index.md#server:80`) | entry, `auto` or integer, `auto` | absent | `serve/config.py:572-582` accepts `auto` or a whole number | fix (N) |
-| `config` (`index.md#server:81`) | command line only | argv (`basaltAdapter.ts:299`) | none | confirmed |
+| `model` (`index.md#server:59`) | model entry, path, required | `model` spec (`basalt.ts:240-248`), restamped to the absolute artifact path (`basaltAdapter.ts:331-340`) | none | confirmed |
+| `alias` (`index.md#server:60`) | model entry, string, default the name in the file | not a field; the adapter stamps it from `basaltServedName` (`basalt.ts:339-343`) | no user control over the served name | fix (J) |
+| `host` (`index.md#server:61`) | server, address, `127.0.0.1`; `0.0.0.0` never without `api-key` | `host` spec (`basalt.ts:176-185`) | no guard for `0.0.0.0` without a key (see section 9) | confirmed; guard row in section 9 |
+| `port` (`index.md#server:62`) | server, integer, `8080` | `port` spec (`basalt.ts:162-175`), `BASALT_DEFAULT_PORT` | none | confirmed |
+| `api-key` (`index.md#server:63`) | command line only | absent by design | none | keep CLI-only, never a field, never the file (Q2) |
+| `api-key-file` (`index.md#server:64`) | command line only | absent | reachable as a CLI word after `serve` | defer |
+| `allowed-host` (`index.md#server:65`) | server, repeatable string | absent | list value | defer |
+| `cors-origin` (`index.md#server:66`) | server, repeatable string | absent | list value | defer |
+| `fit-max-tokens` (`index.md#server:67`) | entry, switch, off | absent | | fix (J) |
+| `open` (`index.md#server:68`) | server, switch, off | absent | the card never wants a browser opened | defer |
+| `lazy` (`index.md#server:69`) | server, switch, off | absent | | fix (J) |
+| `idle-unload` (`index.md#server:70`) | entry, seconds, off | absent | | fix (J) |
+| `idle-sleep` (`index.md#server:71`) | entry, seconds, off, Linux only | absent | Linux-only; the plugin has no OS gate on fields | fix (J), note the platform caveat |
+| `model-cache-mib` (`index.md#server:72`) | server, MiB, off, several models and Linux | absent | moot while the plugin renders one entry (section 2) | fix (J), low value |
+| `min-free-vram-mib` (`index.md#server:73`) | entry, integer, off | absent | | fix (J) |
+| `grammar` (`index.md#server:74`) | entry, switch with `--no-grammar`, on | absent, so the upstream default holds | | fix (J) |
+| `max-payload-mib` (`index.md#server:76`) | server, MiB, `256` | absent | | fix (J) |
+| `debug` (`index.md#server:78`) | server, switch, off | absent | | defer |
+| `request-lines` (`index.md#server:79`) | server, switch, off | absent | | defer |
+| `temperature`, `top-p`, `top-k`, `min-p`, `presence-penalty`, `frequency-penalty`, `repetition-penalty`, `penalty-last-n`, `seed` (`index.md#server:84`) | entry, number; integers for `top-k`, `penalty-last-n`, `seed`; default the model file's `sampling`, else the engine's | absent | 9 fields; bounds in `docs/configuration/sampling.md:9-15` (`penalty_last_n` 0..4096 with default 64 at line 14; `top_k` >= 0 with 0 or -1 off); the keys are declared at `serve/config.py:436-427` (`SAMPLING_KEYS`) | fix (L) |
+| `reasoning-effort` (`index.md#server:86`) | entry, `none`/`low`/`medium`/`high`/`xhigh`/`max`, unset | absent | per-model effort sets differ (`docs/models/index.md:15`) | fix (N) |
+| `reasoning-budget-tokens` (`index.md#server:87`) | entry, integer, `0` | absent | | fix (N) |
+| `thinking-loop-tokens` (`index.md#server:88`) | entry, integer, `256` | absent | | fix (N) |
+| `answer-room` (`index.md#server:90`) | entry, `auto` or integer, `auto` | absent | `serve/config.py:768-582` accepts `auto` or a whole number | fix (N) |
+| `config` (`index.md#server:91`) | command line only | argv (`basaltAdapter.ts:299`) | none | confirmed |
 
 Server options that exist in `serve/config.py` but in no settings table (deliberately not
 in the doc, so out of the curated surface): `--mock-engine`, `--script`, `--tokenizer`,
@@ -100,50 +100,50 @@ in the doc, so out of the curated surface): `--mock-engine`, `--script`, `--toke
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `gpu` (`index.md#model-and-gpus:87`; `gpus.md#gpus:11`) | entry, `"0"`, `"0,1"`, `"all"`; default GPU 0 alone | `gpu` text spec, placeholder `0`, description and card text say "auto to take every Blackwell card" (`basalt.ts:187-196`) | `auto` has been an error since 0.5.7 (`gpus.md#gpus:23`, `docs/changelog/0.5.7.md#upgrading`); the word is `all` | fix (existing spec) |
-| `gpu-mode` (`index.md#model-and-gpus:88`; `gpus.md#modes`) | entry, `peer`/`split`/`tensor`, required with 2 or more cards, error with one | absent | per-model mode support differs (`gpus.md#modes` table, `docs/models/index.md:19-20`) | fix (A) |
-| `gpu-share` (`index.md#model-and-gpus:89`) | entry, `"3,1"`, default by the mode | absent | accepts a comma string or a list of numbers (`serve/config.py:133-137`) | fix (A) |
-| `peer-reserve-mib` (`index.md#model-and-gpus:90`) | engine, MiB, 600 | absent | | fix (A) |
+| `gpu` (`index.md#model-and-gpus:110`; `gpus.md#gpus:11`) | entry, `"0"`, `"0,1"`, `"all"`; default GPU 0 alone | `gpu` text spec, placeholder `0`, description and card text say "auto to take every Blackwell card" (`basalt.ts:187-196`) | `auto` has been an error since 0.5.7 (`gpus.md#gpus:23`, `docs/changelog/0.5.7.md#upgrading`); the word is `all` | fix (existing spec) |
+| `gpu-mode` (`index.md#model-and-gpus:111`; `gpus.md#modes`) | entry, `peer`/`split`/`tensor`, required with 2 or more cards, error with one | absent | per-model mode support differs (`gpus.md#modes` table, `docs/models/index.md:19-20`) | fix (A) |
+| `gpu-share` (`index.md#model-and-gpus:112`) | entry, `"3,1"`, default by the mode | absent | accepts a comma string or a list of numbers (`serve/config.py:133-137`) | fix (A) |
+| `peer-reserve-mib` (`index.md#model-and-gpus:113`) | engine, MiB, 600 | absent | | fix (A) |
 
 ### 1.3 Context and KV cache (group B, core)
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `max-context` (`index.md#context-and-kv-cache:96`; per-model bounds `docs/models/index.md:12`) | engine, tokens, 8192 (`include/basalt/program/options.hpp:19`) | `maxContext` spec, default 4096, bound 256..262144, rendered into `models[]` (`basalt.ts:265-273`) | default 8192, not 4096; the bound is model-dependent: DeepSeek 1,024..1,048,576, Hy4-flash, Inkling-2-Mini, ERNIE and GLM 1,048,576, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4 262,144 (`docs/models/index.md:12`); the plugin's single 262,144 cap blocks four models outright | fix (existing spec) |
-| `kv` (`index.md#context-and-kv-cache:97`; per-model sets `docs/models/index.md:18`) | engine, per-model value sets with per-model defaults | `BASALT_KV_OPTIONS` = fp16, int8, q4_0, k8v4, default fp16, one enum for every model (`basalt.ts:99-112`, `:250-263`) | missing `k8v5`; missing `nvfp4` and `fp8`; DeepSeek and ERNIE default to `fp8`, not `fp16`; a value a model does not take stops the start (`docs/configuration/models.md#checks-at-start`) | fix (existing spec, per-model option sets) |
-| `kv-resident` (`index.md#context-and-kv-cache:98`) | engine, cells (Flash-Next min 20,480) or 0, default 0 | absent | Flash-Next and Qwen3.8-27B only; incompatible with `q4_0`, `k8v4`, `k8v5` (`index.md:97`) | fix (B core) |
-| `rope-scaling` (`index.md#context-and-kv-cache:99`) | engine, `none`/`linear`/`yarn`, model's else none | absent | Flash-Next and Qwen3.8-27B | fix (B core) |
-| `rope-scale` (`index.md#context-and-kv-cache:100`) | engine, number, model's else 1 | absent | | fix (B core) |
-| `rope-freq-base`, `rope-freq-scale` (`index.md#context-and-kv-cache:101`) | engine, number, 0 | absent | | defer |
-| `yarn-orig-ctx`, `yarn-ext-factor`, `yarn-attn-factor`, `yarn-beta-fast`, `yarn-beta-slow` (`index.md#context-and-kv-cache:102`) | engine, numbers | absent | Q2 keeps the yarn detail on customArgs | defer |
+| `max-context` (`index.md#context-and-kv-cache:119`; per-model bounds `docs/models/index.md:12`) | engine, tokens, 8192 (`include/basalt/program/options.hpp:18`) | `maxContext` spec, default 4096, bound 256..262144, rendered into `models[]` (`basalt.ts:265-273`) | default 8192, not 4096; the bound is model-dependent: DeepSeek 1,024..1,048,576, Hy4-flash, Inkling-2-Mini, ERNIE and GLM 1,048,576, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4 262,144 (`docs/models/index.md:12`); the plugin's single 262,144 cap blocks four models outright | fix (existing spec) |
+| `kv` (`index.md#context-and-kv-cache:120`; per-model sets `docs/models/index.md:18`) | engine, per-model value sets with per-model defaults | `BASALT_KV_OPTIONS` = fp16, int8, q4_0, k8v4, default fp16, one enum for every model (`basalt.ts:99-112`, `:250-263`) | missing `k8v5`; missing `nvfp4` and `fp8`; DeepSeek and ERNIE default to `fp8`, not `fp16`; a value a model does not take stops the start (`docs/configuration/models.md#checks-at-start`) | fix (existing spec, per-model option sets) |
+| `kv-resident` (`index.md#context-and-kv-cache:121`) | engine, cells (Flash-Next min 20,480) or 0, default 0 | absent | Flash-Next and Qwen3.8-27B only; incompatible with `q4_0`, `k8v4`, `k8v5` (`index.md:121`) | fix (B core) |
+| `rope-scaling` (`index.md#context-and-kv-cache:122`) | engine, `none`/`linear`/`yarn`, model's else none | absent | Flash-Next and Qwen3.8-27B | fix (B core) |
+| `rope-scale` (`index.md#context-and-kv-cache:123`) | engine, number, model's else 1 | absent | | fix (B core) |
+| `rope-freq-base`, `rope-freq-scale` (`index.md#context-and-kv-cache:124`) | engine, number, 0 | absent | | defer |
+| `yarn-orig-ctx`, `yarn-ext-factor`, `yarn-attn-factor`, `yarn-beta-fast`, `yarn-beta-slow` (`index.md#context-and-kv-cache:125`) | engine, numbers | absent | Q2 keeps the yarn detail on customArgs | defer |
 
 ### 1.4 Expert cache and memory
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `vram-reserve-mib` (`index.md#expert-cache-and-memory:108`; floors `docs/running.md#memory-floors:202`) | engine, MiB, at least 256 (128 on Linux), default 700; Flash-Next lowers to 300 on a card with too few slots; Inkling-2-Mini defaults to unset (1 GiB); raised to the kernel floor with `--parallel 4` on Linux (320) | `vram-reserve-mib` spec, min 256, max 8000, default 700 (`basalt.ts:211-219`) | the Linux floor is 128; the per-model floors are unrepresented; Arm64 integrated GPUs have no default at all (`docs/arm64.md#memory:61`) | fix (existing spec) |
-| `resident-experts` (`index.md#expert-cache-and-memory:109`) | engine, switch, on with a profile, Flash-Next only | `residentExperts` boolean default true in the shared `engine` block (`basalt.ts:294-303`) | a flag a model lacks is left out for that model from the `engine` block, so the default true is safe | confirmed |
-| `expert-cache` (`index.md#expert-cache-and-memory:119`) | engine, `auto` or a count, `auto` | `expertCache` combo (`basalt.ts:274-283`) | none | confirmed |
-| `ram-reserve-mib` (`index.md#expert-cache-and-memory:120`) | engine, MiB, 2048 | absent | | defer |
-| `resident-budget-gib`, `mmap-experts`, `shared-expert-arena`, `expert-profile`, `expert-profile-save`, `expert-profile-save-every`, `resident-cpu-experts`, `vram-elastic`, `vram-segment-mib` (`index.md#expert-cache-and-memory:110-118`) | engine | absent | `vram-elastic` also needs the `POST /v1/vram` route (`docs/running.md#lending-vram-post-v1vram:172-180`) | defer |
-| `adapt-every`, `adapt-swaps`, `peer-adapt-swaps`, `adapt-decay` (`index.md#expert-cache-and-memory:121-124`) | engine, Flash-Next only | absent | adaptive tier (`docs/configuration/adaptive.md`) | defer |
+| `vram-reserve-mib` (`index.md#expert-cache-and-memory:131`; floors `docs/running.md#memory-floors:276`) | engine, MiB, at least 256 (128 on Linux), default 700; Flash-Next lowers to 300 on a card with too few slots; Inkling-2-Mini defaults to unset (1 GiB); raised to the kernel floor with `--parallel 4` on Linux (320) | `vram-reserve-mib` spec, min 256, max 8000, default 700 (`basalt.ts:211-219`) | the Linux floor is 128; the per-model floors are unrepresented; Arm64 integrated GPUs have no default at all (`docs/arm64.md#memory:61`) | fix (existing spec) |
+| `resident-experts` (`index.md#expert-cache-and-memory:132`) | engine, switch, on with a profile, Flash-Next only | `residentExperts` boolean default true in the shared `engine` block (`basalt.ts:294-303`) | a flag a model lacks is left out for that model from the `engine` block, so the default true is safe | confirmed |
+| `expert-cache` (`index.md#expert-cache-and-memory:145`) | engine, `auto` or a count, `auto` | `expertCache` combo (`basalt.ts:274-283`) | none | confirmed |
+| `ram-reserve-mib` (`index.md#expert-cache-and-memory:146`) | engine, MiB, 2048 | absent | | defer |
+| `resident-budget-gib`, `mmap-experts`, `shared-expert-arena`, `expert-profile`, `expert-profile-save`, `expert-profile-save-every`, `resident-cpu-experts`, `vram-elastic`, `vram-segment-mib` (`index.md#expert-cache-and-memory:133-118`) | engine | absent | `vram-elastic` also needs the `POST /v1/vram` route (`docs/running.md#lending-vram-post-v1vram:172-180`) | defer |
+| `adapt-every`, `adapt-swaps`, `peer-adapt-swaps`, `adapt-decay` (`index.md#expert-cache-and-memory:147-124`) | engine, Flash-Next only | absent | adaptive tier (`docs/configuration/adaptive.md`) | defer |
 
 ### 1.5 Prompt processing
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `prefill` (`index.md#prompt-processing:130`) | engine, `auto`, `auto:N` with N in 8192/16384/32768, or tokens, `auto`, Flash-Next only | `prefill` text spec default `auto` (`basalt.ts:284-293`) | none | confirmed |
-| `prefill-cpu-share`, `short-read` (`index.md#prompt-processing:131-132`) | engine, Flash-Next only | absent | | defer |
-| `no-prompt-skip` (`index.md#prompt-processing:133`) | engine, switch, off, DeepSeek only | absent | | defer |
+| `prefill` (`index.md#prompt-processing:156`) | engine, `auto`, `auto:N` with N in 8192/16384/32768, or tokens, `auto`, Flash-Next only | `prefill` text spec default `auto` (`basalt.ts:284-293`) | none | confirmed |
+| `prefill-cpu-share`, `short-read` (`index.md#prompt-processing:157-132`) | engine, Flash-Next only | absent | | defer |
+| `no-prompt-skip` (`index.md#prompt-processing:159`) | engine, switch, off, DeepSeek only | absent | | defer |
 
 ### 1.6 Drafting
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `spec` (`index.md#drafting:141`; per-model defaults `docs/models/index.md:13`) | engine, integer; 8 MTP (Flash-Next, Qwen3.6-35B-A3B), 6 DeepSeek DSpark and Hy4 DFly2, 16 Qwen3.8-27B, 8 Inkling 2 Mini and ERNIE DSpark, "draft count plus one" Gemma 4, 0 GLM | `spec` number spec, default 8, bound 0..16, always rendered (`basalt.ts:305-313`) | the surface pins 8 for every model, so the shipped DeepSeek row already overrides upstream's 6; adding the other models pins 8 over 16, 6, 8, and 0 | fix (existing spec) |
-| `draft-experts` (`index.md#drafting:142`) | engine, 32/64/96/128/0, 32, DeepSeek only | absent | ERNIE documents a 0 default for the same flag (`docs/models/ernie55.md#settings:124`) | defer |
-| `suffix-draft`, `mtp-max-t`, `mtp-window` (`index.md#drafting:143-145`) | engine | absent | | defer |
-| `relaxed-drafting`, `route-tail-skip`, `route-prior` (`index.md#drafting:146-148`) | engine, changes output | absent | | defer |
+| `spec` (`index.md#drafting:167`; per-model defaults `docs/models/index.md:13`) | engine, integer; 8 MTP (Flash-Next, Qwen3.6-35B-A3B), 6 DeepSeek DSpark and Hy4 DFly2, 16 Qwen3.8-27B, 8 Inkling 2 Mini and ERNIE DSpark, "draft count plus one" Gemma 4, 0 GLM | `spec` number spec, default 8, bound 0..16, always rendered (`basalt.ts:305-313`) | the surface pins 8 for every model, so the shipped DeepSeek row already overrides upstream's 6; adding the other models pins 8 over 16, 6, 8, and 0 | fix (existing spec) |
+| `draft-experts` (`index.md#drafting:170`) | engine, 32/64/96/128/0, 32, DeepSeek only | absent | ERNIE documents a 0 default for the same flag (`docs/models/ernie55.md#settings:124`) | defer |
+| `suffix-draft`, `mtp-max-t`, `mtp-window` (`index.md#drafting:171-145`) | engine | absent | | defer |
+| `relaxed-drafting`, `route-tail-skip`, `route-prior` (`index.md#drafting:174-148`) | engine, changes output | absent | | defer |
 
 ### 1.7 Slots and stalled requests (group H)
 
@@ -167,11 +167,11 @@ in the doc, so out of the curated surface): `--mock-engine`, `--script`, `--toke
 
 | Upstream setting (carrier, line) | Where, type, default | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `vision` (`index.md#vision:185`; modes `serve/config.py:635-638`, `serve/engine/vision.py:817`; per-model restriction `docs/models/index.md:16`) | entry, `off`/`dynamic`/`cpu`/GPU number, `off` | `BASALT_VISION_OPTIONS` combo off/dynamic/cpu plus free-text GPU number (`basalt.ts:121-135`, `:231-239`) | only Flash-Next takes a GPU number or `cpu`; DeepSeek, Hy4-flash, Inkling 2 Mini and Gemma 4 read `dynamic` only; Qwen3.8-27B and Qwen3.6-35B-A3B read `dynamic`; ERNIE has no vision; GLM not ported (`docs/models/index.md:16`); booleans are refused for this key (`serve/config.py:120-125`, `serve/engine/vision.py:821-827`) | fix (existing spec, per-model option sets) |
-| `image-url-host` (`index.md#vision:186`; `image-sources.md#image-sources:18`) | server, `HOST` or `HOST:PORT`, repeatable | absent | list value | fix (O) |
-| `image-dir` (`index.md#vision:187`) | server, directory, repeatable | absent | list value | fix (O) |
-| `image-remote-only` (`index.md#vision:188`; `image-sources.md#image-sources:16`) | server, switch, off | absent | | fix (O) |
-| `video-max-tokens` (`index.md#vision:189`; validator `serve/config.py:596-604`, default `serve/engine/vision.py:32`) | entry, 64..65536, 8192 | absent | | fix (O and Q2's named field) |
+| `vision` (`index.md#vision:218`; modes `serve/config.py:635-638`, `serve/engine/vision.py:817`; per-model restriction `docs/models/index.md:16`) | entry, `off`/`dynamic`/`cpu`/GPU number, `off` | `BASALT_VISION_OPTIONS` combo off/dynamic/cpu plus free-text GPU number (`basalt.ts:121-135`, `:231-239`) | only Flash-Next takes a GPU number or `cpu`; DeepSeek, Hy4-flash, Inkling 2 Mini and Gemma 4 read `dynamic` only; Qwen3.8-27B and Qwen3.6-35B-A3B read `dynamic`; ERNIE has no vision; GLM not ported (`docs/models/index.md:16`); booleans are refused for this key (`serve/config.py:120-125`, `serve/engine/vision.py:821-827`) | fix (existing spec, per-model option sets) |
+| `image-url-host` (`index.md#vision:220`; `image-sources.md#image-sources:18`) | server, `HOST` or `HOST:PORT`, repeatable | absent | list value | fix (O) |
+| `image-dir` (`index.md#vision:221`) | server, directory, repeatable | absent | list value | fix (O) |
+| `image-remote-only` (`index.md#vision:222`; `image-sources.md#image-sources:16`) | server, switch, off | absent | | fix (O) |
+| `video-max-tokens` (`index.md#vision:223`; validator `serve/config.py:763-604`, default `serve/engine/vision.py:32`) | entry, 64..65536, 8192 | absent | | fix (O and Q2's named field) |
 | `video` (no upstream switch) | plugin-side control | absent | Q3 decision: a boolean that renders `video-max-tokens` when on and omits the key when off, and gates the FFmpeg dep | fix (Q3) |
 
 `modelInput` (`basaltAdapter.ts:228-240`) returns `['text']` or `['text', 'image']` from
@@ -185,15 +185,15 @@ These four keys exist to be left out: when absent, the engine picks them and pri
 
 | Upstream setting (carrier, line) | Where, type | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- | --- |
-| `peer-exclusive` (`index.md#automatic-settings:46`) | engine, switch, Flash-Next only, automatic | absent | rendering a value overrides the automatic rule | defer |
-| `resident` (`index.md#automatic-settings:47`) | engine, automatic, Flash-Next only; the printed figure is the `resident-budget-gib` amount | `residentExperts` always renders true (`basalt.ts:294-303`) | a forced `true` replaces the automatic sizing with the whole complement | defer with the existing spec, note in TASK-003 |
-| `pool-affinity` (`index.md#automatic-settings:48`) | engine, `auto` | absent | | defer |
-| `pool-workers` (`index.md#automatic-settings:49`) | engine, automatic from the core count | absent | | defer |
+| `peer-exclusive` (`index.md#automatic-settings:48`) | engine, switch, Flash-Next only, automatic | absent | rendering a value overrides the automatic rule | defer |
+| `resident` (`index.md#automatic-settings:49`) | engine, automatic, Flash-Next only; the printed figure is the `resident-budget-gib` amount | `residentExperts` always renders true (`basalt.ts:294-303`) | a forced `true` replaces the automatic sizing with the whole complement | defer with the existing spec, note in TASK-003 |
+| `pool-affinity` (`index.md#automatic-settings:50`) | engine, `auto` | absent | | defer |
+| `pool-workers` (`index.md#automatic-settings:51`) | engine, automatic from the core count | absent | | defer |
 
 ### 1.11 Control vectors and diagnostics
 
 `control-vector`, `control-vector-scaled`, `control-vector-layer-range`, `cvec-mode`,
-`cvec-dir` (`docs/configuration/index.md#control-vectors:200-204`), all defer. Note for the
+`cvec-dir` (`docs/configuration/index.md#control-vectors:239-204`), all defer. Note for the
 customArgs route: `control-vector-layer-range` is the one engine flag taking two values
 (`serve/config.py:76`), so it needs two words after it.
 
@@ -205,17 +205,17 @@ The diagnostics page (`docs/configuration/diagnostics.md`, reached from
 | Upstream truth (carrier, line) | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- |
 | The file is `{version, models, engine, server}`; an unexpected top-level key stops the start; a v1 file or a missing `models` stops the start with the migration hint (`serve/config.py:158-182`; `index.md#how-settings-are-given:22-27`) | `basaltConfigContent` seals exactly those four keys with `version: 2` (`basaltAdapter.ts:105-119`, `basalt.ts:54`) | none | confirmed |
-| Block rules: `server` takes server options only; `engine` takes engine flags plus model options; a model entry takes its own; a misplaced key names the block that wants it (`serve/config.py:204-235`) | specs declare `server`, `models[]`, `engine` (`basalt.ts:161-314`) | `max-context` renders into `models[]` while the doc row says `engine` (`index.md#context-and-kv-cache:96`); both placements are accepted and every model has the flag, so behaviour is identical | confirmed deviation, no change |
+| Block rules: `server` takes server options only; `engine` takes engine flags plus model options; a model entry takes its own; a misplaced key names the block that wants it (`serve/config.py:197-235`) | specs declare `server`, `models[]`, `engine` (`basalt.ts:161-314`) | `max-context` renders into `models[]` while the doc row says `engine` (`index.md#context-and-kv-cache:96`); both placements are accepted and every model has the flag, so behaviour is identical | confirmed deviation, no change |
 | A flag a model lacks stops the start from an entry and is left out for that model from the top-level `engine` (`docs/configuration/models.md#checks-at-start`) | `kv`, `spec`, `resident-experts`, `prefill`, `expert-cache` ride `engine` on that rationale (`basalt.ts:250-263`) | the rationale comment still reads "DeepSeek-V4.1-Flash (no KV format choice)"; upstream now gives DeepSeek `fp8` and `fp16` (`docs/models/index.md:18`) | fix (comment plus the per-model kv work) |
 | `api-key` in any block stops the start (`serve/config.py:199-200`) | no api-key key anywhere | none | confirmed |
 | `--model` and `--alias` are refused beside `--config` (`serve/config.py:256-259`) | the argv carries neither (`basaltAdapter.ts:299`) | none | confirmed |
 | Keys are the flag names lowercased with `_` written as `-` (`index.md#how-settings-are-given:31`; `serve/config.py:154-156`) | every deploy key is the dash form; the camelCase form key `maxContext` reaches the file as `max-context` (`basalt.ts:272`) | none | confirmed |
 | Paths in the file are relative to the file (`index.md#how-settings-are-given:32`; `serve/config.py:22,148-149`) | the entry carries an absolute artifact path (`basaltAdapter.ts:331-340`) | none | confirmed |
-| `basalt serve` injects `--engine-bin <this binary>` itself (`src/program/cli/serve.cpp:56`) and the option is hidden from `--help` (`serve/config.py:613`) | the argv also passes `--engine-bin` with the build-tree path (`basaltAdapter.ts:299`) | redundant; both words name the same file, and argparse takes the last, so the effect is unchanged; the key is refused inside a config file (`serve/config.py:206-207`) | confirmed |
+| `basalt serve` injects `--engine-bin <this binary>` itself (`src/program/cli/serve.cpp:56`) and the option is hidden from `--help` (`serve/config.py:627`) | the argv also passes `--engine-bin` with the build-tree path (`basaltAdapter.ts:299`) | redundant; both words name the same file, and argparse takes the last, so the effect is unchanged; the key is refused inside a config file (`serve/config.py:627-207`) | confirmed |
 | `basalt serve [--python PY]` selects the interpreter, defaulting to `<install root>/.venv/bin/python`, else `python3` (`src/program/cli/serve.cpp:36,51`; `src/platform/system.cpp:230-231`) | never passed; the plugin installs into the system interpreter (`basaltPython.ts:10-15`) | a checkout `.venv` would shadow the system install; the plugin's rationale stays correct | confirmed, note in TASK-006 |
-| The install root is the directory above the binary, which is where `serve/`, `tools/`, `data/` and `pack/` are read from (`src/program/cli/serve.cpp:47-52`; `docs/platforms.md#release-archives:19-21`) | `buildDir: 'bin'` over the checkout (`basaltLinux.ts:24-27`) | correct for a source build | confirmed |
+| The install root is the directory above the binary, which is where `serve/`, `tools/`, `data/` and `pack/` are read from (`src/program/cli/serve.cpp:47-52`; `docs/platforms.md#release-archives:21-21`) | `buildDir: 'bin'` over the checkout (`basaltLinux.ts:24-27`) | correct for a source build | confirmed |
 | One config can list several models and the router swaps between them (`docs/configuration/models.md`) | the renderer emits exactly one `models[]` entry (`spec-render.ts:225-239`, `basaltAdapter.ts:112`) | no multi-model support; `model-cache-mib`, `--alias` collisions and the router are out of reach | defer (structural) |
-| The server refuses to start against an engine binary that predates `--list-flags`: `ValueError "... does not list its flags (--list-flags): rebuild the engine"` (`serve/config.py:32-43`) | the plugin never checks the binary's flag surface; the checkout's `bin/basalt` is that stale build | every launch of the current source with the existing build fails before the model loads | fix, see section 10 |
+| The server refuses to start against an engine binary that predates `--list-flags`: `ValueError "... does not list its flags (--list-flags): rebuild the engine"` (`serve/config.py:34-43`) | the plugin never checks the binary's flag surface; the checkout's `bin/basalt` is that stale build | every launch of the current source with the existing build fails before the model loads | fix, see section 10 |
 | The health endpoint answers the load (`docs/running.md#start-up:7`) | `healthUrl` from the base rule | none | confirmed |
 
 ## 3. OS build profiles
@@ -271,7 +271,7 @@ checked on 2026-12-03 (metadata listing only, no downloads).
 | --- | --- | --- | --- |
 | 11 models in `models.json` | 2 Basalt rows in `DEFAULT_MODELS` (`model-defaults.ts:129-142`) | 8 new rows per Q4 and A4 (all three Gemma sizes), Q5 skips GLM-5.3-Flash | fix (TASK-007) |
 | Canonical per-model names and pack repos (`models.json:3-13`) | two constant pairs (`basalt.ts:34-46`) plus `basaltServedName` mapping two file names (`basalt.ts:339-343`) | the constant-pair pattern does not scale to ten models; `models.json`'s `id` and `name` fields are the alias truth | fix (TASK-007): a per-model table in `basalt.ts` |
-| `alias` defaults to the name stored in the pack (`index.md#server:58`) | the adapter stamps a plugin-chosen name because `meta.name` is unknown | still correct; the chosen names should equal `models.json`'s `id` so `/v1/models` matches upstream's own naming | fix (TASK-007) |
+| `alias` defaults to the name stored in the pack (`index.md#server:60`) | the adapter stamps a plugin-chosen name because `meta.name` is unknown | still correct; the chosen names should equal `models.json`'s `id` so `/v1/models` matches upstream's own naming | fix (TASK-007) |
 | `DefaultModel` carries `engineId`, `modelId`, `label`, `url`, `file` only (`packages/core/src/models.ts:14-20`) | same | no place for per-model capability data (kv sets, vision modes, context ceilings, `spec` defaults); the Basalt side needs its own table | structural note for TASK-003 and TASK-007 |
 | GLM-5.3-Flash: `"pack": null`, "no published pack" (`models.json:13`; `glm-5-3-flash.md#pack`) | absent | matches the recorded Q5 answer | keep out; README note in TASK-010 |
 
@@ -283,10 +283,10 @@ per-model format sets `docs/models/index.md:18`; per-model context `docs/models/
 | Upstream truth | Plugin state (`vram.ts:276-320`) | Delta | Verdict |
 | --- | --- | --- | --- |
 | Flash-Next per-cell costs: `int8` 1,056 B, `k8v4` 816 B, `k8v5` 928 B per cell (`index.md:97`) | row priced fp16 196608, int8 98304, q4_0 49152, k8v4 73728 per token, `source: 'estimated'` | missing the `k8v5` key; the estimates are not reconciled with the published per-cell figures | fix (TASK-007, estimates per A6) |
-| DeepSeek default `kv` is `fp8` (920 B per position), `fp16` is 3,200 B (`index.md:97`) | the row prices one key `fp16` at 46080 per token and its comment says the pack has no KV-format choice (`vram.ts:300,316-318`) | the default format is unpriced and the comment is stale | fix (TASK-007) |
+| DeepSeek default `kv` is `fp8` (920 B per position), `fp16` is 3,200 B (`index.md:120`) | the row prices one key `fp16` at 46080 per token and its comment says the pack has no KV-format choice (`vram.ts:300,316-318`) | the default format is unpriced and the comment is stale | fix (TASK-007) |
 | Qwen3.8-27B `k8v5` 29 KiB per position against `int8`'s 33; Qwen3.6-35B-A3B `k8v5` 9.1 KiB against 10.3 (`index.md:97`) | no rows | add with the model rows | fix (TASK-007, estimates) |
 | Inkling 2 Mini `int8` 18 KiB per position, `nvfp4` 10 KiB on the 8 full-attention visits, sliding-window rings stay FP8 (`index.md:97`) | no rows | mixed-attention layout: one flat per-token figure understates it | fix (TASK-007, estimate with the caveat) |
-| ERNIE-5.5-Flash `fp8` ~4.5 KB per position against `fp16` ~8.7 KB (`index.md:97`) | no rows | | fix (TASK-007, estimates) |
+| ERNIE-5.5-Flash `fp8` ~4.5 KB per position against `fp16` ~8.7 KB (`index.md:120`) | no rows | | fix (TASK-007, estimates) |
 | Pack sizes published on the hub (section 11) | estimates (24e9 for Flash-Next, 130e9 for DeepSeek) | the published file sizes are a better weights floor than the current guesses | fix (TASK-007) |
 | `spec` is a window count, not a named backend, so neither Basalt row carries a `speculation` table (`vram.ts:270-274`) | same | unchanged | confirmed |
 
@@ -306,17 +306,17 @@ Carriers: `docs/platforms.md#platforms:3-9`, the peer-card rule at
 | --- | --- | --- | --- |
 | Main card is always Blackwell sm_120 on x86-64; Arm64 is an integrated sm_121 GPU; an sm_89 peer is allowed only in a `-DPEER_ADA=ON` build | `gpu` hardwareConstraint errors when `sm < 120` (`basalt.ts:197-207`) | the constraint already accepts sm_121 | fix: state the two accepted capabilities explicitly |
 | Same | `basalt-needs-blackwell` errors when `hw.gpu?.sm !== 120` (`guidelines.ts:86-98`) | the rule rejects an sm_121 DGX Spark while the parameter constraint accepts it: the two disagree today | fix: allow 121, and match the build's capability |
-| `0.0.0.0` "never without `api-key`" (`index.md#server:59`); shared machines should set a key (`image-sources.md#image-sources:25`) | no rule; `api-key` is CLI-only by decision | a card-set `0.0.0.0` produces an open endpoint silently | fix: a warn-level guideline (section 13, item 5) |
+| `0.0.0.0` "never without `api-key`" (`index.md#server:61`); shared machines should set a key (`image-sources.md#image-sources:25`) | no rule; `api-key` is CLI-only by decision | a card-set `0.0.0.0` produces an open endpoint silently | fix: a warn-level guideline (section 13, item 5) |
 | `--image-remote-only` for forwarders and shared machines (`image-sources.md#image-sources:16,23-25`) | field absent (group O) | after the field lands, a warn-level note becomes possible | defer with the field |
 
 ## 10. customArgs pass-through and the flag gate
 
 | Upstream truth | Plugin state | Delta | Verdict |
 | --- | --- | --- | --- |
-| Words after `basalt serve` that argparse does not know go to the engine as typed, with `--flag=VALUE` split in two (`serve/config.py:59-72,281-282,300-309`); the command line wins over the file for every model (`index.md#how-settings-are-given:34`) | the Basalt argv is fixed and carries no custom words (`basaltAdapter.ts:292-315`); `customArgs` exists for the other engines through `customArgFlags` (`packages/core/src/spec-render.ts:83-128`) | the Q2 route needs the Basalt spec set plus the adapter appending `customArgFlags(config)` after `--engine-bin` | fix (Q2) |
+| Words after `basalt serve` that argparse does not know go to the engine as typed, with `--flag=VALUE` split in two (`serve/config.py:627-72,281-282,300-309`); the command line wins over the file for every model (`index.md#how-settings-are-given:34`) | the Basalt argv is fixed and carries no custom words (`basaltAdapter.ts:292-315`); `customArgs` exists for the other engines through `customArgFlags` (`packages/core/src/spec-render.ts:83-128`) | the Q2 route needs the Basalt spec set plus the adapter appending `customArgFlags(config)` after `--engine-bin` | fix (Q2) |
 | An unknown name stops the start in either block (`docs/configuration/models.md#checks-at-start`), and an engine word the binary does not list is rejected with "`--x` is not an engine flag" (`serve/config.py:312-320`) | no validation | a typo in a custom row fails the launch, not the form | accepted; note in TASK-010 |
 | `gpu`, `gpu-mode` and `gpu-share` are refused in engine position (`serve/config.py:317-318`) | n/a | custom rows must use the server-option spelling, which is the same word | note |
-| The server reads the engine's flags with `--list-flags` and raises `ValueError` when the binary predates it (`serve/config.py:32-43`) | the checkout's `bin/basalt` is the 2026-11-08 build, which rejects `--list-flags` (recorded in the plan's TASK-001 log) | with the source now at `d7c2f0c9`, a launch against the stale build fails before the model loads; the plan forbids building the clone | fix in TASK-011 (rebuild) and worth a pre-launch note now |
+| The server reads the engine's flags with `--list-flags` and raises `ValueError` when the binary predates it (`serve/config.py:34-43`) | the checkout's `bin/basalt` is the 2026-11-08 build, which rejects `--list-flags` (recorded in the plan's TASK-001 log) | with the source now at `d7c2f0c9`, a launch against the stale build fails before the model loads; the plan forbids building the clone | fix in TASK-011 (rebuild) and worth a pre-launch note now |
 
 ## 11. Model facts
 
@@ -328,16 +328,16 @@ guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the
 
 | Model | Build id | maxContext | Input | `kv` formats (default) | Slot and card notes | Pack repo | Published `.basalt` (size) | Drafter |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Qwen3.8-Flash-Next | `qwen4exp` | 262144 | text, image, video | fp16 (default), int8, q4_0, k8v4, k8v5 (experimental) | maxGpus 8; peer to 4 cards, split to 8 (`docs/models/index.md:19-20`); slot model contested, see section 12 | `jesdga/Qwen3.8-Flash-Next-Basalt` | `Qwen3.8-FN-NVFP4-DQ6_K.basalt` (131.7, default per `docs/models/index.md:10`), `-NVFP4-DQ8` (132.4), `-Q8_0` (192.2), `-UD-IQ1_S` (70.4), `-UD-IQ1_M` (72.0), `-UD-IQ2_XS` (79.9), `-UD-IQ3_XXS` (87.6), `-UD-IQ4_XS` (97.6), `-UD-Q4_K_XL` (115.3), `-UD-Q5_K_XL` (162.3), `-UD-Q6_K_XL` (173.1) | MTP in the pack, `--spec` 8 |
+| Qwen3.8-Flash-Next | `qwen4exp` | 262144 | text, image, video | fp16 (default), int8, q4_0, k8v4, k8v5 (experimental) | maxGpus 8; peer to 4 cards, split to 8 (`docs/models/index.md:9-20`); slot model contested, see section 12 | `jesdga/Qwen3.8-Flash-Next-Basalt` | `Qwen3.8-FN-NVFP4-DQ6_K.basalt` (131.7, default per `docs/models/index.md:9`), `-NVFP4-DQ8` (132.4), `-Q8_0` (192.2), `-UD-IQ1_S` (70.4), `-UD-IQ1_M` (72.0), `-UD-IQ2_XS` (79.9), `-UD-IQ3_XXS` (87.6), `-UD-IQ4_XS` (97.6), `-UD-Q4_K_XL` (115.3), `-UD-Q5_K_XL` (162.3), `-UD-Q6_K_XL` (173.1) | MTP in the pack, `--spec` 8 |
 | DeepSeek-V4.1-Flash | `deepseek41` | 1048576 | text, image | fp8 (default), fp16 | maxGpus 5; KV-pool slots, `max-running` up to 64 (`docs/changelog/0.7.0.md#upgrading:50`) | `jesdga/DeepSeek-V4.1-Flash-1017-Basalt` | `DeepSeek-V4.1-Flash-1017-UD-IQ1_M.basalt` (260.0, default), `-UD-IQ2_XXS.basalt` (285.5), `-NVFP4.basalt` (428.4; named in the guide at `docs/models/deepseek41.md:17-19` and published) | DSpark `dspark/gguf` inside the pack (`docs/model-file/deepseek.md:9-15`), `--spec` 6 |
-| Qwen3.8-27B | `qwen35` | 262144 (past it with `--rope-scaling yarn`, `docs/models/index.md:12`) | text, image, video | fp16 (default), int8, nvfp4, k8v5 (experimental) | maxGpus 8; KV-pool, up to 64 requests (`docs/models/qwen38-27b.md:64`) | `jesdga/Qwen3.8-27B-Basalt` | `Qwen3.8-27B-QUASAR-NVFP4.basalt` (21.1); the repo holds this one file, so `Qwen3.8-27B-QUASAR-NVFP4-UBTree.basalt` at `docs/model-file/qwen38-27b.md:47` is a converter output, not a published pack | DFlash 2 block drafter in the pack (else the MTP layer), `--spec` 16 |
+| Qwen3.8-27B | `qwen35` | 262144 (past it with `--rope-scaling yarn`, `docs/models/index.md:9`) | text, image, video | fp16 (default), int8, nvfp4, k8v5 (experimental) | maxGpus 8; KV-pool, up to 64 requests (`docs/models/qwen38-27b.md:25`) | `jesdga/Qwen3.8-27B-Basalt` | `Qwen3.8-27B-QUASAR-NVFP4.basalt` (21.1); the repo holds this one file, so `Qwen3.8-27B-QUASAR-NVFP4-UBTree.basalt` at `docs/model-file/qwen38-27b.md:15` is a converter output, not a published pack | DFlash 2 block drafter in the pack (else the MTP layer), `--spec` 16 |
 | Qwen3.6-35B-A3B | `qwen35moe` | 262144 | text, image, video | fp16 (default), int8, nvfp4, k8v5 (experimental) | maxGpus 1; multi-GPU refused (`docs/models/qwen36-35b-a3b.md:19`); KV-pool, up to 64 (`:20`) | `jesdga/Qwen3.6-35B-A3B-Basalt` | `Qwen3.6-35B-A3B-NVFP4.basalt` (22.6) | MTP in the pack, `--spec` 8 |
-| Hy4-flash | `hy4flash` | 1048576 | text, image | fp16 (default), fp8 | maxGpus 4; KV-pool slots, `max-running` up to 64 (`docs/changelog/0.7.0.md#upgrading:50`) | `jesdga/Hy4-flash-Basalt` | `Hy4-flash-NVFP4.basalt` (158.7); `Hy4-flash-Q4_K_M-test.basalt` is a test-pack conversion (`docs/model-file/hy4-flash.md:39`), not a published pack | DFly2 in the pack, `--spec` 6 |
-| Inkling-2-Mini | `inkling2` | 1048576 | text, image | fp16 (default), fp8, int8, nvfp4 | maxGpus 2; KV-pool, 64 requests on one card since 0.6.0 (`docs/changelog/index.md:9`); `vram-reserve-mib` default unset, 1 GiB (`index.md#expert-cache-and-memory:108`) | `jesdga/Inkling-2-Mini-Basalt` | `Inkling-2-Mini-NVFP4-MX8.basalt` (19.6) is the only pack in the repo; `Inkling-2-Mini-NVFP4-DQ8.basalt` is named as loadable at `docs/models/inkling2.md:19-21` but is not published | DSpark in the pack (BF16, 0.6 GB), `--spec` 8 |
-| ERNIE-5.5-Flash | `ernie55` | 1048576 | text (preview is text-only, `docs/models/ernie55.md:7`) | fp8 (default), fp16 | maxGpus 4; sequential, 1 slot per pass, takes no slot flag (`docs/models/index.md:22`, `docs/configuration/index.md#slots:155`) | `florian862-art/ERNIE-5.5-Flash-Preview-Basalt` | `ERNIE-5.5-Flash-Preview-MXFP4.basalt` (166.7, published with DSpark attached, `docs/models/ernie55.md:11-16`) | DSpark `dspark` section, 3-stage, up to 7 tokens a window (`docs/model-file/ernie55.md:26`, `docs/models/ernie55.md:50`), `--spec` 8 |
-| Gemma-4-26B-A4B | `gemma4` | 262144 | text, image | fp16 (default), fp8 (`docs/models/index.md:18`) | maxGpus 1; KV-pool, `--max-running` up to 16 for this size (`docs/models/gemma4.md:88`) | `jesdga/Gemma-4-Basalt` | `Gemma-4-26B-A4B-it-NVFP4-F8.basalt` (18.4) | assistant drafter in the pack, `--spec` default its draft count plus one (`docs/models/index.md:13`) |
+| Hy4-flash | `hy4flash` | 1048576 | text, image | fp16 (default), fp8 | maxGpus 4; KV-pool slots, `max-running` up to 64 (`docs/changelog/0.7.0.md#upgrading:50`) | `jesdga/Hy4-flash-Basalt` | `Hy4-flash-NVFP4.basalt` (158.7); `Hy4-flash-Q4_K_M-test.basalt` is a test-pack conversion (`docs/model-file/hy4-flash.md:53`), not a published pack | DFly2 in the pack, `--spec` 6 |
+| Inkling-2-Mini | `inkling2` | 1048576 | text, image | fp16 (default), fp8, int8, nvfp4 | maxGpus 2; KV-pool, 64 requests on one card since 0.6.0 (`docs/changelog/index.md:9`); `vram-reserve-mib` default unset, 1 GiB (`index.md#expert-cache-and-memory:108`) | `jesdga/Inkling-2-Mini-Basalt` | `Inkling-2-Mini-NVFP4-MX8.basalt` (19.6) is the only pack in the repo; `Inkling-2-Mini-NVFP4-DQ8.basalt` is named as loadable at `docs/models/inkling2.md:28-21` but is not published | DSpark in the pack (BF16, 0.6 GB), `--spec` 8 |
+| ERNIE-5.5-Flash | `ernie55` | 1048576 | text (preview is text-only, `docs/models/ernie55.md:43`) | fp8 (default), fp16 | maxGpus 4; sequential, 1 slot per pass, takes no slot flag (`docs/models/index.md:9`, `docs/configuration/index.md#slots:155`) | `florian862-art/ERNIE-5.5-Flash-Preview-Basalt` | `ERNIE-5.5-Flash-Preview-MXFP4.basalt` (166.7, published with DSpark attached, `docs/models/ernie55.md:43-16`) | DSpark `dspark` section, 3-stage, up to 7 tokens a window (`docs/model-file/ernie55.md:20`, `docs/models/ernie55.md:43`), `--spec` 8 |
+| Gemma-4-26B-A4B | `gemma4` | 262144 | text, image | fp16 (default), fp8 (`docs/models/index.md:9`) | maxGpus 1; KV-pool, `--max-running` up to 16 for this size (`docs/models/gemma4.md:34`) | `jesdga/Gemma-4-Basalt` | `Gemma-4-26B-A4B-it-NVFP4-F8.basalt` (18.4) | assistant drafter in the pack, `--spec` default its draft count plus one (`docs/models/index.md:9`) |
 | Gemma-4-31B | `gemma4` | 262144 | text, image | fp16 (default), fp8 | maxGpus 1 | `jesdga/Gemma-4-Basalt` | `Gemma-4-31B-it-NVFP4-F8.basalt` (26.1) | assistant drafter, same rule |
-| Gemma-4-12B | `gemma4` | 262144 | text | fp16 (default), fp8 | maxGpus 1; reads text only (`docs/models/index.md:16`) | `jesdga/Gemma-4-Basalt` | `Gemma-4-12B-it-F8.basalt` (14.4) | assistant drafter, same rule |
+| Gemma-4-12B | `gemma4` | 262144 | text | fp16 (default), fp8 | maxGpus 1; reads text only (`docs/models/index.md:9`) | `jesdga/Gemma-4-Basalt` | `Gemma-4-12B-it-F8.basalt` (14.4) | assistant drafter, same rule |
 | GLM-5.3-Flash (skip the default row per Q5) | `glm5next` | 1048576 | text | fp16; alternatives not measured (`docs/models/index.md:18`) | maxGpus 2; one sequence, takes no slot flag (`docs/models/index.md:22`, `docs/configuration/index.md#slots:155`) | `"pack": null`, no published pack (`models.json:13`) | none; `GLM5.3-Flash-UD-IQ1_S.basalt` and `-UD-IQ2_XXS` are convert outputs from Unsloth's GGUFs (`docs/models/glm-5-3-flash.md:10-13`) | the pack's next-n block `blk.45`, off unless asked, `--spec` 0 |
 
 ### Pack name provenance

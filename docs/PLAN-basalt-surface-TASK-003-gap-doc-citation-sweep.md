@@ -6,6 +6,21 @@ Prove `docs/basalt-api-gap.md` by script, not by recall. Each of its settings ro
 cites an upstream file, heading, and line. After the re-baseline those line
 numbers refer to files that moved. Verify each one and correct the drifted ones.
 
+## Status after the parent agent's mechanical pass
+
+A deterministic pass landed before this task started: 93 citations whose carrier key
+sits on a settings-table row of the cited file were rewritten in place (the Server
+table shifted by two lines, and so on), taking the sweep from 12 OK to 105 OK of 199.
+The tool is `/tmp/basalt/citation-fix.mjs` (`node citation-fix.mjs
+docs/basalt-api-gap.md <clone> [--apply]`) and the last report is
+`/tmp/basalt/citation-report.txt`. What is left is the judgment set, 94 citations:
+47 `NO-KEY` (prose citations with no setting key on the line, where the carrier is a
+phrase), 28 `NOT-FOUND` (the carrier is gone, which means the row is stale, the
+setting was removed, or the file moved), and 19 `AMBIGUOUS` (the key appears on more
+than one line, so the row must be chosen by reading). Do not widen the carrier
+heuristic to force these green: each one is a claim in the doc that needs a human
+call, and the doc's value is that its citations are true.
+
 ## Method
 
 A head start exists at `/tmp/basalt/citation-sweep.mjs`. Run it as
