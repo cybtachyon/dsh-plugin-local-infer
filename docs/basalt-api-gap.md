@@ -436,3 +436,65 @@ Not caused by TASK-002, listed for the parent agent's decision:
 | TASK-006 deps | `pypdf` in probe and install, the Python floor, the FFmpeg dep per OS with a runtime-library probe, the dep-plan config-independence decision |
 | TASK-007 models and defaults | 8 new default-model rows, the per-model table in `basalt.ts`, 8 new VRAM rows with the published sizes, preset rows, the GLM README note |
 | TASK-008 refactor pass | the stale comments named in sections 1.3, 2, 8, and the capability-table home in section 13 item 10 |
+
+## 15. Coverage partition at `3548683`
+
+Reproduce with `node /tmp/basalt/coverage-diff.mjs <clone>/docs/configuration/index.md
+packages/providers/src/engines/basalt/basalt.ts`. It parses the first cell of every
+settings row of the configuration index, expands the bundled rows, and partitions the
+result against the declared surface. Output as of this capture, saved whole at
+`/tmp/basalt/coverage-current.txt`:
+
+| Measure | Count |
+| --- | --- |
+| upstream settings keys | 143 |
+| `BASALT_PARAMETERS` specs | 48 |
+| specs with a config target | 47 |
+| upstream keys the surface renders | 47 |
+| keys deferred to Custom Arguments | 96 |
+| rendered keys absent from the upstream tables | 0 |
+
+The 48th spec is the plugin-side `video` switch: it gates `video-max-tokens` and writes
+no key of its own. The last row is the one that was nonzero before this pass. `parallel`
+was the only rendered key the current docs do not name, and it reached the file because
+the spec declared a default rather than because anyone typed it.
+
+The 96 deferred keys, by family. Each stays reachable as a Custom Arguments word, and
+each earns a spec only when a future capture changes a value the card already renders.
+
+- Server and access: `api-key`, `api-key-file`, `allowed-host`, `cors-origin`, `open`,
+  `config`, `totals-file`, `totals-reset`, `request-lines`, `session-headers`,
+  `health-loading`, `debug`, `mock-engine`, `script`, `script-filter`.
+- Cost reporting: `cost-in`, `cost-out`, `cost-cache-write`, `cost-cache-hit`.
+- Samplers: `tfs`, `typical`, `top-a`, `xtc-threshold`, `xtc-probability`,
+  `dynatemp-min`, `dynatemp-max`, `dynatemp-exponent`, `smoothing-factor`,
+  `smoothing-curve`, `gbnf-grammar`, `more-samplers`, `force-call-on-reopen`.
+- Drafting: `drafter`, `draft-vocab`, `draft-experts`, `suffix-draft`, `mtp-max-t`,
+  `mtp-window`, `relaxed-drafting`, `route-tail-skip`, `route-prior`.
+- Pooling and peers: `peer-exclusive`, `pool-affinity`, `pool-workers`.
+- Experts, resident weights, and Ple: `resident`, `resident-budget-gib`,
+  `resident-cpu-experts`, `mmap-experts`, `shared-expert-arena`, `expert-profile`,
+  `expert-profile-save`, `expert-profile-save-every`, `ple-io`, `ple-row-cache`,
+  `ple-inflight`.
+- Memory adaptation: `vram-elastic`, `vram-segment-mib`, `ram-reserve-mib`,
+  `adapt-every`, `adapt-swaps`, `peer-adapt-swaps`, `adapt-decay`,
+  `prefill-cpu-share`, `short-read`, `no-prompt-skip`.
+- Rope internals, left to the pack: `rope-freq-base`, `rope-freq-scale`,
+  `yarn-orig-ctx`, `yarn-ext-factor`, `yarn-attn-factor`, `yarn-beta-fast`,
+  `yarn-beta-slow`.
+- Conversation cache: `prompt-cache`, `prompt-cache-every`, `prompt-cache-root`,
+  `checkpoint-pool-mib`, `turn-token`, `tail-role-token`, `conversation-cache-mib`,
+  `conversation-cache-prefault-mib`, `conversation-cache-slots`,
+  `conversation-cache-min-free-mib`, `conversation-cache-min-tokens`,
+  `conversation-cache-eviction`, `conversation-cache-disk-mib`,
+  `conversation-cache-disk-queue-mib`, `conversation-cache-disk-min-tokens`,
+  `conversation-cache-dir`.
+- Vision and control vectors: `vision-exe`, `control-vector`, `control-vector-scaled`,
+  `control-vector-layer-range`, `cvec-mode`, `cvec-dir`, `tokenizer`.
+- Thinking: `thinking-max-codeblocks`.
+
+Section 1.1 through section 13 carry the row-level verdicts behind these numbers and
+were written against `d7c2f0c9`. Section 1.7 and the model cells of section 11 are the
+rows re-captured at `3548683`; the rest still cites the older tree line for line, and the
+sweep that moved 93 of the file's 199 line citations is described in
+`docs/PLAN-basalt-surface-TASK-003-gap-doc-citation-sweep.md`.
