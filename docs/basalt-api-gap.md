@@ -439,11 +439,10 @@ Not caused by TASK-002, listed for the parent agent's decision:
 
 ## 15. Coverage partition at `3548683`
 
-Reproduce with `node /tmp/basalt/coverage-diff.mjs <clone>/docs/configuration/index.md
-packages/providers/src/engines/basalt/basalt.ts`. It parses the first cell of every
-settings row of the configuration index, expands the bundled rows, and partitions the
-result against the declared surface. Output as of this capture, saved whole at
-`/tmp/basalt/coverage-current.txt`:
+Reproduce by parsing the first cell of every settings row of
+`docs/configuration/index.md` at the baseline commit, expanding the bundled rows into
+the keys each one names, then partitioning that set against the `deploy` targets of the
+`BASALT_PARAMETERS` specs. The arithmetic below is that partition.
 
 | Measure | Count |
 | --- | --- |
@@ -493,8 +492,16 @@ each earns a spec only when a future capture changes a value the card already re
   `control-vector-layer-range`, `cvec-mode`, `cvec-dir`, `tokenizer`.
 - Thinking: `thinking-max-codeblocks`.
 
+## 16. Open work on this file
+
 Section 1.1 through section 13 carry the row-level verdicts behind these numbers and
-were written against `d7c2f0c9`. Section 1.7 and the model cells of section 11 are the
-rows re-captured at `3548683`; the rest still cites the older tree line for line, and the
-sweep that moved 93 of the file's 199 line citations is described in
-`docs/PLAN-basalt-surface-TASK-003-gap-doc-citation-sweep.md`.
+were written against `d7c2f0c9`. Section 1.7, section 11, and section 15 are the
+re-captured rows. A scripted sweep of this file's 199 line citations against the
+baseline moved 93 of them, the Server table alone by two lines, and confirms 105.
+
+94 citations remain, and they are open on purpose. Each either carries no setting key
+for the sweep to anchor on, names a carrier the baseline no longer contains, or names a
+key the cited file states on more than one line. Every one is a claim in prose that needs
+a reader, and the rule this capture was built under is that a citation the sweep cannot
+confirm stays put and gets read rather than nudged to green. A future pass should take
+them section by section, and where the carrier is gone, fix or delete the claim.

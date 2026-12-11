@@ -107,8 +107,8 @@ places it in. The knock-on effects are semantic:
 ### Phase 4: Tests, gate, refactor
 
 - [x] [TASK-012-surface-tests](docs/PLAN-basalt-surface-TASK-012-surface-tests.md)
-- [ ] [TASK-013-repo-gate](docs/PLAN-basalt-surface-TASK-013-repo-gate.md)
-- [ ] [TASK-014-refactor-pass](docs/PLAN-basalt-surface-TASK-014-refactor-pass.md)
+- [x] [TASK-013-repo-gate](docs/PLAN-basalt-surface-TASK-013-repo-gate.md)
+- [x] [TASK-014-refactor-pass](docs/PLAN-basalt-surface-TASK-014-refactor-pass.md)
 
 ## Task dependencies
 
