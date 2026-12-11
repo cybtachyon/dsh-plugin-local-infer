@@ -61,7 +61,10 @@ import { BASALT_WINDOWS } from '../src/engines/basalt/basaltWindows.ts'
  * `entry` rows (:59-90, with the nine sampling keys on the shared row at :84)
  * and the entry rows of Model and GPUs (:110-112), Slots (:182-183), and Vision
  * (:218-223). It is upstream's vocabulary, not a restatement of the surface, so
- * the case that reads it measures the surface against the doc.
+ * the case that reads it measures the surface against the doc. On a re-baseline,
+ * re-paste it from the same tables at the new clone commit: the case below reads
+ * only this list, so a renamed or retired upstream setting surfaces there as an
+ * unexpected entry key.
  */
 const UPSTREAM_ENTRY_KEYS: readonly string[] = [
   'model',
@@ -94,6 +97,17 @@ const UPSTREAM_ENTRY_KEYS: readonly string[] = [
   'vision-exe',
   'video-max-tokens',
 ]
+
+/**
+ * ACCEPTED_ENTRY_DEVIATIONS lists the `models[]` keys this plugin deliberately
+ * writes although the upstream entry vocabulary above does not carry them, each
+ * cited where the deviation is recorded: `max-context` is a docs engine row
+ * (docs/configuration/index.md:119) the plugin has always written into the
+ * entry for every model (the gap file's section 2), pinned as intentional by
+ * the block-placement case. Both deviation checks below compare against this
+ * one list.
+ */
+const ACCEPTED_ENTRY_DEVIATIONS: readonly string[] = ['max-context']
 
 describe('Basalt parameter surface', () => {
   it('ships the basalt config surface, one spec per setting, in form order', () => {
@@ -236,6 +250,14 @@ describe('Basalt parameter surface', () => {
       'nvfp4',
       'fp8',
     ])
+    // The union claim is the facts table's, so check it against the table: an
+    // option no row accepts would render as a key the envelope gate always
+    // drops, and an accepted format missing here would leave the card unable
+    // to name it.
+    const acceptedKv = new Set(
+      Object.values(BASALT_MODEL_FACTS).flatMap((facts) => facts.kvFormats),
+    )
+    expect(new Set(BASALT_KV_OPTIONS.map((option) => option.value))).toEqual(acceptedKv)
     for (const option of BASALT_KV_OPTIONS) {
       expect(option.note).toBeTruthy()
     }
@@ -346,18 +368,14 @@ describe('Basalt parameter surface', () => {
     }))
       .filter((entry) => entry.block === 'models[]')
       .map((entry) => entry.key)
-    // max-context is the one accepted deviation the gap file's section 2
-    // records: a docs engine row (docs/configuration/index.md:119) the plugin
-    // has always written into the entry for every model, pinned as intentional
-    // by the block-placement case above.
-    expect(entryKeys.filter((key) => !published.has(key))).toEqual(['max-context'])
+    expect(entryKeys.filter((key) => !published.has(key))).toEqual(ACCEPTED_ENTRY_DEVIATIONS)
     // A rendered entry carries those keys and nothing else, so the same check
     // holds for the file the deploy step writes with the spec defaults alone.
     const object = JSON.parse(
       configFileFromSpecs(BASALT_PARAMETERS, { model: 'm.basalt' }, 'json'),
     ) as { models: Record<string, unknown>[] }
     const rendered = Object.keys(object.models[0] ?? {}).filter((key) => !published.has(key))
-    expect(rendered).toEqual(['max-context'])
+    expect(rendered).toEqual(ACCEPTED_ENTRY_DEVIATIONS)
     // The removed lever is out of both vocabularies, so no config render can
     // bring the key back.
     expect(entryKeys).not.toContain('parallel')

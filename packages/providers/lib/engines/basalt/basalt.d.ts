@@ -3,13 +3,10 @@
  * Basalt engine (https://github.com/jesdga95/basalt), sourced from the
  * repository's `docs/configuration/index.md` settings tables at clone commit
  * `3548683` (branch `main`, 2026-12-11, latest release 0.7.3); the row-by-row
- * capture with every citation is `docs/basalt-api-gap.md`. Upstream 0.7.0
- * removed the fixed-slot lever this surface once carried: "`--batch`,
- * `--slots` and the config's `parallel` are gone (#1286)", every model with
- * more than one slot "makes its slots from its KV pool", and "`--max-running`
- * caps them (up to 64)" (docs/changelog/0.7.0.md#upgrading:50). A config that
- * still has `parallel` stops at start, so the surface declares no `parallel`
- * spec. Basalt is a C++/CUDA engine for the
+ * capture with every citation, including the 0.7.0 removal of the fixed-slot
+ * lever (`--batch`, `--slots`, the config's `parallel`) that this surface no
+ * longer declares, is `docs/basalt-api-gap.md` (sections 1.7 and 12). Basalt
+ * is a C++/CUDA engine for the
  * `.basalt` models, Blackwell-only (SM 120 on x86-64, SM 121 on Arm64). Every
  * setting lands in a v2 `basalt_config.json` file the deploy step writes, so
  * each spec carries a `config` deploy target naming where the value nests, one
