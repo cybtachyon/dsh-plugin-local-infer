@@ -645,23 +645,30 @@ export const BASALT_PARAMETERS = [
     {
         key: 'maxRunning',
         label: 'Max running requests',
-        description: 'The most requests that run at once, 1 to 64, for a model whose slots come from its KV pool (Qwen3.6-35B-A3B, Qwen3.8-27B, Gemma 4, Inkling 2 Mini, DeepSeek-V4.1-Flash). Further requests wait in arrival order, and each running slot still reaches the whole max context. A model with fixed slots refuses this key.',
+        description: 'The most requests that run at once, 1 to 64, vLLM\'s max_num_seqs. Giving 1 is the same as leaving it out, on every model. The batch windows and the slots\' shared buffers are sized for it at start, so more slots reserve more memory. Slots come from the model\'s KV pool, made beside one conversation of the whole max context, on one card or several: a card that cannot hold them all beside it gets fewer, the start log says how many, and the context never shrinks. ERNIE-5.5-Flash and GLM-5.3-Flash run one slot and refuse a value above 1.',
         form: { kind: 'number', min: 1, max: 64, step: 1, unit: 'requests' },
         group: 'Concurrency',
-        // docs/configuration/index.md#slots:154: the default is the model's own
-        // most (64, DeepSeek 8), so an unset field stays out of the entry.
+        // docs/configuration/index.md#slots:182: an entry row, 1..64, default 1
+        // (serve/config.py:629 types it with running_count; RUNNING_MAX is :22). No
+        // defaultValue: giving 1 equals leaving the key out on every model, so an
+        // untouched field stays out of the entry. The one-slot refusals are
+        // docs/changelog/0.7.0.md:54 (docs/models/ernie55.md:120,
+        // docs/models/glm-5-3-flash.md:40); GLM-5.3-Flash has no pack row here, so
+        // only a manual conversion reaches the key.
         deploy: { target: 'config', block: 'models[]', key: 'max-running' },
     },
     {
         key: 'kvPool',
         label: 'Shared KV pool',
-        description: 'Backs each slot\'s KV cells from one pool as its conversation grows, the way a KV-pool model runs by default. Off gives each max-running slot its own KV for the whole max context, fixed at the start, and needs max running of 2 or more; DeepSeek-V4.1-Flash refuses off.',
+        description: 'Backs every slot\'s KV cells from one pool as its conversation grows, the upstream default. Off reserves each running slot\'s own KV for the whole max context at the start instead, and takes a max running of 2 or more, because one slot\'s pool already grows with its conversation. DeepSeek-V4.1-Flash refuses off.',
         form: { kind: 'boolean' },
         group: 'Concurrency',
-        // docs/configuration/index.md#slots:156. No defaultValue: upstream's rule
-        // is on-by-absence, DeepSeek refuses the off value, and the surface cannot
-        // read which model the entry names, so an untouched field stays out and
-        // the engine's own rule applies.
+        // docs/configuration/index.md#slots:183: an entry switch, on by default; the
+        // off rule and its 2-or-more bound ride in the --kv-pool help
+        // (serve/config.py:638). No defaultValue: upstream's rule is on-by-absence,
+        // DeepSeek refuses the off value, and the surface cannot read which model
+        // the entry names, so an untouched field stays out and the engine's own rule
+        // applies.
         deploy: { target: 'config', block: 'models[]', key: 'kv-pool' },
     },
     {
@@ -719,14 +726,16 @@ export const BASALT_PARAMETERS = [
     {
         key: 'maxContext',
         label: 'Max context',
-        description: 'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache, and every slot can reach it, so it is shared across the lanes when several requests run at once. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
+        description: 'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache. Every slot reaches the full length. The KV pool always holds one conversation at it and the other slots come from that pool beside it, so a card that cannot hold them all runs fewer slots, never a shorter context. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
         form: { kind: 'number', min: 256, max: 1048576, step: 256, unit: 'tokens' },
         defaultValue: 8192,
         group: 'Memory',
-        // docs/configuration/index.md#context-and-kv-cache:96: the engine default
+        // docs/configuration/index.md#context-and-kv-cache:119: the engine default
         // is 8192 (include/basalt/program/options.hpp:19), not the 4096 this spec
-        // used to seed. The form cap is the widest per-model ceiling
-        // (docs/models/index.md:12); the old 262,144 cap blocked four models.
+        // used to seed, and the row's "Every slot reaches it" is the pool reading of
+        // #slots:182, not a context split between fixed lanes. The form cap is the
+        // widest per-model ceiling (docs/models/index.md:12); the old 262,144 cap
+        // blocked four models.
         // The per-model ceilings are keyed in BASALT_MODEL_FACTS; the form keeps
         // one wide range because its field sees neither the sibling keys nor the
         // chosen model (this file's header). The key lands in the models entry, a
