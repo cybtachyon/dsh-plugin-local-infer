@@ -1,0 +1,35 @@
+# TASK-003 Re-verify every citation in the capture doc against the clone
+
+## Objective
+
+Prove `docs/basalt-api-gap.md` by script, not by recall. Each of its settings rows
+cites an upstream file, heading, and line. After the re-baseline those line
+numbers refer to files that moved. Verify each one and correct the drifted ones.
+
+## Method
+
+1. Take a depth-one clone of `jesdga95/basalt` `main` and confirm its HEAD is the
+   baseline commit the doc now names.
+2. Extract every citation from the doc with a script. The shapes in use are
+   `docs/<path>.md#<heading>:<line>`, `docs/<path>.md:<line>`, and
+   `serve/config.py:<line>`. Keep the cited carrier string: the setting name in
+   the row's first cell, or the quoted phrase inside the row.
+3. For each citation, `grep -n` the carrier string in the cited file at the clone
+   and compare the returned line with the cited line. Record every mismatch as
+   `old -> new`.
+4. For a citation whose carrier string is absent from the file, decide explicitly:
+   the setting was removed upstream (say so in the row), the file moved (re-path
+   it), or the row is wrong (fix the row).
+5. Apply the corrections to the doc. Report the three counts: citations checked,
+   lines moved, citations re-pathed or dropped.
+
+The Python source citations (`serve/config.py`) resolve inside the same clone; the
+server lives under `serve/`.
+
+## Definition of done
+
+- Every surviving citation in the doc points at a line that `grep -n` confirms at
+  the baseline, verified by the script's own output, not by hand.
+- The task's commit message or a note in the doc records the three counts.
+- `prek run --files docs/basalt-api-gap.md` passes and the file's Markdown tables
+  still render.

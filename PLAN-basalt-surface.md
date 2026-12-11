@@ -1,0 +1,114 @@
+# Basalt surface re-baseline: drop the removed `parallel` parameter and recapture the surface
+
+Upstream Basalt 0.7.0 removed the config key `parallel` together with `--batch`
+and `--slots`: "a model with pool slots refuses `--batch` and `parallel`", and "a
+config that still has `parallel` stops at start"
+([0.7.0 Upgrading](https://github.com/jesdga95/basalt/blob/main/docs/changelog/0.7.0.md)).
+The Slots table of the
+[configuration reference](https://github.com/jesdga95/basalt/blob/main/docs/configuration/index.md)
+now carries `max-running` and `kv-pool` only. This plan removes `parallel` from
+the plugin's Basalt surface, drops the per-model slot gate that existed only for
+it, and recaptures the whole surface, the model facts table, and the capture doc
+against upstream `main`.
+
+## Baseline
+
+The audit read a depth-one clone of `jesdga95/basalt` `main` at commit
+`354868317e0a41d0bb64210a915d813ecc85e2ba` (2026-12-11), whose changelog tops out
+at [0.7.3](https://github.com/jesdga95/basalt/blob/main/docs/changelog/0.7.3.md)
+(2026-12-10). The surface this plugin last captured sat at clone commit
+`d7c2f0c9`. A depth-one clone at that commit is the working reference; re-create
+it with
+`git clone --depth 1 https://github.com/jesdga95/basalt.git <dir>`.
+
+## Audit result
+
+A scripted diff of the 49 `BASALT_PARAMETERS` config keys against the settings
+tables of `docs/configuration/index.md` (143 settings rows parsed from the first
+table cell of every row, bundled rows expanded) reports exactly one key the
+latest docs no longer name: `parallel`. Every other key is still published, in
+the block the plugin places it in. The knock-on effects are semantic:
+
+- `max-running` is the only slot lever. Entry key, `1..64`, default `1`, and "1
+  given is the same as leaving it out, on every model".
+- ERNIE-5.5-Flash and GLM-5.3-Flash run one slot and refuse `--max-running` above
+  1. Every other model in `docs/models/index.md` takes pool slots.
+- The `parallelRefused` column of `BASALT_MODEL_FACTS` has no upstream referent.
+- Upstream added a model: Qwen4-35B-A3B (`qwen4exp` build id, 1,048,576 context,
+  text, image, and video, `jesdga/Qwen4-35B-A3B-Basalt`, published
+  `Qwen4-35B-A3B-NVFP4.basalt` at 34,384,266,513 bytes and
+  `Qwen4-35B-A3B-MXFP8.basalt` at 61,871,688,510 bytes).
+
+## Questionnaire answers (2026-12-10)
+
+1. Scope: full recapture, including the new Qwen4-35B-A3B pack as an eleventh
+   default artifact with its VRAM and preset rows.
+2. Slot gate: drop the gate entirely. `parallelRefused` goes, no replacement
+   column, and the adapter stops suppressing a slot key. A typed `max-running`
+   above 1 on ERNIE-5.5-Flash stops the start with the engine's own message.
+3. Docs: rewrite the Slots rows of `docs/basalt-api-gap.md` in place and re-cite
+   the capture to `3548683`. No dated amendment section.
+
+## Verification guidelines
+
+- `grep -rn "parallel" packages/providers/src/engines/basalt` returns nothing. The
+  identifier is gone from the engine directory, not left inside a description.
+- The `parallel` specs of the llama.cpp and Strata surfaces stay untouched. Those
+  are those engines' own flags.
+- `BASALT_MODEL_FACTS` carries eleven rows, and the default model list, the Basalt
+  VRAM models, and the Basalt presets each carry one entry per facts row. A test
+  asserts the three counts track the table.
+- A stored config that still carries `parallel` from an earlier install renders
+  nothing for it: `configFileFromSpecs` walks the declared specs, so an undeclared
+  key cannot reach `basalt_config.json`.
+- Every coverage count written into `docs/basalt-api-gap.md` comes from the
+  coverage script's own output in the same session, never from memory. The same
+  arithmetic must reproduce the fix, new, and deferred partition.
+- Every `file.md#line` citation that survives a re-cite is re-verified by
+  `grep -n` of its carrier string against the clone, not by recall.
+- Curation rule for the recapture: the card's Custom Arguments rows keep carrying
+  the settings the surface does not name. A setting earns a spec only when its
+  latest row changed meaning for a value the card already renders.
+
+## Micro-tasks
+
+### Phase 1: Baseline and audit record
+
+- [ ] [TASK-001-rebaseline-citations](docs/PLAN-basalt-surface-TASK-001-rebaseline-citations.md)
+- [ ] [TASK-002-gap-doc-slots](docs/PLAN-basalt-surface-TASK-002-gap-doc-slots.md)
+- [ ] [TASK-003-gap-doc-citation-sweep](docs/PLAN-basalt-surface-TASK-003-gap-doc-citation-sweep.md)
+
+### Phase 2: Remove the `parallel` parameter
+
+- [ ] [TASK-004-drop-parallel-spec](docs/PLAN-basalt-surface-TASK-004-drop-parallel-spec.md)
+- [ ] [TASK-005-drop-slot-facts-and-gate](docs/PLAN-basalt-surface-TASK-005-drop-slot-facts-and-gate.md)
+- [ ] [TASK-006-concurrency-specs](docs/PLAN-basalt-surface-TASK-006-concurrency-specs.md)
+- [ ] [TASK-007-stray-parallel-prose](docs/PLAN-basalt-surface-TASK-007-stray-parallel-prose.md)
+
+### Phase 3: Surface and model recapture
+
+- [ ] [TASK-008-model-facts-recapture](docs/PLAN-basalt-surface-TASK-008-model-facts-recapture.md)
+- [ ] [TASK-009-model-surface-rows](docs/PLAN-basalt-surface-TASK-009-model-surface-rows.md)
+- [ ] [TASK-010-option-lists-refresh](docs/PLAN-basalt-surface-TASK-010-option-lists-refresh.md)
+- [ ] [TASK-011-coverage-partition](docs/PLAN-basalt-surface-TASK-011-coverage-partition.md)
+
+### Phase 4: Tests, gate, refactor
+
+- [ ] [TASK-012-surface-tests](docs/PLAN-basalt-surface-TASK-012-surface-tests.md)
+- [ ] [TASK-013-repo-gate](docs/PLAN-basalt-surface-TASK-013-repo-gate.md)
+- [ ] [TASK-014-refactor-pass](docs/PLAN-basalt-surface-TASK-014-refactor-pass.md)
+
+## Task dependencies
+
+- TASK-001 and TASK-002 and TASK-003 change no behavior; TASK-003 verifies
+  TASK-002's output, so it runs after it.
+- TASK-004 is independent of TASK-005.
+- TASK-005 owns both the facts column and the adapter gate, so the type check
+  stays green at its commit.
+- TASK-004 and TASK-005 block TASK-006 and TASK-007, which rewrite the text and
+  comments those tasks own.
+- TASK-005 blocks TASK-008 (the facts rows lose a column before the table grows).
+- TASK-008 blocks TASK-009 and TASK-010.
+- TASK-004 to TASK-010 block TASK-011, whose counts must describe the finished
+  surface.
+- TASK-011 blocks TASK-012; TASK-012 blocks TASK-013; TASK-013 blocks TASK-014.
