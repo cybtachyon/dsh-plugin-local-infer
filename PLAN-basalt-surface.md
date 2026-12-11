@@ -103,6 +103,16 @@ effects are semantic:
 
 ## Task dependencies
 
+- Running order, after the TASK-001 finding: TASK-004 next, then TASK-005,
+  TASK-006, TASK-007, then the TASK-002 and TASK-003 doc work, then TASK-008
+  through TASK-014.
+- TASK-004 is a defect fix, not a cleanup. The `parallel` spec carries
+  `defaultValue: 1`, `specConfigValue` falls back to the spec default, and
+  Qwen3.8-Flash-Next carries no slot refusal, so an untouched Basalt config
+  renders `"parallel": 1` into the `models[]` entry today. Upstream 0.7.0 stops
+  the start on a config that carries that key, so every Basalt launch against
+  0.7.x is broken until TASK-004 lands. Found while proving the render through
+  `configFileFromSpecs(BASALT_PARAMETERS, {}, 'json')` during TASK-001.
 - TASK-001 and TASK-002 and TASK-003 change no behavior; TASK-003 verifies
   TASK-002's output, so it runs after it.
 - TASK-004 is independent of TASK-005.
