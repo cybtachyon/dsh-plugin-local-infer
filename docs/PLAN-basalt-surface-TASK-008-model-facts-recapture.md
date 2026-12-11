@@ -33,6 +33,12 @@ source:
 
 ## Re-verify the ten existing rows
 
+`/tmp/basalt/facts-baseline.md` holds the parent agent's extract of every
+`docs/models/models.json` row and the `docs/models/index.md` rows for Context,
+Drafting, Images, Video, `--kv`, Parallel slots, Architecture id, Reasoning effort,
+and Cards by default, taken at the baseline. Work from it, then confirm any cell you
+rely on against the clone itself before you write it into a row.
+
 Check each row's `contextCeiling`, `kvFormats`, `kvDefault`, `inputs`,
 `specDefault`, `buildId`, `repo`, `file`, and `servedName` against the same two
 sources, and record the outcome per row in the commit message. One known gap: the

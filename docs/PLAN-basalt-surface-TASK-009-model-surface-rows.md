@@ -7,6 +7,9 @@ and the preset resolver.
 
 ## Files
 
+`/tmp/basalt/facts-baseline.md` carries the upstream per-model extract, including
+the published pack sizes, if the clone at `/tmp/basalt/repo` is gone.
+
 - `packages/providers/src/model-defaults.ts`: the Basalt rows project from
   `BASALT_MODEL_FACTS`, so the new row should appear with no data edit. Confirm it
   does, and update the module header that says "the ten `.basalt` artifacts".
