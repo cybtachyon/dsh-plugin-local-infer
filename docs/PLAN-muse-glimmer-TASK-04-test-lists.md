@@ -1,8 +1,9 @@
-# TASK-04: move the pinned test lists (basalt.spec.ts, providers.spec.ts)
+# TASK-04: move the pinned test lists (basalt.spec.ts, providers.spec.ts, model-defaults.spec.ts)
 
 Files: `packages/providers/tests/basalt.spec.ts`,
-`packages/providers/tests/providers.spec.ts`. Depends on TASK-01 and TASK-03
-(the facts row and the VRAM row must exist).
+`packages/providers/tests/providers.spec.ts`,
+`packages/providers/tests/model-defaults.spec.ts`. Depends on TASK-01 and
+TASK-03 (the facts row and the VRAM row must exist).
 
 1. `basalt.spec.ts`, the "carries one row per published pack" test: add
    `'muse-glimmer-15-30b'` after `'gemma-4-12b'` in the expected
@@ -21,10 +22,18 @@ Files: `packages/providers/tests/basalt.spec.ts`,
 3. `providers.spec.ts`, the `registeredVramModels()` id list: add
    `'muse-glimmer-15-30b'` after `'gemma-4-12b'` (registration order, not
    sorted).
+4. `model-defaults.spec.ts`, the "names the exact default repos the plugin
+   ships" test (the pinned literal URL list): append
+   `'https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt'` after the third
+   `jesdga/Gemma-4-Basalt` entry, and move any pinned entry count in that
+   test or its comment so the list matches the projected `DEFAULT_MODELS`.
+   Check the same file for any other pinned Basalt row count or list and
+   move it the same way.
 
-DoD: `pnpm vitest run packages/providers/tests/basalt.spec.ts
-packages/providers/tests/providers.spec.ts` (equivalently `pnpm test
-packages/providers`) is fully green, including the "keys the default models,
-VRAM rows, and presets to the table ids" and served-name-uniqueness tests.
+DoD: the whole providers test dir is green: `pnpm vitest run
+packages/providers/tests` (covers basalt.spec, providers.spec,
+model-defaults.spec, and the derived vram.spec projections, including the
+"keys the default models, VRAM rows, and presets to the table ids" and
+served-name-uniqueness tests).
 Commit: `test(providers): pin Muse Glimmer 1.5 into the registry lists`,
-staging both test files, after `prek run --files` on them.
+staging the three test files, after `prek run --files` on them.
