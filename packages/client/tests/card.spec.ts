@@ -696,15 +696,25 @@ describe('the card composer (src/render/03-layouts/Card.tsx)', () => {
           },
         ] as unknown as LocalInferSummary['providers'],
       })
+      let engineUp = false
       const stream = launchStream()
       const { fetchMock } = routeFetch({
-        '/local-infer/launch': () => stream.response(),
+        '/local-infer/launch': () => {
+          engineUp = true
+          return stream.response()
+        },
         '/local-infer/logs': () =>
           new Response('{"snapshot":"","seq":0,"running":false}\n', {
             status: 200,
             headers: { 'content-type': 'application/x-ndjson' },
           }),
-        '/local-infer/summary': () => jsonAnswer(summary),
+        '/local-infer/summary': () =>
+          // The settle re-price reads the engine up, as a live probe would;
+          // before the launch the summary still reads stopped.
+          jsonAnswer({
+            ...summary,
+            providers: summary.providers.map((prov) => ({ ...prov, status: engineUp ? 'running' : 'stopped' })),
+          }),
         '/local-infer/deps': () => jsonAnswer(depsAnswer()),
       })
       vi.stubGlobal('fetch', fetchMock)
@@ -757,15 +767,25 @@ describe('the card composer (src/render/03-layouts/Card.tsx)', () => {
           },
         ] as unknown as LocalInferSummary['providers'],
       })
+      let engineUp = false
       const stream = launchStream()
       const { fetchMock } = routeFetch({
-        '/local-infer/launch': () => stream.response(),
+        '/local-infer/launch': () => {
+          engineUp = true
+          return stream.response()
+        },
         '/local-infer/logs': () =>
           new Response('{"snapshot":"","seq":0,"running":false}\n', {
             status: 200,
             headers: { 'content-type': 'application/x-ndjson' },
           }),
-        '/local-infer/summary': () => jsonAnswer(summary),
+        '/local-infer/summary': () =>
+          // The settle re-price reads the engine up, as a live probe would;
+          // before the launch the summary still reads stopped.
+          jsonAnswer({
+            ...summary,
+            providers: summary.providers.map((prov) => ({ ...prov, status: engineUp ? 'running' : 'stopped' })),
+          }),
         '/local-infer/deps': () => jsonAnswer(depsAnswer()),
       })
       vi.stubGlobal('fetch', fetchMock)
@@ -856,15 +876,25 @@ describe('the card composer (src/render/03-layouts/Card.tsx)', () => {
           },
         ] as unknown as LocalInferSummary['providers'],
       })
+      let engineUp = false
       const stream = launchStream()
       const { fetchMock } = routeFetch({
-        '/local-infer/launch': () => stream.response(),
+        '/local-infer/launch': () => {
+          engineUp = true
+          return stream.response()
+        },
         '/local-infer/logs': () =>
           new Response('{"snapshot":"","seq":0,"running":false}\n', {
             status: 200,
             headers: { 'content-type': 'application/x-ndjson' },
           }),
-        '/local-infer/summary': () => jsonAnswer(summary),
+        '/local-infer/summary': () =>
+          // The settle re-price reads the engine up, as a live probe would;
+          // before the launch the summary still reads stopped.
+          jsonAnswer({
+            ...summary,
+            providers: summary.providers.map((prov) => ({ ...prov, status: engineUp ? 'running' : 'stopped' })),
+          }),
         '/local-infer/deps': () => jsonAnswer(depsAnswer()),
       })
       vi.stubGlobal('fetch', fetchMock)

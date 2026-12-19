@@ -129,27 +129,31 @@ function summaryAck(state, summary) {
             ? state.ui.logs
             : { ...state.ui.logs, liveLogs: null },
     };
-    return { ...state, summary, summaryNote: '', draft, ui, launch: foldDownloading(state.launch, summary) };
+    return { ...state, summary, summaryNote: '', draft, ui, launch: foldSummaryStatuses(state.launch, summary) };
 }
 /**
- * foldDownloading settles every launch machine still reading 'downloading'
- * from the fresh summary: a launch that settled to the health poll's
- * downloading verdict has no stream left to move it, so the summary's
- * provider status is the settle source (the machine's summaryStatus fold).
- * A provider the summary reports running settles to running, a reported-
- * stopped provider (or one whose entry vanished) lands idle, and an unsure
- * read holds the throbber for a later summary. Every other machine state is
+ * foldSummaryStatuses settles every launch machine the summaryStatus fold
+ * owns from the fresh summary: 'downloading' (a launch that settled to the
+ * health poll's downloading verdict has no stream left to move it) and
+ * 'running' (an engine that exited after the healthy settle has no stream
+ * left either, so the summary's provider status is its settle source). A
+ * downloading provider the summary reports running settles to running, a
+ * reported-stopped one (or one whose entry vanished) lands idle, and an
+ * unsure read holds the throbber for a later summary. A running provider
+ * reported stopped settles to failed (the red Logs state), so a post-healthy
+ * exit does not leave a Stop on a dead engine. Every other machine state is
  * left untouched, and an untouched map keeps its identity so a summary ack
  * with nothing to settle never re-renders a bound component.
  */
-function foldDownloading(launch, summary) {
-    if (!Object.values(launch).some((entry) => entry.status === 'downloading')) {
+function foldSummaryStatuses(launch, summary) {
+    const foldable = (entry) => entry.status === 'downloading' || entry.status === 'running';
+    if (!Object.values(launch).some(foldable)) {
         return launch;
     }
     const next = {};
     let changed = false;
     for (const [providerId, entry] of Object.entries(launch)) {
-        if (entry.status !== 'downloading') {
+        if (!foldable(entry)) {
             next[providerId] = entry;
             continue;
         }

@@ -284,26 +284,56 @@ describe('client store reducer (store/reducer.ts)', () => {
       expect(next.launch.gone?.status).toBe('idle')
     })
 
-    it('leaves non-downloading machines untouched and keeps the map identity', () => {
+    it('folds a running machine whose provider reports stopped to failed', () => {
+      // The engine exited after the healthy settle: the summary ack is the
+      // death report, so the control goes to the red Logs state. A running
+      // or unsure read holds the Stop, and a vanished entry reads as stopped.
       const state = madeState({
         launch: {
-          r: { status: 'running', cause: undefined, startTime: 2 },
-          s: { status: 'stopping', cause: 'stop', startTime: 3 },
+          dead: { status: 'running', cause: undefined, startTime: 2 },
+          alive: { status: 'running', cause: undefined, startTime: 2 },
+          unsure: { status: 'running', cause: undefined, startTime: 2 },
+          gone: { status: 'running', cause: undefined, startTime: 2 },
         },
       })
       const next = cardReducer(state, {
         type: 'summary/ack',
         summary: makeSummary({
           providers: [
-            { id: 'r', engine: 'ninfer', model: 'm', status: 'stopped' },
+            { id: 'dead', engine: 'ninfer', model: 'm', status: 'stopped' },
+            { id: 'alive', engine: 'ninfer', model: 'm', status: 'running' },
+            { id: 'unsure', engine: 'ninfer', model: 'm', status: 'unsure' },
+          ] as LocalInferSummary['providers'],
+        }),
+      })
+      expect(next.launch.dead?.status).toBe('failed')
+      expect(next.launch.alive?.status).toBe('running')
+      expect(next.launch.unsure?.status).toBe('running')
+      expect(next.launch.gone?.status).toBe('failed')
+      expect(next.launch.dead?.startTime).toBe(2)
+    })
+
+    it('leaves non-folded machines untouched and keeps the map identity', () => {
+      const state = madeState({
+        launch: {
+          s: { status: 'stopping', cause: 'stop', startTime: 3 },
+          p: { status: 'launch', cause: undefined, startTime: 4 },
+        },
+      })
+      const next = cardReducer(state, {
+        type: 'summary/ack',
+        summary: makeSummary({
+          providers: [
             { id: 's', engine: 'ninfer', model: 'm', status: 'stopped' },
+            { id: 'p', engine: 'ninfer', model: 'm', status: 'stopped' },
           ] as LocalInferSummary['providers'],
         }),
       })
       // The summary never overrides the machine for these states: the stop
-      // in flight waits for its own `stopped` confirmation.
-      expect(next.launch.r?.status).toBe('running')
+      // in flight waits for its own `stopped` confirmation, and a phase in
+      // flight waits for its own result.
       expect(next.launch.s?.status).toBe('stopping')
+      expect(next.launch.p?.status).toBe('launch')
       expect(next.launch).toBe(state.launch)
     })
   })

@@ -21,9 +21,10 @@
  * downloading state ignores steps, and an unknown step name is a
  * no-op. A healthy result settles to running, a failed result settles to
  * failed, the summaryStatus event settles the downloading state from the
- * summary's provider status, a stop moves a running (or idle, a provider
- * running per the
- * summary with no machine entry) engine to stopping, a confirmed stop
+ * summary's provider status and settles a running state to failed when the
+ * summary reports the engine stopped (an exit after the healthy settle), a
+ * stop moves a running (or idle, a provider running per the summary with
+ * no machine entry) engine to stopping, a confirmed stop
  * settles to idle, a stop that is still running at the deadline settles
  * to failed with the cause 'stop', a sudoNeeded moves any in-flight state
  * to sudo (where a step resumes the run at the reported step, healthy and
@@ -54,6 +55,7 @@ export declare const LAUNCH_PHASE_STATES: readonly ["prereqs", "download", "buil
 export type LaunchStep = (typeof LAUNCH_PHASE_STATES)[number];
 export declare const LAUNCH_HEALTH_DEADLINE_MS = 150000;
 export declare const STOP_POLL_MS = 1000;
+export declare const RUNNING_POLL_MS = 5000;
 export declare const STOP_HEALTH_DEADLINE_MS = 10000;
 /** The launch control's states, as the control reads them. */
 export type LaunchStatus = 'idle' | LaunchStep | 'downloading' | 'sudo' | 'running' | 'stopping' | 'failed';

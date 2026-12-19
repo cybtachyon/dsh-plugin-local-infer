@@ -136,6 +136,7 @@ var SUDO_STATE_LABEL_COLOR = TOKEN_LABEL_WARNING;
 var LAUNCH_PHASE_STATES = ["prereqs", "download", "build", "launch"];
 var LAUNCH_HEALTH_DEADLINE_MS = 15e4;
 var STOP_POLL_MS = 1e3;
+var RUNNING_POLL_MS = 5e3;
 var STOP_HEALTH_DEADLINE_MS = 1e4;
 var LAUNCH_STATE_DISPLAY = {
   prereqs: "entryPrereqs",
@@ -211,7 +212,12 @@ function launchNextState(entry, event) {
       break;
     }
     case "summaryStatus": {
-      const settled = current !== "downloading" || event.status === "unsure" ? current : event.status === "running" ? "running" : "idle";
+      let settled = current;
+      if (current === "downloading" && event.status !== "unsure") {
+        settled = event.status === "running" ? "running" : "idle";
+      } else if (current === "running" && event.status === "stopped") {
+        settled = "failed";
+      }
       next = settled;
       nextCause = settled === current ? cause : void 0;
       break;
@@ -350,16 +356,17 @@ function summaryAck(state, summary) {
     logPath: typeof summary.logPath === "string" && summary.logPath !== "" ? summary.logPath : state.ui.logPath,
     logs: isLiveRunAttached() ? state.ui.logs : { ...state.ui.logs, liveLogs: null }
   };
-  return { ...state, summary, summaryNote: "", draft, ui, launch: foldDownloading(state.launch, summary) };
+  return { ...state, summary, summaryNote: "", draft, ui, launch: foldSummaryStatuses(state.launch, summary) };
 }
-function foldDownloading(launch, summary) {
-  if (!Object.values(launch).some((entry) => entry.status === "downloading")) {
+function foldSummaryStatuses(launch, summary) {
+  const foldable = (entry) => entry.status === "downloading" || entry.status === "running";
+  if (!Object.values(launch).some(foldable)) {
     return launch;
   }
   const next = {};
   let changed = false;
   for (const [providerId, entry] of Object.entries(launch)) {
-    if (entry.status !== "downloading") {
+    if (!foldable(entry)) {
       next[providerId] = entry;
       continue;
     }
@@ -3488,8 +3495,36 @@ function performEntryLaunch(store, provider, t, draftOverride) {
     endRun(store, runKey);
     return true;
   };
+  let runningPoll = null;
+  let watching = false;
+  const stopRunningWatch = () => {
+    watching = false;
+    if (runningPoll !== null) {
+      clearTimeout(runningPoll);
+      runningPoll = null;
+    }
+  };
+  const watchTick = () => {
+    if (!watching) {
+      return;
+    }
+    if (store.getSnapshot().launch[provider.id]?.status !== "running") {
+      stopRunningWatch();
+      return;
+    }
+    void repriceSummary(store);
+    runningPoll = setTimeout(watchTick, RUNNING_POLL_MS);
+  };
+  const startRunningWatch = () => {
+    if (watching) {
+      return;
+    }
+    watching = true;
+    runningPoll = setTimeout(watchTick, RUNNING_POLL_MS);
+  };
   const handle = {
     cancel() {
+      stopRunningWatch();
       settle();
     }
   };
@@ -3542,6 +3577,7 @@ function performEntryLaunch(store, provider, t, draftOverride) {
       move(store, provider.id, { type: "failed" });
     } else if (result.healthy === true) {
       move(store, provider.id, { type: "healthy" });
+      startRunningWatch();
     } else if (result.state === "downloading") {
       move(store, provider.id, { type: "downloading" });
     } else {

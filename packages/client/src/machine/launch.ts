@@ -21,9 +21,10 @@
  * downloading state ignores steps, and an unknown step name is a
  * no-op. A healthy result settles to running, a failed result settles to
  * failed, the summaryStatus event settles the downloading state from the
- * summary's provider status, a stop moves a running (or idle, a provider
- * running per the
- * summary with no machine entry) engine to stopping, a confirmed stop
+ * summary's provider status and settles a running state to failed when the
+ * summary reports the engine stopped (an exit after the healthy settle), a
+ * stop moves a running (or idle, a provider running per the summary with
+ * no machine entry) engine to stopping, a confirmed stop
  * settles to idle, a stop that is still running at the deadline settles
  * to failed with the cause 'stop', a sudoNeeded moves any in-flight state
  * to sudo (where a step resumes the run at the reported step, healthy and
@@ -69,6 +70,13 @@ export const LAUNCH_HEALTH_DEADLINE_MS = 150000
 // process-watch and probe cycle.
 export const STOP_POLL_MS = 1000
 
+// The running-poll interval: after a healthy settle, the card re-fetches
+// the summary on this cadence so an engine that exits after reporting ready
+// (a max-context allocation that does not fit VRAM, a crash on the first
+// request) settles the control to the red Logs state through the
+// summaryStatus fold instead of leaving a Stop on a dead engine.
+export const RUNNING_POLL_MS = 5000
+
 // The stop deadline: a provider still running 10 seconds after a Stop
 // click settles to the red Logs state (the same path a failed launch
 // takes), so the user can open the entry, fix the config, and retry.
@@ -103,7 +111,8 @@ export type LaunchEvent =
   | { type: 'failed' }
   | { type: 'downloading' }
   // The summary fold: one summary ack's provider status for the entry. It
-  // settles the downloading state (see its case); every other state holds.
+  // settles the downloading and running states (see its case); every other
+  // state holds.
   | { type: 'summaryStatus'; status: ProviderSummaryEntry['status'] }
   | { type: 'sudoNeeded' }
   | { type: 'stop' }
@@ -276,22 +285,27 @@ export function launchNextState(
       break
     }
     case 'summaryStatus': {
-      // The summary fold for the downloading state only: the control that
-      // reads "Downloading..." has no stream left to move it, so the
-      // summary's provider status is the settle source. A provider the
-      // summary reports running settles to running (the control becomes
-      // Stop); a provider reported stopped (the engine process is gone, or
-      // its entry vanished) lands idle, the confirmed-down landing the stop
-      // rule gives an in-flight control, so the entry offers a fresh
-      // Launch. An unsure read holds the throbber: the detector cannot
-      // attribute the engine, and a guess is worse than the next summary.
-      // Every other state ignores the fold (the no-op default).
-      const settled =
-        current !== 'downloading' || event.status === 'unsure'
-          ? current
-          : event.status === 'running'
-            ? 'running'
-            : 'idle'
+      // The summary fold for the downloading and running states: both have
+      // no stream left to move them, so the summary's provider status is
+      // the settle source. A downloading control reads "Downloading...": a
+      // provider the summary reports running settles to running (the control
+      // becomes Stop); a provider reported stopped (the engine process is
+      // gone, or its entry vanished) lands idle, the confirmed-down landing
+      // the stop rule gives an in-flight control, so the entry offers a
+      // fresh Launch. A running control whose summary reports stopped is an
+      // engine that exited after the healthy settle (a max-context
+      // allocation that did not fit VRAM, a crash): it settles to failed,
+      // the red Logs state, not to idle, so the exit stays inspectable.
+      // An unsure read holds either state: the detector cannot attribute
+      // the engine, and a guess is worse than the next summary. Every
+      // other state ignores the fold (the no-op default), so a stop in
+      // flight still waits for its own confirmed `stopped`.
+      let settled = current
+      if (current === 'downloading' && event.status !== 'unsure') {
+        settled = event.status === 'running' ? 'running' : 'idle'
+      } else if (current === 'running' && event.status === 'stopped') {
+        settled = 'failed'
+      }
       next = settled
       nextCause = settled === current ? cause : undefined
       break

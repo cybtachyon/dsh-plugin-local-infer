@@ -107,9 +107,12 @@ export declare function openEntryLogs(store: CardStore, provider: ProviderSummar
  * path. A step event after a sudo wait means the run resumed, so the sudo
  * timer hands the single deadline slot back and the launch step arms the
  * health cap as it always has. A healthy result settles to running (the control
- * becomes Stop), a downloading result settles to downloading (a busy
- * throbber, settled later by the summary ack's summaryStatus fold; see
- * foldDownloading in reducer.ts), and a failed result, a stream that ends
+ * becomes Stop) and arms a death watch: the summary re-fetches on the
+ * running-poll cadence until the machine leaves running, so an engine that
+ * exits after reporting ready settles to failed through the summaryStatus
+ * fold (see foldSummaryStatuses in reducer.ts) instead of leaving a Stop on
+ * a dead engine. A downloading result settles to downloading (a busy
+ * throbber, settled later by the summary ack's summaryStatus fold), and a failed result, a stream that ends
  * without a result, or a fetch failure settles to failed (the control becomes
  * a red Logs). A result re-fetches the summary and deps read models, so the
  * provider's status dot repaints from red to green and the deps panel

@@ -16,7 +16,7 @@
  * @module dsh-plugin-local-infer/client/store/providers
  */
 import { postLaunch, postProviderDelete, postStop, } from "../api/routes.js";
-import { LAUNCH_HEALTH_DEADLINE_MS, STOP_HEALTH_DEADLINE_MS, STOP_POLL_MS, } from "../machine/launch.js";
+import { LAUNCH_HEALTH_DEADLINE_MS, RUNNING_POLL_MS, STOP_HEALTH_DEADLINE_MS, STOP_POLL_MS, } from "../machine/launch.js";
 import { cancelInFlightRuns, forgetLaunchAbort, trackLaunchAbort, } from "./abort.js";
 import { repriceAll, repriceSummary } from "./deps.js";
 import { appendCanceledLog, appendProcessLog, separatorLine, SUDO_NOTE_LINE, } from "./logs.js";
@@ -221,9 +221,12 @@ function launchRequestBody(context) {
  * path. A step event after a sudo wait means the run resumed, so the sudo
  * timer hands the single deadline slot back and the launch step arms the
  * health cap as it always has. A healthy result settles to running (the control
- * becomes Stop), a downloading result settles to downloading (a busy
- * throbber, settled later by the summary ack's summaryStatus fold; see
- * foldDownloading in reducer.ts), and a failed result, a stream that ends
+ * becomes Stop) and arms a death watch: the summary re-fetches on the
+ * running-poll cadence until the machine leaves running, so an engine that
+ * exits after reporting ready settles to failed through the summaryStatus
+ * fold (see foldSummaryStatuses in reducer.ts) instead of leaving a Stop on
+ * a dead engine. A downloading result settles to downloading (a busy
+ * throbber, settled later by the summary ack's summaryStatus fold), and a failed result, a stream that ends
  * without a result, or a fetch failure settles to failed (the control becomes
  * a red Logs). A result re-fetches the summary and deps read models, so the
  * provider's status dot repaints from red to green and the deps panel
@@ -295,8 +298,45 @@ export function performEntryLaunch(store, provider, t, draftOverride) {
         endRun(store, runKey);
         return true;
     };
+    // The death watch owns its own timer, apart from the launch deadline: it
+    // starts only after a healthy settle and keeps re-fetching the summary
+    // while the machine reads running, so a post-healthy exit (the host's
+    // death observer clears the launch record, the summary then reports
+    // stopped, and the summaryStatus fold settles failed) is seen without a
+    // field edit or a navigation. The watch stops itself when the machine
+    // leaves running (a Stop click moves to stopping, the fold moves to
+    // failed) and on the handle's cancel (the row unmount).
+    let runningPoll = null;
+    let watching = false;
+    const stopRunningWatch = () => {
+        watching = false;
+        if (runningPoll !== null) {
+            clearTimeout(runningPoll);
+            runningPoll = null;
+        }
+    };
+    const watchTick = () => {
+        if (!watching) {
+            return;
+        }
+        if (store.getSnapshot().launch[provider.id]?.status !== 'running') {
+            stopRunningWatch();
+            return;
+        }
+        // Summary only: a running engine's deps do not re-price on the watch.
+        void repriceSummary(store);
+        runningPoll = setTimeout(watchTick, RUNNING_POLL_MS);
+    };
+    const startRunningWatch = () => {
+        if (watching) {
+            return;
+        }
+        watching = true;
+        runningPoll = setTimeout(watchTick, RUNNING_POLL_MS);
+    };
     const handle = {
         cancel() {
+            stopRunningWatch();
             settle();
         },
     };
@@ -361,6 +401,7 @@ export function performEntryLaunch(store, provider, t, draftOverride) {
         }
         else if (result.healthy === true) {
             move(store, provider.id, { type: 'healthy' });
+            startRunningWatch();
         }
         else if (result.state === 'downloading') {
             move(store, provider.id, { type: 'downloading' });

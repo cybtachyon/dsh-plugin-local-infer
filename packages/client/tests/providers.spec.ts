@@ -5,6 +5,7 @@ import type {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   LAUNCH_HEALTH_DEADLINE_MS,
+  RUNNING_POLL_MS,
   STOP_HEALTH_DEADLINE_MS,
   STOP_POLL_MS,
 } from '../src/machine/launch.ts'
@@ -818,7 +819,8 @@ describe('the provider list drivers (store/providers.ts)', () => {
         if (url.startsWith('/local-infer/logs')) {
           return logs.answer(url, init)
         }
-        return jsonAnswer(summaryWith([provider]))
+        // The settle re-price reads the engine up, as a live probe would.
+        return jsonAnswer(summaryWith([{ ...provider, status: 'running' }]))
       })
       vi.stubGlobal('fetch', fetchMock)
       setLogsPaneMounted(store, true)
@@ -873,7 +875,8 @@ describe('the provider list drivers (store/providers.ts)', () => {
       const stream = launchStream()
       const { calls, fetchMock } = routeFetch({
         '/local-infer/launch': () => stream.response(),
-        '/local-infer/summary': () => jsonAnswer(summaryWith([provider])),
+        // The settle re-price reads the engine up, as a live probe would.
+        '/local-infer/summary': () => jsonAnswer(summaryWith([{ ...provider, status: 'running' }])),
       })
       vi.stubGlobal('fetch', fetchMock)
       performEntryLaunch(store, provider, t)
@@ -897,6 +900,72 @@ describe('the provider list drivers (store/providers.ts)', () => {
       expect(summary).toBeDefined()
     })
 
+    it('settles a running launch to failed when the death watch sees the engine stopped', async () => {
+      // The engine exits after reporting ready (a max-context allocation
+      // that does not fit VRAM): the healthy settle leaves a Stop, and the
+      // running-poll re-fetch is what sees the summary's stopped read and
+      // folds the control to the red Logs state.
+      const { store, state } = makeStore()
+      const provider = providerWith()
+      store.dispatch({
+        type: 'summary/ack',
+        summary: summaryWith([provider]),
+      })
+      let summaryStatus: ProviderSummaryEntry['status'] = 'running'
+      const stream = launchStream()
+      const { calls, fetchMock } = routeFetch({
+        '/local-infer/launch': () => stream.response(),
+        '/local-infer/summary': () =>
+          jsonAnswer(summaryWith([{ ...provider, status: summaryStatus }])),
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      performEntryLaunch(store, provider, t)
+      stream.enqueue('{"result":{"healthy":true}}')
+      stream.close()
+      await flush(50)
+      expect(state().launch['p1']?.status).toBe('running')
+      summaryStatus = 'stopped'
+      await vi.advanceTimersByTimeAsync(RUNNING_POLL_MS - 1)
+      expect(state().launch['p1']?.status).toBe('running')
+      await vi.advanceTimersByTimeAsync(1)
+      expect(state().launch['p1']?.status).toBe('failed')
+      // The watch stops once the machine leaves running: no further summary
+      // re-fetch on the next interval.
+      const summaryCalls = calls.filter((call) => call.url.startsWith('/local-infer/summary')).length
+      await vi.advanceTimersByTimeAsync(RUNNING_POLL_MS)
+      expect(calls.filter((call) => call.url.startsWith('/local-infer/summary')).length).toBe(
+        summaryCalls,
+      )
+    })
+
+    it('stops the death watch when the handle is cancelled', async () => {
+      const { store, state } = makeStore()
+      const provider = providerWith()
+      store.dispatch({
+        type: 'summary/ack',
+        summary: summaryWith([provider]),
+      })
+      const stream = launchStream()
+      const { calls, fetchMock } = routeFetch({
+        '/local-infer/launch': () => stream.response(),
+        '/local-infer/summary': () =>
+          jsonAnswer(summaryWith([{ ...provider, status: 'running' }])),
+      })
+      vi.stubGlobal('fetch', fetchMock)
+      const handle = performEntryLaunch(store, provider, t)
+      stream.enqueue('{"result":{"healthy":true}}')
+      stream.close()
+      await flush(50)
+      expect(state().launch['p1']?.status).toBe('running')
+      handle.cancel()
+      const summaryCalls = calls.filter((call) => call.url.startsWith('/local-infer/summary')).length
+      await vi.advanceTimersByTimeAsync(RUNNING_POLL_MS * 2)
+      expect(state().launch['p1']?.status).toBe('running')
+      expect(calls.filter((call) => call.url.startsWith('/local-infer/summary')).length).toBe(
+        summaryCalls,
+      )
+    })
+
     it('brackets one run-log stream for the provider key, detached at settle', async () => {
       const { store, state } = makeStore()
       const provider = providerWith()
@@ -909,7 +978,8 @@ describe('the provider list drivers (store/providers.ts)', () => {
         if (url.startsWith('/local-infer/logs')) {
           return logs.answer(url, init)
         }
-        return jsonAnswer(summaryWith([provider]))
+        // The settle re-price reads the engine up, as a live probe would.
+        return jsonAnswer(summaryWith([{ ...provider, status: 'running' }]))
       })
       vi.stubGlobal('fetch', fetchMock)
       // A mounted Logs pane is what lets the run start attach its stream
@@ -961,7 +1031,7 @@ describe('the provider list drivers (store/providers.ts)', () => {
       await flush()
       expect(state().launch['p1']?.status).toBe('downloading')
       // The settle path from here is the summary status fold (see
-      // foldDownloading in reducer.spec): a later ack reporting the
+      // foldSummaryStatuses in reducer.spec): a later ack reporting the
       // provider running turns the throbber into a Stop.
       store.dispatch({
         type: 'summary/ack',
@@ -1098,7 +1168,8 @@ describe('the provider list drivers (store/providers.ts)', () => {
       const stream = launchStream()
       const { fetchMock } = routeFetch({
         '/local-infer/launch': () => stream.response(),
-        '/local-infer/summary': () => jsonAnswer(summaryWith([provider])),
+        // The settle re-price reads the engine up, as a live probe would.
+        '/local-infer/summary': () => jsonAnswer(summaryWith([{ ...provider, status: 'running' }])),
       })
       vi.stubGlobal('fetch', fetchMock)
       performEntryLaunch(store, provider, t)

@@ -4,6 +4,7 @@ import {
   LAUNCH_HEALTH_DEADLINE_MS,
   LAUNCH_PHASE_STATES,
   LAUNCH_STATE_DISPLAY,
+  RUNNING_POLL_MS,
   STOP_HEALTH_DEADLINE_MS,
   STOP_POLL_MS,
   launchDisplayKeyFor,
@@ -175,9 +176,11 @@ const RESET: Record<LaunchStatus, LaunchStatus> = {
   failed: 'idle',
 }
 
-// The summaryStatus fold: the summary's provider status settles only the
-// downloading state (running -> running, stopped -> idle, unsure holds).
-// Every other state holds: the machine owns those reads, not the summary.
+// The summaryStatus fold: the summary's provider status settles the
+// downloading state (running -> running, stopped -> idle, unsure holds) and
+// the running state (stopped -> failed, an exit after the healthy settle;
+// running and unsure hold). Every other state holds: the machine owns those
+// reads, not the summary.
 const SUMMARY_STATUSES = ['running', 'stopped', 'unsure'] as const
 type SummaryStatus = (typeof SUMMARY_STATUSES)[number]
 
@@ -189,7 +192,7 @@ const SUMMARY: Record<LaunchStatus, Record<SummaryStatus, LaunchStatus>> = {
   launch: { running: 'launch', stopped: 'launch', unsure: 'launch' },
   downloading: { running: 'running', stopped: 'idle', unsure: 'downloading' },
   sudo: { running: 'sudo', stopped: 'sudo', unsure: 'sudo' },
-  running: { running: 'running', stopped: 'running', unsure: 'running' },
+  running: { running: 'running', stopped: 'failed', unsure: 'running' },
   stopping: { running: 'stopping', stopped: 'stopping', unsure: 'stopping' },
   failed: { running: 'failed', stopped: 'failed', unsure: 'failed' },
 }
@@ -203,6 +206,7 @@ describe('client launch machine (machine/launch.ts)', () => {
     expect(LAUNCH_HEALTH_DEADLINE_MS).toBe(150000)
     expect(STOP_POLL_MS).toBe(1000)
     expect(STOP_HEALTH_DEADLINE_MS).toBe(10000)
+    expect(RUNNING_POLL_MS).toBe(5000)
   })
 
   it('launchIsPhase recognizes exactly the four rebuild phases', () => {
@@ -322,18 +326,33 @@ describe('client launch machine (machine/launch.ts)', () => {
       expect(entry).toEqual({ status: 'idle' })
     })
 
-    it('never overrides a machine state other than downloading', () => {
+    it('settles a running engine whose summary reports stopped to failed', () => {
+      // The engine exited after the healthy settle (a max-context
+      // allocation that did not fit VRAM, a crash): the summary's stopped
+      // read is the death report, so the control goes to the red Logs state
+      // instead of keeping a Stop on a dead engine. A running or unsure
+      // read holds the Stop.
+      expect(
+        launchNextState({ status: 'running' }, { type: 'summaryStatus', status: 'stopped' }),
+      ).toEqual({ status: 'failed' })
+      expect(
+        launchNextState({ status: 'running' }, { type: 'summaryStatus', status: 'running' }),
+      ).toEqual({ status: 'running' })
+      expect(
+        launchNextState({ status: 'running' }, { type: 'summaryStatus', status: 'unsure' }),
+      ).toEqual({ status: 'running' })
+    })
+
+    it('never overrides a machine state other than downloading and running', () => {
       // A stop in flight waits for its own confirmed `stopped`; the summary
       // cannot settle it early.
       expect(
         launchNextState({ status: 'stopping', cause: 'stop' }, { type: 'summaryStatus', status: 'stopped' }),
       ).toEqual({ status: 'stopping', cause: 'stop' })
-      // A running engine keeps its Stop even while the dot reads red (the
-      // machine owns the Stop read; the row's status-dot Stop branch is the
-      // fallback for the lost machine).
+      // A phase in flight waits for its own result, not the summary.
       expect(
-        launchNextState({ status: 'running' }, { type: 'summaryStatus', status: 'stopped' }),
-      ).toEqual({ status: 'running' })
+        launchNextState({ status: 'launch' }, { type: 'summaryStatus', status: 'stopped' }),
+      ).toEqual({ status: 'launch' })
     })
   })
 
