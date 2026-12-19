@@ -8,7 +8,7 @@ Files: `README.md`, `docs/zh/README.md`, `docs/basalt-api-gap.md`. No code.
    `.basalt` packs" sentence: eleven → twelve.
 2. The pack table: add a row after the Gemma 4 12B row, matching the table's
    column alignment style:
-   `| Muse Glimmer 1.5 30B | `jesdga/Muse-Glimmer-1.5-Basalt`           | `Muse-Glimmer-1.5-30B-NVFP4.basalt`                          |`
+   `| Muse Glimmer 1.5   | `jesdga/Muse-Glimmer-1.5-Basalt`              | `Muse-Glimmer-1.5-30B-NVFP4.basalt`               |`
 3. The "**Video input.**" paragraph: the model list "Qwen3.8-Flash-Next,
    Qwen3.8-27B, Qwen4-35B-A3B, and Qwen3.6-35B-A3B." gains
    ", and Muse Glimmer 1.5"; and after the models.json-ruling sentence add:

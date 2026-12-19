@@ -328,7 +328,11 @@ Truth carriers: `docs/models/models.json:3-13` (id, maxContext, input, maxGpus, 
 `docs/building.md#building-only-some-models:23-32` (build ids), `docs/models/index.md`
 (kv 18, peer 19, split 20, drafting 13, images 16, video 17, parallel slots 22), the model
 guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the published
-`.basalt` sizes in decimal GB).
+`.basalt` sizes in decimal GB). The Muse Glimmer 1.5 row cites
+`docs/models/museglimmer.md` fetched 2026-12-19; the machine-readable
+`models.json` row lags upstream's own guide and the `docs/models/index.md`
+column (text-only input, `pack: null`, `maxGpus: 1`), and the guide rules: the
+row-by-row capture stays at the `3548683` baseline for every other model.
 
 | Model | Build id | maxContext | Input | `kv` formats (default) | Slot and card notes | Pack repo | Published `.basalt` (size) | Drafter |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -344,6 +348,7 @@ guides, and each pack repo's hub file listing (checked 2026-12-03, sizes are the
 | Gemma-4-31B | `gemma4` | 262144 | text, image | fp16 (default), fp8 | maxGpus 1 | `jesdga/Gemma-4-Basalt` | `Gemma-4-31B-it-NVFP4-F8.basalt` (26.1) | assistant drafter, same rule |
 | Gemma-4-12B | `gemma4` | 262144 | text | fp16 (default), fp8 | maxGpus 1; reads text only (`docs/models/index.md:9`) | `jesdga/Gemma-4-Basalt` | `Gemma-4-12B-it-F8.basalt` (14.4) | assistant drafter, same rule |
 | GLM-5.3-Flash (skip the default row per Q5) | `glm5next` | 1048576 | text | fp16; alternatives not measured (`docs/models/index.md:18`) | maxGpus 2; one sequence, takes no slot flag (`docs/models/index.md:22`, `docs/configuration/index.md#slots:155`) | `"pack": null`, no published pack (`models.json:13`) | none; `GLM5.3-Flash-UD-IQ1_S.basalt` and `-UD-IQ2_XXS` are convert outputs from Unsloth's GGUFs (`docs/models/glm-5-3-flash.md:10-13`) | the pack's next-n block `blk.45`, off unless asked, `--spec` 0 |
+| Muse Glimmer 1.5 | `museglimmer` | 1048576 | text, image, video (the guide; the current `models.json` row still says text-only and `pack: null`) | fp16 (default), int8, fp8, nvfp4 (`docs/models/museglimmer.md#memory`) | dense 52 layers (39 windowed, 13 global); KV-pool slots up to 64 (`#slots`); split to 8 cards with the main card filled first, peer refused (`#several-cards`, `#not-supported`) | `jesdga/Muse-Glimmer-1.5-Basalt` | `Muse-Glimmer-1.5-30B-NVFP4.basalt` (17.98 GiB published; 16.24 GiB without the drafter, `#pack`) | DFlash 2 in the pack (1.74 GiB), `--spec` 16 (`#drafter`) |
 
 ### Pack name provenance
 

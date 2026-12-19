@@ -45,7 +45,7 @@ Task files carry the full data payloads so each is self-contained.
 
 - [x] [TASK-01-add-facts-row](docs/PLAN-muse-glimmer-TASK-01-add-facts-row.md)
 - [x] [TASK-02-surface-notes](docs/PLAN-muse-glimmer-TASK-02-surface-notes.md)
-- [ ] [TASK-03-vram-row](docs/PLAN-muse-glimmer-TASK-03-vram-row.md)
+- [x] [TASK-03-vram-row](docs/PLAN-muse-glimmer-TASK-03-vram-row.md)
 
 ### Phase 2: pinned lists
 
@@ -53,7 +53,7 @@ Task files carry the full data payloads so each is self-contained.
 
 ### Phase 3: user-facing capture
 
-- [ ] [TASK-05-docs-capture](docs/PLAN-muse-glimmer-TASK-05-docs-capture.md)
+- [x] [TASK-05-docs-capture](docs/PLAN-muse-glimmer-TASK-05-docs-capture.md)
 
 ### Phase 4: full gates
 
