@@ -36,7 +36,7 @@
  * refused by the engine at start, naming the values or limits that fit.
  *
  * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
- * eleven loadable models' context ceilings, accepted kv sets and defaults,
+ * twelve loadable models' context ceilings, accepted kv sets and defaults,
  * input types, drafter-window defaults, build ids, pack repos, published
  * artifact files, and served names, keyed by the registry model id. The
  * default model list (model-defaults.ts) and the served-name stamp below
@@ -110,7 +110,7 @@ export const BASALT_DEEPSEEK_SERVED_MODEL_ID = 'DeepSeek-V4.1-Flash';
 export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
 /**
  * BASALT_MODEL_FACTS is the Basalt per-model facts table, keyed by registry
- * model id in the order the card's Model dropdown lists the eleven loadable
+ * model id in the order the card's Model dropdown lists the twelve loadable
  * models. Every row gathers what the engine and the card need per model, so
  * the pack facts live once: the default model list projects its basalt rows
  * from here (model-defaults.ts), the adapter's served-name stamp reads the
@@ -119,8 +119,13 @@ export const BASALT_SERVED_MODEL_ID = 'Qwen3.8-Flash-Next NVIDIA-NVFP4';
  * inside the single `.basalt` file, so each model has one download artifact.
  * GLM-5.3-Flash has no published pack (docs/models/models.json:14 `pack: null`), so Q5
  * leaves it out: its manual conversion outputs arrive through a Custom model
- * path and the `basaltServedName` basename fallback. The row-by-row capture
- * with the pack sizes is `docs/basalt-api-gap.md` section 11.
+ * path and the `basaltServedName` basename fallback. Muse Glimmer 1.5 joins
+ * from the `docs/models/museglimmer.md` guide fetched 2026-12-19; its
+ * `docs/models/models.json` row still lags (text-only input, `pack: null`),
+ * and the guide is the cited source. Mistral 5 Nano has a published pack on
+ * current upstream `main` but no row here: the surface baseline (clone
+ * commit `3548683`) predates it. The row-by-row capture with the pack sizes
+ * is `docs/basalt-api-gap.md` section 11.
  */
 export const BASALT_MODEL_FACTS = {
     // Qwen3.8-Flash-Next: the default pack a bare config names
@@ -303,6 +308,29 @@ export const BASALT_MODEL_FACTS = {
         repo: 'jesdga/Gemma-4-Basalt',
         file: 'Gemma-4-12B-it-F8.basalt',
         servedName: 'Gemma 4 12B',
+    },
+    // Muse Glimmer 1.5 30B: Meta's dense pack, built from Meta's NVFP4
+    // release bit for bit (docs/models/museglimmer.md#pack, fetched
+    // 2026-12-19). The 39 windowed layers keep fixed 4,096-position rings;
+    // the 13 global layers grow with `--max-context` up to 1,048,576
+    // (docs/models/museglimmer.md#memory). One request runs at a time
+    // unless `--max-running` asks for up to 64 (#slots). `--gpu-mode peer`
+    // is refused: a dense model has no experts to lend; split runs up to
+    // 8 cards with the main card filled first (#several-cards).
+    'muse-glimmer-15-30b': {
+        label: 'Basalt Muse Glimmer 1.5 30B (NVFP4)',
+        contextCeiling: 1048576,
+        // The `--kv` set of docs/models/museglimmer.md#memory: fp16 default,
+        // int8, fp8, nvfp4 (nvfp4 quantizes only the 13 global layers; Meta's
+        // recipe).
+        kvFormats: ['fp16', 'int8', 'fp8', 'nvfp4'],
+        kvDefault: 'fp16',
+        inputs: ['text', 'image', 'video'],
+        specDefault: 16, // DFlash 2 drafter in the pack (docs/models/museglimmer.md#drafter)
+        buildId: 'museglimmer',
+        repo: 'jesdga/Muse-Glimmer-1.5-Basalt',
+        file: 'Muse-Glimmer-1.5-30B-NVFP4.basalt',
+        servedName: 'Muse Glimmer 1.5', // the models.json `name` field
     },
 };
 /**
@@ -1127,7 +1155,7 @@ export function basaltFactsRow(modelFile) {
  * basaltServedName returns the model name a `.basalt` artifact answers to
  * at the API: the name the serve server reports and `/v1/models` lists
  * (the config entry's `alias`, stamped from here), and a request may
- * equally name the artifact's own file name. The eleven artifacts the default
+ * equally name the artifact's own file name. The twelve artifacts the default
  * list carries map to the served names of the facts table
  * (basaltFactsRow), because each pack's stored `meta.name` is not knowable
  * to the plugin for arbitrary files; any other artifact file

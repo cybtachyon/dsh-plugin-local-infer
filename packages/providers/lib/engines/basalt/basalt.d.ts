@@ -36,7 +36,7 @@
  * refused by the engine at start, naming the values or limits that fit.
  *
  * Beside the surface, BASALT_MODEL_FACTS is the per-model facts table: the
- * eleven loadable models' context ceilings, accepted kv sets and defaults,
+ * twelve loadable models' context ceilings, accepted kv sets and defaults,
  * input types, drafter-window defaults, build ids, pack repos, published
  * artifact files, and served names, keyed by the registry model id. The
  * default model list (model-defaults.ts) and the served-name stamp below
@@ -124,11 +124,11 @@ export type BasaltModelInput = 'text' | 'image' | 'video';
  */
 export type BasaltSpecDefault = number | 'drafts-plus-anchor';
 /**
- * The registry model ids of the eleven loadable `.basalt` models, the keys of
+ * The registry model ids of the twelve loadable `.basalt` models, the keys of
  * BASALT_MODEL_FACTS, DEFAULT_MODELS' basalt rows, the Basalt VramModel ids,
  * and the Basalt preset keys.
  */
-export type BasaltModelId = typeof BASALT_DEFAULT_MODEL_ID | typeof BASALT_DEEPSEEK_MODEL_ID | 'qwen38-27b' | 'qwen4-35b-a3b' | 'qwen36-35b-a3b' | 'hy4-flash' | 'inkling-2-mini' | 'ernie-55-flash' | 'gemma-4-26b-a4b' | 'gemma-4-31b' | 'gemma-4-12b';
+export type BasaltModelId = typeof BASALT_DEFAULT_MODEL_ID | typeof BASALT_DEEPSEEK_MODEL_ID | 'qwen38-27b' | 'qwen4-35b-a3b' | 'qwen36-35b-a3b' | 'hy4-flash' | 'inkling-2-mini' | 'ernie-55-flash' | 'gemma-4-26b-a4b' | 'gemma-4-31b' | 'gemma-4-12b' | 'muse-glimmer-15-30b';
 /**
  * One BASALT_MODEL_FACTS row: the per-model facts a card or a plan needs to
  * know about one `.basalt` pack, all cited to the upstream docs at clone
@@ -169,7 +169,7 @@ export interface BasaltModelFacts {
 }
 /**
  * BASALT_MODEL_FACTS is the Basalt per-model facts table, keyed by registry
- * model id in the order the card's Model dropdown lists the eleven loadable
+ * model id in the order the card's Model dropdown lists the twelve loadable
  * models. Every row gathers what the engine and the card need per model, so
  * the pack facts live once: the default model list projects its basalt rows
  * from here (model-defaults.ts), the adapter's served-name stamp reads the
@@ -178,8 +178,13 @@ export interface BasaltModelFacts {
  * inside the single `.basalt` file, so each model has one download artifact.
  * GLM-5.3-Flash has no published pack (docs/models/models.json:14 `pack: null`), so Q5
  * leaves it out: its manual conversion outputs arrive through a Custom model
- * path and the `basaltServedName` basename fallback. The row-by-row capture
- * with the pack sizes is `docs/basalt-api-gap.md` section 11.
+ * path and the `basaltServedName` basename fallback. Muse Glimmer 1.5 joins
+ * from the `docs/models/museglimmer.md` guide fetched 2026-12-19; its
+ * `docs/models/models.json` row still lags (text-only input, `pack: null`),
+ * and the guide is the cited source. Mistral 5 Nano has a published pack on
+ * current upstream `main` but no row here: the surface baseline (clone
+ * commit `3548683`) predates it. The row-by-row capture with the pack sizes
+ * is `docs/basalt-api-gap.md` section 11.
  */
 export declare const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts>>;
 /**
@@ -246,7 +251,7 @@ export declare function basaltFactsRow(modelFile: string): BasaltModelFacts | un
  * basaltServedName returns the model name a `.basalt` artifact answers to
  * at the API: the name the serve server reports and `/v1/models` lists
  * (the config entry's `alias`, stamped from here), and a request may
- * equally name the artifact's own file name. The eleven artifacts the default
+ * equally name the artifact's own file name. The twelve artifacts the default
  * list carries map to the served names of the facts table
  * (basaltFactsRow), because each pack's stored `meta.name` is not knowable
  * to the plugin for arbitrary files; any other artifact file
