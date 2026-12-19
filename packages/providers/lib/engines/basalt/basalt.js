@@ -353,7 +353,7 @@ export const BASALT_KV_OPTIONS = [
     {
         value: 'int8',
         label: 'int8',
-        note: 'about half of fp16 per position: Qwen3.8-Flash-Next, Qwen4-35B-A3B (the recommended value there), Qwen3.8-27B at 33 KiB, Qwen3.6-35B-A3B and Inkling-2-Mini at 18 KiB per position',
+        note: 'about half of fp16 per position: Qwen3.8-Flash-Next, Qwen4-35B-A3B (the recommended value there), Qwen3.8-27B at 33 KiB, Qwen3.6-35B-A3B and Inkling-2-Mini at 18 KiB per position, Muse Glimmer 1.5 at 6.9 KiB over its 13 global layers',
     },
     {
         value: 'q4_0',
@@ -373,12 +373,12 @@ export const BASALT_KV_OPTIONS = [
     {
         value: 'nvfp4',
         label: 'nvfp4',
-        note: 'E2M1 codes with an E4M3 scale per 16 values after a rotation, about half of int8: Qwen3.8-Flash-Next, Qwen4-35B-A3B (a measured value there) and Qwen3.6-35B-A3B; Qwen3.8-27B pays about a quarter of fp16 for it, on one card and without resident KV cells; Inkling-2-Mini 10 KiB per position with its fixed sliding-window rings left fp8',
+        note: 'E2M1 codes with an E4M3 scale per 16 values after a rotation, about half of int8: Qwen3.8-Flash-Next, Qwen4-35B-A3B (a measured value there) and Qwen3.6-35B-A3B; Qwen3.8-27B pays about a quarter of fp16 for it, on one card and without resident KV cells; Inkling-2-Mini 10 KiB per position with its fixed sliding-window rings left fp8, Muse Glimmer 1.5 3.7 KiB per position over its 13 global layers, Meta\'s recipe, with its fixed window rings left fp16',
     },
     {
         value: 'fp8',
         label: 'fp8',
-        note: 'the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (about 4.5 KB against about 8.7 KB in fp16); also Hy4-flash, Inkling-2-Mini, which halves its full-attention caches, and the Gemma 4 packs',
+        note: 'the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (about 4.5 KB against about 8.7 KB in fp16); also Hy4-flash, Inkling-2-Mini, which halves its full-attention caches, and the Gemma 4 packs; Muse Glimmer 1.5 takes it at 6.5 KiB per position against fp16 at 13 KiB, and its window rings quantize with it',
     },
 ];
 /**
@@ -395,7 +395,7 @@ export const BASALT_VISION_OPTIONS = [
     {
         value: 'dynamic',
         label: 'dynamic',
-        note: 'inside the engine, borrowing expert-cache slots while it reads; the only mode DeepSeek-V4.1-Flash, Qwen3.8-27B, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Hy4-flash, Inkling-2-Mini and the Gemma 4 26B A4B and 31B packs take',
+        note: 'inside the engine, borrowing expert-cache slots while it reads; the only mode DeepSeek-V4.1-Flash, Qwen3.8-27B, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Hy4-flash, Inkling-2-Mini, the Gemma 4 26B A4B and 31B packs, and Muse Glimmer 1.5 take',
         source: 'engine',
     },
     {
@@ -438,12 +438,12 @@ const GPU_MODE_OPTIONS = [
     {
         value: 'peer',
         label: 'peer',
-        note: 'the main card runs every layer and the rest help: Flash-Next and Qwen4-35B-A3B up to 4 (not measured on Qwen4-35B-A3B), DeepSeek-V4.1-Flash 5, Hy4-flash and ERNIE-5.5-Flash 4, Qwen3.8-27B and Inkling-2-Mini 2; refused for Qwen3.6-35B-A3B and Gemma 4',
+        note: 'the main card runs every layer and the rest help: Flash-Next and Qwen4-35B-A3B up to 4 (not measured on Qwen4-35B-A3B), DeepSeek-V4.1-Flash 5, Hy4-flash and ERNIE-5.5-Flash 4, Qwen3.8-27B and Inkling-2-Mini 2; refused for Qwen3.6-35B-A3B, Gemma 4 and Muse Glimmer 1.5',
     },
     {
         value: 'split',
         label: 'split',
-        note: 'the layers divide between the cards in order: Flash-Next, Qwen3.8-27B and Qwen4-35B-A3B (not measured there) up to 8, DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash 2; refused for Qwen3.6-35B-A3B and Gemma 4',
+        note: 'the layers divide between the cards in order: Flash-Next, Qwen3.8-27B and Qwen4-35B-A3B (not measured there) up to 8, DeepSeek-V4.1-Flash, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash 2, Muse Glimmer 1.5 up to 8 with the main card filled first; refused for Qwen3.6-35B-A3B and Gemma 4',
     },
     {
         value: 'pool',
@@ -480,8 +480,8 @@ const REASONING_EFFORT_OPTIONS = [
     { value: 'low', label: 'low', note: 'DeepSeek gives it 50 of 100; Hy4-flash renders it as high' },
     { value: 'medium', label: 'medium', note: 'DeepSeek 75; Hy4-flash renders it as high' },
     { value: 'high', label: 'high', note: 'the level every model reads; Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and ERNIE-5.5-Flash take it for max, DeepSeek-V4.1-Flash for 75 of 100' },
-    { value: 'xhigh', label: 'xhigh', note: 'Inkling 2 Mini only; every other model refuses it' },
-    { value: 'max', label: 'max', note: 'DeepSeek 100; Qwen4-35B-A3B reads max as its xhigh template level; Inkling 2 Mini also reads a 1-to-100 number and a minimal level, both from a request\'s own reasoning field and not from this setting' },
+    { value: 'xhigh', label: 'xhigh', note: 'Inkling 2 Mini and Muse Glimmer 1.5 (512 in its template); every other model refuses it' },
+    { value: 'max', label: 'max', note: 'DeepSeek 100; Qwen4-35B-A3B and Muse Glimmer 1.5 read max as their xhigh template level; Muse Glimmer 1.5 reads none as low; Inkling 2 Mini also reads a 1-to-100 number and a minimal level, both from a request\'s own reasoning field and not from this setting' },
 ];
 /**
  * The `answer-room` choices: `auto` lets the engine size the room, and the
@@ -641,7 +641,7 @@ export const BASALT_PARAMETERS = [
     {
         key: 'spec',
         label: 'Speculation',
-        description: 'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B, the Gemma 4 packs use their assistant drafter\'s own draft count plus the anchor, and GLM-5.3-Flash is off until asked. Qwen4-35B-A3B\'s pack holds both a DFlash 2 block drafter and an MTP drafter: the drafter key picks which one drafts, dflash2 on one card or beside a peer and mtp with a layer split, and it reaches the engine through Custom Arguments.',
+        description: 'The drafter proposes tokens and the model verifies windows of at most this many. 0 or 1 turns speculation off. Each pack has its own default window: 8 for Qwen3.8-Flash-Next, Qwen4-35B-A3B, Qwen3.6-35B-A3B, Inkling 2 Mini and ERNIE-5.5-Flash, 6 for DeepSeek-V4.1-Flash and Hy4-flash, 16 for Qwen3.8-27B and Muse Glimmer 1.5, the Gemma 4 packs use their assistant drafter\'s own draft count plus the anchor, and GLM-5.3-Flash is off until asked. Qwen4-35B-A3B\'s pack holds both a DFlash 2 block drafter and an MTP drafter: the drafter key picks which one drafts, dflash2 on one card or beside a peer and mtp with a layer split, and it reaches the engine through Custom Arguments.',
         form: { kind: 'number', min: 0, max: 16, step: 1, unit: 'tokens' },
         group: 'Engine',
         // No defaultValue on purpose (docs/configuration/index.md#drafting:167,
@@ -660,7 +660,7 @@ export const BASALT_PARAMETERS = [
     {
         key: 'video',
         label: 'Video input',
-        description: 'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B and Qwen3.6-35B-A3B; the others refuse a video part). Off keeps the budget out of the model entry.',
+        description: 'Lets a message name a video, read as frames scaled to fit the Video token budget. Needs vision on, FFmpeg 6 to 9 on the machine, and a model that reads video (Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen4-35B-A3B, Qwen3.6-35B-A3B and Muse Glimmer 1.5; the others refuse a video part). Off keeps the budget out of the model entry.',
         form: { kind: 'boolean' },
         defaultValue: false,
         group: 'Vision',
@@ -828,7 +828,7 @@ export const BASALT_PARAMETERS = [
     {
         key: 'maxContext',
         label: 'Max context',
-        description: 'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache. Every slot reaches the full length. The KV pool always holds one conversation at it and the other slots come from that pool beside it, so a card that cannot hold them all runs fewer slots, never a shorter context. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4-flash, Inkling-2-Mini and ERNIE-5.5-Flash; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
+        description: 'The longest conversation the engine accepts. Raising it reserves more VRAM for the KV cache. Every slot reaches the full length. The KV pool always holds one conversation at it and the other slots come from that pool beside it, so a card that cannot hold them all runs fewer slots, never a shorter context. Per-model ceilings: 1,048,576 for DeepSeek-V4.1-Flash, Qwen4-35B-A3B, Hy4-flash, Inkling-2-Mini, ERNIE-5.5-Flash and Muse Glimmer 1.5; 262,144 for Qwen3.8-Flash-Next, Qwen3.8-27B, Qwen3.6-35B-A3B and Gemma 4, which Qwen3.8-27B passes with YARN RoPE scaling.',
         form: { kind: 'number', min: 256, max: 1048576, step: 256, unit: 'tokens' },
         defaultValue: 8192,
         group: 'Memory',
@@ -981,7 +981,7 @@ export const BASALT_PARAMETERS = [
     {
         key: 'reasoningEffort',
         label: 'Reasoning effort',
-        description: 'The thinking level for requests that name no effort, thinking switch, or budget. Leave it unset to follow the default the chat template carries. The levels a model reads differ: Inkling 2 Mini adds xhigh and reads a 1-to-100 number and its own minimal level, Qwen4-35B-A3B reads medium and high as high and max as xhigh, DeepSeek folds medium and high into 75 of 100, Hy4-flash renders every middle level as high, Gemma 4 reads only on or off, and GLM-5.3-Flash is unmeasured. The list is the six levels the setting itself accepts: Inkling 2 Mini\'s minimal and every model\'s number reach the chat template through a request\'s own reasoning field, so no value here can send them.',
+        description: 'The thinking level for requests that name no effort, thinking switch, or budget. Leave it unset to follow the default the chat template carries. The levels a model reads differ: Inkling 2 Mini adds xhigh and reads a 1-to-100 number and its own minimal level, Qwen4-35B-A3B reads medium and high as high and max as xhigh, DeepSeek folds medium and high into 75 of 100, Hy4-flash renders every middle level as high, Gemma 4 reads only on or off, Muse Glimmer 1.5 folds max into xhigh and none into low, and GLM-5.3-Flash is unmeasured. The list is the six levels the setting itself accepts: Inkling 2 Mini\'s minimal and every model\'s number reach the chat template through a request\'s own reasoning field, so no value here can send them.',
         form: { kind: 'enum', options: [...REASONING_EFFORT_OPTIONS] },
         group: 'Reasoning',
         // docs/configuration/index.md#server:86 and serve/config.py:746, per-model
