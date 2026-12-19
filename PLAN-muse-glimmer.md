@@ -43,7 +43,7 @@ Task files carry the full data payloads so each is self-contained.
 
 ### Phase 1: data model
 
-- [ ] [TASK-01-add-facts-row](docs/PLAN-muse-glimmer-TASK-01-add-facts-row.md)
+- [x] [TASK-01-add-facts-row](docs/PLAN-muse-glimmer-TASK-01-add-facts-row.md)
 - [ ] [TASK-02-surface-notes](docs/PLAN-muse-glimmer-TASK-02-surface-notes.md)
 - [ ] [TASK-03-vram-row](docs/PLAN-muse-glimmer-TASK-03-vram-row.md)
 
