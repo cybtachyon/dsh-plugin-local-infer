@@ -1374,13 +1374,14 @@ describe('ctx.localInfer provider statuses', () => {
       { id: 'b', engine: 'ninfer', model: 'qwen3-35b' },
     ]
     // The plugin launched ninfer with qwen3-27b, so the matching provider
-    // reads as running and the other model reads as unsure (the engine serves
-    // a different model, so b cannot be confirmed).
+    // reads as running. The other model shares the (binary, port) signature
+    // but the pid is linked to qwen3-27b, so b's probe excludes it and, on a
+    // quiet card, b reads as stopped: its engine is not the one running.
     const statuses = await ctx.localInfer.providerStatuses(providers, {
       gpuUsage: GPU_IDLE,
       processes: [NINFER_LINE],
     })
-    expect(statuses).toEqual({ a: 'running', b: 'unsure' })
+    expect(statuses).toEqual({ a: 'running', b: 'stopped' })
   })
 
   it('reads every provider as unsure when the card is busy', async () => {
@@ -1456,6 +1457,45 @@ describe('ctx.localInfer basalt config-carried port linking', () => {
       processes: [BASALT_LINE],
     })
     expect(statuses).toEqual({ a: 'unsure' })
+  })
+
+  it('excludes the linked pid from a second basalt config on the same port, in either list order', async () => {
+    // Two saved basalt configs share the binary and port 18020: they are
+    // alternative configs of one process, and only the launched model is
+    // live. The pid tied to Muse Glimmer 1.5 answers for that provider
+    // only; the Qwen config's probe excludes it and, on a quiet card, reads
+    // stopped instead of inheriting the match as unsure.
+    const ctx = await seam()
+    ctx.localInfer.registerEngine(new BasaltSigningAdapter())
+    await ctx.localInfer.launch(plan())
+    const launched: ProviderRef = { id: 'launched', engine: 'basalt', model: 'qwen38-flash-next', config: { port: 18020 } }
+    const other: ProviderRef = { id: 'other', engine: 'basalt', model: 'other-model', config: { port: 18020 } }
+    for (const providers of [
+      [launched, other],
+      [other, launched],
+    ]) {
+      const statuses = await ctx.localInfer.providerStatuses(providers, {
+        gpuUsage: GPU_IDLE,
+        processes: [BASALT_LINE],
+      })
+      expect(statuses).toEqual({ launched: 'running', other: 'stopped' })
+    }
+  })
+
+  it('keeps a busy card unsure for the config whose linked pid was excluded', async () => {
+    // The exclusion removes the match, not the card state: with the GPU at
+    // the busy threshold the unattributable fallback still reads unsure.
+    const ctx = await seam()
+    ctx.localInfer.registerEngine(new BasaltSigningAdapter())
+    await ctx.localInfer.launch(plan())
+    const statuses = await ctx.localInfer.providerStatuses(
+      [
+        { id: 'launched', engine: 'basalt', model: 'qwen38-flash-next', config: { port: 18020 } },
+        { id: 'other', engine: 'basalt', model: 'other-model', config: { port: 18020 } },
+      ],
+      { gpuUsage: { usedMiB: 24576, totalMiB: 24576 }, processes: [BASALT_LINE] },
+    )
+    expect(statuses).toEqual({ launched: 'running', other: 'unsure' })
   })
 })
 

@@ -505,7 +505,10 @@ export class LocalInfer extends Service implements LocalInferService {
    * provider's config binds, the env keys), so an engine the plugin launched
    * on a non-default port matches its config instead of reading forever as a
    * process no signature covers, and ties the matched port to the model the
-   * plugin launched it with (the launched-models map). The GPU-usage reading
+   * plugin launched it with (the launched-models map). A pid tied to one
+   * model is excluded from every other provider's match, so a second config
+   * of the same engine on the same port does not inherit the live engine's
+   * match. The GPU-usage reading
    * feeds the busy-card rule. The answer is the core resolver's: a busy card
    * or no engine running reads as unsure for every provider, an engine the
    * detector saw but could not tie to a model reads as unsure for its configs
@@ -530,16 +533,44 @@ export class LocalInfer extends Service implements LocalInferService {
     const processes =
       options?.processes !== undefined ? options.processes : await probeProcesses(markers)
     const running: RunningEngineRef[] = []
-    const pricedSignatures = new Set<string>()
+    // A process the launched-models map ties to a model is one provider's
+    // engine, not every provider that shares its (binary, port) signature:
+    // two saved configs of one engine on one port are alternative configs of
+    // a single process, and only the tied model is live. The tied pid is
+    // therefore excluded from every other provider's probe match, so a
+    // second config of the same engine reads from the card state (stopped
+    // on a quiet card) instead of inheriting the first provider's match and
+    // reading unsure. An untied match (a foreign engine the plugin never
+    // launched) stays visible to every provider, so all of them read unsure.
+    // The ownership test is order-free: the tie names the model, so the
+    // provider naming that model (or no model) owns the pid, whoever prices
+    // first. The linked-pid set is built from every provider's signature, so
+    // a provider later in the list never claims a pid an earlier one owned.
+    const linkedPids = new Set<number>()
+    for (const [index, provider] of providers.entries()) {
+      const signature = signatures[index]
+      if (signature?.port === undefined) continue
+      const launched = this.launchedModels.get(signature.port)
+      if (launched === undefined || launched.engineId !== provider.engine) continue
+      for (const line of processes) {
+        if (matchLaunchSignature(line, signature)) linkedPids.add(line.pid)
+      }
+    }
     for (const [index, provider] of providers.entries()) {
       const signature = signatures[index]
       if (signature === undefined) continue
-      // Two providers sharing one (binary, port) signature price one probe:
-      // the first provider's running entry answers for both.
-      const signatureKey = `${signature.binary}|${signature.port ?? ''}`
-      if (pricedSignatures.has(signatureKey)) continue
-      pricedSignatures.add(signatureKey)
-      const match = processes.find((line) => matchLaunchSignature(line, signature))
+      const ownsLinkedPid = (line: { pid: number }): boolean => {
+        if (!linkedPids.has(line.pid) || signature.port === undefined) return true
+        const launched = this.launchedModels.get(signature.port)
+        return (
+          launched !== undefined &&
+          launched.engineId === provider.engine &&
+          (provider.model === undefined || provider.model === '' || launched.modelId === provider.model)
+        )
+      }
+      const match = processes.find(
+        (line) => matchLaunchSignature(line, signature) && ownsLinkedPid(line),
+      )
       if (match === undefined) continue
       const entry: RunningEngineRef = { engineId: provider.engine }
       if (signature.port !== undefined) {

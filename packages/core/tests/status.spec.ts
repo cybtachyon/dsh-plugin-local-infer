@@ -53,9 +53,22 @@ describe('computeProviderStatuses', () => {
     ]
     const statuses = computeProviderStatuses({ providers, running, gpuBusy: false })
     // a matches the running engine and model: running. b is the same engine
-    // but a different model: unsure (the engine serves a different model).
-    // c is a different engine entirely, and the card is quiet: stopped.
-    expect(statuses).toEqual({ a: 'running', b: 'unsure', c: 'stopped' })
+    // but a different model, and the running ref is owned by a in this list:
+    // b's match is excluded, and on a quiet card it reads stopped, not the
+    // unsure a shared match would give. c is a different engine entirely,
+    // and the card is quiet: stopped.
+    expect(statuses).toEqual({ a: 'running', b: 'stopped', c: 'stopped' })
+  })
+
+  it('keeps a tied ref unsure for a provider when no listed provider claims the model', () => {
+    // A model-tied engine whose model no saved provider names is a foreign
+    // launch on this engine's port: the named provider cannot be confirmed
+    // against it, so it stays unsure rather than reading stopped.
+    const running: RunningEngineRef[] = [
+      { engineId: 'ninfer', port: 18020, modelId: 'foreign-model' },
+    ]
+    const statuses = computeProviderStatuses({ providers, running, gpuBusy: false })
+    expect(statuses).toEqual({ a: 'unsure', b: 'unsure', c: 'stopped' })
   })
 
   it('reads an engine the detector saw but could not tie to a model as unsure for its configs', () => {

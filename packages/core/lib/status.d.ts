@@ -65,10 +65,14 @@ export declare function isGpuBusy(usage?: GpuUsageProbe | null): boolean;
  *    or when the provider names no model and the detector tied the engine to
  *    any model: only this plugin's launches and re-links stamp a model tie, so
  *    a model-tied engine on the provider's port is that provider's own engine.
- *    A provider reads as unsure (yellow) when the engine serves an
- *    unidentified or a different model. A running engine using its VRAM does
- *    not read as a busy card, so the dot is green, not the unattributable
- *    yellow.
+ *    A model-tied running ref owned by another provider in the same list (a
+ *    second config of one engine on one port, whose live process serves the
+ *    other provider's model) is not this provider's match at all: it falls
+ *    through to rule 2 instead of reading unsure. A provider reads as unsure
+ *    (yellow) when the engine serves an unidentified or a different model
+ *    that no provider in the list claims. A running engine using its VRAM
+ *    does not read as a busy card, so the dot is green, not the
+ *    unattributable yellow.
  * 2. A provider whose engine is not running falls back to the card state: a
  *    busy card (a foreign engine holding the VRAM at 75% or more) reads as
  *    unsure, because a full card cannot be attributed to a single model, and

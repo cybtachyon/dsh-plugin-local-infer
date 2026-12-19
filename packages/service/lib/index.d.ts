@@ -136,7 +136,10 @@ export declare class LocalInfer extends Service implements LocalInferService {
      * provider's config binds, the env keys), so an engine the plugin launched
      * on a non-default port matches its config instead of reading forever as a
      * process no signature covers, and ties the matched port to the model the
-     * plugin launched it with (the launched-models map). The GPU-usage reading
+     * plugin launched it with (the launched-models map). A pid tied to one
+     * model is excluded from every other provider's match, so a second config
+     * of the same engine on the same port does not inherit the live engine's
+     * match. The GPU-usage reading
      * feeds the busy-card rule. The answer is the core resolver's: a busy card
      * or no engine running reads as unsure for every provider, an engine the
      * detector saw but could not tie to a model reads as unsure for its configs
