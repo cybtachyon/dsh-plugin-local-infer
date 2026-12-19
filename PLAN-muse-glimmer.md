@@ -57,7 +57,7 @@ Task files carry the full data payloads so each is self-contained.
 
 ### Phase 4: full gates
 
-- [ ] [TASK-06-full-verify](docs/PLAN-muse-glimmer-TASK-06-full-verify.md)
+- [x] [TASK-06-full-verify](docs/PLAN-muse-glimmer-TASK-06-full-verify.md)
 
 ## Task dependencies
 
