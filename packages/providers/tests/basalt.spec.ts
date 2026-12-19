@@ -830,10 +830,13 @@ describe('Basalt VRAM, guideline, and preset data', () => {
 describe('Basalt facts table consistency', () => {
   it('carries one row per published pack, with no per-model slot column', () => {
     // The table is the source the three registries project, so its row set is
-    // pinned here, against the pack list docs/models/models.json publishes at
-    // the `3548683` baseline: twelve model rows (:3-14), of which GLM-5.3-Flash
-    // (:14) names no pack, so eleven remain, in table order. Qwen4-35B-A3B is
-    // the pack the 0.7.x baseline added (docs/changelog/0.7.0.md:3).
+    // pinned here: the pack list docs/models/models.json publishes at the
+    // `3548683` baseline holds through the Gemma rows, and Muse Glimmer 1.5
+    // joins from docs/models/museglimmer.md (fetched 2026-12-19);
+    // GLM-5.3-Flash names no pack and Mistral 5 Nano's newer published pack
+    // has no row until the surface re-baselines, so twelve remain, in table
+    // order. Qwen4-35B-A3B is the pack the 0.7.x baseline added
+    // (docs/changelog/0.7.0.md:3).
     expect(Object.keys(BASALT_MODEL_FACTS)).toEqual([
       'qwen38-flash-next',
       'deepseek-v41-flash',
@@ -846,6 +849,7 @@ describe('Basalt facts table consistency', () => {
       'gemma-4-26b-a4b',
       'gemma-4-31b',
       'gemma-4-12b',
+      'muse-glimmer-15-30b',
     ])
     // 0.7.0 removed the fixed-slot lever (docs/changelog/0.7.0.md#upgrading:50),
     // so the table publishes no per-model slot refusal and no row may grow one

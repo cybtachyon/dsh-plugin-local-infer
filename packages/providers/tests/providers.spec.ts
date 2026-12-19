@@ -48,6 +48,7 @@ describe('local-infer-providers scaffold', () => {
       'basalt/gemma-4-31b/*',
       'basalt/hy4-flash/*',
       'basalt/inkling-2-mini/*',
+      'basalt/muse-glimmer-15-30b/*',
       'basalt/qwen36-35b-a3b/*',
       'basalt/qwen38-27b/*',
       'basalt/qwen38-flash-next/*',
@@ -81,6 +82,7 @@ describe('local-infer-providers scaffold', () => {
       'gemma-4-26b-a4b',
       'gemma-4-31b',
       'gemma-4-12b',
+      'muse-glimmer-15-30b',
     ])
   })
 })

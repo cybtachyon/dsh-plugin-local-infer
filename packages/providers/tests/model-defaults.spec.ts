@@ -61,6 +61,7 @@ describe('DEFAULT_MODELS', () => {
       'https://huggingface.co/jesdga/Gemma-4-Basalt',
       'https://huggingface.co/jesdga/Gemma-4-Basalt',
       'https://huggingface.co/jesdga/Gemma-4-Basalt',
+      'https://huggingface.co/jesdga/Muse-Glimmer-1.5-Basalt',
     ])
   })
 

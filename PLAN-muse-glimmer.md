@@ -49,7 +49,7 @@ Task files carry the full data payloads so each is self-contained.
 
 ### Phase 2: pinned lists
 
-- [ ] [TASK-04-test-lists](docs/PLAN-muse-glimmer-TASK-04-test-lists.md)
+- [x] [TASK-04-test-lists](docs/PLAN-muse-glimmer-TASK-04-test-lists.md)
 
 ### Phase 3: user-facing capture
 
