@@ -76,7 +76,7 @@ masking real hangs by merely raising timeouts.
 
 ### Phase 3: Verify
 
- - [ ] [TASK-006-verify-gates](docs/PLAN-ci-timeouts-TASK-006-verify-gates.md)
+ - [x] [TASK-006-verify-gates](docs/PLAN-ci-timeouts-TASK-006-verify-gates.md)
  - [ ] [TASK-007-repeat-stability](docs/PLAN-ci-timeouts-TASK-007-repeat-stability.md)
 
 ## Dependencies
