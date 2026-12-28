@@ -24,13 +24,13 @@ import type {
  * beside each choice.
  */
 export const KV_DTYPE_OPTIONS: readonly EnumOption[] = [
-  { value: 'bf16', label: 'bf16', note: 'full precision; the widest KV pool' },
-  { value: 'int8', label: 'int8', note: 'half the bytes of bf16; the everyday choice' },
-  { value: 'fp8', label: 'fp8', note: 'half the bytes of bf16; the long-context tier on sm86' },
-  { value: 'rk8v4', label: 'rk8v4', note: 'KVarN 8/4-bit; the quality choice for long context' },
-  { value: 'rk4v4', label: 'rk4v4', note: 'KVarN 4/4-bit; the context choice, 31% smaller than rk8v4' },
-  { value: 'k8v4', label: 'k8v4', note: 'KVarN 8-bit keys, 4-bit values; between rk8v4 and rk4v4' },
-  { value: 'nvfp4', label: 'nvfp4', note: 'NVFP4; the smallest KV, needs SM 89 or newer' },
+  { value: 'bf16', label: 'bf16' },
+  { value: 'int8', label: 'int8' },
+  { value: 'fp8', label: 'fp8' },
+  { value: 'rk8v4', label: 'rk8v4' },
+  { value: 'rk4v4', label: 'rk4v4' },
+  { value: 'k8v4', label: 'k8v4' },
+  { value: 'nvfp4', label: 'nvfp4' },
 ] as const
 
 /**
@@ -117,7 +117,7 @@ export const NINFER_PARAMETERS: readonly ParameterSpec[] = [
     key: 'kvDtype',
     label: 'KV cache format',
     description:
-      'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost.',
+      'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Formats: bf16: full precision; the widest KV pool. int8: half the bytes of bf16; the everyday choice. fp8: half the bytes of bf16; the long-context tier on sm86. rk8v4: KVarN 8/4-bit; the quality choice for long context. rk4v4: KVarN 4/4-bit; the context choice, 31% smaller than rk8v4. k8v4: KVarN 8-bit keys, 4-bit values; between rk8v4 and rk4v4. nvfp4: NVFP4; the smallest KV, needs SM 89 or newer.',
     form: { kind: 'enum', options: [...KV_DTYPE_OPTIONS] },
     defaultValue: 'int8',
     group: 'Memory',

@@ -46,11 +46,11 @@ export const CTX_OPTIONS: readonly EnumOption[] = [
  * `kvarn` is the 4/2-bit cache the `huge` profile uses.
  */
 export const KV_OPTIONS: readonly EnumOption[] = [
-  { value: 'bf16', label: 'bf16', note: 'full precision; the fast profile' },
-  { value: 'int8', label: 'int8', note: 'the flashinfer-free fallback tier' },
-  { value: 'fp8', label: 'fp8', note: 'the long-context tier; the batch default' },
-  { value: 'kvarn', label: 'kvarn', note: 'KVarN 4-bit key / 2-bit value; the huge-context tier' },
-  { value: 'int4pth', label: 'int4pth', note: 'vLLM int4 per-token-head KV on the Triton backend' },
+  { value: 'bf16', label: 'bf16' },
+  { value: 'int8', label: 'int8' },
+  { value: 'fp8', label: 'fp8' },
+  { value: 'kvarn', label: 'kvarn' },
+  { value: 'int4pth', label: 'int4pth' },
 ] as const
 
 /**
@@ -100,7 +100,7 @@ export const HYPERQWEN_PARAMETERS: readonly ParameterSpec[] = [
     key: 'kv',
     label: 'KV cache format',
     description:
-      'The KV cache format. kvarn is the 4/2-bit cache the huge tier uses; fp8 is the fast long-context tier.',
+      'The KV cache format. kvarn is the 4/2-bit cache the huge tier uses; fp8 is the fast long-context tier. Formats: bf16: full precision; the fast profile. int8: the flashinfer-free fallback tier. fp8: the long-context tier; the batch default. kvarn: KVarN 4-bit key / 2-bit value; the huge-context tier. int4pth: vLLM int4 per-token-head KV on the Triton backend.',
     form: { kind: 'enum', options: [...KV_OPTIONS] },
     defaultValue: 'fp8',
     group: 'Memory',

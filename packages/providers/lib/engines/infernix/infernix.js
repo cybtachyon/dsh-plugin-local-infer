@@ -26,13 +26,13 @@ import { CHAT_TEMPLATE_OPTIONS, LM_HEAD_DRAFT_GATE_MESSAGE } from "../ninfer/nin
  * hold three to four times the context of INT8 in the same VRAM.
  */
 export const INFERNIX_KV_DTYPE_OPTIONS = [
-    { value: 'bf16', label: 'bf16', note: 'full precision; the widest KV pool' },
-    { value: 'int8', label: 'int8', note: 'half the bytes of bf16; the everyday choice' },
-    { value: 'fp8', label: 'fp8', note: 'half the bytes of bf16; the long-context tier' },
-    { value: 'nvfp4', label: 'nvfp4', note: 'NVFP4; the smallest KV tier, needs SM 89 or newer' },
-    { value: 'k8v4', label: 'k8v4', note: '8-bit keys, 4-bit values; between int8 and vq2' },
-    { value: 'vq2', label: 'vq2', note: '2-bit vector-quantized K and V; the longest context tier' },
-    { value: 'k4v2', label: 'k4v2', note: '4-bit K with 2-bit V; between k8v4 and vq2' },
+    { value: 'bf16', label: 'bf16' },
+    { value: 'int8', label: 'int8' },
+    { value: 'fp8', label: 'fp8' },
+    { value: 'nvfp4', label: 'nvfp4' },
+    { value: 'k8v4', label: 'k8v4' },
+    { value: 'vq2', label: 'vq2' },
+    { value: 'k4v2', label: 'k4v2' },
 ];
 /**
  * The speculative-decoding backends. `none` loads no speculative backend at
@@ -253,7 +253,7 @@ export const INFERNIX_PARAMETERS = [
     {
         key: 'kvDtype',
         label: 'KV cache format',
-        description: 'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost.',
+        description: 'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Formats: bf16: full precision; the widest KV pool. int8: half the bytes of bf16; the everyday choice. fp8: half the bytes of bf16; the long-context tier. nvfp4: NVFP4; the smallest KV tier, needs SM 89 or newer. k8v4: 8-bit keys, 4-bit values; between int8 and vq2. vq2: 2-bit vector-quantized K and V; the longest context tier. k4v2: 4-bit K with 2-bit V; between k8v4 and vq2.',
         form: { kind: 'enum', options: [...INFERNIX_KV_DTYPE_OPTIONS] },
         defaultValue: 'int8',
         group: 'Memory',

@@ -438,41 +438,13 @@ export const BASALT_MODEL_FACTS: Readonly<Record<BasaltModelId, BasaltModelFacts
  * accepted sets and defaults live in BASALT_MODEL_FACTS above.
  */
 export const BASALT_KV_OPTIONS: readonly EnumOption[] = [
-  {
-    value: 'fp16',
-    label: 'fp16',
-    note: 'the widest KV pool, and the default on every model but DeepSeek-V4.1-Flash and ERNIE-5.5-Flash, which default to fp8; DeepSeek pays 3,200 B per position against fp8 at 920, ERNIE-5.5-Flash about 8.7 KB against about 4.5 KB',
-  },
-  {
-    value: 'int8',
-    label: 'int8',
-    note: 'about half of fp16 per position: Qwen3.8-Flash-Next, Qwen4-35B-A3B (the recommended value there), Qwen3.8-27B at 33 KiB, Qwen3.6-35B-A3B and Inkling-2-Mini at 18 KiB per position, Muse Glimmer 1.5 at 6.9 KiB over its 13 global layers',
-  },
-  {
-    value: 'q4_0',
-    label: 'q4_0',
-    note: '4-bit after a Hadamard rotation, about half of int8 again: Qwen3.8-Flash-Next, and accepted and not measured on Qwen4-35B-A3B; no other model takes it',
-  },
-  {
-    value: 'k8v4',
-    label: 'k8v4',
-    note: 'K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1,056: Qwen3.8-Flash-Next, and accepted and not measured on Qwen4-35B-A3B; it is the one format that does not run with resident KV cells',
-  },
-  {
-    value: 'k8v5',
-    label: 'k8v5',
-    note: 'K as Q8_0 and V as Q5_1 over a rotation of both sides, experimental, and every cell stays on one card: Flash-Next 928 B per cell (45.3% of fp16), Qwen3.8-27B 29 KiB against int8 at 33 KiB and Qwen3.6-35B-A3B 9.1 KiB against 10.3 KiB per position; accepted and not measured on Qwen4-35B-A3B; on Qwen3.8-27B it refuses resident KV cells',
-  },
-  {
-    value: 'nvfp4',
-    label: 'nvfp4',
-    note: 'E2M1 codes with an E4M3 scale per 16 values after a rotation, about half of int8: Qwen3.8-Flash-Next, Qwen4-35B-A3B (a measured value there) and Qwen3.6-35B-A3B; Qwen3.8-27B pays about a quarter of fp16 for it, on one card and without resident KV cells; Inkling-2-Mini 10 KiB per position with its fixed sliding-window rings left fp8, Muse Glimmer 1.5 3.7 KiB per position over its 13 global layers, Meta\'s recipe, with its fixed window rings left fp16',
-  },
-  {
-    value: 'fp8',
-    label: 'fp8',
-    note: 'the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (about 4.5 KB against about 8.7 KB in fp16); also Hy4-flash, Inkling-2-Mini, which halves its full-attention caches, and the Gemma 4 packs; Muse Glimmer 1.5 takes it at 6.5 KiB per position against fp16 at 13 KiB, and its window rings quantize with it',
-  },
+  { value: 'fp16', label: 'fp16' },
+  { value: 'int8', label: 'int8' },
+  { value: 'q4_0', label: 'q4_0' },
+  { value: 'k8v4', label: 'k8v4' },
+  { value: 'k8v5', label: 'k8v5' },
+  { value: 'nvfp4', label: 'nvfp4' },
+  { value: 'fp8', label: 'fp8' },
 ] as const
 
 /**
@@ -913,7 +885,7 @@ export const BASALT_PARAMETERS: readonly ParameterSpec[] = [
     key: 'kvDtype',
     label: 'KV cache format',
     description:
-      'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Each model takes its own set of values and refuses the others with the list it runs. Left alone, the model runs the format it carries: DeepSeek-V4.1-Flash and ERNIE-5.5-Flash carry fp8, the rest fp16.',
+      'Quantizes the KV cache. Smaller formats fit a longer context in the same VRAM at a small quality cost. Each model takes its own set of values and refuses the others with the list it runs. Left alone, the model runs the format it carries: DeepSeek-V4.1-Flash and ERNIE-5.5-Flash carry fp8, the rest fp16. Formats: fp16: the widest KV pool, and the default on every model but DeepSeek-V4.1-Flash and ERNIE-5.5-Flash, which default to fp8; DeepSeek pays 3,200 B per position against fp8 at 920, ERNIE-5.5-Flash about 8.7 KB against about 4.5 KB. int8: about half of fp16 per position: Qwen3.8-Flash-Next, Qwen4-35B-A3B (the recommended value there), Qwen3.8-27B at 33 KiB, Qwen3.6-35B-A3B and Inkling-2-Mini at 18 KiB per position, Muse Glimmer 1.5 at 6.9 KiB over its 13 global layers. q4_0: 4-bit after a Hadamard rotation, about half of int8 again: Qwen3.8-Flash-Next, and accepted and not measured on Qwen4-35B-A3B; no other model takes it. k8v4: K in int8, V in rotated 4-bit, 816 B per cell against int8 at 1,056: Qwen3.8-Flash-Next, and accepted and not measured on Qwen4-35B-A3B; it is the one format that does not run with resident KV cells. k8v5: K as Q8_0 and V as Q5_1 over a rotation of both sides, experimental, and every cell stays on one card: Flash-Next 928 B per cell (45.3% of fp16), Qwen3.8-27B 29 KiB against int8 at 33 KiB and Qwen3.6-35B-A3B 9.1 KiB against 10.3 KiB per position; accepted and not measured on Qwen4-35B-A3B; on Qwen3.8-27B it refuses resident KV cells. nvfp4: E2M1 codes with an E4M3 scale per 16 values after a rotation, about half of int8: Qwen3.8-Flash-Next, Qwen4-35B-A3B (a measured value there) and Qwen3.6-35B-A3B; Qwen3.8-27B pays about a quarter of fp16 for it, on one card and without resident KV cells; Inkling-2-Mini 10 KiB per position with its fixed sliding-window rings left fp8, Muse Glimmer 1.5 3.7 KiB per position over its 13 global layers, Meta\'s recipe, with its fixed window rings left fp16. fp8: the default on DeepSeek-V4.1-Flash (920 B per position) and ERNIE-5.5-Flash (about 4.5 KB against about 8.7 KB in fp16); also Hy4-flash, Inkling-2-Mini, which halves its full-attention caches, and the Gemma 4 packs; Muse Glimmer 1.5 takes it at 6.5 KiB per position against fp16 at 13 KiB, and its window rings quantize with it.',
     form: { kind: 'enum', options: [...BASALT_KV_OPTIONS] },
     group: 'Memory',
     // The plugin-side key is the estimator's name: estimateVram reads

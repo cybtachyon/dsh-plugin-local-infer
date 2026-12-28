@@ -17,12 +17,12 @@
  * context in the same memory.
  */
 export const KV_CACHE_TYPE_OPTIONS = [
-    { value: 'f16', label: 'f16', note: 'full precision; the default' },
-    { value: 'q8_0', label: 'q8_0', note: '8-bit; a small memory saving' },
-    { value: 'q4_0', label: 'q4_0', note: '4-bit; the context choice, a quarter of the bytes' },
-    { value: 'q4_1', label: 'q4_1', note: '4-bit with a per-block scale; between q4_0 and q5_0' },
-    { value: 'q5_0', label: 'q5_0', note: '5-bit; a middle tier' },
-    { value: 'q5_1', label: 'q5_1', note: '5-bit with a per-block scale' },
+    { value: 'f16', label: 'f16' },
+    { value: 'q8_0', label: 'q8_0' },
+    { value: 'q4_0', label: 'q4_0' },
+    { value: 'q4_1', label: 'q4_1' },
+    { value: 'q5_0', label: 'q5_0' },
+    { value: 'q5_1', label: 'q5_1' },
 ];
 /**
  * The llama.cpp model artifacts, keyed by the config model key. The 27B entry
@@ -72,7 +72,7 @@ export const LLAMACPP_PARAMETERS = [
     {
         key: 'kvCacheType',
         label: 'KV cache format',
-        description: 'The KV cache quantization. Smaller formats fit a longer context in the same memory at a small quality cost.',
+        description: 'The KV cache quantization. Smaller formats fit a longer context in the same memory at a small quality cost. Formats: f16: full precision; the default. q8_0: 8-bit; a small memory saving. q4_0: 4-bit; the context choice, a quarter of the bytes. q4_1: 4-bit with a per-block scale; between q4_0 and q5_0. q5_0: 5-bit; a middle tier. q5_1: 5-bit with a per-block scale.',
         form: { kind: 'enum', options: [...KV_CACHE_TYPE_OPTIONS] },
         defaultValue: 'f16',
         group: 'Memory',

@@ -323,12 +323,19 @@ describe('Infernix parameter surface', () => {
     ])
     // Every option carries a note, which the dropdown renders beside the label.
     for (const option of [
-      ...INFERNIX_KV_DTYPE_OPTIONS,
       ...INFERNIX_SPEC_OPTIONS,
       ...INFERNIX_NGRAM_RESIDENCY_OPTIONS,
       ...INFERNIX_REASONING_LOOP_OPTIONS,
     ]) {
       expect(option.note?.length).toBeGreaterThan(5)
+    }
+    // KV options carry no note: the dropdown renders the short label alone,
+    // and the per-format notes live in the field description (the help row).
+    const kvSpec = INFERNIX_PARAMETERS.find((spec) => spec.key === 'kvDtype')!
+    for (const option of INFERNIX_KV_DTYPE_OPTIONS) {
+      expect(option.label).toBe(option.value)
+      expect(option.note).toBeUndefined()
+      expect(kvSpec.description).toContain(`${option.value}:`)
     }
   })
 

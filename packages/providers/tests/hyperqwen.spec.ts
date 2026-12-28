@@ -65,8 +65,16 @@ describe('Hyper-Qwen parameter surface', () => {
   it('lists the context, KV, and spec tiers the start scripts document', () => {
     expect(CTX_OPTIONS.map((option) => option.value)).toEqual(['fast', 'long', 'huge'])
     expect(KV_OPTIONS.map((option) => option.value)).toEqual(['bf16', 'int8', 'fp8', 'kvarn', 'int4pth'])
-    for (const option of [...CTX_OPTIONS, ...KV_OPTIONS]) {
+    for (const option of CTX_OPTIONS) {
       expect(option.note?.length).toBeGreaterThan(5)
+    }
+    // KV options carry no note: the dropdown renders the short label alone,
+    // and the per-format notes live in the field description (the help row).
+    const kvSpec = HYPERQWEN_PARAMETERS.find((spec) => spec.key === 'kv')!
+    for (const option of KV_OPTIONS) {
+      expect(option.label).toBe(option.value)
+      expect(option.note).toBeUndefined()
+      expect(kvSpec.description).toContain(`${option.value}:`)
     }
   })
 })

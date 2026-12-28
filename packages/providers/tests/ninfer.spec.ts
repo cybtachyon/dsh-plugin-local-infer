@@ -151,8 +151,16 @@ describe('NInfer parameter surface', () => {
     expect(SPEC_OPTIONS.map((option) => option.value)).toEqual(['none', 'mtp', 'dflash', 'dflash2'])
     expect(DEVICE_PROFILE_OPTIONS.map((option) => option.value)).toEqual(['auto', 'calibrate', 'off'])
     // Every option carries a note, which the dropdown renders beside the label.
-    for (const option of [...KV_DTYPE_OPTIONS, ...SPEC_OPTIONS, ...DEVICE_PROFILE_OPTIONS]) {
+    for (const option of [...SPEC_OPTIONS, ...DEVICE_PROFILE_OPTIONS]) {
       expect(option.note?.length).toBeGreaterThan(5)
+    }
+    // KV options carry no note: the dropdown renders the short label alone,
+    // and the per-format notes live in the field description (the help row).
+    const kvSpec = NINFER_PARAMETERS.find((spec) => spec.key === 'kvDtype')!
+    for (const option of KV_DTYPE_OPTIONS) {
+      expect(option.label).toBe(option.value)
+      expect(option.note).toBeUndefined()
+      expect(kvSpec.description).toContain(`${option.value}:`)
     }
   })
 })

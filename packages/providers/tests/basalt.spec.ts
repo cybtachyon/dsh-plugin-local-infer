@@ -240,7 +240,8 @@ describe('Basalt parameter surface', () => {
   it('offers the kv, vision, and expert-cache option lists', () => {
     // The kv list is the union of the per-model sets upstream documents
     // (docs/configuration/index.md#context-and-kv-cache:97,
-    // docs/models/index.md:18); each note names the models that take it.
+    // docs/models/index.md:18); the field description names the models
+    // each format takes.
     expect(BASALT_KV_OPTIONS.map((option) => option.value)).toEqual([
       'fp16',
       'int8',
@@ -258,8 +259,13 @@ describe('Basalt parameter surface', () => {
       Object.values(BASALT_MODEL_FACTS).flatMap((facts) => facts.kvFormats),
     )
     expect(new Set(BASALT_KV_OPTIONS.map((option) => option.value))).toEqual(acceptedKv)
+    // KV options carry no note: the dropdown renders the short label alone,
+    // and the per-format notes live in the field description (the help row).
+    const kvSpec = BASALT_PARAMETERS.find((spec) => spec.key === 'kvDtype')!
     for (const option of BASALT_KV_OPTIONS) {
-      expect(option.note).toBeTruthy()
+      expect(option.label).toBe(option.value)
+      expect(option.note).toBeUndefined()
+      expect(kvSpec.description).toContain(`${option.value}:`)
     }
     expect(BASALT_VISION_OPTIONS.map((option) => option.value)).toEqual(['off', 'dynamic', 'cpu'])
     expect(BASALT_EXPERT_CACHE_OPTIONS.map((option) => option.value)).toEqual(['auto'])

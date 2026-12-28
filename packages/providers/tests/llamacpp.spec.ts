@@ -106,9 +106,13 @@ describe('llama.cpp parameter surface', () => {
       'q5_0',
       'q5_1',
     ])
-    // Every option carries a note, which the dropdown renders beside the label.
+    // KV options carry no note: the dropdown renders the short label alone,
+    // and the per-format notes live in the field description (the help row).
+    const kvSpec = LLAMACPP_PARAMETERS.find((spec) => spec.key === 'kvCacheType')!
     for (const option of KV_CACHE_TYPE_OPTIONS) {
-      expect(option.note?.length).toBeGreaterThan(5)
+      expect(option.label).toBe(option.value)
+      expect(option.note).toBeUndefined()
+      expect(kvSpec.description).toContain(`${option.value}:`)
     }
   })
 })
