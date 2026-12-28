@@ -52,9 +52,9 @@ async function readJsonBody(req, tooLargeMessage) {
 }
 /**
  * RouteResponder is the answer side of a route: the JSON writer every route
- * answers through, the stream openers the Get and launch routes use for live
- * output, and the chunk writer a fake response may omit (the route then
- * degrades to collecting only).
+ * answers through, the NDJSON stream opener the Get and launch routes use
+ * for live output, and the chunk writer a fake response may omit (the route
+ * then degrades to collecting only).
  */
 export class RouteResponder {
     res;
@@ -65,10 +65,6 @@ export class RouteResponder {
     json(status, body) {
         this.res.writeHead(status, { 'content-type': 'application/json' });
         this.res.end(JSON.stringify(body));
-    }
-    /** Open a plain-text stream (the Get route's live log output). */
-    textStream() {
-        this.res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     }
     /** Open an NDJSON stream (the launch route's progress events). */
     ndjsonStream() {
@@ -119,11 +115,25 @@ export function defineRoute(spec) {
                 await spec.run({ url: new URL(req.url, 'http://localhost'), body }, responder);
             }
             catch (error) {
-                if (error instanceof RouteError) {
-                    responder.json(error.status, { error: error.message });
-                    return;
+                // A stream handler that throws after opening its head has no
+                // second writeHead: the head is already sent, so the failure
+                // answer degrades to ending the response and never rejects.
+                try {
+                    if (error instanceof RouteError) {
+                        responder.json(error.status, { error: error.message });
+                    }
+                    else {
+                        responder.json(spec.failStatus, { error: String(error?.message ?? error) });
+                    }
                 }
-                responder.json(spec.failStatus, { error: String(error?.message ?? error) });
+                catch {
+                    try {
+                        res.end();
+                    }
+                    catch {
+                        // The response is already closed; nothing remains to answer.
+                    }
+                }
             }
         },
     };

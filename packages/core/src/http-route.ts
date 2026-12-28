@@ -110,9 +110,9 @@ async function readJsonBody(
 
 /**
  * RouteResponder is the answer side of a route: the JSON writer every route
- * answers through, the stream openers the Get and launch routes use for live
- * output, and the chunk writer a fake response may omit (the route then
- * degrades to collecting only).
+ * answers through, the NDJSON stream opener the Get and launch routes use
+ * for live output, and the chunk writer a fake response may omit (the route
+ * then degrades to collecting only).
  */
 export class RouteResponder {
   constructor(private readonly res: OutgoingLike) {}
@@ -121,11 +121,6 @@ export class RouteResponder {
   json(status: number, body: unknown): void {
     this.res.writeHead(status, { 'content-type': 'application/json' })
     this.res.end(JSON.stringify(body))
-  }
-
-  /** Open a plain-text stream (the Get route's live log output). */
-  textStream(): void {
-    this.res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
   }
 
   /** Open an NDJSON stream (the launch route's progress events). */
@@ -173,24 +168,17 @@ export interface RouteInput {
  * invariant the guard enforces: only a POST spec carries a 413 message,
  * because only a POST spec reads a body.
  */
+type RouteSpecBase = {
+  name: string
+  path: string
+  auth: WebAuthPolicy
+  failStatus: number
+  run(input: RouteInput, res: RouteResponder): Promise<void>
+}
+
 export type RouteSpec =
-  | {
-      name: string
-      path: string
-      method: 'GET'
-      auth: WebAuthPolicy
-      failStatus: number
-      run(input: RouteInput, res: RouteResponder): Promise<void>
-    }
-  | {
-      name: string
-      path: string
-      method: 'POST'
-      auth: WebAuthPolicy
-      failStatus: number
-      tooLargeMessage: string
-      run(input: RouteInput, res: RouteResponder): Promise<void>
-    }
+  | (RouteSpecBase & { method: 'GET' })
+  | (RouteSpecBase & { method: 'POST'; tooLargeMessage: string })
 
 /**
  * defineRoute is the template every route file builds on: it copies the
@@ -217,11 +205,22 @@ export function defineRoute(spec: RouteSpec): HttpRoute {
           spec.method === 'POST' ? await readJsonBody(req, spec.tooLargeMessage) : {}
         await spec.run({ url: new URL(req.url, 'http://localhost'), body }, responder)
       } catch (error) {
-        if (error instanceof RouteError) {
-          responder.json(error.status, { error: error.message })
-          return
+        // A stream handler that throws after opening its head has no
+        // second writeHead: the head is already sent, so the failure
+        // answer degrades to ending the response and never rejects.
+        try {
+          if (error instanceof RouteError) {
+            responder.json(error.status, { error: error.message })
+          } else {
+            responder.json(spec.failStatus, { error: String((error as Error)?.message ?? error) })
+          }
+        } catch {
+          try {
+            res.end()
+          } catch {
+            // The response is already closed; nothing remains to answer.
+          }
         }
-        responder.json(spec.failStatus, { error: String((error as Error)?.message ?? error) })
       }
     },
   }

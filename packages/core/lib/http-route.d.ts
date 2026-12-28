@@ -75,17 +75,15 @@ export declare class RouteError extends Error {
 export declare const MAX_BODY_BYTES: number;
 /**
  * RouteResponder is the answer side of a route: the JSON writer every route
- * answers through, the stream openers the Get and launch routes use for live
- * output, and the chunk writer a fake response may omit (the route then
- * degrades to collecting only).
+ * answers through, the NDJSON stream opener the Get and launch routes use
+ * for live output, and the chunk writer a fake response may omit (the route
+ * then degrades to collecting only).
  */
 export declare class RouteResponder {
     private readonly res;
     constructor(res: OutgoingLike);
     /** Write a JSON answer: the status and content-type head, then the body. */
     json(status: number, body: unknown): void;
-    /** Open a plain-text stream (the Get route's live log output). */
-    textStream(): void;
     /** Open an NDJSON stream (the launch route's progress events). */
     ndjsonStream(): void;
     /** Stream one chunk; a fake response without write() collects nothing. */
@@ -116,22 +114,19 @@ export interface RouteInput {
  * invariant the guard enforces: only a POST spec carries a 413 message,
  * because only a POST spec reads a body.
  */
-export type RouteSpec = {
+type RouteSpecBase = {
     name: string;
     path: string;
-    method: 'GET';
     auth: WebAuthPolicy;
     failStatus: number;
-    run(input: RouteInput, res: RouteResponder): Promise<void>;
-} | {
-    name: string;
-    path: string;
-    method: 'POST';
-    auth: WebAuthPolicy;
-    failStatus: number;
-    tooLargeMessage: string;
     run(input: RouteInput, res: RouteResponder): Promise<void>;
 };
+export type RouteSpec = (RouteSpecBase & {
+    method: 'GET';
+}) | (RouteSpecBase & {
+    method: 'POST';
+    tooLargeMessage: string;
+});
 /**
  * defineRoute is the template every route file builds on: it copies the
  * spec's auth posture onto the route record (the webServer gates on it
@@ -141,4 +136,5 @@ export type RouteSpec = {
  * failStatus. The route files carry only the handler body.
  */
 export declare function defineRoute(spec: RouteSpec): HttpRoute;
+export {};
 //# sourceMappingURL=http-route.d.ts.map

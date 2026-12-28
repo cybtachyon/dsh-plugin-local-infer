@@ -11,7 +11,11 @@ function fakeRes() {
     status: 0,
     body: '',
     chunks: [] as string[],
+    ends: 0,
     writeHead(status: number) {
+      if (res.status !== 0) {
+        throw new Error('headers already sent')
+      }
       res.status = status
       return res
     },
@@ -20,6 +24,7 @@ function fakeRes() {
       return res
     },
     end(body?: string) {
+      res.ends += 1
       if (body !== undefined) {
         res.body = body
       }
@@ -144,5 +149,23 @@ describe('core http-route template', () => {
     responder.write('{"event":"start"}\n')
     responder.end()
     expect(res.chunks).toEqual(['{"event":"start"}\n'])
+  })
+
+  it('ends an already-streamed response instead of writing a second head on failure', async () => {
+    const route = defineRoute({
+      name: 'probe-stream-fails',
+      path: '/probe/stream',
+      method: 'GET',
+      auth: 'required',
+      failStatus: 500,
+      run: async (_input, res) => {
+        res.ndjsonStream()
+        throw new Error('boom after stream open')
+      },
+    })
+    const res = fakeRes()
+    await expect(route.handler(fakeReq('GET', '/probe/stream'), res)).resolves.toBeUndefined()
+    expect(res.status).toBe(200)
+    expect(res.ends).toBe(1)
   })
 })
