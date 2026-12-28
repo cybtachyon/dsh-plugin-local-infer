@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-local-infer-client",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Browser card for the dsh local-inference plugin: the lazy-CJS module that renders the Local Infer card in the DSH Web GUI",
   "keywords": [
     "dsh",
@@ -23,7 +23,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.0.6-alpha.2"
+    "@deepseek-ai/cordis": ">=4.3.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "~4.3.0"

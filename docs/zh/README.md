@@ -9,7 +9,7 @@
 > 面向那些希望从特定硬件中获得比 Unsloth 开箱即用更高性能的用户。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/cybtachyon/dsh-plugin-local-infer/blob/main/LICENSE)
-[![DSH 0.2.3-alpha.3](https://img.shields.io/badge/DSH-0.2.3--alpha.3-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+[![DSH 0.4.0-rc.1](https://img.shields.io/badge/DSH-0.4.0--rc.1-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
 [![Type: DSH Plugin](https://img.shields.io/badge/Type-DSH%20Plugin-8A2BE2)](https://github.com/topics/dsh-plugin)
 
 一个 DeepSeek Harness 插件，用于管理本地推理引擎：
@@ -48,7 +48,7 @@ Web UI：点击 **插件** → **添加插件** → 粘贴 `dsh-plugin-local-inf
 
 ## 使用插件
 
-**引擎设置** 卡片挂载在插件页面（旧版本主机：设置页面）。
+**引擎设置** 卡片挂载在插件页面。
 
 - **选择引擎和模型**，然后调节参数。每个字段根据其类型渲染：复选框、下拉框、滑块、文本、目录选择器，以及一个聊天模板组合框（已知模板加上自由文本）。
 - **观察 VRAM 估算仪表。** 当你调整值时，它根据你的显卡对权重、KV 缓存、开销和工作区进行估算，并显示判定结果（`fits` / `tight` / `over`）以及能容纳的最大上下文。
@@ -102,7 +102,7 @@ Web UI：点击 **插件** → **添加插件** → 粘贴 `dsh-plugin-local-inf
 | Strata            | 是           | 否                | 占位符引擎；在其标志集落地之前，其参数表面为空。   |
 | Basalt            | 否           | 是 (cmake + CUDA)  | 仅限 Blackwell 的 C++/CUDA 引擎，服务于 `.basalt` 制品包（SM 120，Arm64 上的 SM 121）。参见 [Basalt](#basalt)。 |
 
-运行时要求：Node `^24.22.3 || >=26.13.1`、pnpm 12.11.2（由 `mise.toml` 固定），以及 `@deepseek-ai/cordis >= 4.0.6-alpha.2` 同级依赖。
+运行时要求：DSH `^0.4.0-rc.1`（见 `engines.dsh`）、Node `^24.22.3 || >=26.13.1`、pnpm 12.11.2（由 `mise.toml` 固定），以及 `@deepseek-ai/cordis >= 4.3.0` 同级依赖。
 
 ### Basalt
 

@@ -7,7 +7,7 @@
 > For those who want more performance out of their specific hardware than what Unsloth gives out of the box.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](https://github.com/cybtachyon/dsh-plugin-local-infer/blob/main/LICENSE)
-[![DSH 0.2.3-alpha.3](https://img.shields.io/badge/DSH-0.2.3--alpha.3-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
+[![DSH 0.4.0-rc.1](https://img.shields.io/badge/DSH-0.4.0--rc.1-blue)](https://www.npmjs.com/package/@deepseek-ai/dsh)
 [![Type: DSH Plugin](https://img.shields.io/badge/Type-DSH%20Plugin-8A2BE2)](https://github.com/topics/dsh-plugin)
 
 A DeepSeek Harness plugin that manages local inference engines:
@@ -48,7 +48,7 @@ Or add from the DSH Plugin Marketplace.
 
 ## Using the plugin
 
-The **Engine settings** card mounts on the Plugins page (older hosts: the Settings page).
+The **Engine settings** card mounts on the Plugins page.
 
 - **Pick an engine and model**, then tune the parameters. Each field renders by its type: checkboxes, dropdowns, sliders, text, directory pickers, and a chat-template combo (known templates plus free text).
 - **Watch the VRAM Est. meter.** It prices weights, KV cache, overhead, and workspace against your card as you adjust values, and shows the verdict (`fits` / `tight` / `over`) and the largest context that fits.
@@ -102,7 +102,7 @@ The saved prompt and the directory setting persist together to `~/.dsh/local-inf
 | Strata            | Yes           | No                 | Placeholder engine; its parameter surface is empty until the flag set lands. |
 | Basalt            | No            | Yes (cmake + CUDA) | Blackwell-only C++/CUDA engine for the `.basalt` packs (SM 120, SM 121 on Arm64). See [Basalt](#basalt). |
 
-Runtime requirements: Node `^24.22.3 || >=26.13.1`, pnpm 12.11.2 (pinned by `mise.toml`), and the `@deepseek-ai/cordis >= 4.0.6-alpha.2` peer dependency.
+Runtime requirements: DSH `^0.4.0-rc.1` (as shipped in `engines.dsh`), Node `^24.22.3 || >=26.13.1`, pnpm 12.11.2 (pinned by `mise.toml`), and the `@deepseek-ai/cordis >= 4.3.0` peer dependency.
 
 ### Basalt
 

@@ -167,7 +167,7 @@ importers:
   .:
     dependencies:
       '@deepseek-ai/cordis':
-        specifier: '>=4.0.6-alpha.2'
+        specifier: '>=4.3.0'
         version: 4.3.0
     devDependencies:
       '@eslint/js':
