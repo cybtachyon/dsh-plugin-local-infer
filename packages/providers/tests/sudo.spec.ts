@@ -2,7 +2,8 @@
  * The lifecycle host's sudo wiring: createNodeLifecycleHost's
  * optional sudo hook around core's guardSudoCommand. No test runs a real sudo
  * or waits a real clock: node:child_process is mocked (execFile answers the
- * probe, exec and spawn hand back fake children) and vitest's fake timers
+ * probe, spawn hands back fake children for the plain and streaming runs)
+ * and vitest's fake timers
  * drive the 60 s password deadline and the SIGINT-to-SIGTERM escalation. The
  * rule itself lives in core; these tests pin the host wiring: a declared run
  * probes, announces once, signals the child through the shared rule at the
@@ -53,7 +54,7 @@ interface FakeChild {
   events: EventEmitter
   /** The direct-kill recorder: the shared signalChild rule lands here. */
   kill: ReturnType<typeof vi.fn>
-  /** The object handed back by the exec/spawn mocks. */
+  /** The object handed back by the spawn mock. */
   node: EventEmitter & {
     kill: ReturnType<typeof vi.fn>
     killed: boolean

@@ -1849,7 +1849,7 @@ function watchChildAbort(child, signal, graceMs) {
  */
 export const downloadRunner = (command, signal, onChunk, graceMs) => new Promise(resolve => {
     // The shell spawns detached so it leads its own process group and
-    // signalChild's negative-pid signal reaches the hf CLI child, not only
+    // signalProcess's negative-pid signal reaches the hf CLI child, not only
     // the shell (a dash shell forks the command instead of exec-ing it).
     // libuv's detached spawn only changes the process group (Node >= 22
     // ships libuv >= 1.48, which does not create a session), so a prompt
