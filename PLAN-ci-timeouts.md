@@ -66,7 +66,7 @@ masking real hangs by merely raising timeouts.
 ### Phase 1: Diagnose
 
  - [x] [TASK-001-reproduce-time](docs/PLAN-ci-timeouts-TASK-001-reproduce-time.md)
- - [ ] [TASK-002-isolate-suspects](docs/PLAN-ci-timeouts-TASK-002-isolate-suspects.md)
+ - [x] [TASK-002-isolate-suspects](docs/PLAN-ci-timeouts-TASK-002-isolate-suspects.md)
 
 ### Phase 2: Fix
 
