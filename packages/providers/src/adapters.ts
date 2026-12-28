@@ -10,7 +10,7 @@
  * @module dsh-plugin-local-infer/providers/adapters
  */
 
-import { exec, execFile, spawn as nodeSpawn } from 'node:child_process'
+import { execFile, spawn as nodeSpawn } from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 import { mkdir, writeFile as fsWriteFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
@@ -99,11 +99,10 @@ function sudoProbeCached(): Promise<boolean> {
 }
 
 /**
- * The streaming children createNodeLifecycleHost spawned detached (process-
- * group leaders). signalProcess reads the set so the negative-pid group
- * signal only ever targets a child that actually leads its group: the plain
- * run's exec'd child (exec's options cannot set detached) stays in the
- * host's group and gets the direct signal.
+ * The children createNodeLifecycleHost spawned detached (process-group
+ * leaders: the plain run and the streaming run). signalProcess reads the
+ * set so the negative-pid group signal only ever targets a child that
+ * actually leads its group.
  */
 const detachedChildren = new WeakSet<ChildProcess>()
 
@@ -287,11 +286,8 @@ export function createNodeLifecycleHost(debug?: DebugLogger, sudo?: SudoHook): L
   return {
     async run(command: string, options?: RunOptions): Promise<CommandOutcome> {
       log?.(`run: ${command}`)
-      // The guard arms before the exec; the outer child exists so the
+      // The guard arms before the spawn; the outer child exists so the
       // deadline's kill reaches the run through the shared signalChild rule.
-      // The exec'd child cannot spawn detached (exec's options forbid it), so
-      // it takes the direct signal; the deploy lines this path runs are
-      // single `sudo ln -sf ...` commands, whose shell execs sudo itself.
       let child: ChildProcess | undefined
       const guard = await guardSudo(command, options, () => {
         if (child !== undefined) signalChild(child, options?.graceMs)
@@ -300,31 +296,65 @@ export function createNodeLifecycleHost(debug?: DebugLogger, sudo?: SudoHook): L
         const outcome = await new Promise<CommandOutcome>((resolve) => {
           // A profile shell (the Windows vcpkg route's pwsh.exe) runs the
           // command line in that shell; absent keeps the system default.
-          const started = exec(
-            command,
-            { timeout: RUN_TIMEOUT_MS, shell: options?.shell },
-            (error, stdout, stderr) => {
-              if (error === null) {
-                // A clean exit still carries its output tail: the run's log
-                // sink (auditRun, the Get extras fallback) appends it after
-                // the `$ <command>` line, so success output reaches the Logs
-                // section the way streamed output does.
-                const output = `${stdout ?? ''}${stderr ?? ''}`.trim()
-                resolve(
-                  output === ''
-                    ? { ok: true }
-                    : { ok: true, stdout: output.slice(-COMMAND_DETAIL_TAIL) },
-                )
-                return
-              }
-              const detail = `${stderr ?? ''}${stdout ?? ''}${String(error)}`.trim().slice(
-                -COMMAND_DETAIL_TAIL,
-              )
-              resolve({ ok: false, detail })
-            },
-          )
+          // The shell spawns detached so it leads its own process group and
+          // signalProcess's negative-pid signal reaches the whole line (a
+          // dash shell forks the command instead of exec-ing it, so a direct
+          // signal would hit only the shell). libuv's detached spawn only
+          // changes the process group (Node >= 22 ships libuv >= 1.48, which
+          // does not create a session), so a sudo prompt still reaches the
+          // launching terminal.
+          const started = nodeSpawn(command, {
+            shell: options?.shell ?? true,
+            detached: true,
+            stdio: ['ignore', 'pipe', 'pipe'],
+          })
           child = started
+          detachedChildren.add(started)
           watchChildAbort(started, options?.signal, options?.graceMs)
+          let stdout = ''
+          let stderr = ''
+          started.stdout.on('data', (chunk: Buffer) => {
+            stdout = (stdout + chunk.toString('utf8')).slice(-COMMAND_DETAIL_TAIL)
+          })
+          started.stderr.on('data', (chunk: Buffer) => {
+            stderr = (stderr + chunk.toString('utf8')).slice(-COMMAND_DETAIL_TAIL)
+          })
+          // spawn carries no timeout option that signals the group, so the
+          // 10-minute cap is a timer that signals the group directly; the
+          // close below settles the outcome the cap killed. Cleared on
+          // settle so a settled run never signals a reused pid.
+          const timeout = setTimeout(() => {
+            signalProcess(started, 'SIGTERM')
+          }, RUN_TIMEOUT_MS)
+          timeout.unref()
+          started.on('error', (error) => {
+            clearTimeout(timeout)
+            resolve({ ok: false, detail: error.message })
+          })
+          started.on('close', (code, signal) => {
+            clearTimeout(timeout)
+            if (code === 0) {
+              // A clean exit still carries its output tail: the run's log
+              // sink (auditRun, the Get extras fallback) appends it after
+              // the `$ <command>` line, so success output reaches the Logs
+              // section the way streamed output does.
+              const output = `${stdout}${stderr}`.trim()
+              resolve(
+                output === ''
+                  ? { ok: true }
+                  : { ok: true, stdout: output.slice(-COMMAND_DETAIL_TAIL) },
+              )
+              return
+            }
+            const failure =
+              signal !== null && signal !== undefined
+                ? `Command failed: ${command} (killed by ${signal})`
+                : `Command failed: ${command} (exit ${code})`
+            const detail = `${stderr}${stdout}Error: ${failure}`.trim().slice(
+              -COMMAND_DETAIL_TAIL,
+            )
+            resolve({ ok: false, detail })
+          })
         })
         // The password deadline killed the child: name the missed sudo prompt
         // regardless of the exit the signalled child reported.

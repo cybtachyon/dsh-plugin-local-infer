@@ -1764,11 +1764,10 @@ const DOWNLOAD_TIMEOUT_MS = 7_200_000;
  */
 const DOWNLOAD_ABORT_GRACE_MS = 5_000;
 /**
- * The install shells the guarded runner spawned detached (process-group
- * leaders). signalProcess reads the set so the negative-pid group signal
- * only ever targets a child that actually leads its group; a child that
- * stays in the host's group (the download runner's shell) gets the direct
- * signal, so a stray negative pid can never fan out beyond the child.
+ * The shells spawned detached (process-group leaders: the guarded install
+ * runner and the download runner). signalProcess reads the set so the
+ * negative-pid group signal only ever targets a child that actually leads
+ * its group, so a stray negative pid can never fan out beyond the child.
  */
 const detachedChildren = new WeakSet();
 /**
@@ -1849,11 +1848,18 @@ function watchChildAbort(child, signal, graceMs) {
  * graceMs overrides the 5 s SIGTERM escalation window for the abort path.
  */
 export const downloadRunner = (command, signal, onChunk, graceMs) => new Promise(resolve => {
+    // The shell spawns detached so it leads its own process group and
+    // signalChild's negative-pid signal reaches the hf CLI child, not only
+    // the shell (a dash shell forks the command instead of exec-ing it).
+    // libuv's detached spawn only changes the process group (Node >= 22
+    // ships libuv >= 1.48, which does not create a session), so a prompt
+    // still reaches the launching terminal.
     const child = spawn(command, {
         shell: true,
-        timeout: DOWNLOAD_TIMEOUT_MS,
+        detached: true,
         stdio: ['ignore', 'pipe', 'pipe'],
     });
+    detachedChildren.add(child);
     const tail = tailOutput();
     const append = (chunk) => {
         const text = chunk.toString('utf8');
@@ -1862,13 +1868,23 @@ export const downloadRunner = (command, signal, onChunk, graceMs) => new Promise
     };
     child.stdout.on('data', append);
     child.stderr.on('data', append);
+    // spawn carries no timeout option that signals the group, so the
+    // 2-hour cap is a timer that signals the group directly; the close
+    // below settles the outcome the cap killed. Cleared on settle so a
+    // settled download never signals a reused pid.
+    const timeout = setTimeout(() => {
+        signalProcess(child, 'SIGTERM');
+    }, DOWNLOAD_TIMEOUT_MS);
+    timeout.unref();
     // Without a listener, a child that fails to start (a missing shell) emits
     // an unlistened 'error' and throws it as an uncaughtException through the
     // host. Read it as a failed command instead.
     child.on('error', (error) => {
+        clearTimeout(timeout);
         resolve({ ok: false, detail: error.message });
     });
     child.on('close', (code, killSignal) => {
+        clearTimeout(timeout);
         if (code === 0) {
             resolve({ ok: true });
             return;

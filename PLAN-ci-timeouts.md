@@ -70,7 +70,7 @@ masking real hangs by merely raising timeouts.
 
 ### Phase 2: Fix
 
- - [ ] [TASK-003-fix-root-cause](docs/PLAN-ci-timeouts-TASK-003-fix-root-cause.md)
+ - [x] [TASK-003-fix-root-cause](docs/PLAN-ci-timeouts-TASK-003-fix-root-cause.md)
  - [ ] [TASK-004-harden-timeout-config](docs/PLAN-ci-timeouts-TASK-004-harden-timeout-config.md)
  - [ ] [TASK-005-refactor-review](docs/PLAN-ci-timeouts-TASK-005-refactor-review.md)
 

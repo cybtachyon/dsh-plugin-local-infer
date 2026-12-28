@@ -6,9 +6,9 @@
  * drive the 60 s password deadline and the SIGINT-to-SIGTERM escalation. The
  * rule itself lives in core; these tests pin the host wiring: a declared run
  * probes, announces once, signals the child through the shared rule at the
- * deadline (the detached streaming shell through its negative group pid), and
- * settles with the sudo failure detail; undeclared runs and a hookless host
- * never touch the guard. The file is separate from
+ * deadline (the detached shell through its negative group pid), and settles
+ * with the sudo failure detail; undeclared runs and a hookless host never
+ * touch the guard. The file is separate from
  * adapters.spec.ts because that suite drives real child processes and this
  * one replaces node:child_process module-wide, the same split the service's
  * sudo seam test made (packages/service/tests/sudo.spec.ts).
@@ -19,18 +19,17 @@ import { SUDO_PROBE_COMMAND, sudoFailureDetail } from 'dsh-plugin-local-infer/co
 import { createNodeLifecycleHost } from '../src/adapters.ts'
 import { streamingHost } from './streamingHost.ts'
 
-// The child-process mock: the suite owns execFile (the sudo probe), exec
-// (the plain run's child), and spawn (the streaming child). Everything else
+// The child-process mock: the suite owns execFile (the sudo probe) and
+// spawn (the plain and streaming run's detached children). Everything else
 // in the namespace stays real, the same delegate-to-original shape the
 // service's sudo suite uses.
 const cpMock = vi.hoisted(() => ({
-  exec: vi.fn(),
   execFile: vi.fn(),
   spawn: vi.fn(),
 }))
 vi.mock('node:child_process', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:child_process')>()
-  return { ...original, exec: cpMock.exec, execFile: cpMock.execFile, spawn: cpMock.spawn }
+  return { ...original, execFile: cpMock.execFile, spawn: cpMock.spawn }
 })
 
 const LINK = 'sudo ln -sf /src/ninfer/build/ninfer-serve /usr/local/bin/ninfer-serve'
@@ -87,26 +86,16 @@ function fakeChild(pid?: number): FakeChild {
 }
 
 /**
- * Arms the exec mock to hand back one fake child and returns a settle that
- * drives the exec callback (the plain run's only settle path). Marking the
- * child exited mirrors the real shell after its callback fires, so a later
- * escalation tick finds a dead child.
+ * Settles a fake child through its 'close' event (the spawn runs' settle
+ * path). Marking the child exited mirrors the real shell after the close
+ * fires, so a later escalation tick finds a dead child.
  */
-function fakeExec(child: FakeChild): (error: Error | null) => void {
-  let settle:
-    | ((error: Error | null, stdout: string, stderr: string) => void)
-    | undefined
-  cpMock.exec.mockImplementation((_cmd, _opts, callback) => {
-    settle = callback
-    return child.node
-  })
-  return (error) => {
-    child.node.exitCode = error === null ? 0 : 1
-    settle?.(error, '', '')
-  }
+function settleClose(child: FakeChild, code: number): void {
+  child.node.exitCode = code
+  child.events.emit('close', code)
 }
 
-/** Arms the spawn mock (the streaming child) to hand back one fake child. */
+/** Arms the spawn mock (a run or streaming child) to hand back one fake. */
 function fakeSpawn(child: FakeChild): void {
   cpMock.spawn.mockReturnValue(child.node)
 }
@@ -125,12 +114,12 @@ describe('createNodeLifecycleHost sudo hook', () => {
     probeCached()
     const notify = vi.fn()
     const host = streamingHost(createNodeLifecycleHost(undefined, { notify }))
-    // The plain run: a bare command line settles through the exec callback.
+    // The plain run: a bare command line settles through the spawn close.
     const child = fakeChild()
-    const settle = fakeExec(child)
+    fakeSpawn(child)
     const plain = host.run('make install')
     await vi.advanceTimersByTimeAsync(0)
-    settle(null)
+    settleClose(child, 0)
     await expect(plain).resolves.toEqual({ ok: true })
     // The streamed run: a present-but-false declaration is equally unguarded.
     const streamChild = fakeChild()
@@ -243,7 +232,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     vi.useFakeTimers()
     probePrompts()
     const child = fakeChild()
-    const settle = fakeExec(child)
+    fakeSpawn(child)
     const notify = vi.fn()
     const host = createNodeLifecycleHost(undefined, { notify })
     const pending = host.run(LINK, { needsSudo: true, graceMs: 100 })
@@ -252,7 +241,7 @@ describe('createNodeLifecycleHost sudo hook', () => {
     expect(child.kill).toHaveBeenCalledWith('SIGINT')
     // The shell reports the killed run as an error exit; the outcome is
     // replaced by the note-carrying sudo detail regardless.
-    settle(new Error('Command failed: sudo'))
+    settleClose(child, 1)
     await expect(pending).resolves.toEqual({ ok: false, detail: sudoFailureDetail(LINK) })
     // The deadline was disarmed on the settle: no further signals land.
     await vi.advanceTimersByTimeAsync(120_000)
@@ -294,12 +283,12 @@ describe('createNodeLifecycleHost sudo hook', () => {
     vi.useFakeTimers()
     probeCached()
     const child = fakeChild()
-    const settle = fakeExec(child)
+    fakeSpawn(child)
     // No hook: today's behavior exactly, even for a declared-sudo run.
     const host = createNodeLifecycleHost()
     const pending = host.run(LINK, { needsSudo: true })
     await vi.advanceTimersByTimeAsync(0)
-    settle(null)
+    settleClose(child, 0)
     await expect(pending).resolves.toEqual({ ok: true })
     expect(cpMock.execFile).not.toHaveBeenCalled()
   })
