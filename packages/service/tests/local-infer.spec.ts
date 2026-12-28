@@ -2042,6 +2042,52 @@ describe('ctx.localInfer engine death watching', () => {
     }
   })
 
+  it('polls adopted engines through ctx.interval when the timer service is mounted', async () => {
+    vi.useFakeTimers()
+    try {
+      const ctx = await seam()
+      ctx.localInfer.registerEngine(new WatchableAdapter('ninfer'))
+      const events: EngineDeathEvent[] = []
+      ctx.localInfer.setEngineDeathObserver((event) => {
+        events.push(event)
+      })
+      // The std:timer mixin: interval returns a disposer that clears the
+      // poll. Stubbing it on the bare Context proves the watcher prefers
+      // the host timer service over its own setInterval fallback.
+      const disposed: number[] = []
+      const timers = new Map<number, ReturnType<typeof setInterval>>()
+      let nextId = 1
+      ;(ctx as unknown as {
+        interval: (callback: () => void, delay: number) => () => void
+      }).interval = (callback, delay) => {
+        const id = nextId++
+        const timer = setInterval(callback, delay)
+        timers.set(id, timer)
+        return () => {
+          disposed.push(id)
+          clearInterval(timer)
+        }
+      }
+      let alive = true
+      const record = adoptedRecord(12345, 18020)
+      const outcomes = await ctx.localInfer.reLinkProviders(
+        [{ id: 'a', record }],
+        { processAlive: () => alive, commandLine: () => 'ninfer-serve --port 18020' },
+      )
+      expect(outcomes).toEqual({ a: 'adopted' })
+      expect(timers.size).toBe(1)
+      alive = false
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(events).toHaveLength(1)
+      expect(events[0]?.pid).toBe(12345)
+      // The death settles through observeEngineDeath, which disposes the
+      // interval instead of clearing a setInterval by hand.
+      expect(disposed).toEqual([1])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('cancels the adopted-process watcher when the port is stopped', async () => {
     vi.useFakeTimers()
     try {

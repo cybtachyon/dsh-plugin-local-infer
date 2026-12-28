@@ -4,9 +4,9 @@
  * track-and-fill divs on the --dsw tokens otherwise.
  *
  * The seed is read through the seam (../primitives-seam.ts) at call time. The
- * current primitives package exports no Progress component, so that guard
- * stays a fallback for a future seed and the native strip is what renders
- * today.
+ * installed primitives seed (0.2.3-alpha.3) exports no Progress component,
+ * so that guard stays a fallback for a future seed and the native strip is
+ * what renders today.
  * @module dsh-plugin-local-infer/client/render/01-atoms/ProgressStrip
  */
 import type { CSSProperties, ReactNode } from 'react';

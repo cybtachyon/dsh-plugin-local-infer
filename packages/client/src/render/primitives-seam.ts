@@ -19,23 +19,24 @@ export interface PrimitivesModule {
   Button?: unknown
   Checkbox?: unknown
   StateDot?: unknown
-  // Forward-looking: the installed primitives seed exports no Progress
-  // component, so renderProgressStrip's guard stays a fallback for a future
-  // seed. If the seed adds one, the guard picks it up automatically.
+  // Forward-looking: the installed primitives seed (0.2.3-alpha.3) exports
+  // no Progress component, so renderProgressStrip's guard stays a fallback
+  // for a future seed. If the seed adds one, the guard picks it up
+  // automatically.
   Progress?: unknown
-  // The installed primitives seed (0.2.1-alpha.3) exports Tag and
+  // The installed primitives seed (0.2.3-alpha.3) exports Tag and
   // TextShimmer, so the renderTag and renderTextShimmer guards pick them up
   // when the host provides the seed; the native fallbacks keep a host without
   // the seed rendering.
   Tag?: unknown
   TextShimmer?: unknown
-  // The installed primitives seed (0.2.1-alpha.3) exports Pill, so
+  // The installed primitives seed (0.2.3-alpha.3) exports Pill, so
   // renderPill's guard picks it up when the host provides the seed; the
   // native fallback keeps a host without the seed rendering.
   Pill?: unknown
   IconChevronDownOutlineRegular?: unknown
   // The chat-mode row glyphs the composer control draws. The installed
-  // primitives seed (0.2.1-alpha.3) exports all four, so a host that provides
+  // primitives seed (0.2.3-alpha.3) exports all four, so a host that provides
   // the seed draws them; a host whose seed does not exports nothing, the
   // member falls back to null, and the control renders its rows and trigger
   // label without a glyph.

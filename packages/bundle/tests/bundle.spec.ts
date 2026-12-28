@@ -76,6 +76,20 @@ describe('local-infer bundle', () => {
     ])
   })
 
+  it('carries identical row data in the root and bundle patch copies', () => {
+    const rootRows = patchRows(
+      fileURLToPath(new URL('../../../cordis.patch.yml', import.meta.url)),
+    )
+    const bundleRows = patchRows(
+      fileURLToPath(new URL('../cordis.patch.yml', import.meta.url)),
+    )
+    // Row data (id, name, disabled flag, in order) is one fact stated in
+    // two files; the header comments are free to differ. Comparing the
+    // parsed rows catches a drifted id, a renamed package, or a flipped
+    // disabled flag that a comment-only review would miss.
+    expect(bundleRows).toEqual(rootRows)
+  })
+
   it('declares the orchestrator row disabled in both patch copies', () => {
     const rootRows = patchRows(
       fileURLToPath(new URL('../../../cordis.patch.yml', import.meta.url)),

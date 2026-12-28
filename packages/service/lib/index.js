@@ -96,8 +96,9 @@ export class LocalInfer extends Service {
     launchedPorts = new Map();
     // The poll watchers for processes adopted from stored launch records: a
     // re-adopted engine has no ChildProcess to listen on after a DSH restart, so
-    // a liveness poll stands in for the exit event. Keyed by port; the timers
-    // are unref'd so a watched engine never keeps the host or a test alive.
+    // a liveness poll stands in for the exit event. Keyed by port; each entry
+    // holds the disposer that stops its poll (the std:timer interval on a
+    // host that mounts the timer plugin, an unref'd setInterval otherwise).
     engineWatchers = new Map();
     // The pids whose death this process already watches through a live child
     // handle. A summary re-link that adopts this DSH's own launch record must
@@ -860,14 +861,19 @@ export class LocalInfer extends Service {
     /**
      * watchAdoptedEngine re-attaches the exit watch for a process this DSH did
      * not spawn: a surviving engine adopted from a stored launch record has no
-     * ChildProcess to listen on after a restart, so an unref'd poll on the
-     * liveness probe stands in for the exit event. When the pid dies the watcher
-     * stops itself and reports through observeEngineDeath, so the provider's
-     * state settles without waiting for the next summary re-link to price the
-     * record dead. A record with no pid names no process to poll (a compose
-     * launch started no tracked child): such a record is already 'foreign' to
-     * the re-link rule, so it is never adopted here, and the compose stack's
-     * liveness stays priced by the health probe, not by a process poll.
+     * ChildProcess to listen on after a restart, so a poll on the liveness
+     * probe stands in for the exit event. When the pid dies the watcher stops
+     * itself and reports through observeEngineDeath, so the provider's state
+     * settles without waiting for the next summary re-link to price the record
+     * dead. The poll runs through the host timer service (`std:timer`, mixed
+     * onto ctx as `ctx.interval`) when the host mounts it, so disposal rides
+     * the timer fiber; a context without the timer service (a bare test
+     * Context, a headless profile without the plugin) falls back to an unref'd
+     * setInterval, which never keeps the host or a test alive. A record with
+     * no pid names no process to poll (a compose launch started no tracked
+     * child): such a record is already 'foreign' to the re-link rule, so it
+     * is never adopted here, and the compose stack's liveness stays priced by
+     * the health probe, not by a process poll.
      */
     watchAdoptedEngine(record, processAlive) {
         /* istanbul ignore if -- defense in depth: the only caller is the
@@ -890,7 +896,7 @@ export class LocalInfer extends Service {
         // The poll's closure reads a local: the guard above already settled the
         // record's optional pid, and a captured const keeps that fact typed.
         const pid = record.pid;
-        const timer = setInterval(() => {
+        const poll = () => {
             if (processAlive(pid))
                 return;
             this.observeEngineDeath({
@@ -902,9 +908,27 @@ export class LocalInfer extends Service {
                 signal: null,
                 detail: 'the adopted engine process exited outside this DSH session',
             });
-        }, PROCESS_WATCH_MS);
-        timer.unref();
-        this.engineWatchers.set(port, { pid, timer });
+        };
+        // std:timer mixes interval onto the context only where the host mounts
+        // the timer plugin. The context proxy throws on an undeclared property
+        // read, so the probe catches that as "no timer service".
+        let interval;
+        try {
+            interval = this.ctx.interval;
+        }
+        catch {
+            interval = undefined;
+        }
+        let dispose;
+        if (typeof interval === 'function') {
+            dispose = interval.call(this.ctx, poll, PROCESS_WATCH_MS);
+        }
+        else {
+            const timer = setInterval(poll, PROCESS_WATCH_MS);
+            timer.unref();
+            dispose = () => clearInterval(timer);
+        }
+        this.engineWatchers.set(port, { pid, dispose });
     }
     /**
      * engineKey is the in-flight state machine's key for one engine: the engine
@@ -922,7 +946,7 @@ export class LocalInfer extends Service {
         const watcher = this.engineWatchers.get(port);
         if (watcher === undefined)
             return;
-        clearInterval(watcher.timer);
+        watcher.dispose();
         this.engineWatchers.delete(port);
     }
     /**

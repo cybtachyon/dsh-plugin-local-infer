@@ -20,19 +20,19 @@
  * so the two methods cannot share one seat. The routes are held by an
  * effect, so they go when the component does.
  *
- * The HTTP plumbing is a minimal local mirror of the ui package's defineRoute
- * template (method guard 405, bounded body 413, JSON answer). The ui package
- * does export its template, but this package deliberately keeps no dependency
- * on ui: importing ui's route module would load its whole route graph (the
- * service, providers, and core packages) into a component that ships disabled
- * and must stay loadable headless, so the shared shape is copied rather than
- * imported, and the two copies change together by hand. The stream helpers
- * the ui template carries are dropped; these routes only ever answer with
- * one JSON body.
+ * The HTTP plumbing is the shared dependency-free template from
+ * packages/core/src/http-route.ts (method guard 405, bounded body 413,
+ * JSON answer). This package deliberately keeps no dependency on ui:
+ * importing ui's route module would load its whole route graph (the
+ * service, providers, and core packages) into a component that ships
+ * disabled and must stay loadable headless. Core declares no dependencies,
+ * so the template alone keeps this row headless-loadable.
  * @module dsh-plugin-local-infer/orchestrator/route
  */
 
 import type { Context } from '@deepseek-ai/cordis'
+import { defineRoute, RouteError } from '../../core/lib/http-route.js'
+import type { HttpRoute } from '../../core/lib/http-route.js'
 import type { OrchestratorDirMode } from './config.js'
 import {
   defaultOrchestratorPrompt,
@@ -54,31 +54,14 @@ import {
   withOrchestratorSessionMode,
 } from './session-mode.js'
 
-/**
- * WebAuthPolicy is the per-route authentication posture the dsh webServer
- * enforces before a handler runs, copied from its `WebAuthPolicy` at
- * dsh-v0.2.3-alpha.3 (ui's WebAuthPolicy is the other copy; the ui package
- * is not a dependency here, so edit the two together). Older webServers
- * never read the field (inert there). Both orchestrator route pairs
- * declare 'required', matching every /local-infer route: the Web card and
- * the composer control are their only consumers and ride the browser
- * session cookie.
- */
-export type WebAuthPolicy = 'anonymous' | 'required' | 'deny'
+export type { WebAuthPolicy } from '../../core/lib/http-route.js'
 
 /**
  * OrchestratorRoute is one webServer route definition the register step holds
- * by an effect: the stable name, the exact-match path, the auth posture the
- * webServer gates the request with, and the handler the web server invokes
- * per request.
+ * by an effect. It is the core HttpRoute record the route builders build
+ * through defineRoute; the name is kept for the register step.
  */
-export interface OrchestratorRoute {
-  name: string
-  kind: 'exact'
-  path: string
-  auth: WebAuthPolicy
-  handler: (req: IncomingLike, res: OutgoingLike) => void | Promise<void>
-}
+export type OrchestratorRoute = HttpRoute
 
 /**
  * The webServer service is dsh-specific and absent from the cordis Context
@@ -89,140 +72,7 @@ export interface WebServerService {
   register(route: OrchestratorRoute): () => void
 }
 
-interface IncomingLike extends AsyncIterable<Buffer> {
-  method: string
-  url: string
-  destroy(): void
-}
-
-interface OutgoingLike {
-  writeHead(status: number, headers?: Record<string, string>): OutgoingLike
-  end(body?: string): void
-}
-
-/**
- * RouteError is a route failure that carries its own HTTP status, so a
- * handler can answer a validation rejection with its own code instead of the
- * spec's failStatus.
- */
-class RouteError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.name = 'RouteError'
-    this.status = status
-  }
-}
-
-/**
- * The request body size cap the save route enforces: a prompt is a few
- * kilobytes at most, so a body past 64 KiB is a client bug, not a prompt.
- * Deliberately mirrors the cap in packages/ui/src/route.ts (ui is not a
- * dependency here): one malformed client misbehaves the same on every
- * /local-infer route, so edit the two together.
- */
-const MAX_BODY_BYTES = 64 * 1024
-
-/**
- * readJsonBody collects a bounded JSON request body: chunks up to the cap,
- * then parses. A body past the cap destroys the request and throws a 413
- * RouteError carrying the route's own message, so the answer names the route
- * that rejected the body.
- */
-async function readJsonBody(
-  req: IncomingLike,
-  tooLargeMessage: string,
-): Promise<Record<string, unknown>> {
-  const chunks: Buffer[] = []
-  let total = 0
-  for await (const chunk of req) {
-    total += chunk.length
-    if (total > MAX_BODY_BYTES) {
-      req.destroy()
-      throw new RouteError(413, tooLargeMessage)
-    }
-    chunks.push(chunk)
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>
-}
-
-/** Writes one JSON answer (status head plus body) on the response. */
-function writeJson(res: OutgoingLike, status: number, body: unknown): void {
-  res.writeHead(status, { 'content-type': 'application/json' })
-  res.end(JSON.stringify(body))
-}
-
-/**
- * RouteInput is what a route handler receives: the parsed URL and, for the
- * POST route, the bounded JSON body.
- */
-interface RouteInput {
-  url: URL
-  body: Record<string, unknown>
-}
-
-/**
- * RouteSpec is a route definition: the stable name, the exact-match path, the
- * method guard, the auth posture carried onto the route record, the status an
- * unexpected handler failure answers with, and the handler. The object
- * literal union keeps the invariant the guard enforces: only a POST spec
- * carries a 413 message, because only a POST spec reads a body.
- */
-type RouteSpec =
-  | {
-      name: string
-      path: string
-      method: 'GET'
-      auth: WebAuthPolicy
-      failStatus: number
-      run(input: RouteInput, json: (status: number, body: unknown) => void): Promise<void>
-    }
-  | {
-      name: string
-      path: string
-      method: 'POST'
-      auth: WebAuthPolicy
-      failStatus: number
-      tooLargeMessage: string
-      run(input: RouteInput, json: (status: number, body: unknown) => void): Promise<void>
-    }
-
-/**
- * defineRoute is the local template both route specs build on: it copies the
- * spec's auth posture onto the route record (the webServer gates on it
- * before the handler runs), guards the method (405), reads the bounded body
- * (413, POST only), and maps the handler's answer to a status: a RouteError
- * carries its own status, any other failure answers with the spec's
- * failStatus.
- */
-function defineRoute(spec: RouteSpec): OrchestratorRoute {
-  return {
-    name: spec.name,
-    kind: 'exact',
-    path: spec.path,
-    auth: spec.auth,
-    handler: async (req, res) => {
-      if (req.method !== spec.method) {
-        res.writeHead(405).end()
-        return
-      }
-      try {
-        const body =
-          spec.method === 'POST' ? await readJsonBody(req, spec.tooLargeMessage) : {}
-        await spec.run({ url: new URL(req.url, 'http://localhost'), body }, (status, answer) =>
-          writeJson(res, status, answer),
-        )
-      } catch (error) {
-        if (error instanceof RouteError) {
-          writeJson(res, error.status, { error: error.message })
-          return
-        }
-        writeJson(res, spec.failStatus, { error: String((error as Error)?.message ?? error) })
-      }
-    },
-  }
-}
+export type { RouteInput, RouteSpec } from '../../core/lib/http-route.js'
 
 /**
  * OrchestratorPayload is the answer body both routes share: the effective
@@ -372,8 +222,8 @@ function orchestratorGetRoute(): OrchestratorRoute {
     method: 'GET',
     auth: 'required',
     failStatus: 500,
-    run: async (_input, json) => {
-      json(200, orchestratorPayload())
+    run: async (_input, res) => {
+      res.json(200, orchestratorPayload())
     },
   })
 }
@@ -396,7 +246,7 @@ function orchestratorSaveRoute(): OrchestratorRoute {
     auth: 'required',
     failStatus: 400,
     tooLargeMessage: 'orchestrator payload too large',
-    run: async ({ body }, json) => {
+    run: async ({ body }, res) => {
       if (typeof body.prompt !== 'string') {
         throw new RouteError(400, 'prompt must be a string')
       }
@@ -405,7 +255,7 @@ function orchestratorSaveRoute(): OrchestratorRoute {
         orchestrationDirMode: readDirMode(body.orchestrationDirMode),
         orchestrationDirOverride: readDirOverride(body.orchestrationDirOverride),
       })
-      json(200, orchestratorPayload())
+      res.json(200, orchestratorPayload())
     },
   })
 }
@@ -423,12 +273,12 @@ function orchestratorSessionModeGetRoute(): OrchestratorRoute {
     method: 'GET',
     auth: 'required',
     failStatus: 500,
-    run: async ({ url }, json) => {
+    run: async ({ url }, res) => {
       const sessionId = url.searchParams.get('session')
       if (sessionId === null || sessionId === '') {
         throw new RouteError(400, 'session query parameter must be a non-empty string')
       }
-      json(200, orchestratorSessionModePayload(sessionId))
+      res.json(200, orchestratorSessionModePayload(sessionId))
     },
   })
 }
@@ -448,13 +298,13 @@ function orchestratorSessionModeSaveRoute(): OrchestratorRoute {
     auth: 'required',
     failStatus: 400,
     tooLargeMessage: 'session-mode payload too large',
-    run: async ({ body }, json) => {
+    run: async ({ body }, res) => {
       if (typeof body.session !== 'string' || body.session === '') {
         throw new RouteError(400, 'session must be a non-empty string')
       }
       const mode = readSessionMode(body.mode)
       setOrchestratorSessionMode(body.session, mode)
-      json(200, orchestratorSessionModePayload(body.session))
+      res.json(200, orchestratorSessionModePayload(body.session))
     },
   })
 }

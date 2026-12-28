@@ -308,14 +308,19 @@ export declare class LocalInfer extends Service implements LocalInferService {
     /**
      * watchAdoptedEngine re-attaches the exit watch for a process this DSH did
      * not spawn: a surviving engine adopted from a stored launch record has no
-     * ChildProcess to listen on after a restart, so an unref'd poll on the
-     * liveness probe stands in for the exit event. When the pid dies the watcher
-     * stops itself and reports through observeEngineDeath, so the provider's
-     * state settles without waiting for the next summary re-link to price the
-     * record dead. A record with no pid names no process to poll (a compose
-     * launch started no tracked child): such a record is already 'foreign' to
-     * the re-link rule, so it is never adopted here, and the compose stack's
-     * liveness stays priced by the health probe, not by a process poll.
+     * ChildProcess to listen on after a restart, so a poll on the liveness
+     * probe stands in for the exit event. When the pid dies the watcher stops
+     * itself and reports through observeEngineDeath, so the provider's state
+     * settles without waiting for the next summary re-link to price the record
+     * dead. The poll runs through the host timer service (`std:timer`, mixed
+     * onto ctx as `ctx.interval`) when the host mounts it, so disposal rides
+     * the timer fiber; a context without the timer service (a bare test
+     * Context, a headless profile without the plugin) falls back to an unref'd
+     * setInterval, which never keeps the host or a test alive. A record with
+     * no pid names no process to poll (a compose launch started no tracked
+     * child): such a record is already 'foreign' to the re-link rule, so it
+     * is never adopted here, and the compose stack's liveness stays priced by
+     * the health probe, not by a process poll.
      */
     private watchAdoptedEngine;
     /**

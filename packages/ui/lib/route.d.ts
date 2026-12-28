@@ -13,42 +13,31 @@
  * sees a secret it did not store. The routes are held by an effect, so they
  * go when the plugin does.
  *
- * This module holds the HTTP plumbing every route builds on: the RouteError
- * the domain operations throw with their own status, the RouteResponder the
- * handlers answer through, and defineRoute, the template method that guards
- * the method (405), reads the bounded body (413), and maps the handler's
- * answer to a status. The request parsing lives in ./request.ts, the stored-
- * config persistence in ./config.ts, the view models in ./viewmodels/, the
- * operations in ./ops/, and each route definition in its own file under
- * ./routes/. registerLocalInferRoute wires them onto the web server.
+ * The HTTP plumbing every route builds on (RouteError, RouteResponder, and
+ * defineRoute, the template that guards the method (405), reads the bounded
+ * body (413), and maps the handler's answer to a status) lives in the
+ * dependency-free core module `../../core/lib/http-route.js`, shared with the
+ * orchestrator package. This module re-exports it for the route files under
+ * ./routes/ and the ops modules, and holds registerLocalInferRoute, the
+ * wiring of those routes onto the web server. The request parsing lives in
+ * ./request.ts, the stored-config persistence in ./config.ts, the view
+ * models in ./viewmodels/, the operations in ./ops/, and each route
+ * definition in its own file under ./routes/.
  * @module dsh-plugin-local-infer/ui/route
  */
 import type { Context } from '@deepseek-ai/cordis';
 import type { LifecycleHost } from 'dsh-plugin-local-infer/core';
 import type { LocalInferService } from 'dsh-plugin-local-infer/service';
-/**
- * WebAuthPolicy is the per-route authentication posture the dsh webServer
- * enforces before a handler runs, copied from its `WebAuthPolicy` at
- * dsh-v0.2.3-alpha.3. Older webServers never read the field (inert there).
- * Every /local-infer route declares 'required': the Web card is their only
- * consumer, it runs same-origin in the GUI and carries the browser session
- * cookie, and no route answers anything a signed-out caller should read.
- */
-export type WebAuthPolicy = 'anonymous' | 'required' | 'deny';
+import type { HttpRoute } from '../../core/lib/http-route.js';
+export { MAX_BODY_BYTES, RouteError, RouteResponder, defineRoute, } from '../../core/lib/http-route.js';
+export type { IncomingLike, OutgoingLike, RouteInput, RouteSpec, WebAuthPolicy, } from '../../core/lib/http-route.js';
 /**
  * LocalInferRoute is one webServer route definition the register step holds
- * by an effect: the stable name, the exact-match path, the auth posture the
- * webServer gates the request with, and the handler the web server invokes
- * per request. The route files under ./routes/ each build one of these
- * through defineRoute.
+ * by an effect. It is the core HttpRoute record the route files build
+ * through defineRoute; the name is kept for the register step and the route
+ * files.
  */
-export interface LocalInferRoute {
-    name: string;
-    kind: 'exact';
-    path: string;
-    auth: WebAuthPolicy;
-    handler: (req: IncomingLike, res: OutgoingLike) => void | Promise<void>;
-}
+export type LocalInferRoute = HttpRoute;
 /**
  * The webServer service is dsh-specific and absent from the cordis Context
  * type, so the route narrows the scoped context to the two members it needs.
@@ -56,107 +45,6 @@ export interface LocalInferRoute {
 export interface WebServerService {
     register(route: LocalInferRoute): () => void;
 }
-interface IncomingLike extends AsyncIterable<Buffer> {
-    method: string;
-    url: string;
-    destroy(): void;
-}
-interface OutgoingLike {
-    writeHead(status: number, headers?: Record<string, string>): OutgoingLike;
-    /**
-     * Optional: stream one chunk of the answer, used by the Get route to
-     * append build output to the card's Logs section while it runs. The web
-     * server hands the handler a node ServerResponse; the tests' fake may
-     * omit it, and the route degrades to collecting only.
-     */
-    write?(chunk: string): unknown;
-    end(body?: string): void;
-    /**
-     * Optional: watch the response for the client disconnecting (the node
-     * ServerResponse's 'close' before the route ends), so a stream route can
-     * abort the in-flight run when the card cancels it. The web server hands
-     * the handler a node ServerResponse; the tests' fake may omit it, and the
-     * route degrades to no abort.
-     */
-    on?(event: string, listener: (...args: unknown[]) => void): unknown;
-}
-/**
- * RouteError is a route failure that carries its own HTTP status, so the
- * handlers map the domain answer (a gate that is off, an unsupported build
- * mode) to a status the card can read instead of a blanket 500.
- */
-export declare class RouteError extends Error {
-    readonly status: number;
-    constructor(status: number, message: string);
-}
-/**
- * RouteResponder is the answer side of a route: the JSON writer every route
- * answers through, the stream openers the Get and launch routes use for live
- * output, and the chunk writer a fake response may omit (the route then
- * degrades to collecting only).
- */
-export declare class RouteResponder {
-    private readonly res;
-    constructor(res: OutgoingLike);
-    /** Write a JSON answer: the status and content-type head, then the body. */
-    json(status: number, body: unknown): void;
-    /** Open a plain-text stream (the Get route's live log output). */
-    textStream(): void;
-    /** Open an NDJSON stream (the launch route's progress events). */
-    ndjsonStream(): void;
-    /** Stream one chunk; a fake response without write() collects nothing. */
-    write(chunk: string): void;
-    /**
-     * Watch the response's client disconnect (the node 'close' before the
-     * route ends): the listener fires once when the card's Cancel closes the
-     * stream, so the route aborts the in-flight run. A fake response without
-     * on() never fires it, and the run degrades to running to completion.
-     */
-    onClose(listener: () => void): void;
-    /** End the response, optionally with a final body chunk. */
-    end(body?: string): void;
-}
-/**
- * RouteInput is what a route handler receives: the parsed URL (the query
- * params the GET routes read) and, for POST routes, the bounded JSON body.
- */
-export interface RouteInput {
-    url: URL;
-    body: Record<string, unknown>;
-}
-/**
- * RouteSpec is a route definition the register step holds by an effect: the
- * stable name, the exact-match path, the method guard, the auth posture
- * carried onto the route record, the status an unexpected handler failure
- * answers with, and the handler. The object literal union keeps the
- * invariant the guard enforces: only a POST spec carries a 413 message,
- * because only a POST spec reads a body.
- */
-export type RouteSpec = {
-    name: string;
-    path: string;
-    method: 'GET';
-    auth: WebAuthPolicy;
-    failStatus: number;
-    run(input: RouteInput, res: RouteResponder): Promise<void>;
-} | {
-    name: string;
-    path: string;
-    method: 'POST';
-    auth: WebAuthPolicy;
-    failStatus: number;
-    tooLargeMessage: string;
-    run(input: RouteInput, res: RouteResponder): Promise<void>;
-};
-/**
- * defineRoute is the template every route file builds on: it copies the
- * spec's auth posture onto the route record (the webServer gates on it
- * before the handler runs), guards the method (405), reads the bounded body
- * (413, POST only), and maps the handler's answer to a status: a RouteError
- * carries its own status, any other failure answers with the spec's
- * failStatus. The route files carry only the handler body.
- */
-export declare function defineRoute(spec: RouteSpec): LocalInferRoute;
 /**
  * registerLocalInferRoute registers the summary, save, provider-delete, deps,
  * install, download, chat-template, get, launch, stop, logs, register, and
@@ -172,5 +60,4 @@ export declare function defineRoute(spec: RouteSpec): LocalInferRoute;
 export declare function registerLocalInferRoute(scope: Context & {
     webServer: WebServerService;
 }, localInfer: LocalInferService, getHost?: LifecycleHost, launchHost?: LifecycleHost): void;
-export {};
 //# sourceMappingURL=route.d.ts.map

@@ -4946,12 +4946,6 @@ function mountCard(ctx, localeRef) {
   ctx.slots.inject("plugins.bundle.config", () => {
     ctx.slots.register({ name: "plugins.bundle.config", key: PACKAGE_NAME }, Card);
   });
-  ctx.slots.inject("settings.plugin.item", () => {
-    ctx.slots.register(
-      { name: "settings.plugin.item", id: "local-infer", key: "local-infer", order: 41 },
-      Card
-    );
-  });
 }
 function mountOrchestratorCard(ctx, localeRef) {
   const modules = requireRuntimeModules();

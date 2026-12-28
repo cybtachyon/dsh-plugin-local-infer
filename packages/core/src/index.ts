@@ -282,3 +282,17 @@ export type {
   SystemDep,
   SystemDepProvisioner,
 } from './deps.ts'
+export {
+  MAX_BODY_BYTES,
+  RouteError,
+  RouteResponder,
+  defineRoute,
+} from './http-route.ts'
+export type {
+  HttpRoute,
+  IncomingLike,
+  OutgoingLike,
+  RouteInput,
+  RouteSpec,
+  WebAuthPolicy,
+} from './http-route.ts'

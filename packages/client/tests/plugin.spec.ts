@@ -4,7 +4,7 @@ import { apply, inject } from 'dsh-plugin-local-infer/client'
 /**
  * The bootstrap source (plugin.ts) drives apply through the two optional
  * seams (the locale and slots scoped injects) and, on a successful route
- * probe, mounts the card into both slots. The orchestrator half rides a
+ * probe, mounts the card into the plugins.bundle.config slot. The orchestrator half rides a
  * second, independent probe issued in the same slots inject: its route
  * belongs to the disabled-by-default orchestrator component row, and it
  * mounts two registrations behind that one probe (the card into
@@ -138,7 +138,6 @@ describe('client bootstrap source (plugin.ts)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
       'plugins.row.config',
       'conversation.input.left',
     ])
@@ -154,7 +153,7 @@ describe('client bootstrap source (plugin.ts)', () => {
     expect(registrations).toEqual([])
   })
 
-  it('mounts the card and registers both slots when the route probe succeeds', async () => {
+  it('mounts the card into the plugins.bundle.config slot when the route probe succeeds', async () => {
     const registrations: unknown[] = []
     const scope = makeScope(registrations)
     const ctx = { inject: (_n: string[], fn: (s: Scope) => void) => fn(scope) }
@@ -164,7 +163,6 @@ describe('client bootstrap source (plugin.ts)', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
     ])
   })
 
@@ -180,7 +178,6 @@ describe('client bootstrap source (plugin.ts)', () => {
     // a cell, and the seat takes the composer's own list slot.
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
       'plugins.row.config',
       'conversation.input.left',
     ])
@@ -204,11 +201,10 @@ describe('client bootstrap source (plugin.ts)', () => {
     stubRoutes(200, 404)
     apply(applyCtx(ctx))
     await new Promise((resolve) => setTimeout(resolve, 0))
-    // Only the Engine card's two registrations: the disabled component
+    // Only the Engine card's registration: the disabled component
     // contributes neither the settings card nor the composer seat.
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
     ])
   })
 
@@ -222,7 +218,6 @@ describe('client bootstrap source (plugin.ts)', () => {
     // A rejected probe reads as absent, so nothing orchestrator-side mounts.
     expect(names(registrations)).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
     ])
   })
 

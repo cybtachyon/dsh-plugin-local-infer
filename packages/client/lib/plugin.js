@@ -6,7 +6,8 @@
  * model, parameters) had no way in from the browser. The card is contributed
  * through a slot rather than declared as a settings schema:
  * `plugins.bundle.config`, keyed by the bundle's package name, on the Plugins
- * page from dsh 0.1.6-alpha.2 on, and `settings.plugin.item` on older hosts.
+ * page. The legacy `settings.plugin.item` seat has no rendering owner on
+ * current hosts, so the card registers only the Plugins page seat.
  * It reads and writes the plugin's own route (/local-infer/summary,
  * /local-infer/save), which owns ~/.dsh/local-infer/config.json, so the
  * browser never sees a value it did not store.
@@ -22,7 +23,8 @@
  * session-scoped `conversation.input.left` list, the compact-control seat the
  * host's InputBar renders beside the permission control. They share the
  * card's runtime-externals resolution but not its store, its routes, or their
- * slots.
+ * slots. The Orchestrator card registers only its row seat, as the Engine
+ * card registers only the Plugins page seat.
  *
  * React and @deepseek-ai/dsh-client-ui-primitives come from the shell's
  * frozen platform module table (PLATFORM_MODULES), the same baseline every
@@ -153,23 +155,17 @@ function requireRuntimeModules() {
 }
 /**
  * mountCard resolves the two runtime externals and registers the Engine
- * card into both slots. A react-absent host rethrows to
+ * card into the plugins.bundle.config slot. A react-absent host rethrows to
  * mountWhenRouteExists, which logs the skip line.
  */
 function mountCard(ctx, localeRef) {
     const modules = requireRuntimeModules();
     const Card = card(modules.react, localeRef, modules.primitives);
-    // slots.inject waits until a slot is declared, so each host fills the one
-    // it has and the other wait never fires: from dsh 0.1.6-alpha.2 on hosts
-    // declare the Plugins page's, older ones only the Settings one. The body is
-    // a plain function (the host calls it directly, the way the other bundle
-    // config registrants do); a generator body is never driven, so its register
-    // would not run and the card would not mount.
+    // The body is a plain function (the host calls it directly, the way the
+    // other bundle config registrants do); a generator body is never driven,
+    // so its register would not run and the card would not mount.
     ctx.slots.inject('plugins.bundle.config', () => {
         ctx.slots.register({ name: 'plugins.bundle.config', key: PACKAGE_NAME }, Card);
-    });
-    ctx.slots.inject('settings.plugin.item', () => {
-        ctx.slots.register({ name: 'settings.plugin.item', id: 'local-infer', key: 'local-infer', order: 41 }, Card);
     });
 }
 /**
@@ -177,10 +173,9 @@ function mountCard(ctx, localeRef) {
  * Orchestrator card into the plugins.row.config slot under the
  * `dsh-plugin-local-infer#local-infer-orchestrator` key: the cell the
  * Plugins page dispatches for the orchestrator component row, whose title
- * and description the component's shipped locale/en.json meta carries. No
- * settings.plugin.item registration: the older Settings page keeps the
- * Engine card alone. A react-absent host rethrows to mountWhenRouteExists,
- * which logs the skip line.
+ * and description the component's shipped locale/en.json meta carries. A
+ * react-absent host rethrows to mountWhenRouteExists, which logs the skip
+ * line.
  */
 function mountOrchestratorCard(ctx, localeRef) {
     const modules = requireRuntimeModules();

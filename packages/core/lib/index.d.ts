@@ -52,4 +52,6 @@ export { dshConfigCacheDirectory, dshEngineCacheDirectory, dshInferCacheDirector
 export { foldHfProgressChunk, parseHfProgressLine } from './progress.ts';
 export type { HfProgress } from './progress.ts';
 export type { CommandOutcome, CommandRunner, DepCheck, DepStatus, EngineDepPlan, InstallCommands, InstallResult, PackageManager, PackageManagerProbes, PerOsDeps, SystemDep, SystemDepProvisioner, } from './deps.ts';
+export { MAX_BODY_BYTES, RouteError, RouteResponder, defineRoute, } from './http-route.ts';
+export type { HttpRoute, IncomingLike, OutgoingLike, RouteInput, RouteSpec, WebAuthPolicy, } from './http-route.ts';
 //# sourceMappingURL=index.d.ts.map

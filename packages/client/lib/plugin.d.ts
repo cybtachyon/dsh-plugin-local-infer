@@ -6,7 +6,8 @@
  * model, parameters) had no way in from the browser. The card is contributed
  * through a slot rather than declared as a settings schema:
  * `plugins.bundle.config`, keyed by the bundle's package name, on the Plugins
- * page from dsh 0.1.6-alpha.2 on, and `settings.plugin.item` on older hosts.
+ * page. The legacy `settings.plugin.item` seat has no rendering owner on
+ * current hosts, so the card registers only the Plugins page seat.
  * It reads and writes the plugin's own route (/local-infer/summary,
  * /local-infer/save), which owns ~/.dsh/local-infer/config.json, so the
  * browser never sees a value it did not store.
@@ -22,7 +23,8 @@
  * session-scoped `conversation.input.left` list, the compact-control seat the
  * host's InputBar renders beside the permission control. They share the
  * card's runtime-externals resolution but not its store, its routes, or their
- * slots.
+ * slots. The Orchestrator card registers only its row seat, as the Engine
+ * card registers only the Plugins page seat.
  *
  * React and @deepseek-ai/dsh-client-ui-primitives come from the shell's
  * frozen platform module table (PLATFORM_MODULES), the same baseline every

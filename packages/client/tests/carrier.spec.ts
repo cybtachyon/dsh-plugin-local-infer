@@ -184,7 +184,6 @@ describe('dsh/client.js browser carrier', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(slotNames).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
       'plugins.row.config',
       'conversation.input.left',
     ])
@@ -212,7 +211,6 @@ describe('dsh/client.js browser carrier', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(slotNames).toEqual([
       'plugins.bundle.config',
-      'settings.plugin.item',
       'plugins.row.config',
       'conversation.input.left',
     ])
